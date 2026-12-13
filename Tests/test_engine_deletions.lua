@@ -214,6 +214,53 @@ describe("the content", function()
 	end)
 end)
 
+describe("a replaced version whose newer list is lost everywhere", function()
+	-- Found by the random histories (seed 501314). `a` deletes its record and signs a list without it; `c` writes it again and
+	-- gives only its own list and version to `d`, that writes over it. Then `a` is back at its old file, and `c` is gone.
+	local function lost()
+		local P = world(4)
+		local a, c, d = P[4], P[2], P[1]                      -- a plain member, and two others
+		a:write(6) c:pull(a, 0)
+		local old = World.copyFile(World.snapshot(a))
+		later() a:write(6, true)
+		c:pull(a, 0)
+		later() c:write(6)
+		for _, open in pairs(c.ledger.seals[c.key.writer]) do for _, seal in ipairs(open) do d.ledger:AddSeal(seal) end end
+		for leaf, rev in pairs(c.ledger.revs) do if rev.w == c.key.writer then d.ledger:AddRevision(rev, leaf) end end
+		eq(bodies(d, 6), "3")
+		later() d:write(6)
+		a:boot(old)
+		eq(bodies(a, 6), "1", "the old file")
+		return a, d
+	end
+
+	it("does not come back beside the version that replaced it", function()
+		local a, d = lost()
+		meet(a, d)
+		eq(bodies(a, 6), "4") eq(bodies(d, 6), "4")
+	end)
+
+	local function names(pc, set, id, days)
+		local rev
+		for n = 1, 60 do
+			later(days) _, rev = pc.writer:Write(set, id, { n = n })
+			pc.writer:SealAll()
+		end
+		return #(rev.r or {})
+	end
+	it("costs at most fifty names, for 400 days", function()
+		local P = world(1)
+		eq(names(P[1], "recipecat", "1", 1), 1 + E().Writer.NAMES_OLD)
+		truthy(names(P[1], "recipecat", "2", 40) <= 12, "those of the last 400 days")
+	end)
+	it("costs nothing in what one account writes for itself: there the newest counts, whatever comes back", function()
+		local P = world(1)
+		eq(names(P[1], "quests", "Player-1-00000000", 1), 1)
+		eq(names(P[1], "raidev", "x", 1), 1, "by the policy of the record, not of the set")
+		eq(names(P[1], "season", "S:1", 1), 1 + E().Writer.NAMES_OLD)
+	end)
+end)
+
 describe("the closed lists", function()
 	it("the last one of each day can be rebuilt for fourteen days, with its own signature", function()
 		local P = world(2)

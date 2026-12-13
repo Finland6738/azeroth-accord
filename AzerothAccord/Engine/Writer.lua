@@ -28,8 +28,10 @@ local Sets, Revision, Seal, Ledger = ns.Engine.Sets, ns.Engine.Revision, ns.Engi
 
 local ENDORSE_SETS = { _endorse = true, ["_endorse!"] = true }
 
-Writer.NAMES_DAYS = 400    -- in the sets that need a rank a name stays this long after no list names its revision any more ...
-Writer.NAMES_OLD = 50      -- ... the newest of them at most: they only guard from an officer's confirmation from an old file
+Writer.NAMES_DAYS = 400    -- a name stays this long after no list names its revision any more (not in what one account writes for
+                           -- itself: there the newest counts) ...
+Writer.NAMES_OLD = 50      -- ... the newest of them at most: they guard from an old file whose newer list everybody lost, and from an
+                           -- officer's confirmation from an old file
 Writer.OLD_FILE = 400      -- days: what an older file remembers as good is judged again
 Writer.SESSIONS = 400      -- over it the oldest sessions are given up, HUNDRED at a time (Seal.MAX_SESSIONS is the limit)
 Writer.HUNDRED = 100
@@ -106,7 +108,8 @@ local function unlisted(self, set, name, about)
 end
 
 -- The names a new revision of this record carries: the current ones; those they name, and those that these name in turn, as long
--- as somebody's list may still hold them; in the sets that need a rank also those that no list holds any more, for a while.
+-- as somebody's list may still hold them; and for a while also those that no list holds any more: the list that left them out may
+-- be lost by everybody who had it, and an older one come back. Not where one account writes for itself and the newest counts.
 -- Returns them, and the names as { [name] = true }.
 local function namesFor(self, set, id, heads)
 	local ledger, leaves, names, tag = self.ledger, {}, {}, Revision.Tag(set, id)
@@ -114,7 +117,7 @@ local function namesFor(self, set, id, heads)
 	local past, here = self.saved.past[key] or {}, {}
 	for leaf in pairs(ledger.at[set] and ledger.at[set][tag] or {}) do here[Revision.Name(leaf)] = leaf end
 	for leaf in pairs(ledger:Contents(set, tag)) do here[Revision.Name(leaf)] = leaf end
-	local guarded = self.host.officersOnly(set, id)
+	local guarded = self.host.officersOnly(set, id) or Sets.Policy(set, id) ~= "own"
 	local oldest = self.saved.last - Writer.NAMES_DAYS * 86400 * Revision.TICKS
 	local sure, unsure, old, about = {}, {}, {}, {}
 	local todo = {}
