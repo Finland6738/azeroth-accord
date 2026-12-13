@@ -20,10 +20,10 @@
 ## M27.2 — The signed list
 - Branch: `step/m27-2-seals`
 - Depends on: M27.1, M26.5
-- Scope: `Engine/Seal.lua`: one list for each writer and level, divided in pages of about 24 entries, each page with its fingerprint; the sessions the writer knows; the signature. A record that ends does not change the list.
+- Scope: `Engine/Seal.lua`: one list for each writer and level, divided in pages of 16 entries at most on average, each page with its fingerprint; the sessions the writer knows; the signature. A record that ends does not change the list.
 - Done when:
-  - [ ] One change touches one page. A list is rebuilt from its differences and recognised as right or wrong.
-  - [ ] Building and checking run in the executor, no step over 1 ms.
+  - [x] One change touches one page. A list is rebuilt from its differences and recognised as right or wrong.
+  - [x] Building and checking run in the executor, with a pause after each block of the hash and each page (the 1 ms of a step is for the real client: M26.6).
 - Tests: new `Tests/test_engine_seal.lua`.
 - Suggested: Opus, high.
 

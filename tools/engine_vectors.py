@@ -11,6 +11,7 @@ import hashlib
 import math
 import os
 import random
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -116,6 +117,62 @@ def contents():
     return [(v, canonical(v)) for v in (value(rnd) for _ in range(160))]
 
 
+def number(n, size):
+    return int(n).to_bytes(size, "big")
+
+
+def fast(s):
+    h = 5381
+    for c in s:
+        h = (h * 33 + c) % 4294967291
+    return h
+
+
+def h256(*parts):
+    return hashlib.sha256(b"".join(parts)).digest()
+
+
+def seals():
+    """Seals from their parts: the same entries must give the same pages, the same signed text and the same signature."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import ed25519_vectors as ed
+    rnd = random.Random(272)
+    codes = {m[1]: int(m[2]) for m in re.finditer(r"^\t(\w+) = \{ code = (\d+)", open(
+        os.path.join(ROOT, "AzerothAccord", "Engine", "Sets.lua"), encoding="utf-8").read(), re.M)}
+    out = []
+    for size in (0, 1, 2, 16, 17, 40, 130):
+        seed = rnd.randbytes(32)
+        pk = ed.public(seed)
+        writer = h256(pk)[:9]
+        name, shelf = [("handbook", 2), ("accounts", 1), ("onotes", 3)][size % 3]
+        stamp, session = rnd.randrange(10 ** 9, 2 ** 40), rnd.randrange(2 ** 24)
+        entries = [dict(g=fast(name.encode() + b"\0" + b"id%d" % i), l=rnd.randbytes(16), t=rnd.randrange(1, stamp),
+                        n=rnd.randrange(2 ** 24), e=rnd.choice([0, rnd.randrange(1, 2 ** 16)]), i="id%d" % i) for i in range(size)]
+        k = 0
+        while size > 16 * 2 ** k:
+            k += 1
+        pages = [[] for _ in range(2 ** k)]
+        for e in entries:
+            pages[(int.from_bytes(e["l"][:2], "big") >> 4) % 2 ** k].append(e)
+        prints = b""
+        for page in pages:
+            page.sort(key=lambda e: e["l"])
+            raw = b"".join(number(codes[name], 1) + number(e["g"], 4) + e["l"] + number(e["t"], 5) + number(e["n"], 3)
+                           + number(e["e"], 2) for e in page)
+            prints += h256(b"AzAccord/page/3\0", text(raw).encode())[:16]
+        full = sorted(rnd.sample(range(2 ** 24), size % 5))
+        part = {rnd.randrange(2 ** 24): rnd.randrange(2 ** 40) for _ in range(size % 4)}
+        known = h256(b"AzAccord/known/3\0", number(len(full), 2), b"".join(number(s, 3) for s in full),
+                     b"".join(number(s, 3) + number(part[s], 5) for s in sorted(part)))
+        guild = h256(b"AzAccord/guild/3\0", b"Realm/Guild %d" % size)[:9]
+        signed = (b"AzAccord/seal/3\0" + guild + number(shelf, 1) + writer + number(stamp, 5) + number(session, 3) + number(size, 3)
+                  + number(k, 1) + h256(b"AzAccord/root/3\0", prints) + known)
+        out.append(dict(seed=seed, set=name, shelf=shelf, stamp=stamp, session=session, guild="Realm/Guild %d" % size, full=full,
+                        part=part, signed=signed, sig=text(ed.sign(signed, seed)),
+                        entries=[dict(g=e["g"], l=text(e["l"]), t=e["t"], n=e["n"], e=e["e"], i=e["i"]) for e in entries]))
+    return out
+
+
 def build():
     lines = ["-- Written by tools/engine_vectors.py: do not edit. A second implementation's fingerprints for the new sync engine.",
              "return {", "\tvalues = {"]
@@ -124,6 +181,8 @@ def build():
     for r, want in revisions():
         fields = ", ".join(f"{k} = {lua(v)}" for k, v in r.items())
         lines.append(f'\t\t{{ leaf = "{want}", rev = {{ {fields} }} }},')
+    lines += ["\t},", "\tseals = {"]
+    lines += [f"\t\t{lua(s)}," for s in seals()]
     lines += ["\t},", "}"]
     return "\n".join(lines) + "\n"
 

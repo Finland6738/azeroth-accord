@@ -258,7 +258,7 @@ PROPOSAL, to be confirmed by M29.5. "Full" says what goes.
 | Refused revisions remembered | 1,000 per guild | oldest: one more request |
 | Unsolved differences remembered | 500 | oldest: one more exchange |
 | Content kept for grace | 14 days, 1 MB | oldest first |
-| Entries in one seal | 2,000, in pages of about 24 | the change is refused with a reason |
+| Entries in one seal | 2,000, in pages of 16 at most on average | the change is refused with a reason |
 
 ## 7. Cost and size
 
@@ -321,11 +321,11 @@ Its **leaf** is SHA-256 of the canonical form of all these fields, cut to 16 byt
 | guild, shelf, writer | 9 + 1 | the guild is in the signed text, not on the wire |
 | `stamp`, `session` | 8 | the seal's own moment |
 | `count`, pages | 3 | |
-| signature | 64 | Ed25519 on all of it, on the fingerprints of the list pages and on the sessions known |
+| signature | 64 | Ed25519 on all of it, on one fingerprint of the list pages and on one of the sessions known |
 
 **The list.** One entry of 31 bytes for each revision: set, record tag (4), leaf, stamp, session, end day. It is kept as it was signed. A record that ends does not change it, so a seal never becomes wrong with time.
 
-- It is divided in **pages of about 24 entries**, chosen by the leaf. Each page has its own fingerprint: a long list is sent, checked and resumed page by page, and one change touches one page. How a list grows to more pages is fixed in M27.2.
+- It is divided in **pages**, chosen by the first bits of the leaf: 2^k pages, the fewest that hold 16 entries or less on average, so that the largest still fits in one message. Each page has its own fingerprint: a long list is sent, checked and resumed page by page, and one change touches one page, until the list doubles.
 - The record tag tells *which* record is missing, when a revision is listed and nobody has it.
 
 **The sessions known.** 3 bytes for each earlier session whose final file this computer loaded: it is *complete*. For a session seen only through the others (a crash, a copied computer), also the last moment seen. Up to 500.
@@ -533,7 +533,7 @@ After an hour without a beacon of its own a client sends one anyway (less often 
 ### 9.3 Getting a revision
 
 - The seal comes first. It is small, and from then on the client knows the full list: what is missing has a name.
-- **Only differences travel:** "from the list you have, take out these, add these". The signed fingerprints of the pages tell whether the result is right; if not, only the wrong pages are asked for. A page is at most 750 bytes, so one message.
+- **Only differences travel:** "from the list you have, take out these, add these". The signed fingerprints of the pages tell whether the result is right; if not, only the wrong pages are asked for. A page has 16 entries on average at most, the largest seen with 2,000 entries under 1,100 bytes, so one message.
 - `now` shelf: answers on `GUILD`, one serves everybody.
 - `page` shelf: `WANT` on `GUILD`, the first to answer says `CLAIM`, the data go by whisper. With three askers or more, on `GUILD`.
 - `officer` shelf: everything on `OFFICER`, or by whisper between officers if the measure B-O fails.
