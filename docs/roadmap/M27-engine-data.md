@@ -61,8 +61,8 @@
 - Depends on: M27.3
 - Scope: `Engine/Vault.lua` and a new saved table, `AzerothAccordVaultDB`; the files of M25 are never written. Version of the format, check at login in slices, a damaged page set aside and asked for again. Plain tables and packed text are compared: size, login, memory, first page.
 - Done when:
-  - [ ] With 5,000 records: file at most 1.5 times today's, memory not over today's, measured the same way; the form is chosen with the numbers.
-  - [ ] A crash at any point leaves a file that opens.
+  - [x] With 5,000 records: file at most 1.5 times today's, memory not over today's, measured the same way; the form is chosen with the numbers (contents as text: 0.89 times the file, 0.79 times the memory, offline).
+  - [x] A crash at any point leaves a file that opens.
 - Tests: new `Tests/test_engine_vault.lua`, `test_large_guild`.
 - Suggested: Opus, high.
 

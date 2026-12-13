@@ -275,7 +275,7 @@ ESTIMATE from ENG-V5, for a guild of 60 authors with 5,379 records. 2 ms per fra
 | A changed line, for everybody else | one check and its list | 16–20 ms | about 10 frames |
 | Steady: 5 changed lines a minute in the guild | | 0.1 s a minute | 0.2% of the time |
 
-Memory and disk, ESTIMATE: 31 bytes per record in the lists, about 90 bytes per seal and up to 1.5 KB of known sessions per writer, about 100 bytes per record for its version. The saved file grows from 2.3 to about 3.2 MB, plus at most 1 MB of grace. During the safety period the old data stay beside it.
+Memory and disk, ESTIMATE: 31 bytes per record in the lists, about 90 bytes per seal and up to 1.5 KB of known sessions per writer, about 100 bytes per record for its version. The saved file does not grow (0.89 times today's, measured offline in M27.6), plus at most 1 MB of grace. During the safety period the old data stay beside it.
 
 ### 7.2 Simpler, measured
 
@@ -302,7 +302,7 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 | `names` | 9 each | **the revisions it replaces**: the first 9 bytes of their leaves |
 | `ends` | 2 | day after which it is valid for nobody; 0 = no end |
 | `kind` | 1 | value or **deletion mark** |
-| `body` | – | the module's fields, as today |
+| `body` | – | the module's fields, as today, kept as their canonical text |
 
 Its **leaf** is SHA-256 of the canonical form of all these fields, cut to 16 bytes.
 
@@ -452,7 +452,7 @@ vault = { format = 1,
 - `format` grows with each change; a newer format is opened read only by an older addon, as today.
 - At login the lists are checked against their own signed fingerprints, in slices. A damaged page is set aside, counted and asked for again; the rest works.
 - The saved tables are always up to date: at logout only small counters are copied.
-- **Plain Lua tables, or packed text for each group opened when needed?** The second should use less memory and start faster, but costs work at the first read. Not decided: the Vault hides it, and the measure B-D chooses (M27.6).
+- **The form** (measure B-D, M27.6): plain Lua tables whose **contents are one text each**, the same canonical text that is hashed. With 5,374 records of the kinds and sizes of the owner's file, offline: today's form 4.96 MB of file and 12.4 MB of memory; contents as tables 1.01 and 1.46 times; contents as text **0.89 and 0.79 times**, the lists and their indexes included. A content is opened when somebody looks at it, and the fingerprint of a saved revision needs no new spelling.
 
 ### 8.9 Invariants
 

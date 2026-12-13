@@ -5,7 +5,10 @@ local function B() return AzerothAccord.Engine.Bytes end
 local GUID = "Player-12-0000A001"
 local vectors
 local function V()
-	vectors = vectors or loadstring(Mock.ReadFixture("engine_vectors.lua"))()
+	if not vectors then
+		vectors = loadstring(Mock.ReadFixture("engine_vectors.lua"))()
+		for _, v in ipairs(vectors.revisions) do v.body, v.rev.b = v.rev.b, v.rev.b and (Rev().Canonical(v.rev.b)) end   -- as it is kept
+	end
 	return vectors
 end
 local function fields(over)
@@ -52,6 +55,34 @@ describe("the canonical form and the leaf (T20)", function()
 	end)
 end)
 
+describe("the content", function()
+	it("is kept as its text, and comes back as it was", function()
+		for i, v in ipairs(V().values) do
+			local back = Rev().Decode(v[2])
+			eq((Rev().Canonical(back)), v[2], "value " .. i)
+			if type(v[1]) ~= "table" then eq(back, v[1], "value " .. i) end
+		end
+		for _, v in ipairs(V().revisions) do
+			if v.body then
+				eq((Rev().Canonical(Rev().Body(v.rev))), v.rev.b)
+				eq(Rev().Body(v.rev), Rev().Body(v.rev), "one table for who asks twice")
+				eq(Rev().CheckBody(v.rev), true)
+			else isNil(Rev().Body(v.rev)) eq(Rev().CheckBody(v.rev), true) end
+		end
+	end)
+
+	it("in any other spelling is refused", function()
+		for _, text in ipairs({ "", "{", "}", "{}x", "i1", "i01;", "i1.0;", "i1e3;", "i-0;", "i;", "ix;", "s3:ab", "s03:abc", "s:", "s-1:", "T;", "{i1;}",
+			"{i2;Ti1;T}", "{i1;Ti1;F}", "{s1:ai1;i1;T}", "{{}T}", "d1:1;", "d4503599627370496:1;", "dx:1;", "n1;", "i9007199254740993;", "s9999999999:a",
+			("{i1;"):rep(50) .. "T" .. ("}"):rep(50) }) do
+			local v, why = Rev().Decode(text)
+			isNil(v, text) notNil(why, text)
+		end
+		isNil((Rev().Decode(nil))) isNil((Rev().Decode({})))
+		eq((Rev().Decode("F")), false, "a lone false is a value too")
+	end)
+end)
+
 describe("what is refused", function()
 	it("wrong, huge or too deep content, with a reason and no error (T13)", function()
 		local deep = {}
@@ -80,7 +111,7 @@ describe("what is refused", function()
 		eq(Rev().Check(good), true)
 		for _, c in ipairs({ { "z", 1, "field" }, { "si", 1, "field" }, { 1, "x", "field" }, { "k", 2, "kind" }, { "r", {}, "names" },
 			{ "r", { "AAAAAAAAAAAB", "AAAAAAAAAAAA" }, "names" }, { "r", { "AAAAAAAAAAAA", "AAAAAAAAAAAA" }, "names" },
-			{ "r", { [2] = "AAAAAAAAAAAA" }, "names" }, { "r", { x = "AAAAAAAAAAAA" }, "names" }, { "s", 5, "set" } }) do
+			{ "r", { [2] = "AAAAAAAAAAAA" }, "names" }, { "r", { x = "AAAAAAAAAAAA" }, "names" }, { "s", 5, "set" }, { "b", {}, "content" }, { "b", "text", "content" } }) do
 			local copy = {}
 			for k, v in pairs(good) do copy[k] = v end
 			copy[c[1]] = c[2]

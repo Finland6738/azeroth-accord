@@ -20,8 +20,8 @@ ns.modules.EnginePolicy = Policy
 local type, pairs, ipairs = type, pairs, ipairs
 local Sets, Revision, Ledger = ns.Engine.Sets, ns.Engine.Revision, ns.Engine.Ledger
 
-Policy.ORDER = {}   -- set -> function(revA, revB) -> true when A is before B ("append"); nil = no opinion
-Policy.RANK = {}    -- set -> function(rev) -> a number: how far a "steps" record went
+Policy.ORDER = {}   -- set -> function(bodyA, bodyB) -> true when A is before B ("append"); nil = no opinion
+Policy.RANK = {}    -- set -> function(body) -> a number: how far a "steps" record went
 Policy.JOIN = {}    -- set -> function(bodies, newest first) -> the joined body ("union")
 
 -- Joins tables key by key, the newest first: what the newest does not have comes from the others.
@@ -49,7 +49,7 @@ local function first(set, list)
 		if not best then best = h
 		else
 			local before
-			if order then before = order(h.rev, best.rev) if before == nil and order(best.rev, h.rev) then before = false end end
+			if order then before = order(Revision.Body(h.rev), Revision.Body(best.rev)) if before == nil and order(Revision.Body(best.rev), Revision.Body(h.rev)) then before = false end end
 			if before == nil then before = Ledger.Newest(best, h) end
 			if before then best = h end
 		end
@@ -60,7 +60,7 @@ end
 local function furthest(set, list)
 	local rank, best, top = Policy.RANK[set], nil, nil
 	for _, h in ipairs(list) do   -- newest first: the first of the highest rank is the newest of them
-		local r = rank and rank(h.rev) or 0
+		local r = rank and rank(Revision.Body(h.rev)) or 0
 		if not best or r > top then best, top = h, r end
 	end
 	return best
@@ -85,17 +85,17 @@ function Policy.View(ledger, set, id)
 	else best = heads[1] end          -- own, union: a deletion counts like any change
 	if not best then return out end   -- only marks: deleted
 	out.leaf, out.rev = best.leaf, best.rev
-	if best.rev.k ~= 1 then out.body = best.rev.b end
+	if best.rev.k ~= 1 then out.body = Revision.Body(best.rev) end
 	if policy == "union" and #live > 0 then
 		local bodies = {}
-		for i, h in ipairs(live) do bodies[i] = h.rev.b end
+		for i, h in ipairs(live) do bodies[i] = Revision.Body(h.rev) end
 		out.body = #bodies == 1 and bodies[1] or (Policy.JOIN[set] or join)(bodies)
 		out.leaf, out.rev = live[1].leaf, live[1].rev
 	elseif policy == "review" or policy == "steps" then
 		for _, h in ipairs(heads) do
 			if h ~= best then
 				out.others[#out.others + 1] = h
-				if policy == "review" and (h.rev.k == 1 or Revision.Canonical(h.rev.b) ~= Revision.Canonical(best.rev.b)) then out.conflict = true end
+				if policy == "review" and h.rev.b ~= best.rev.b then out.conflict = true end
 			end
 		end
 	end

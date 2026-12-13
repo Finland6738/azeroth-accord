@@ -8,7 +8,8 @@
 --   r  the names of the revisions it replaces: the first 12 characters of their leaves, in byte order; nil = none
 --   e  the last day it is valid, as a count of days since 1970; nil = no end
 --   k  1 = a deletion mark, which has no content; nil = a value
---   b  the content: the module's fields
+--   b  the content: the canonical text of the module's fields. Revision.Body opens it, when somebody looks at it: five
+--      thousand contents as tables take half as much memory again as today's records (measured in Tests/test_engine_vault.lua)
 -- Its LEAF is SHA-256 of one canonical form of all of that, cut to 16 bytes, as text (22 characters). The leaf is not in the
 -- table: whoever receives a revision works it out, so nobody can claim another's.
 --
@@ -22,7 +23,7 @@ local Revision = {}
 ns.Engine.Revision, ns.modules = Revision, ns.modules or {}
 ns.modules.EngineRevision = Revision
 
-local type, pairs, ipairs = type, pairs, ipairs
+local type, pairs, ipairs, tonumber, tostring, setmetatable = type, pairs, ipairs, tonumber, tostring, setmetatable
 local floor, frexp, huge = math.floor, math.frexp, math.huge
 local format, sub, find = string.format, string.sub, string.find
 local concat, sort = table.concat, table.sort
@@ -100,6 +101,66 @@ local function put(out, v, depth, count)
 	return true
 end
 
+-- Reads a canonical text back, and refuses any other spelling of the same value: doubles, keys out of order, a number
+-- written in another way. So a value has one text, and a text one value.
+local function take(text, at, depth, count)
+	count.nodes = count.nodes + 1
+	if count.nodes > Revision.MAX_NODES then return nil, "nodes" end
+	local kind = sub(text, at, at)
+	if kind == "s" then
+		local from, to, digits = find(text, "^(%d+):", at + 1)
+		local size = digits and #digits <= 7 and tonumber(digits)
+		if not from or digits ~= tostring(size) or to + size > #text then return nil, "text" end
+		count.size = count.size + size + 2
+		return sub(text, to + 1, to + size), to + size + 1
+	elseif kind == "i" or kind == "d" then
+		local stop = find(text, ";", at, true)
+		if not stop or stop - at > 40 then return nil, "text" end
+		local word, v = sub(text, at, stop), nil
+		if kind == "i" then v = tonumber(sub(word, 2, -2))
+		else
+			local m, e = word:match("^d(%-?%d+):(%-?%d+);$")
+			v = m and tonumber(m) / 9007199254740992 * 2 ^ tonumber(e)
+			if v and (v == 0 or v == huge) and tonumber(e) < 0 then v = tonumber(m) * 2 ^ (tonumber(e) / 2) / 9007199254740992 * 2 ^ (tonumber(e) / 2) end
+		end
+		if not v or number(v) ~= word then return nil, "text" end
+		count.size = count.size + 8
+		return v, stop + 1
+	elseif kind == "T" or kind == "F" then
+		count.size = count.size + 5
+		return kind == "T", at + 1
+	elseif kind == "{" then
+		if depth >= Revision.MAX_DEPTH then return nil, "depth" end
+		count.size = count.size + 2
+		local out, before = {}, nil
+		at = at + 1
+		while sub(text, at, at) ~= "}" do
+			if sub(text, at, at) == "{" then return nil, "key" end
+			local k, v
+			k, at = take(text, at, depth + 1, count)
+			if k == nil then return nil, at end
+			if before ~= nil and not keyLess(before, k) then return nil, "text" end
+			before = k
+			v, at = take(text, at, depth + 1, count)
+			if v == nil then return nil, at end
+			out[k] = v
+			count.size = count.size + 4
+		end
+		return out, at + 1
+	end
+	return nil, "text"
+end
+
+-- The value of a canonical text and its size, or nil and a reason.
+function Revision.Decode(text)
+	if type(text) ~= "string" then return nil, "text" end
+	local count = { nodes = 0, size = 0 }
+	local v, at = take(text, 1, 0, count)
+	if v == nil then return nil, at end
+	if at ~= #text + 1 then return nil, "text" end
+	return v, count.size
+end
+
 -- The canonical text of a value and its size, or nil and a reason.
 function Revision.Canonical(v)
 	local out, count = {}, { nodes = 0, size = 0 }
@@ -137,26 +198,44 @@ function Revision.Check(rev)
 	if rev.k == 1 then
 		if rev.b ~= nil then return false, "content" end
 		if rev.r == nil then return false, "names" end   -- a mark that names nothing deletes nothing
-	elseif type(rev.b) ~= "table" then return false, "content" end
+	elseif type(rev.b) ~= "string" or sub(rev.b, 1, 1) ~= "{" then return false, "content" end
 	for k in pairs(rev) do
 		if type(k) ~= "string" or not find("siawtnrekb", k, 1, true) or #k ~= 1 then return false, "field" end
 	end
 	return true
 end
 
--- The text that is hashed, or nil and a reason ("size": more than its set allows).
+-- The content as a table, or nil (a deletion mark) and a reason. The table is kept while somebody holds it, and is the same
+-- for everybody who asks: to read only.
+local opened = setmetatable({}, { __mode = "v" })
+function Revision.Body(rev)
+	local text = rev.b
+	if not text then return nil, "none" end
+	local body, why = opened[text], nil
+	if not body then
+		body, why = Revision.Decode(text)
+		if not body then return nil, why end
+		opened[text] = body
+	end
+	return body
+end
+
+-- true when the content is one that its set may hold: a right text, not too large. Asked once, when a revision comes in.
+function Revision.CheckBody(rev)
+	if rev.k == 1 then return true end
+	local body, size = Revision.Decode(rev.b)
+	if not body then return false, size end
+	if size > Sets.Get(rev.s).max then return false, "size" end
+	return true
+end
+
+-- The text that is hashed, or nil and a reason.
 function Revision.Text(rev)
 	local ok, why = Revision.Check(rev)
 	if not ok then return nil, why end
-	local body, size = "-", 0
-	if rev.b then
-		body, size = Revision.Canonical(rev.b)
-		if not body then return nil, size end
-		if size > Sets.Get(rev.s).max then return nil, "size" end
-	end
 	local names = rev.r or {}
 	return concat({ Revision.TAG, "\0", #rev.s, ":", rev.s, #rev.i, ":", rev.i, #rev.a, ":", rev.a, rev.w, format("%.0f;%.0f;", rev.t, rev.n),
-		#names, ";", concat(names), rev.e or 0, ";", rev.k or 0, ";", body })
+		#names, ";", concat(names), rev.e or 0, ";", rev.k or 0, ";", rev.b or "-" })
 end
 
 -- The leaf of `rev`, or nil and a reason. `yield`: a job of the executor, called between the blocks of the hash.
@@ -205,12 +284,20 @@ function Revision.Names(leaves)
 end
 
 -- Makes a revision and its leaf: nil and a reason when a part is wrong. `fields`: set, id, author, writer, stamp, session,
--- names (leaves or names), ends, mark (true: a deletion mark), body.
+-- names (leaves or names), ends, mark (true: a deletion mark), body (a table).
 function Revision.New(fields, yield)
 	local names, why = Revision.Names(fields.names or {})
 	if not names and why then return nil, why end
+	local text
+	if not fields.mark then
+		if type(fields.body) ~= "table" then return nil, "content" end
+		local set, size = Sets.Get(fields.set), nil
+		text, size = Revision.Canonical(fields.body)
+		if not text then return nil, size end
+		if set and size > set.max then return nil, "size" end
+	end
 	local rev = { s = fields.set, i = fields.id, a = fields.author, w = fields.writer, t = fields.stamp, n = fields.session,
-		r = names, e = fields.ends, k = fields.mark and 1 or nil, b = not fields.mark and fields.body or nil }
+		r = names, e = fields.ends, k = fields.mark and 1 or nil, b = text }
 	local leaf, bad = Revision.Leaf(rev, yield)
 	if not leaf then return nil, bad end
 	return rev, leaf

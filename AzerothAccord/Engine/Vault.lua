@@ -1,0 +1,129 @@
+-- Engine/Vault: the saved file of the new sync engine, AzerothAccordVaultDB (M27.6, SPEC-29 §8.8). Lua 5.1. The engine is off:
+-- the table is not made until somebody opens it, and the files of the present sync are never written from here.
+--
+--   { format = 1,
+--     key = { seed = text, pk = text },                        this computer's key, in plain text (ENG-X7)
+--     guilds = { [guild key] = {
+--       seals   = { [writer] = { [shelf] = { open lists } } }  Engine/Ledger.lua
+--       revs    = { [leaf] = revision }
+--       writer  = { last, full, part, good, past, at }         Engine/Writer.lua
+--       keep    = { going, missing, closed }                   Engine/Retention.lua
+--       writers = { [writer] = { pk, characters ... } }        who speaks for whom (M28)
+--       refused = { [leaf] = { reason, day } }, waiting = { }  Engine/Gate.lua (M28.6)
+--     } } }
+--
+-- Plain tables whose contents are one text each (Engine/Revision.lua): the measures of Tests/test_engine_vault.lua chose
+-- (SPEC-29 §8.8).
+--
+-- The parts that work change these tables themselves, and only when a piece of work is complete: at every moment the file is
+-- one that opens, so a logout in the middle of a job, or a crash, loses at most that job.
+--
+-- Format. A file written by a newer Accord is opened read only: nothing is changed, and the sync stays off. An older one is
+-- brought up by the steps of Vault.STEPS.
+--
+-- Check (at login, in slices): every list is compared with its own fingerprints and every revision with its leaf. What is
+-- damaged is set aside and counted; the others still have it, and the next comparison asks for it again.
+local ADDON_NAME, ns = ...
+ns = ns or {}
+ns.Engine = ns.Engine or {}
+local Vault = {}
+ns.Engine.Vault, ns.modules = Vault, ns.modules or {}
+ns.modules.EngineVault = Vault
+
+local type, pairs, next = type, pairs, next
+local Bytes, Revision, Seal, Sets = ns.Engine.Bytes, ns.Engine.Revision, ns.Engine.Seal, ns.Engine.Sets
+
+Vault.VARIABLE = "AzerothAccordVaultDB"
+Vault.FORMAT = 1
+Vault.STEPS = {}             -- [n] = function(db): brings a file of format n to n + 1
+Vault.LEAVES_A_LOGIN = 800   -- revisions compared with their leaf at one login: all of them in some days
+
+local function tableIn(t, key)
+	if type(t[key]) ~= "table" then t[key] = {} end
+	return t[key]
+end
+
+-- The saved table, made when `create` is true. Returns it, or nil and "none" or "newer".
+function Vault.DB(create)
+	local db = _G[Vault.VARIABLE]
+	if type(db) ~= "table" then
+		if not create then return nil, "none" end
+		db = { format = Vault.FORMAT }
+		_G[Vault.VARIABLE] = db
+	end
+	if type(db.format) ~= "number" then db.format = Vault.FORMAT end
+	if db.format > Vault.FORMAT then return nil, "newer" end
+	while db.format < Vault.FORMAT do
+		local step = Vault.STEPS[db.format]
+		if step then step(db) end
+		db.format = db.format + 1
+	end
+	tableIn(db, "guilds")
+	return db
+end
+
+-- The data of one guild, with every part there; nil and a reason as Vault.DB.
+function Vault.Guild(key, create)
+	local db, why = Vault.DB(create)
+	if not db then return nil, why end
+	local g = db.guilds[key]
+	if type(g) ~= "table" then
+		if not create then return nil, "none" end
+		g = {}
+		db.guilds[key] = g
+	end
+	for _, part in ipairs({ "seals", "revs", "writer", "keep", "writers", "refused", "waiting" }) do tableIn(g, part) end
+	return g
+end
+
+-- Looks at the lists and at some of the revisions of a guild. Returns { lists = n, revisions = n } of what was set aside.
+-- `g.looked` is where the next login goes on.
+function Vault.Check(g, yield)
+	local out = { lists = 0, revisions = 0 }
+	for writer, shelves in pairs(g.seals) do
+		if type(shelves) ~= "table" or not Bytes.IsText(writer, Revision.WRITER) then g.seals[writer] = nil out.lists = out.lists + 1
+		else
+			for shelf, open in pairs(shelves) do
+				local good = {}
+				for _, seal in pairs(type(open) == "table" and open or {}) do
+					local ok, prints = Seal.CheckShape(seal, yield)
+					ok = ok and seal.w == writer and seal.h == shelf and type(seal.L.q) == "table"
+					for i = 1, ok and 2 ^ seal.L.k or 0 do if seal.L.q[i] ~= prints[i] then ok = false end end
+					if ok and seal.d ~= Seal.Known(seal.f, seal.p, yield) then ok = false end
+					if ok then good[#good + 1] = seal else out.lists = out.lists + 1 end
+					if yield then yield() end
+				end
+				shelves[shelf] = Sets.SHELF[shelf] and #good > 0 and good or nil
+			end
+			if next(shelves) == nil then g.seals[writer] = nil end
+		end
+	end
+	-- the revisions in the order of their leaves, some at each login
+	local leaves = {}
+	for leaf, rev in pairs(g.revs) do
+		if type(leaf) ~= "string" or type(rev) ~= "table" then g.revs[leaf] = nil out.revisions = out.revisions + 1
+		else leaves[#leaves + 1] = leaf end
+		if yield and #leaves % 200 == 0 then yield() end
+	end
+	table.sort(leaves)
+	local from, n = type(g.looked) == "string" and g.looked or "", 0
+	local last
+	for _, leaf in ipairs(leaves) do
+		if leaf > from then
+			if n >= Vault.LEAVES_A_LOGIN then break end
+			n, last = n + 1, leaf
+			if Revision.Leaf(g.revs[leaf], yield) ~= leaf then g.revs[leaf] = nil out.revisions = out.revisions + 1 end
+			if yield then yield() end
+		end
+	end
+	g.looked = n >= Vault.LEAVES_A_LOGIN and last or nil   -- at the end: from the start next time
+	return out
+end
+
+-- How many lists, revisions and bytes (as Config.EstimateSize counts) a guild has.
+function Vault.Size(g)
+	local lists, revs = 0, 0
+	for _, shelves in pairs(g.seals) do for _, open in pairs(shelves) do lists = lists + #open end end
+	for _ in pairs(g.revs) do revs = revs + 1 end
+	return lists, revs, ns.Config.EstimateSize(g)
+end

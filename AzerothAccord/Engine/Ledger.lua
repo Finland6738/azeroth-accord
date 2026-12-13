@@ -194,7 +194,7 @@ end
 
 -- An endorsement: { s = set, g = tag } of the revision whose leaf is its id.
 function Ledger:Endorsement(leaf, rev, there)
-	local target, b = rev.i, rev.b
+	local target, b = rev.i, Revision.Body(rev)
 	if not Bytes.IsText(target, Revision.LEAF) or type(b) ~= "table" or type(b.s) ~= "string" or type(b.g) ~= "number" then return end
 	local set = Sets.Get(b.s)
 	if not set or Ledger.ENDORSE[set.shelf] ~= rev.s then return end   -- on the wrong shelf: worth nothing

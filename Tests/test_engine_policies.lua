@@ -56,7 +56,7 @@ describe("the policies", function()
 	end)
 
 	it("append: the module's own order, and a removal", function()
-		P().ORDER.legacy = function(a, b) if a.b.at ~= b.b.at then return a.b.at < b.b.at end end
+		P().ORDER.legacy = function(a, b) if a.at ~= b.at then return a.at < b.at end end
 		concurrent("legacy", "L:x", { { at = 30 }, { at = 10 }, { at = 20 } }, function(v) eq(v.body.at, 10) end)
 		P().ORDER.legacy = nil
 		local pcs = world(2)
@@ -77,7 +77,7 @@ describe("the policies", function()
 
 	it("steps: the one that went further counts, the newest of the same step; the other stays until it is named", function()
 		local rank = { open = 1, approved = 2, done = 3 }
-		P().RANK.bankreq = function(rev) return rank[rev.b.st] or 0 end
+		P().RANK.bankreq = function(body) return rank[body.st] or 0 end
 		concurrent("bankreq", "x", { { st = "done", n = 1 }, { st = "approved", n = 2 }, { st = "open", n = 3 } }, function(v)
 			eq(v.body.st, "done") eq(#v.others, 2) eq(v.conflict, false)
 		end, { st = "open", n = 0 })
@@ -88,7 +88,7 @@ describe("the policies", function()
 	it("review: all stay, one is shown with a mark, and a third that names them settles it (ENG-D5)", function()
 		concurrent("handbook", "P:x", { { text = "a" }, { text = "b" }, { text = "c" } }, function(v)
 			eq(v.body.text, "c") eq(v.conflict, true) eq(#v.others, 2)
-			eq(v.others[1].rev.b.text .. v.others[2].rev.b.text, "ba")
+			eq(E().Revision.Body(v.others[1].rev).text .. E().Revision.Body(v.others[2].rev).text, "ba")
 		end, { text = "0" })
 		local pcs = world(3)
 		write(pcs[1], "handbook", "P:x", { text = "a" }) write(pcs[2], "handbook", "P:x", { text = "b" })

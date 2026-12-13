@@ -287,7 +287,7 @@ end
 local function later(days) W.now = W.now + (days or 1) * DAY end
 local function bodies(pc, i)
 	local out = {}
-	for _, h in ipairs((pc.ledger:Heads(setOf(i), "r" .. i))) do out[#out + 1] = h.rev.k == 1 and "deleted" or h.rev.b.n end
+	for _, h in ipairs((pc.ledger:Heads(setOf(i), "r" .. i))) do out[#out + 1] = h.rev.k == 1 and "deleted" or E().Revision.Body(h.rev).n end
 	table.sort(out, function(a, b) return tostring(a) < tostring(b) end)
 	return table.concat(out, " ")
 end
