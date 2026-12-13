@@ -61,7 +61,7 @@ Each line says what is promised in its place. ENG-X3, X4, X5 and X8 decide the s
 
 | # | Conflict | Way out |
 |---|---|---|
-| **ENG-C1** | Old backups must not bring data back, **and** the file must stay small | A revision carries its own end date, and a mark lives only as long as what it deletes. One's own records need no mark: the writer's next list is enough. A permanent mark (about 110 bytes) remains only for a record without an end date whose writer never comes back |
+| **ENG-C1** | Old backups must not bring data back, **and** the file must stay small | A revision carries its own end date, and a mark lives only as long as what it deletes. One's own records need no mark: the writer's next list is enough. A permanent mark (under 260 bytes on disk) remains only for a record without an end date whose writer never comes back |
 | **ENG-C2** | All the concurrent revisions are kept, **and** queues and files have a limit | One writer normally has one open revision per record, because their later one replaces their own: the number is limited by the people allowed to write it. **Never a cut in silence**: in the model a cut brought deleted records back |
 | **ENG-C3** | The origin can be checked, **and** the work stays in the frame's cap. One check takes 15.2 ms (FACT, real client), seven times the cap | Lists are signed, not records: 120–600 checks in place of 5,379. The work is cut in slices. What arrives first hand is shown at once and checked later |
 | **ENG-C4** | Any peer may give data, **and** officers' data are confidential | Any member for members' data, only officers for officers' data |
@@ -373,7 +373,7 @@ The last four show that the judge sees the mistakes. The model proves nothing ab
 
 **Two losses accepted openly:**
 
-- If everybody who held a revision loses it, it is lost (ENG-X1). The seal still names it. The page shows the previous version if it is still here, marked "a newer one exists, nobody has it". After 30 days its writer's computer takes it out of the list.
+- If everybody who held a revision loses it, it is lost (ENG-X1). The seal still names it. The page shows the previous version if it is still here, marked "a newer one exists, nobody has it". After 400 days its writer's computer takes it out of the list. (It was 30 days: the histories of M27.4 showed that a change was lost when its writer had crashed and the only other holder was away for longer.)
 - Beyond 500 sessions with changes (months of daily play), the oldest are taken as known. A crashed session that met nobody in all that time would then count as seen.
 
 ### 8.5 Concurrent revisions
@@ -407,13 +407,13 @@ The annex also fixes, for each set:
 | What is deleted | How | Cost |
 |---|---|---|
 | one's own revision, same key | the next list leaves it out | nothing |
-| another key's, also one's own older computer | a **deletion mark** that names it | about 110 bytes |
+| another key's, also one's own older computer | a **deletion mark** that names it | under 260 bytes on disk, about 110 on the wire |
 
 **A mark lives as long as something it names is still listed by somebody else and has not ended** (in the officers' sets, 90 days more). Then nobody can bring the record back, and the mark goes by itself.
 
 - If the deleted record has an end day, the mark goes that day.
 - If its writer comes back and changes their list, the mark goes.
-- If it has no end and its writer never returns, the mark stays for ever. ESTIMATE: 1,000 of them are 110 KB. The owner's data have none today ([annex A §3](SPEC-29-data-sets.md#3-marks-that-stay-for-ever)).
+- If it has no end and its writer never returns, the mark stays for ever. 1,000 of them are about 250 KB on disk (measured offline). The owner's data have none today ([annex A §3](SPEC-29-data-sets.md#3-marks-that-stay-for-ever)).
 
 **What replaces or deletes a revision ends no earlier than it does.** Otherwise the old one would reappear. Our client applies it when writing; a modified client that breaks it harms that record, visibly.
 
@@ -551,7 +551,7 @@ After an hour without a beacon of its own a client sends one anyway (less often 
 | Provider gone, packet lost, `/reload` of the receiver | What arrived is kept. The next `WANT` names only the rest |
 | A revision that is in no list here | Dropped, **with no blame**: the sender may have another list, or the packet with the seal was lost |
 | A seal with a false signature | Dropped and counted against the sender: nobody honest forwards a seal without checking it |
-| Nobody has a revision | It stays "known, missing", with its own doubling wait up to 6 hours, also when new peers come. After 30 days its writer takes it out |
+| Nobody has a revision | It stays "known, missing", with its own doubling wait up to 6 hours, also when new peers come. After 400 days its writer takes it out |
 | The same refused revision comes again | Known as refused: not asked for, not checked again |
 | An officer's right is not known yet | The revision waits, saved. No new transfer when the right is known |
 | Queue full | Dropped. The next beacon finds it |

@@ -85,7 +85,7 @@ Besides these, the engine has three internal sets, on the `now` shelf unless sai
 
 ## 3. Marks that stay for ever
 
-They can appear only in the sets with no end where somebody else may replace or remove: `onotes`, `trials` (notes), `handbook`, `builds`, `buildkit`, `seclabel`, `gblock`, `recipecat`, `legacy`, and the single-record sets (`guildcfg`, `ocfg`, `addonpins`, `community`, `gprofile`, `glogo`, `gcat`), which are replaced and never removed. The owner's file has **none** today. A guild that removes 100 of them a year for ten years would keep 1,000 marks, about 110 KB (ESTIMATE), if their writers never came back.
+They can appear only in the sets with no end where somebody else may replace or remove: `onotes`, `trials` (notes), `handbook`, `builds`, `buildkit`, `seclabel`, `gblock`, `recipecat`, `legacy`, and the single-record sets (`guildcfg`, `ocfg`, `addonpins`, `community`, `gprofile`, `glogo`, `gcat`), which are replaced and never removed. The owner's file has **none** today. A guild that removes 100 of them a year for ten years would keep 1,000 marks, about 250 KB on disk, if their writers never came back.
 
 ## 4. Study: `secwatch`
 

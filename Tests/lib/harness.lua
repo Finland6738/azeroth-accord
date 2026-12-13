@@ -334,6 +334,11 @@ T.log = function(...)
 	cfg.log("    " .. table.concat(parts, " ") .. "\n")
 end
 
+-- A helper of several test files: Tests/lib/<name>, run in the environment of the tests. Returns what the file returns.
+T.include = function(name)
+	return loadChunk((cfg.harnessPath:gsub("harness%.lua$", name)), "Tests/lib/" .. name, testEnv)()
+end
+
 -- Boots a fresh client again inside a test (new world), keeping the setups of the enclosing groups.
 T.boot = function(extraSetup)
 	local setups = { unpack(currentSetups) }
