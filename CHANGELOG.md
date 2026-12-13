@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-13
+
+### Read first
+
+- **A small release on top of `v0.25.3`**: the sync protocol is the same (protocol 2), so it talks to every `v0.25.x`. Versions up to `v0.24` exchange nothing with it: **the whole guild must be on `v0.25.0` or later**. New files were added: **restart the game** after updating.
+- **The start of a new sync engine** ([M26–M31](docs/roadmap/M26-engine-foundations.md), [SPEC-29](docs/specs/SPEC-29-sync-engine.md), [ADR 0048](docs/adr/0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md)). Its rules are written and its signatures are in the code, but **nothing uses them**: the sync is the one of `v0.25`. The change-over will be `v0.31.0`.
+- **Not checked in the real client.** The measures of [docs/checklists/M26.md](docs/checklists/M26.md) (step M26.6) and the in-game checks of the earlier milestones are open; the owner will do them together at the end. The choice of signing everybody's data is final only with those measures.
+- The CurseForge upload is skipped (no API key): the changelog for CurseForge is [docs/releases/curseforge-v0.26.0.md](docs/releases/curseforge-v0.26.0.md).
+
 ### Added
 
 - **Measures for the new sync engine** ([M26](docs/roadmap/M26-engine-foundations.md), [steps](docs/checklists/M26.md)). `/accord measure` measures the real pace of the addon channels, the bytes a message may carry, the clock of another client, how long the game does not give the guild, and the time of the new engine's signatures. It starts only by hand, is not in the help, sends on a prefix of its own, and keeps numbers without names in the diagnostics file. For testers; a player notices nothing. Not checked in the real client.

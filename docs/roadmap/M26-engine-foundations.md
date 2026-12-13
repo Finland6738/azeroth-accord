@@ -17,10 +17,10 @@
 **Rules for every step of M26–M31:**
 
 - The new engine is **off** in every published version until M31.4. Until then players notice nothing.
-- A milestone starts only after the owner approved the previous one. Its last step is a report: what was shown, how, and what was not.
+- The owner asked to go on without stopping, and to do the in-game checks all together at the end (2026-12-13): a milestone does not wait for the approval of the one before, nor for the measures of M26.6. What a measure could change is written in its step. Each milestone ends with a report: what was shown, how, and what was not.
 - No limit of traffic, time or memory in SPEC-09 and SPEC-02 is raised to make a step pass.
 - Tests come before the code. Heavy runs only when the owner is not playing.
-- M26–M30 change nothing a player can see, so they are merged without a release of their own, except M26, because of M26.4 (decision 3). The change-over is `v0.31.0`.
+- M27–M30 change nothing a player can see. Each milestone has its release all the same, with the engine off (owner, 2026-12-13: *a release every time the milestone changes*). The change-over is `v0.31.0`.
 
 **Exit criterion:** the specification and the ADR are approved; the measures of M26.6 are written down and confirm the signatures, or the owner decided what to do instead.
 
@@ -88,7 +88,7 @@
 
 ## M26.6 — The owner's measures and decision
 - Branch: `docs/m26-6-results`
-- Depends on: M26.3, M26.5
+- Depends on: M26.3, M26.5. **Left for the end** (owner, 2026-12-13): M27 does not wait for it
 - Scope: the owner plays two or three normal evenings with the measures on; Claude reads the reports and writes the results.
 
 | Measure | Goes on if |
