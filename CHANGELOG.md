@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Measures for the new sync engine** ([M26](docs/roadmap/M26-engine-foundations.md), [steps](docs/checklists/M26.md)). `/accord measure` measures the real pace of the addon channels, the bytes a message may carry, the clock of another client and how long the game does not give the guild. It starts only by hand, is not in the help, sends on a prefix of its own, and keeps numbers without names in the diagnostics file. For testers; a player notices nothing. Not checked in the real client.
+
 ### Fixed
 
 - **The guild's secret of the likes is no longer deleted by one wrong answer of the game** ([SPEC-07 §2.1](docs/specs/SPEC-07-reputation-social.md#21-the-secret-and-the-notary-datanotarylua-m41), M26.4). Officers' clients keep a secret that stops a like from being given twice, and nobody can rebuild it. One reading "not an officer" while the game was still loading, or a login with a member character of an officer's account, deleted it from that computer. Now it goes only when no character of the account in the guild is an officer, proven twice, at least a minute apart, with the guild certain and the member list whole. A demoted character stops using it at once, as before. Not checked in the real client.

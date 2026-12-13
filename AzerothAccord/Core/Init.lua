@@ -94,6 +94,8 @@ ACC.commands = {
 	{ name = "sync", help = L["HELP_SYNC"], handler = function(self, input) if ns.Upgrade then ns.Upgrade.Command(input) end end },
 	{ name = "demo", help = L["HELP_DEMO"], handler = function(self, input) if ns.Demo then ns.Demo.Command(input) end end },
 	{ name = "debug", help = L["HELP_DEBUG"], handler = function(self, input) self:OnDebugCommand(input) end },
+	-- no help line: the measures of the real client for the new sync engine (Core/Measure.lua, M26.3), started by hand
+	{ name = "measure", handler = function(self, input) if ns.Measure then ns.Measure.Command(input) end end },
 	{ name = "help", help = L["HELP_HELP"], handler = function(self, input) self:PrintHelp((input or ""):match("^%s*%S+%s+(.-)%s*$")) end },
 }
 
@@ -171,7 +173,7 @@ end
 function ACC:PrintHelp(word)
 	local lines = { "/accord - " .. L["HELP_TOGGLE"], "/accord <page> - " .. L["HELP_PAGE"] }
 	for _, c in ipairs(self.commands) do
-		if available(c) then lines[#lines + 1] = "/accord " .. c.name .. " - " .. c.help end
+		if c.help and available(c) then lines[#lines + 1] = "/accord " .. c.name .. " - " .. c.help end
 	end
 	if not word or word == "" then
 		self:Print(L["HELP_HEADER"])

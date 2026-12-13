@@ -59,10 +59,10 @@
 ## M26.3 — Measures inside Accord: channel, guild, text
 - Branch: `step/m26-3-measures`
 - Depends on: M26.1
-- Scope: `/accord measure`, hidden from the command list, started only by hand, on its own prefix, with the confirmation of both players where two are needed. It measures: real pace and result codes on `GUILD`, `OFFICER` and whisper; whether `OFFICER` reaches only officers; which bytes a message may carry; how long each source of the guild and roster is missing; how far the server clock of two clients differs. Results in `AzerothAccordDiagDB`, with no names.
+- Scope: `/accord measure`, hidden from the command list, started only by hand, on its own prefix, with the confirmation of both players where two are needed (the second one types `/accord measure listen`). It measures: real pace and result codes on `GUILD`, `OFFICER` and whisper; whether `OFFICER` reaches only officers; which bytes a message may carry; how long each source of the guild and roster is missing; how far the server clock of two clients differs. Results in `AzerothAccordDiagDB`, with no names.
 - Done when:
-  - [ ] It stops by itself, in a fight and in an instance it does not run, and it never changes guild data.
-  - [ ] The written steps for the owner are in `docs/checklists/M26.md`.
+  - [x] It stops by itself, in a fight and in an instance it does not run, and it never changes guild data (`Core/Measure.lua`, `Tests/test_measure.lua`).
+  - [x] The written steps for the owner are in [`docs/checklists/M26.md`](../checklists/M26.md).
 - Tests: new `Tests/test_measure.lua`.
 - Real client: everything it measures.
 - Suggested: Sonnet, high.
