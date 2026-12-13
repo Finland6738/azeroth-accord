@@ -6,11 +6,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
-- **Measures for the new sync engine** ([M26](docs/roadmap/M26-engine-foundations.md), [steps](docs/checklists/M26.md)). `/accord measure` measures the real pace of the addon channels, the bytes a message may carry, the clock of another client how long the game does not give the guild, and the time of the new engine's signatures. It starts only by hand, is not in the help, sends on a prefix of its own, and keeps numbers without names in the diagnostics file. For testers; a player notices nothing. Not checked in the real client.
+- **Measures for the new sync engine** ([M26](docs/roadmap/M26-engine-foundations.md), [steps](docs/checklists/M26.md)). `/accord measure` measures the real pace of the addon channels, the bytes a message may carry, the clock of another client, how long the game does not give the guild, and the time of the new engine's signatures. It starts only by hand, is not in the help, sends on a prefix of its own, and keeps numbers without names in the diagnostics file. For testers; a player notices nothing. Not checked in the real client.
 
 ### Fixed
 
 - **The guild's secret of the likes is no longer deleted by one wrong answer of the game** ([SPEC-07 §2.1](docs/specs/SPEC-07-reputation-social.md#21-the-secret-and-the-notary-datanotarylua-m41), M26.4). Officers' clients keep a secret that stops a like from being given twice, and nobody can rebuild it. One reading "not an officer" while the game was still loading, or a login with a member character of an officer's account, deleted it from that computer. Now it goes only when no character of the account in the guild is an officer, proven twice, at least a minute apart, with the guild certain and the member list whole. A demoted character stops using it at once, as before. Not checked in the real client.
+- **Opening a profession or crafting no longer freezes the game for a moment** ([SPEC-06](docs/specs/SPEC-06-professions-recipes.md), [SPEC-28 §8](docs/specs/SPEC-28-sync-v2.md) SYN-53). At every change of the profession window Accord read the whole recipe list in one frame: up to 91 ms in the owner's report, with 8 visible freezes in five minutes; then the materials, up to 50 ms a batch. Both are now read a little per frame, under the same 2 ms cap as the rest of the background work. If the window is closed, shows another profession or the skill rises while it is being read, that read is dropped, so nothing mixed is shared with the guild. The profession tracker also redraws once for a burst of changes instead of once per recipe. Not checked in the real client.
 
 ## [0.25.3] - 2026-12-12
 

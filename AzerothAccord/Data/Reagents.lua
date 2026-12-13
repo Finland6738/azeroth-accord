@@ -11,7 +11,8 @@
 --   Reagents:Get(recipe)          the cached entry, or nil; never asks the game
 --   Reagents:Ensure(recipe)       the entry, asking the game when it is missing or of another build (a recipe it gave
 --                                 nothing for is asked again after RETRY seconds); nil when unknown
---   Reagents:Queue(recipes)       reads many recipes, BATCH a second (the scan of an own profession)
+--   Reagents:Queue(recipes)       reads many recipes, BATCH a second, each batch a job of the executor that stops between
+--                                 two recipes (SPEC-28 SYN-53; the scan of an own profession)
 --   Reagents:Makers()             (M13.4) { byItem = { [item] = recipes making it }, lineOf = { [recipe] = skill line } }
 --   Reagents:MakerOf(item, line, makers)   (M13.4, SPEC-17 §5.3) the recipe that makes an intermediate, or nil
 -- Switch: Core/Features.lua "econ". Bus: REAGENTS_CHANGED(recipe) when an entry is new or changed.
@@ -155,7 +156,7 @@ local function read(recipe)
 	return e
 end
 
-local function fresh(e) return e ~= nil and e.build == build() end
+local function fresh(e, b) return e ~= nil and e.build == (b or build()) end
 
 function Reagents:Ensure(recipe)
 	if not (Reagents.Enabled() and int(recipe)) then return nil end
@@ -169,32 +170,51 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The queue: the recipes of a profession the player opened (its window is the surest moment for an answer)
 ---------------------------------------------------------------------------------------------------------------------
-local function step()
-	state.running = false
-	local done, q = 0, state.queue
-	while state.at <= #q and done < Reagents.BATCH do
-		local recipe = q[state.at]
-		state.at = state.at + 1
-		state.queued[recipe] = nil
-		if not fresh(Reagents:Get(recipe)) then
+local step
+local function later()
+	local held = state
+	if not compat().After(1, function() if held == state then step() end end) then state.running = false end
+end
+
+-- One batch. `yield`: between two recipes, for the executor.
+local function batch(yield)
+	local held, b = state, build()
+	local done, q = 0, held.queue
+	while held.at <= #q and done < Reagents.BATCH do
+		if yield then
+			yield()
+			if held ~= state then return end   -- Reset at a stop: this queue is gone
+		end
+		local recipe = q[held.at]
+		held.at = held.at + 1
+		held.queued[recipe] = nil
+		if not fresh(Reagents:Get(recipe), b) then
 			read(recipe)
 			done = done + 1
 		end
 	end
-	if state.at > #q then
-		state.queue, state.at = {}, 1
+	if held.at > #q then
+		held.queue, held.at, held.running = {}, 1, false
 		return
 	end
+	later()
+end
+
+step = function()
 	state.running = true
-	local epoch = state.epoch
-	if not compat().After(1, function() if epoch == state.epoch then step() end end) then state.running = false end
+	if not ns.Executor then return batch() end
+	local held = state
+	local how = ns.Executor:Run("check", "recipe materials", function(yield)
+		if held == state then batch(yield) end
+	end, { key = "reagents", instance = true })
+	if how == "paused" or how == "dropped" then later() end
 end
 
 function Reagents:Queue(recipes)
 	if not Reagents.Enabled() or type(recipes) ~= "table" then return 0 end
-	local added = 0
+	local added, b = 0, build()
 	for _, recipe in ipairs(recipes) do
-		if int(recipe) and not state.queued[recipe] and not fresh(self:Get(recipe)) then
+		if int(recipe) and not state.queued[recipe] and not fresh(self:Get(recipe), b) then
 			state.queued[recipe] = true
 			state.queue[#state.queue + 1] = recipe
 			added = added + 1

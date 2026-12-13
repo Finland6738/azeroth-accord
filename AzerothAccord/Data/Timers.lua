@@ -155,23 +155,28 @@ local function spellName(id)
 	return s and cut(s.name) or nil
 end
 
--- A profession window was read (Data/RecipeScan.lua): the cooldown of each learned recipe.
+-- A profession window was read (Data/RecipeScan.lua): the cooldown of each learned recipe. `read.pause` (a read in
+-- slices): called before each one; when it says that the window is no longer the same, nothing is kept, because a closed
+-- window would say that every recipe is ready. The list is changed only at the end, whole.
 function Timers:CooldownsRead(read)
 	if type(read) ~= "table" or type(read.ids) ~= "table" then return false end
 	if not ready("cooldowns") then return false end
 	local guid = mine()
 	if not guid then return false end
-	local C, t = compat(), now()
-	local list, by = copyList(guid)
-	local seen = 0
+	local C, lefts = compat(), {}
 	for _, id in ipairs(read.ids) do
 		if num(id) then
+			if read.pause and not read.pause() then return false end
 			local left = C.TradeSkill.RecipeCooldown(id)
-			if left then
-				seen = seen + 1
-				if left >= Timers.CD_MIN or by[id] then merge(list, by, id, left >= Timers.CD_MIN and spellName(id) or nil, left, t, true) end
-			end
+			if left then lefts[#lefts + 1] = { id, left } end
 		end
+	end
+	if read.pause and (not ready("cooldowns") or mine() ~= guid) then return false end
+	local t, seen = now(), #lefts
+	local list, by = copyList(guid)
+	for _, e in ipairs(lefts) do
+		local id, left = e[1], e[2]
+		if left >= Timers.CD_MIN or by[id] then merge(list, by, id, left >= Timers.CD_MIN and spellName(id) or nil, left, t, true) end
 	end
 	if seen == 0 and #list == 0 and cooldownList(guid) == nil then return false end   -- the call is missing: nothing known
 	return write("cooldowns", { list = list })

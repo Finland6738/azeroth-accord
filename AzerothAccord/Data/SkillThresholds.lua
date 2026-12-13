@@ -183,16 +183,18 @@ local function sameList(a, b)
 	return true
 end
 
--- `read` is RecipeScan:Read()'s table. Returns how many recipes changed.
-function T:Observe(read)
+-- `read` is RecipeScan:Read()'s table. Returns how many recipes changed. `yield` (a job of the executor): called between
+-- two recipes; what changed is kept at the end, all at once.
+function T:Observe(read, yield)
 	if not T.Enabled() or type(read) ~= "table" or type(read.info) ~= "table" then return 0 end
 	local line, r = read.skillLine, level(read.rank)
 	local o = obs(true)
 	if not (o and line) then return 0 end
 	local build = compat().BuildInfo().build
 	local requiredLevel = compat().TradeSkill.RequiredLevel
-	local changed = 0
+	local changed, news, resets = 0, {}, 0
 	for id, info in pairs(read.info) do
+		if yield then yield() end
 		if type(id) == "number" and type(info) == "table" then
 			local held = o[id]
 			local e = type(held) == "table" and copy(held) or {}
@@ -202,15 +204,21 @@ function T:Observe(read)
 			local k = info.numSkillUps
 			e.k = (type(k) == "number" and k > 1 and k == floor(k) and k <= 10) and k or nil
 			if r and type(info.relativeDifficulty) == "number" then
-				if T.Narrow(e, info.relativeDifficulty, r) then state.resets = state.resets + 1 end
+				if T.Narrow(e, info.relativeDifficulty, r) then resets = resets + 1 end
 			end
 			if not (type(held) == "table" and same(held, e)) then
 				e.build = build
-				o[id] = e
+				news[id] = e
 				changed = changed + 1
 			end
 		end
 	end
+	if yield then   -- the table may be another one after a stop
+		o = obs(true)
+		if not o then return 0 end
+	end
+	for id, e in pairs(news) do o[id] = e end
+	state.resets = state.resets + resets
 	local learned = learnedTable(true)
 	local ids = read.ids or {}
 	if read.filtered then

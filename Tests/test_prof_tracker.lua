@@ -47,7 +47,7 @@ end
 local function openWindow(index)
 	Mock.tradeskill.open = index or 1
 	Mock.Fire("TRADE_SKILL_SHOW")
-	Mock.Advance(3)
+	Mock.Advance(4)   -- the scan, the materials, then the route: a chunk every frame, 0.1 s each here
 end
 
 local function closeWindow()

@@ -91,8 +91,8 @@
 --                                                     name arrived ("names"), M17.6.
 --   PROF_THRESHOLDS_CHANGED(skillLine)                Data/SkillThresholds.lua; the window's colours changed the
 --                                                     thresholds of some recipe, or the learned recipes changed, M17.3.
---   PROF_ROUTE_CHANGED(skillLine, what)               Data/ProfRoute.lua; a route held went "stale" (its inputs changed)
---                                                     or a computation is "done", M17.3.
+--   PROF_ROUTE_CHANGED(skillLine, what)               Data/ProfRoute.lua; a route held went "stale" (its inputs changed;
+--                                                     once per burst) or a computation is "done", M17.3.
 --   BUILDS_CHANGED(id)                                Data/Builds.lua; a guild build changed (nil: the list), M15.6
 --   BUILDS_PICK_CHANGED()                             UI/BuildsShell.lua; the class, content or spec chosen, M18.8
 --   BUILDKIT_CHANGED(id)                              Data/BuildKit.lua; a gear set (stat priority, guide) changed, M18.10

@@ -45,7 +45,7 @@
 -- then only a route whose owned count of one of its materials moved is computed again: looting anything else costs a
 -- count, not a computation. The materials watched are those of the last inputs read. SHOPPING_CHANGED (which follows
 -- every inventory change) counts only when it moved the breakdown switch. Nothing of the route is saved or sent (PRF-06).
--- Switch: Core/Features.lua "professions". Bus: PROF_ROUTE_CHANGED(skillLine): "stale" when the inputs changed,
+-- Switch: Core/Features.lua "professions". Bus: PROF_ROUTE_CHANGED(skillLine): "stale" when the inputs changed (once per burst),
 -- "done" when a computation ended.
 -- A profession the character has not learned gets a preview route (M17.4, SPEC-21 §5): from level 1 with the first
 -- rank, with the trainer recipes an alt's window showed; route.preview says so, and Route:Current answers nothing.
@@ -313,7 +313,7 @@ function Route:SetOption(key, value)
 	local t = optionsTable(true)
 	if not t then return false, "config" end
 	t[key] = value
-	self:Changed()
+	self:Changed(nil, true)
 	return true
 end
 
@@ -549,13 +549,16 @@ function Route:Current(line)
 end
 
 -- The inputs changed: the routes held go stale and are computed again DELAY seconds later (the changes gathered).
-function Route:Changed(line)
+-- Only the first change of a burst is told ("stale"): the materials of a whole profession come one by one, and each one
+-- redrew the tracker. `tell`: told in any case (an option the player just changed is on screen).
+function Route:Changed(line, tell)
 	if not Route.Enabled() then return end
 	for l, route in pairs(state.routes) do
 		if line == nil or l == line then
+			local first = not route.stale
 			route.stale = true
 			state.pending[l] = true
-			emit("PROF_ROUTE_CHANGED", l, "stale")
+			if first or tell then emit("PROF_ROUTE_CHANGED", l, "stale") end
 		end
 	end
 	if state.timer or next(state.pending) == nil then return end

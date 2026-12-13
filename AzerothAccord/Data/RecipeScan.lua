@@ -15,6 +15,9 @@
 --   not ours     a window that shows somebody else's recipes (a profession link, the guild's view of a member, an NPC:
 --                Compat.TradeSkill.IsOthersWindow) or a primary profession the character does not have is not read: its
 --                "learned" flags are not the player's.
+--   in slices    the scan of an event is a job of the executor (SPEC-28 SYN-53): it stops between two recipes when the
+--                frame's time is up. After every stop the window must still be the one it started with, at the same level,
+--                else the read is dropped ("changed" reads again after DEBOUNCE, "closed" does not).
 --   catalogue    the whole list (learned or not) and each recipe's required skill level, when the client gives it, go to
 --                the profession's catalogue (Data/RecipeCatalogue.lua), which grows only when the read adds something.
 --
@@ -97,9 +100,29 @@ local function fieldNames(info)
 	return table.concat(keys, ", ")
 end
 
+-- A function for the stops of a read of the window `base` (GetBaseProfessionInfo at its start): it yields, and when that
+-- took to another frame it looks at the window again. Returns true, or nil and why the read cannot go on: "reset" (the
+-- guild changed), "closed", "changed" (another profession, or another level: the colours would not be of one moment).
+local function stops(base, yield)
+	local C, held, at = compat(), state, compat().Now()
+	return function()
+		yield()
+		local t = C.Now()
+		if t == at then return true end
+		at = t
+		if held ~= state then return nil, "reset" end
+		local open = C.TradeSkill.BaseProfessionInfo()
+		if not open or not num(open.professionID) or open.professionID == 0 then return nil, "closed" end
+		if open.professionID ~= base.professionID or open.skillLevel ~= base.skillLevel
+			or (C.TradeSkill.IsOthersWindow and C.TradeSkill.IsOthersWindow()) then return nil, "changed" end
+		return true
+	end
+end
+
 -- What the open window shows: { skillLine, name, rank, maxRank, ids (learned), all (every id), levels = { [id] = the
 -- required skill level }, filtered, info = { [id] = the readable GetRecipeInfo table } }, or nil plus a reason ("closed", "others", "notown", "norecipes", "noinfo").
-function Scan:Read()
+-- `yield` (a job of the executor): in slices, see `stops` for its other reasons; the table then has `pause`, its stop.
+function Scan:Read(yield)
 	local C = compat()
 	if not C then return nil, "compat" end
 	local base = C.TradeSkill.BaseProfessionInfo()
@@ -116,7 +139,12 @@ function Scan:Read()
 	end
 	local known, flagged, learned, levels, withLevel, infos = 0, 0, {}, {}, 0, {}
 	local requiredLevel = C.TradeSkill.RequiredLevel
+	local pause, began = yield and stops(base, yield) or nil, C.Now()
 	for _, id in ipairs(all) do
+		if pause then
+			local ok, why = pause()
+			if not ok then return nil, why end
+		end
 		local info = C.TradeSkill.RecipeInfo(id)
 		if info then
 			infos[id] = info
@@ -131,11 +159,16 @@ function Scan:Read()
 		end
 	end
 	if known == 0 and #all > 0 then return nil, "noinfo" end
+	-- the window may not say its level: the one of the character's own profession must not have moved either
+	if C.Now() ~= began then
+		local _, _, rankNow = resolveProfession(base)
+		if rankNow and rankNow ~= rank then return nil, "changed" end
+	end
 	local ids = flagged == 0 and all or learned
 	state.read = ("skill line %d: %d id(s), %d with info, %d learned, %d with a required level"):format(
 		floor(skillLine), #all, known, #ids, withLevel)
 	return { skillLine = floor(skillLine), name = name, rank = rank, maxRank = maxRank, ids = ids, all = all, levels = levels,
-		filtered = via == "filtered", info = infos }
+		filtered = via == "filtered", info = infos, pause = pause }
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -232,28 +265,54 @@ end
 -- Running a scan
 ---------------------------------------------------------------------------------------------------------------------
 -- Reads the open window and publishes. Returns what Publish returns, or false and why the window was not read.
-function Scan:Run()
-	state.stats.scans = state.stats.scans + 1
-	local read, why = self:Read()
+-- `yield` (a job of the executor, SPEC-28 SYN-53): in slices, also between the modules that get the read.
+function Scan:Run(yield)
+	local held = state
+	held.stats.scans = held.stats.scans + 1
+	local read, why = self:Read(yield)
 	if not read then
-		state.stats.skipped = state.stats.skipped + 1
-		state.last = "skipped: " .. tostring(why)
+		held.stats.skipped = held.stats.skipped + 1
+		held.last = "skipped: " .. tostring(why)
+		if why == "changed" then self:OnEvent() end   -- once more, when the window is quiet again
 		return false, why
 	end
+	-- false when the guild changed at a stop: nothing of this read goes to the new one
+	local function go()
+		if yield then yield() end
+		return held == state
+	end
 	local C = compat()
+	-- the cooldowns of its recipes, for Timers (M19.4, SPEC-23 §4): kept on this computer only; first, they need the window
+	if ns.Timers then ns.Timers:CooldownsRead(read) end
+	if not go() then return false, "reset" end
 	if C:Feature("ownRecipes") ~= "available" then C:SetFeature("ownRecipes", "available", "a profession window was read") end
 	-- the colours, grey thresholds and learned recipes of the open window, kept on this computer (M17.3, SPEC-21 §4.2)
-	if ns.SkillThresholds then ns.SkillThresholds:Observe(read) end
+	if ns.SkillThresholds then ns.SkillThresholds:Observe(read, yield) end
+	if not go() then return false, "reset" end
 	-- the count of learned recipes, for My characters (M19.2, SPEC-23 §4): kept on this computer only
 	if ns.MyCharacters then ns.MyCharacters:RecipesRead(read) end
-	-- the cooldowns of its recipes, for Timers (M19.4, SPEC-23 §4): kept on this computer only
-	if ns.Timers then ns.Timers:CooldownsRead(read) end
 	local ok, why = self:Publish(read)
+	if not go() then return ok, why end
 	-- the materials of this profession's recipes, read while its window is open (SPEC-17 §5.2)
 	if ns.Reagents then ns.Reagents:Queue(read.all or read.ids) end
+	if not go() then return ok, why end
 	-- after the own list, so the store already holds the proof that this character has the profession
 	if ns.RecipeCatalogue and ns.GuildKey and ns.GuildKey:Current() then ns.RecipeCatalogue:Publish(read) end
 	return ok, why
+end
+
+-- The scan of an event: a job of the executor, behind the writes (the roster, the Action Center). In an instance too,
+-- where one can craft; in a fight it waits for the end.
+local function launch()
+	if not ns.Executor then return Scan:Run() end
+	local held = state
+	local how = ns.Executor:Run("check", "recipe scan", function(yield)
+		if held == state then Scan:Run(yield) end
+	end, { key = "recipe.scan", instance = true })
+	if how == "paused" or how == "dropped" then
+		state.stats.skipped = state.stats.skipped + 1
+		state.last = "skipped: " .. how
+	end
 end
 
 -- A window event: the scan runs DEBOUNCE seconds after the last one of a burst (review DAT-10: every event moves the
@@ -272,11 +331,11 @@ function Scan:OnEvent()
 		local due = math.min(state.lastEvent + Scan.DEBOUNCE, state.firstEvent + Scan.MAX_WAIT)
 		if at < due - 0.01 and C.After(due - at, check) then return end
 		state.waiting = false
-		Scan:Run()
+		launch()
 	end
 	if not C.After(Scan.DEBOUNCE, check) then
 		state.waiting = false
-		Scan:Run()
+		launch()
 	end
 end
 

@@ -730,7 +730,10 @@ if ns.addon then
 		on(event, function() if Tracker:IsShown() then Tracker:Place() end end)
 	end
 	if ns.Bus then
-		ns.Bus:On("PROF_ROUTE_CHANGED", function(line) if line == state.line then Tracker:Refresh() end end)
+		ns.Bus:On("PROF_ROUTE_CHANGED", function(line, what)
+			if line ~= state.line then return end
+			if what == "done" then Tracker:Refresh() else Tracker:Later() end   -- the result at once, "stale" with the burst
+		end)
 		for _, event in ipairs({ "PROF_SKILLS_CHANGED", "PROF_THRESHOLDS_CHANGED", "SHOPPING_CHANGED", "INVENTORY_CHANGED",
 			"RECIPE_NAMES_UPDATED" }) do
 			ns.Bus:On(event, function() Tracker:Later() end)
