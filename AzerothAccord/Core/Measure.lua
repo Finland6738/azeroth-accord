@@ -641,7 +641,9 @@ end
 if ns.addon then
 	ns.addon.Measure = M
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Measures", function() return M.DebugLines() end) end
-	if ns.OnEnable then ns.OnEnable(function() startWatch() startNoise() end) end
+	if ns.OnEnable then   -- the diagnostics file is not there in the simulator's lean clients (Tests/sim/sim.lua)
+		ns.OnEnable(function() if ns.DiagLog then startWatch() startNoise() end end)
+	end
 	if ns.EmbedEvents then
 		ns.EmbedEvents(M)
 		M:RegisterEvent("CHAT_MSG_ADDON", function(_, prefix, text, dist, sender)

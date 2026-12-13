@@ -293,6 +293,16 @@ describe("watching the guild's sources", function()
 	end)
 end)
 
+describe("without the diagnostics file", function()
+	before_boot(function() guild() end)
+
+	it("a login raises nothing (the lean clients of the simulator)", function()
+		local sim = Sim.new{ clients = 2, only = function(name) return Sim.lean(name) and not name:find("DiagLog") end }
+		sim:advance(30)
+		for i = 1, 2 do eq(#sim:client(i).Mock.errors, 0) end
+	end)
+end)
+
 describe("what stays on disk", function()
 	before_boot(function() guild() end)
 
