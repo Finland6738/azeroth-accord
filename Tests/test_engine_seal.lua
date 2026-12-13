@@ -190,7 +190,7 @@ describe("a seal", function()
 	it("a record that ends does not change it (the vouched rows of M25 did)", function()
 		local list = S().Edit(S().EmptyList(), entries(1, 10))
 		local seal = sign(list)
-		Mock.Advance(86400 * 40000 / 1000)
+		truthy(20000 < R().Day(GetServerTime()), "a third of them ended long ago")
 		eq(S().Verify(seal, key("a").pk, guild()), true)
 	end)
 

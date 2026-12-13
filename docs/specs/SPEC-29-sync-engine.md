@@ -312,7 +312,7 @@ Its **leaf** is SHA-256 of the canonical form of all these fields, cut to 16 byt
 - Nobody can name a revision that does not exist yet. So a writer can neither block future changes nor make two revisions replace each other.
 - No field is derived by the receiver: two clients never compute different leaves.
 
-**Which revisions are named.** Those the writer sees as current, and those they name in turn, as long as some seal still lists them. In practice one for each key that changed the record and did not come back to it. In the sets that only officers write, a name stays 90 days more, so that an officer's confirmation from an old file cannot bring back what was replaced. **The list is never cut.** Over 200 names the client refuses the change and says why.
+**Which revisions are named.** Those the writer sees as current, and those they name in turn, as long as some seal still lists them. In practice one for each key that changed the record and did not come back to it. In the sets that only officers write, a name stays 90 days more, so that an officer's confirmation from an old file cannot bring back what was replaced; of these, which no list holds any more, the newest 50 (without a bound an officer who saves a page every day would pass 200 in one season). **The names of what is still listed are never cut.** Over 200 names the client refuses the change and says why.
 
 ### 8.2 A seal
 
@@ -369,7 +369,7 @@ So if the other's change turns out not to be authorised, the earlier version is 
 | with acceptance by memory | 100 | clients disagree in 40 |
 | with replaced revisions left out of the list | 100 | data lost in 1 |
 
-The last four show that the judge sees the mistakes. The model proves nothing about the code: its histories become T34. **Not in the model:** revocation of keys, the 500 sessions, the 90 and 14 days, sizes, real messages. The corrected rules have **not** had a second independent review: M27.7 asks for it.
+The last four show that the judge sees the mistakes. The model proves nothing about the code: its histories became T34 (`Tests/test_engine_validity.lua`, M27.3), which runs them on `Engine/Ledger.lua` and `Engine/Writer.lua`; there too each rule is switched off to prove that the judge notices. **Not in the model:** revocation of keys, the 500 sessions, the 90 and 14 days, sizes, real messages. The corrected rules have **not** had a second independent review: M27.7 asks for it.
 
 **Two losses accepted openly:**
 
@@ -428,7 +428,8 @@ The sets that have no end today keep none (annex A): nothing is thrown away unle
 
 ### 8.7 Retention
 
-- **14 days of grace.** A revision that was replaced or left out keeps its content for 14 days, and so does the last closed seal of each day. This makes a stolen key repairable (§10.3) and lets a page show the previous version.
+- **A listed revision that has not ended keeps its content**, also when somebody else replaced it: if that change turns out not to be allowed, this one counts again.
+- **14 days of grace.** A revision that its writer left out, or that ended, keeps its content for 14 days. So does the last closed seal of each day, as the differences from the one after it. This makes a stolen key repairable (§10.3) and lets a page show the previous version.
 - "The character left" is a statement signed by an officer, with a date. Each client's own observation would differ by hours and make the lists disagree. From that date the retention of each set applies (today 30 days for accounts, contacts, recipes).
 - Officers' notes stay ([SPEC-12 §5.1](SPEC-12-officer-tools.md#51-format)).
 - The data of a guild the player left stay parked and untouched.
@@ -460,7 +461,7 @@ vault = { format = 1,
 | **ENG-D1** | A revision with the same leaf has the same content everywhere | T20, T26 |
 | **ENG-D2** | What is current depends only on seals, revisions, endorsements, end days and the roster; never on the order of arrival, on who delivered, or on what this client accepted before | T6, T7, T34 |
 | **ENG-D3** | A seal speaks only for its own writer | T26 |
-| **ENG-D4** | Content leaves the Vault only when its grace is over after being replaced, left out by its writer or ended, or if it is refused by a right that is *known* | T9, T22 |
+| **ENG-D4** | Content leaves the Vault only when its grace is over after its writer left it out or it ended, or if it is refused by a right that is *known* | T9, T22 |
 | **ENG-D5** | Two current revisions in a *review* set are always shown as two | T6, T28 |
 | **ENG-D6** | No client ever re-signs another's content as its own without saying so | T29 |
 | **ENG-D7** | No list that decides what is valid is ever cut in silence | T24, T34 |

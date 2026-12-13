@@ -20,6 +20,7 @@ private table), restores SavedVariables, fires ADDON_LOADED / PLAYER_LOGIN / PLA
 Tests/test_*.lua, each test on a freshly built client. The Ace3 and LibDBIcon libraries are the real ones from
 AzerothAccord/Libs/ (tools/fetch_libs.py downloads them; this script runs it when they are missing).
 """
+import hashlib
 import json
 import os
 import re
@@ -266,6 +267,8 @@ def main(argv):
         b"zcompress": zcompress,
         b"zdecompress": zdecompress,
         b"bitop": bitop,
+        b"histories": int(os.environ.get("AZACCORD_HISTORIES", "0")) or None,   # Tests/test_engine_validity.lua
+        b"sha256": lambda text: hashlib.sha256(bytes(text)).digest(),
     })
 
     if not test_files:

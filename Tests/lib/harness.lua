@@ -160,6 +160,17 @@ function H.boot(opts)
 	function Mock.ReadFixture(name)
 		return cfg.readfile((cfg.harnessPath:gsub("lib([/\\])harness%.lua$", "fixtures%1" .. name)))
 	end
+	Mock.histories = cfg.histories   -- AZACCORD_HISTORIES: how many random histories Tests/test_engine_validity.lua runs
+	-- For the tests of the new sync engine that make thousands of lists: Python's SHA-256 in place of the addon's (the same
+	-- digests, Tests/test_engine_validity.lua checks it), and signatures that are a hash of the key and the text. The real
+	-- signatures have their own test (Tests/test_ed25519.lua).
+	function Mock.FastCrypto()
+		ns.Hash.SHA256 = function(text, yield) if yield then yield() end return cfg.sha256(text) end
+		ns.Ed25519.PublicKey = function(seed) return cfg.sha256("public" .. seed) end
+		ns.Ed25519.Sign = function(text, seed) local h = cfg.sha256(cfg.sha256("public" .. seed) .. text) return h .. h end
+		ns.Ed25519.Verify = function(sig, text, pk) local h = cfg.sha256(pk .. text) if sig == h .. h then return true end return false, "signature does not match" end
+		ns.Ed25519.CheckKey = function(pk) return #pk == 32 end
+	end
 	for _, entry in ipairs(cfg.plan) do
 		Mock.loadedFiles[#Mock.loadedFiles + 1] = entry.name
 		if entry.path then sourcePaths[entry.name] = entry.path end

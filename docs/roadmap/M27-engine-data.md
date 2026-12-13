@@ -30,10 +30,10 @@
 ## M27.3 — When a version is valid
 - Branch: `step/m27-3-validity`
 - Depends on: M27.2
-- Scope: the four rules (closed list, listed, authorised, current) and the rule for who signs: a writer leaves out only what **they** replaced. The random histories in the test suite, with a judge that knows what each computer really saw. Each rule is also switched off in a test, to prove that the judge notices.
+- Scope: `Engine/Ledger.lua` (who is listed, allowed, current) and `Engine/Writer.lua` (what this computer writes and signs): the four rules (closed list, listed, authorised, current) and the rule for who signs: a writer leaves out only what **they** replaced. The random histories in the test suite, with a judge that knows what each computer really saw. Each rule is also switched off in a test, to prove that the judge notices.
 - Done when:
-  - [ ] 300 histories at every run, 20,000 before the approval: no violation.
-  - [ ] Every limit is reached by at least one history; a test that never reaches its limit fails.
+  - [x] 300 histories at every run, 20,000 before the approval (M27.7): no violation.
+  - [x] Every limit is reached by at least one history; a test that never reaches its limit fails (the 16 open lists, the names, the hard cases; the 200 names in `test_engine_revision`).
 - Tests: new `Tests/test_engine_validity.lua`.
 - Suggested: Opus, high.
 
