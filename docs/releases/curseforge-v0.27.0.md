@@ -1,10 +1,10 @@
-# Azeroth Accord 0.26.0
+# Azeroth Accord 0.27.0
 
-A small release: fewer freezes when you craft, and the first hidden pieces of a new sync engine.
+A small release: fewer freezes when you craft, and more hidden pieces of a new sync engine. Version 0.26.0 was never published: its changes are here.
 
 ## Important
 
-- **Every guild member must be on version 0.25.0 or later.** Versions 0.25 and 0.26 work with each other. They exchange no data with version 0.24 or older.
+- **Every guild member must be on version 0.25.0 or later.** Versions 0.25 and 0.27 work with each other. They exchange no data with version 0.24 or older.
 - **Restart the game** after updating: new files were added.
 
 ## Professions
@@ -18,7 +18,7 @@ A small release: fewer freezes when you craft, and the first hidden pieces of a 
 
 ## Under the hood
 
-- We started to build a **new sync engine**: more reliable when players are offline, with signed data. **It is not active yet** and changes nothing for you. The whole guild will move to it together, in a later version.
+- We are building a **new sync engine**: more reliable when players are offline, with signed data. This version contains its rules, its signatures and the way it keeps data. **It is not active yet** and changes nothing for you. The whole guild will move to it together, in a later version.
 
 ## Not yet verified in game
 

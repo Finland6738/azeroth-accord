@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-13
+
+### Read first
+
+- **It contains everything of `v0.26.0`, which was never published**: its tag was pushed by mistake while a test was failing, and the release was stopped. The changes are in the section below.
+- **The sync protocol is the same** (protocol 2): it talks to every `v0.25.x`. Versions up to `v0.24` exchange nothing with it: **the whole guild must be on `v0.25.0` or later**. New files were added: **restart the game** after updating.
+- **The data part of the new sync engine is in the code and switched off** ([M27](docs/roadmap/M27-engine-data.md), [SPEC-29 §8](docs/specs/SPEC-29-sync-engine.md)): versions that never change, one signed list for each writer, deletions that do not come back, two changes at the same time, and the form on disk. Nothing in the addon calls it before `v0.31.0`.
+- **Not checked in the real client**, like the milestones before it: the owner does every in-game check at the end.
+
+### Fixed
+
+- **The measures of `/accord measure` start only when the diagnostics are there** (`Core/Measure.lua`). In the game they always are; a test of the simulator failed.
+
 ## [0.26.0] - 2026-12-13
 
 ### Read first
@@ -11,7 +24,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **A small release on top of `v0.25.3`**: the sync protocol is the same (protocol 2), so it talks to every `v0.25.x`. Versions up to `v0.24` exchange nothing with it: **the whole guild must be on `v0.25.0` or later**. New files were added: **restart the game** after updating.
 - **The start of a new sync engine** ([M26–M31](docs/roadmap/M26-engine-foundations.md), [SPEC-29](docs/specs/SPEC-29-sync-engine.md), [ADR 0048](docs/adr/0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md)). Its rules are written and its signatures are in the code, but **nothing uses them**: the sync is the one of `v0.25`. The change-over will be `v0.31.0`.
 - **Not checked in the real client.** The measures of [docs/checklists/M26.md](docs/checklists/M26.md) (step M26.6) and the in-game checks of the earlier milestones are open; the owner will do them together at the end. The choice of signing everybody's data is final only with those measures.
-- The CurseForge upload is skipped (no API key): the changelog for CurseForge is [docs/releases/curseforge-v0.26.0.md](docs/releases/curseforge-v0.26.0.md).
+- The CurseForge upload is skipped (no API key): the changelog for CurseForge is the one of `v0.27.0`.
 
 ### Added
 
