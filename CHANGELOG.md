@@ -16,6 +16,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - **The measures of `/accord measure` start only when the diagnostics are there** (`Core/Measure.lua`). In the game they always are; a test of the simulator failed.
+- **In the new sync engine, which is switched off: a deleted record could come back** (`Engine/Writer.lua`, [SPEC-29 §8.3](docs/specs/SPEC-29-sync-engine.md)). A record written and deleted before its writer's list was signed, a matter of seconds, stayed among that computer's entries and was signed later, once its deletion mark was gone. Found by 8,000 random histories.
+- **In the new sync engine: a computer that does not know the key of an officer's confirmation now says that it waits** (`Engine/Ledger.lua`, [SPEC-29 §10.4](docs/specs/SPEC-29-sync-engine.md)). It showed the record without that version, as if nothing were missing.
 
 ## [0.26.0] - 2026-12-13
 

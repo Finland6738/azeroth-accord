@@ -349,6 +349,8 @@ And one rule for who signs:
 
 So if the other's change turns out not to be authorised, the earlier version is still there. The price is one entry and one name, 40 bytes.
 
+**A change that was replaced, deleted or ended before any list had it** is in no signed list, so no later list can say that it is out. The computer that wrote it takes it out of its own entries when it signs. Otherwise its deletion mark, which names only an own revision and goes with the next list, would leave it alone there, and the list after would bring it back.
+
 **An entry is only a claim until the content is here.** Anybody can sign a list that names another's revision, or that says a set, a record or a day that are not true. What counts is what the revision's own writer says, on the shelf of its set, when it agrees with the content.
 
 | Event | What happens |
@@ -376,6 +378,8 @@ So if the other's change turns out not to be authorised, the earlier version is 
 The last four show that the judge sees the mistakes. The model proves nothing about the code: its histories became T34 (`Tests/test_engine_validity.lua`, M27.3), which runs them on `Engine/Ledger.lua` and `Engine/Writer.lua`; there too each rule is switched off to prove that the judge notices. **Not in the model:** revocation of keys, the 500 sessions, the 90 and 14 days, sizes, real messages.
 
 **The second independent review** (M27.7, 2026-12-13) was given the code and the histories, and broke them in 18 ways: two let any member delete or replace other people's records, eight lost data or brought them back, the rest gave a wrong view, locks or endless work. All are corrected, each with a test of its own (`Tests/test_engine_review.lua`). The histories had seen none of them, so they were made harder: lists that arrive one shelf at a time, changes not signed yet, records on two shelves, two computers in the same second, every list verified as a stranger would, and confirmations that must come to rest. Run that way they found four more faults, corrected too.
+
+**8,000 more histories, with the keys and ranks of §10** (before `v0.27.0`, 2026-12-13) broke in 21: a change replaced before it was signed came back (14, see §8.3), and computers that did not know the key of a confirmation showed less without saying so (7, see §10.4). Both are corrected, each with a test (`Tests/test_engine_deletions.lua`, `Tests/test_engine_policies.lua`).
 
 **Two losses accepted openly:**
 
@@ -698,7 +702,7 @@ Officers' clients confirm on their own the keys and the revocations that they he
 7. The endorsement never hides who wrote: "by A, confirmed by B". When A's own seal no longer lists the change, that A wrote it rests on B's word, and the page says so.
 8. If the endorser is demoted as well, the remaining officers' clients endorse again. With a single officer who leaves, the new one's client endorses what it saw as valid as a member.
 
-With no officer online, a newcomer cannot judge old changes (ENG-X4, X5). They wait.
+With no officer online, a newcomer cannot judge old changes (ENG-X4, X5). They wait, and the state of the record says so. That holds also for a change that only a confirmation keeps, when the key of who confirms is not known yet, or whether its writer is an officer: it is neither listed nor refused, it **waits**, with its content here or not. It is not counted when a good version names it: then nothing depends on it.
 
 ### 10.5 Algorithms
 

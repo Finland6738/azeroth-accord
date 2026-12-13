@@ -131,6 +131,45 @@ describe("the policies", function()
 		v = view(b, "handbook", "P:x")
 		isNil(v.body) eq(v.refused, 1)
 	end)
+
+	-- Found by the random histories with keys: the computers that did not know the key showed less, and did not say so.
+	it("says that it waits for a confirmation whose key nobody knows, with the content here or not (ENG-X5)", function()
+		local pcs = world(4)
+		local a, b, c, new = pcs[1], pcs[2], pcs[3], pcs[4]
+		b:write(2) a:pull(b, 0)
+		World.state().officers.p1 = nil
+		a:endorse()
+		b:pull(a, 0) World.later() b:write(2)                 -- the former officer leaves the good page out: a late one takes its place
+		a:pull(b, 0) c:pull(a, 0) c:pull(b, 0)
+		local function info(pc) return select(2, pc.ledger:Heads("handbook", "r2")) end
+		eq(World.bodies(c, 2), "1") eq(info(c).waiting, 0)
+		local person, who = World.state().person, a.key.writer
+		person[who] = nil                                     -- nobody told yet whose key confirms it
+		new:pull(a, 0) new:pull(b, 0)
+		eq(World.bodies(c, 2), "") eq(info(c).waiting, 1, "the content is here")
+		eq(World.bodies(new, 2), "") eq(info(new).waiting, 1, "only the confirmation is here") eq(info(new).missing, 0)
+		person[who] = "p3"                                    -- a member: worth nothing, and nothing to wait for
+		eq(info(c).waiting, 0) eq(info(new).waiting, 0)
+		person[who] = "p0"
+		eq(World.bodies(c, 2), "1")
+		eq(info(new).missing, 1, "to be asked for now")
+		new:pull(a, 0)
+		eq(World.bodies(new, 2), "1") eq(info(new).waiting, 0)
+	end)
+
+	it("does not wait for a confirmation of what somebody with the right replaced", function()
+		local pcs = world(3)
+		local a, b, c = pcs[1], pcs[2], pcs[3]
+		b:write(2) a:pull(b, 0)
+		World.state().officers.p1 = nil
+		a:endorse()
+		b:pull(a, 0) World.later() b:write(2)
+		a:pull(b, 0) c:pull(a, 0) c:pull(b, 0)
+		World.later() c:write(2)                              -- p2, an officer
+		World.state().person[a.key.writer] = nil
+		local _, info = c.ledger:Heads("handbook", "r2")
+		eq(World.bodies(c, 2), "3") eq(info.waiting, 0)
+	end)
 end)
 
 describe("every set", function()

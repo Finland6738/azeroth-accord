@@ -295,6 +295,22 @@ function Writer:Sessions(shelf)
 	return known.full, known.part, known.floor
 end
 
+-- The list of now has the moment `stamp` and the entries `keep`. What was written after it is still to be signed; what was
+-- written before and is not in it (replaced, deleted or ended before any list had it) leaves the entries of this computer too:
+-- no signed list names it, so nothing else would take it out, and a later list would bring it back once its mark is gone.
+local function settled(self, shelf, stamp, keep)
+	local fresh = self.saved.shelves[shelf].fresh
+	local entries, gone = self.ledger:Entries(self.key.writer, shelf), {}
+	for leaf in pairs(fresh) do
+		local e = entries[leaf]
+		if not e or e.t < stamp then
+			fresh[leaf] = nil
+			if e and not keep[leaf] then gone[#gone + 1] = leaf end
+		end
+	end
+	for _, leaf in ipairs(gone) do self.ledger:Take(leaf, self.key.writer, shelf) end
+end
+
 -- Signs the list of a shelf when it has to change. Returns the new seal, or nil (nothing to sign) and a reason when it failed:
 -- what was to be signed is still there for the next time.
 function Writer:Seal(shelf, force, yield)
@@ -319,7 +335,7 @@ function Writer:Seal(shelf, force, yield)
 	for leaf in pairs(held) do if not keep[leaf] then remove[leaf] = true end end
 	if #add == 0 and next(remove) == nil and not force then
 		s.change = nil
-		for leaf in pairs(s.fresh) do if keep[leaf] then s.fresh[leaf] = nil end end
+		settled(self, shelf, stamp, keep)
 		return nil
 	end
 	local new, why = Seal.Edit(list, add, remove, yield)
@@ -328,11 +344,7 @@ function Writer:Seal(shelf, force, yield)
 	local seal, bad = Seal.Sign(self.key, { guild = self.host.guild, shelf = Sets.SHELF[shelf], stamp = stamp, session = self.session,
 		full = full, part = part, floor = floorAt, list = new }, base, yield)
 	if not seal then return nil, bad end
-	-- written while this list was being signed: still to be signed
-	for leaf in pairs(s.fresh) do
-		local e = ledger:Entries(me, shelf)[leaf]
-		if not e or e.t < stamp then s.fresh[leaf] = nil end
-	end
+	settled(self, shelf, stamp, keep)
 	s.change = nil
 	self.sealed[shelf] = seal.t
 	ledger:AddSeal(seal, yield)

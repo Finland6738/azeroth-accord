@@ -64,6 +64,40 @@ describe("deletions", function()
 		eq(bodies(b, 6), "") eq(marks(a), 0) eq(marks(b), 0)
 	end)
 
+	-- Found by the random histories: a change written and replaced before the list was signed was in no list, so nothing took it
+	-- out of the entries of this computer; once its mark was gone, the next list signed it.
+	for _, how in ipairs({ "deleted", "replaced" }) do
+		for _, between in ipairs({ "at once", "after a logout" }) do
+			it("a change " .. how .. " " .. between .. ", before it was signed, is in no list and never comes back", function()
+				local P = world(2)
+				local a, b = P[1], P[2]
+				a:write(8)                            -- a signed list to start from: the next one is compared with it
+				a:write(6, nil, true)
+				local first = leafOf(a, 6)
+				if between == "after a logout" then a:logout() eq(bodies(a, 6), "2", "what was not signed is kept") end
+				later() a:write(6, how == "deleted")
+				isNil(a.ledger.claims[first], "the signed list does not have it, and neither has this computer")
+				local now = bodies(a, 6)
+				for _ = 1, 3 do
+					later() a:write(8)
+					b:pull(a, 0)
+					for _, p in ipairs(P) do eq(bodies(p, 6), how == "deleted" and "" or now) isNil(p.ledger.claims[first]) end
+				end
+				a:logout()
+				eq(bodies(a, 6), how == "deleted" and "" or now) isNil(a.ledger.claims[first])
+			end)
+		end
+	end
+
+	it("a change that ended before it was signed leaves nothing to sign", function()
+		local a = world(1)[1]
+		a:write(5, nil, true)
+		truthy(a.writer:Pending(2))
+		later(200)
+		isNil((a.writer:Seal(2)))
+		falsy(a.writer:Pending(2)) isNil(next(a.ledger:Entries(a.key.writer, 2)))
+	end)
+
 	it("the mark may arrive before the record (T8)", function()
 		local P = world(3)
 		local a, b, c = P[1], P[2], P[3]

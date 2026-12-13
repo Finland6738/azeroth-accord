@@ -339,12 +339,18 @@ function Ledger:EndorsedNow(leaf, rev, except)
 	return false
 end
 
--- Rule 2, but for the number of revisions of one writer. `rev` is the content.
+-- Rule 2, but for the number of revisions of one writer. `rev` is the content. nil: only a confirmation holds it, and whose key
+-- confirms it, or whether its writer is an officer, is not known yet.
 function Ledger:IsListed(leaf, rev)
 	if rev.e and rev.e < self:Today() then return false end
 	if self:Entry(leaf, rev) then return true end
 	-- endorsed, and its writer is known not to be an officer any more
-	return self.host.officer(rev.w, rev.a) == false and self:EndorsedNow(leaf, rev)
+	local endorsed = self:EndorsedNow(leaf, rev)
+	if endorsed == false then return false end
+	local officer = self.host.officer(rev.w, rev.a)
+	if officer == true then return false end
+	if officer == nil then return nil end
+	return endorsed
 end
 
 -- Rule 3: true, false, or nil when it is not known yet.
@@ -377,22 +383,26 @@ local function missed(self, leaf, set, tag, today)
 end
 
 -- The listed and authorised revisions of a record in no order, the names they carry as { [name] = true }, and what is known to be
--- in the way of a full answer: { missing = n (claimed, the content is not here), waiting = n (a right not known), refused = n
--- (listed, without the right) }.
+-- in the way of a full answer: { missing = n (claimed, the content is not here), waiting = n (a right, or who confirms, not
+-- known), refused = n (listed, without the right) }.
 function Ledger:Listed(set, id)
 	local tag = Revision.Tag(set, id)
 	local bySet, info = self.at[set], { missing = 0, waiting = 0, refused = 0 }
 	local leaves = bySet and bySet[tag]
 	if not leaves then return {}, {}, info end
-	local good, named, writers, today = {}, {}, {}, self:Today()
+	local good, named, writers, unsure, today = {}, {}, {}, {}, self:Today()
 	for leaf in pairs(leaves) do
 		local rev = self.revs[leaf]
 		if not rev then
-			if missed(self, leaf, set, tag, today) then info.missing = info.missing + 1 end
-		elseif rev.s == set and rev.i == id and self:IsListed(leaf, rev) then
-			local mine = writers[rev.w]
-			if not mine then mine = {} writers[rev.w] = mine end
-			mine[#mine + 1] = { leaf = leaf, rev = rev }
+			if missed(self, leaf, set, tag, today) then info.missing = info.missing + 1
+			elseif self:EndorsedNow(leaf) == nil then unsure[#unsure + 1] = leaf end
+		elseif rev.s == set and rev.i == id then
+			local listed = self:IsListed(leaf, rev)
+			if listed then
+				local mine = writers[rev.w]
+				if not mine then mine = {} writers[rev.w] = mine end
+				mine[#mine + 1] = { leaf = leaf, rev = rev }
+			elseif listed == nil then unsure[#unsure + 1] = leaf end
 		end
 	end
 	for _, mine in pairs(writers) do
@@ -407,6 +417,8 @@ function Ledger:Listed(set, id)
 			else info.refused = info.refused + 1 end
 		end
 	end
+	-- held only by a confirmation of which that is not known: it waits (ENG-X5), unless a good one names it anyway
+	for _, leaf in ipairs(unsure) do if not named[Revision.Name(leaf)] then info.waiting = info.waiting + 1 end end
 	return good, named, info
 end
 
