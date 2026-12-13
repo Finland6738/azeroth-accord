@@ -1,0 +1,58 @@
+# M30 — New sync engine: the addon on top of it
+
+**Goal:** every page and module of Accord works on the new engine, without being rewritten, and says clearly what is in conflict, waiting or missing. The plan and its common rules are in [M26](M26-engine-foundations.md).
+
+**Exit criterion:** the list *must still pass* of M26.2 is green on the new engine; no function is lost; time per frame, memory and file are not worse than today's.
+
+## M30.1 — The same calls as today
+- Branch: `step/m30-1-facade`
+- Depends on: M29.6
+- Scope: `Store:Put`, `Get`, `Records`, `Count` and the event `STORE_CHANGED` answered by the new engine, chosen by one switch of development. The event says what changed, and its listeners run in slices.
+- Done when:
+  - [ ] The tests of the modules run with both engines, with no change in the modules.
+- Tests: `test_store` and the modules' tests with the switch on.
+- Suggested: Opus, high.
+
+## M30.2 — Members' sets
+- Branch: `step/m30-2-member-sets`
+- Depends on: M30.1
+- Scope: the sets every member sees, in the order of M26.2: accounts, contacts and recipes; co-play, activity and quests; calendar, season and availability; orders, board and auctions; handbook, news, polls and community.
+- Done when:
+  - [ ] Each set has its row of M26.2 in the code, its rules and its tests green.
+- Suggested: Opus, high. It may be shipped in more than one pull request.
+
+## M30.3 — Officers' sets, likes and votes
+- Branch: `step/m30-3-officer-sets`
+- Depends on: M30.2
+- Scope: timeline, notes, absences, trials, security, applications; bank requests with their fixed steps and the four-eyes rule; likes and polls, anonymous as today, signed by the officer who counts them.
+- Done when:
+  - [ ] The same totals on every client; nobody can tell who voted; nothing of the officers reaches a member.
+- Tests: the modules' tests, `test_likes`, `test_polls`, `test_bank_requests`.
+- Suggested: Opus, high.
+
+## M30.4 — What the player sees
+- Branch: `step/m30-4-states`
+- Depends on: M30.3
+- Scope: in the pages: *two versions, choose*, *waiting for an officer*, *a newer version is missing*, *only on this computer*, *old and unsigned*; for officers the list *to review*; the notice of an unknown key on one's own character. No new switch for the player (ADR 0031).
+- Done when:
+  - [ ] An officer settles a conflict in two clicks and sees both texts; every text in the nine languages; icons from `ui-icons.md`.
+- Docs: wiki pages on conflicts and keys, mockup images.
+- Real client: the look of each state.
+- Suggested: Opus, high.
+
+## M30.5 — Backup, settings, diagnostics
+- Branch: `step/m30-5-around`
+- Depends on: M30.3
+- Scope: the personal backup on the new data, without the private key; sizes and *What I share*; `/accord debug` with the state of the guild, lists, waits, refusals by reason and the slowest steps, with no names.
+- Done when:
+  - [ ] A backup of today's addon still opens; one of a year ago brings no deleted record back.
+- Tests: `test_backup`, `test_report`, `test_settings`.
+- Suggested: Sonnet, high.
+
+## M30.6 — The whole suite and approval
+- Branch: `docs/m30-6-report`
+- Depends on: M30.4, M30.5
+- Scope: every test with the new engine, one process for each file; the comparison of time, memory, file and traffic.
+- Done when:
+  - [ ] *Must still pass* is green; each rewritten test has its reason; the owner has seen the pages and approves M31.
+- Suggested: Sonnet, high.

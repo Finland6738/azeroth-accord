@@ -1,0 +1,63 @@
+# M29 — New sync engine: discovery and transfer
+
+**Goal:** a client finds out what it lacks and gets it from anybody who may give it, with little traffic, through any interruption. The plan and its common rules are in [M26](M26-engine-foundations.md).
+
+**Exit criterion:** in the simulator, on five seeds: at most 500 B/min per client while people log in and out, 2,048 for the busiest, 100 at rest, 10 KB for a login; a change reaches everybody in 3 minutes with 1% of the packets lost; any missing part is recovered with the author away.
+
+**The weak point, known before starting:** in a small model the traffic at rest is far below today's, but **the average during continuous logins is higher**: 381–404 B/min with small records, 518–644 with ordinary ones, against today's 334 and the limit of 500. A denser text form brings the second back to 459–485. So M29.1 comes first, and if the limit is exceeded after two rounds of tuning the work stops and comes back to the owner.
+
+## M29.1 — Packets
+- Branch: `step/m29-1-wire`
+- Depends on: M28.6
+- Scope: `Engine/Wire.lua`: two new prefixes, one for control and one for data; the packet of 255 bytes as the unit; no message over 6 packets; fixed binary forms for lists; a text form denser than Base64, if it gains at least 15%; pace, lockdown, fight and instance as today.
+- Done when:
+  - [ ] Every byte form survives the round trip; the gain is written down.
+- Tests: new `Tests/test_engine_wire.lua`.
+- Real client: the bytes allowed, from M26.6.
+- Suggested: Opus, high.
+
+## M29.2 — Who lacks what
+- Branch: `step/m29-2-discovery`
+- Depends on: M29.1
+- Scope: `Engine/Gossip.lua`: one short beacon for all the writers, silent if two others already said the same; the answer lists only the differences; growing waits. A difference that cannot be solved is remembered and wakes nobody. What a client chose not to download never looks like a difference.
+- Done when:
+  - [ ] Clients in step send only rare beacons, and their cost does not grow with the guild.
+  - [ ] One client that can never accept one writer leaves the guild silent.
+- Tests: new `Tests/test_engine_discovery.lua`.
+- Suggested: Opus, high.
+
+## M29.3 — Asking, answering, resuming
+- Branch: `step/m29-3-transfer`
+- Depends on: M29.2
+- Scope: `Engine/Exchange.lua`: one request for everything that is missing; only differences travel, and long lists by pages; each version is checked and written alone; the rest is asked for again after any cut. One answer on `GUILD` serves everybody; a page is answered by whisper, from several providers.
+- Done when:
+  - [ ] Cut after every single packet, with a `/reload`, a crash or the provider gone: the rest arrives, nothing is asked for twice without a growing wait.
+  - [ ] Any part of 100 versions missing, author and officers away, one member online: complete.
+- Tests: new `Tests/test_engine_transfer.lua`.
+- Suggested: Opus, high.
+
+## M29.4 — Officers' data, short-lived data, direct messages
+- Branch: `step/m29-4-services`
+- Depends on: M29.3
+- Scope: the officers' lists and beacons only on `OFFICER` (or the way chosen in M26.6); the short-lived sets (group listings, rallies) first hand; the messages between two players (votes, receipts, applications, quiz, equipment) on the new packets.
+- Done when:
+  - [ ] No officers' byte on `GUILD` or to a member in any run of the simulator.
+- Tests: new `Tests/test_engine_services.lua`.
+- Suggested: Opus, high.
+
+## M29.5 — Floods and large guilds
+- Branch: `step/m29-5-limits`
+- Depends on: M29.4
+- Scope: every queue, cache and waiting area has a limit and drops what can be asked for again; budgets for each sender; false beacons, false lists, invented writers; 1,000 clients logging in together.
+- Done when:
+  - [ ] Each limit is filled by a test, the others go on, and the long test of the 1,000 logins is inside its limits.
+- Tests: new `Tests/test_engine_limits.lua`, the long tests.
+- Suggested: Opus, high.
+
+## M29.6 — Traffic, comparison, approval
+- Branch: `docs/m29-6-report`
+- Depends on: M29.5
+- Scope: the 50 clients of SPEC-09 §2 with the two engines, same scenario, five seeds; a newcomer with 5,379 records and one, three and five providers; the size and number of lines against M25.
+- Done when:
+  - [ ] The table is written, also where the new engine is worse; the limits hold; the owner approves M30.
+- Suggested: Sonnet, high.

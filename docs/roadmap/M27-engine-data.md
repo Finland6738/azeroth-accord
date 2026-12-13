@@ -1,0 +1,75 @@
+# M27 — New sync engine: the data
+
+**Goal:** versions, signed lists, deletions and conflicts work and are proven, with no network and no game. The plan and its common rules are in [M26](M26-engine-foundations.md).
+
+**Exit criterion:** 20,000 random histories with crashes, copied computers, old backups, lost files and changes of rank: no data lost, nothing deleted comes back, every client agrees. An independent review that tried to break the rules found nothing open.
+
+**What is already known:** a first version of the rules was wrong, and its own model did not see it; a review did. The corrected rules hold in 4,500 histories of a small model. The model is not the code.
+
+## M27.1 — A version of a record
+- Branch: `step/m27-1-revisions`
+- Depends on: M26.6
+- Spec: SPEC-29, data
+- Scope: `Engine/Revision.lua`: the fields (set, id, author, writer, stamp, session, names of the versions it replaces, end day, kind, content), one canonical form, the fingerprint. A version never changes.
+- Done when:
+  - [ ] The same bytes in Lua and in Python, and in clients of different languages.
+  - [ ] Wrong, huge or too deep content is refused with a reason and no error.
+- Tests: new `Tests/test_engine_revision.lua`, with vectors in `Tests/fixtures/`.
+- Suggested: Opus, high.
+
+## M27.2 — The signed list
+- Branch: `step/m27-2-seals`
+- Depends on: M27.1, M26.5
+- Scope: `Engine/Seal.lua`: one list for each writer and level, divided in pages of about 24 entries, each page with its fingerprint; the sessions the writer knows; the signature. A record that ends does not change the list.
+- Done when:
+  - [ ] One change touches one page. A list is rebuilt from its differences and recognised as right or wrong.
+  - [ ] Building and checking run in the executor, no step over 1 ms.
+- Tests: new `Tests/test_engine_seal.lua`.
+- Suggested: Opus, high.
+
+## M27.3 — When a version is valid
+- Branch: `step/m27-3-validity`
+- Depends on: M27.2
+- Scope: the four rules (closed list, listed, authorised, current) and the rule for who signs: a writer leaves out only what **they** replaced. The random histories in the test suite, with a judge that knows what each computer really saw. Each rule is also switched off in a test, to prove that the judge notices.
+- Done when:
+  - [ ] 300 histories at every run, 20,000 before the approval: no violation.
+  - [ ] Every limit is reached by at least one history; a test that never reaches its limit fails.
+- Tests: new `Tests/test_engine_validity.lua`.
+- Suggested: Opus, high.
+
+## M27.4 — Deletions, end dates, grace
+- Branch: `step/m27-4-deletions`
+- Depends on: M27.3
+- Scope: a mark lives as long as something it names could come back; what replaces a version ends no earlier than it does; the content of replaced versions and the last list of each day are kept 14 days; sweeps in slices.
+- Done when:
+  - [ ] Clients away for 30, 100 and 400 days and a backup of two years bring nothing back.
+  - [ ] No sweep step over 1 ms with 25,000 records; the size of the permanent marks is written down.
+- Tests: new `Tests/test_engine_deletions.lua`.
+- Suggested: Opus, high.
+
+## M27.5 — Two versions at the same time
+- Branch: `step/m27-5-conflicts`
+- Depends on: M27.3
+- Scope: the five policies of M26.2 (own, append, union, steps, review). In a *review* set both versions stay until a third names them.
+- Done when:
+  - [ ] Every order of arrival gives the same view on every client, and no change to a *review* set disappears.
+- Tests: new `Tests/test_engine_policies.lua`.
+- Suggested: Opus, high.
+
+## M27.6 — The saved file
+- Branch: `step/m27-6-vault`
+- Depends on: M27.3
+- Scope: `Engine/Vault.lua` and a new saved table, `AzerothAccordVaultDB`; the files of M25 are never written. Version of the format, check at login in slices, a damaged page set aside and asked for again. Plain tables and packed text are compared: size, login, memory, first page.
+- Done when:
+  - [ ] With 5,000 records: file at most 1.5 times today's, memory not over today's, measured the same way; the form is chosen with the numbers.
+  - [ ] A crash at any point leaves a file that opens.
+- Tests: new `Tests/test_engine_vault.lua`, `test_large_guild`.
+- Suggested: Opus, high.
+
+## M27.7 — Review and approval
+- Branch: `docs/m27-7-report`
+- Depends on: M27.4, M27.5, M27.6
+- Scope: a reviewer who did not write the rules tries to break them, with scripts; the report for the owner.
+- Done when:
+  - [ ] Every finding is closed or written in SPEC-10; the owner approves M28.
+- Suggested: Opus, high, in a session of its own.
