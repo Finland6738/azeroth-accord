@@ -21,8 +21,8 @@
 - Depends on: M29.1
 - Scope: `Engine/Gossip.lua`: one short beacon for all the writers, silent if two others already said the same; the answer lists only the differences; growing waits. A difference that cannot be solved is remembered and wakes nobody. What a client chose not to download never looks like a difference.
 - Done when:
-  - [ ] Clients in step send only rare beacons, and their cost does not grow with the guild.
-  - [ ] One client that can never accept one writer leaves the guild silent.
+  - [x] Clients in step send only rare beacons, and their cost does not grow with the guild.
+  - [x] One client that can never accept one writer leaves the guild silent.
 - Tests: new `Tests/test_engine_discovery.lua`.
 - Suggested: Opus, high.
 

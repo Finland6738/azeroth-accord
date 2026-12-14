@@ -494,8 +494,8 @@ vault = { format = 1,
 | Message | Channel | Content | Size |
 |---|---|---|---:|
 | `INTRO` | `GUILD` | public key, character, version, signature of "this key speaks for this character in this guild" | 1 packet |
-| `BEACON` | `GUILD`, `OFFICER` | 40 sums of 4 bytes over the lines of that audience: members' shelves on `GUILD`, the officers' shelf only on `OFFICER` | 1 packet |
-| `LINES` | `GUILD`, `OFFICER` | for the sums that differ: writer (4), shelf, newest stamp, short hash (4) | 14 B per line |
+| `BEACON` | `GUILD`, `OFFICER` | 40 sums of 4 bytes over the lines of that audience: on `GUILD` 20 for the shelf `now` and 20 for `page`, the officers' shelf only on `OFFICER`; and whether a page is open here | 1 packet |
+| `LINES` | `GUILD`, `OFFICER` | for the sums that differ: writer (4), shelf, newest stamp, short hash (3) | 13 B per line |
 | `WANT` | `GUILD`, `OFFICER` | lines or single revisions that are missing, and what is held | 1 packet, normally |
 | `UNIT` | `GUILD`, `OFFICER`, whisper | seal, changes of its list or whole pages of it, revisions | 1–6 packets |
 | `CLAIM` | `GUILD`, `OFFICER` | "I answer this request" (only for answers by whisper) | 1 packet |
@@ -512,7 +512,7 @@ A line must not depend on what one client happens to know:
 
 - it needs a seal whose signature is right, **not** a key already confirmed. A newcomer that cannot judge a writer yet still has the line; only the view waits;
 - the public key travels with the seal when it is asked for;
-- refused revisions, rights and choices never change a line.
+- refused revisions, rights and choices never change a line, and neither does a writer whose character is not known here: clients that hold the same lists would differ for ever.
 
 ```mermaid
 sequenceDiagram
@@ -527,6 +527,10 @@ sequenceDiagram
   N->>N: checks seals, compares the lists
   N->>G: WANT, only the single revisions still missing
 ```
+
+**The shelf `page` is in less of a hurry.** While nobody has a page open, its differences are talked about once in five minutes by the whole guild, so that one answer serves all who came in meanwhile. Who opens a page says so in the beacon and is answered at once; going from page to page says it once in five minutes, because the beacon is the same for all the pages. A change made while one is here arrives at once in any case.
+
+**A message of lines says whole sums**, so what is not in it is known to be missing. A sum with more than 80 lines goes in parts, and each says from which line to which it speaks. (In the first code such a sum did not fit in a message and was never said: a member who invents writers could have closed a twentieth of the guild that way.)
 
 Three rules keep it quiet:
 
@@ -606,10 +610,10 @@ The comparison with M25 is **not** a fair race: the model has no lockdowns, no o
 
 | Case | Answer |
 |---|---|
-| False beacon, to make the others speak | Each sender's beacons count once a minute, and an unsolved difference waits. Nobody is ignored for it: an honest newcomer looks the same |
+| False beacon, to make the others speak | Each sender's beacons count once in 25 s (an honest client leaves 30 s between two), one more when it opens a page, and an unsolved difference waits. Nobody is ignored for it: an honest newcomer looks the same |
 | False beacon equal to ours, to keep us silent | Two different senders are needed; the hourly beacon goes anyway |
 | A line with an invented time | Not believed: a line enters only with a seal whose signature is right |
-| A member who invents many writers | A writer that speaks for nobody known counts among at most 400, 100 an hour from one sender; after 30 days they go. (One an hour, as first written, would have stopped a newcomer, who meets all the writers of the guild at once.) Only a writer that speaks for somebody, or that two different senders named, enters the sums |
+| A member who invents many writers | A writer that speaks for nobody known counts among at most 400, 100 an hour from one sender; after 30 days they go. (One an hour, as first written, would have stopped a newcomer, who meets all the writers of the guild at once.) They enter the sums like the others: all the clients hold them |
 | Flood of `WANT` | Budget per sender; the same answer not twice in 60 s |
 | Flood of false seals | Each costs 15 ms: cheap checks first, 16 waiting per sender, 10 false ones = ignored for 10 minutes |
 | Two halves of the guild that do not hear each other | Both work; the first common client joins them |
