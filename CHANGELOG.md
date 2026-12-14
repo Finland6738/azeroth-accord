@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **The new sync engine, switched off: it knows which guild it is in, and when it does not** ([M28.1](docs/roadmap/M28-engine-guild-keys.md), `Engine/Guild.lua`, [SPEC-29 §10.2](docs/specs/SPEC-29-sync-engine.md)). A guild that the game does not give for a moment is a doubt, never an exit: in a doubt nothing is sent, taken in or deleted, and what the player writes is kept. Nothing in the addon calls it before `v0.31.0`.
+
 ## [0.27.0] - 2026-12-13
 
 ### Read first

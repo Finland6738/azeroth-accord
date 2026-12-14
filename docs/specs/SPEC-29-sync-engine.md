@@ -1,6 +1,6 @@
 # SPEC-29: The new sync engine (immutable versions, signed lists)
 
-**Status: approved by the owner on 2026-12-13 (decisions in §14), step [M26.1](../roadmap/M26-engine-foundations.md). Nothing of it is in the code.** A new engine replaces the sync of M25, and the data of every member are signed: this point becomes final with the measures of M26.6. The values marked PROPOSAL are still to be measured or approved in their steps. The reasons and the alternatives are in [ADR 0048](../adr/0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md).
+**Status: approved by the owner on 2026-12-13 (decisions in §14), step [M26.1](../roadmap/M26-engine-foundations.md). The addon still runs on the sync of M25: what is ready of the new engine (M26, M27 and the steps ticked in M28) is in the code and switched off until M31.4.** A new engine replaces the sync of M25, and the data of every member are signed: this point becomes final with the measures of M26.6. The values marked PROPOSAL are still to be measured or approved in their steps. The reasons and the alternatives are in [ADR 0048](../adr/0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md).
 
 [SPEC-28](SPEC-28-sync-v2.md) stays valid for the published versions until the change-over of [M31.4](../roadmap/M31-engine-changeover.md).
 
@@ -668,7 +668,9 @@ With no guild known yet in this login the state is *unknown*.
 
 `EXIT_CONFIRM` is 60 s, PROPOSAL, to be set from the losses measured in M26.6. The roster answers *officer, member, unknown, gone*; "gone" needs two complete pictures at least 60 s apart.
 
-**A guild that changes name** would make every seal worthless, because the guild is in the signed text, and absent authors could not sign again. **[game]** whether it can happen on Forever at all. If it can, the Guild Master's client signs one statement, "this guild was K until now", and the old seals count under the new name. The form is fixed in M28.1 (ENG-R8).
+**In the code** (`Engine/Guild.lua`, M28.1): "two equal readings" are 5 s in a row with the same answer, another answer in between starts the count again, and so does a loading screen. The first name of a login is believed at once, because there is no known guild to protect. Nothing calls it yet.
+
+**A guild that changes name** would make every seal worthless, because the guild is in the signed text, and absent authors could not sign again. **[game]** whether it can happen on Forever at all. If it can, the Guild Master's client signs one statement, "this guild was K until now", and the old seals count under the new name. **Not written:** nobody knows yet whether the game allows it, so no form of that statement was fixed in M28.1 (ENG-R8).
 
 ### 10.3 Keys
 

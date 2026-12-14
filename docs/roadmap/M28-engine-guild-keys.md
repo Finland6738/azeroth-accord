@@ -9,7 +9,7 @@
 - Depends on: M27.7
 - Scope: `Engine/Guild.lua`: the states *unknown, confirmed, uncertain, none*; what each one allows, in one place; the wait of M26.6 before an exit; changes written during a doubt are saved at once and sent at the return (owner, 2026-12-12).
 - Done when:
-  - [ ] Losses of 5 to 600 s of each source, loading screens and a real exit, change and return: right state, nothing deleted.
+  - [x] Losses of 5 to 600 s of each source, loading screens and a real exit, change and return: right state, nothing deleted (`Tests/test_engine_guild.lua`).
 - Tests: new `Tests/test_engine_guild.lua`.
 - Real client: an evening with `/accord debug`: no false change.
 - Suggested: Opus, high.
