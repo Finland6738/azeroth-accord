@@ -1,6 +1,6 @@
 # SPEC-29: The new sync engine (immutable versions, signed lists)
 
-**Status: approved by the owner on 2026-12-13 (decisions in §14), step [M26.1](../roadmap/M26-engine-foundations.md). The addon still runs on the sync of M25: what is ready of the new engine (M26 to M28 and the steps ticked in M29) is in the code and switched off until M31.4.** A new engine replaces the sync of M25, and the data of every member are signed: this point becomes final with the measures of M26.6. The values marked PROPOSAL are still to be measured or approved in their steps. The reasons and the alternatives are in [ADR 0048](../adr/0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md).
+**Status: approved by the owner on 2026-12-13 (decisions in §14), step [M26.1](../roadmap/M26-engine-foundations.md). The addon still runs on the sync of M25: what is ready of the new engine (M26 to M29) is in the code and switched off until M31.4.** A new engine replaces the sync of M25, and the data of every member are signed: this point becomes final with the measures of M26.6. The values marked PROPOSAL are still to be measured or approved in their steps. The reasons and the alternatives are in [ADR 0048](../adr/0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md).
 
 [SPEC-28](SPEC-28-sync-v2.md) stays valid for the published versions until the change-over of [M31.4](../roadmap/M31-engine-changeover.md).
 
@@ -642,7 +642,7 @@ The model was **not** a fair race with M25: it has no lockdowns, no officers' ch
 | at rest, average, B/min | 100 | 79 | 1.5 |
 | a change reaches everybody, 1% of the packets lost (30 clients, 3 seeds, 3,600 deliveries) | 99% in 3 min | up to 25 min | **99% in 95 s**, the last after 6 min |
 
-**The verdict: one seed of fifteen is over the limit (513, on a first day).** The criterion of M29 asks for every one of the five, and the two rounds of tuning are used. So M29.6 is not closed, `v0.29.0` was not published, and the owner decides.
+**The verdict: one seed of fifteen is over the limit (513, on a first day).** The criterion of M29 asks for every one of the five, and the two rounds of tuning are used. The work stopped, and the owner accepted it as it is for `v0.29.0` (2026-12-14). **The limit is not raised:** it stays 500, and it is measured again in M30.6.
 
 | Round | First day | Any day, ordinary records | Any day, tiny records | What changed |
 |---|---:|---:|---:|---|

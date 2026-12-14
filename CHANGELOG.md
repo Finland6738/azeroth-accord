@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-14
+
+### Read first
+
+- **Nothing changes for a player.** This version adds only the next hidden part of the new sync engine, switched off: how clients find out what they lack and get it from each other ([M29](docs/roadmap/M29-engine-exchange.md), [SPEC-29 §9](docs/specs/SPEC-29-sync-engine.md)). Nothing in the addon calls it before `v0.31.0`.
+- **The sync protocol is the same** (protocol 2): it talks to every `v0.25.x`, to `v0.27.0` and to `v0.28.0`. Versions up to `v0.24` exchange nothing with it: **the whole guild must be on `v0.25.0` or later**. New files were added: **restart the game** after updating.
+- **Not checked in the real client**, like the milestones before it: the owner does every in-game check at the end.
+- **One traffic measure of the new engine is over its limit**, and the owner accepted it for this version: on the first day of a guild, with 50 clients that come and go all the time, one simulated run of five sent 513 bytes a minute for each client against the limit of 500. The limit stays 500. The engine is off, so nobody sends this.
+
 ### Added
 
 - **The new sync engine, switched off: its packets** ([M29.1](docs/roadmap/M29-engine-exchange.md), `Engine/Wire.lua`, [SPEC-29 §9.1](docs/specs/SPEC-29-sync-engine.md)). Questions and data travel apart, so a long transfer never delays a question, and the same data take a quarter less room than in Base64. Nothing in the addon calls it before `v0.31.0`. Not checked in the real client.
@@ -11,7 +20,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **The new sync engine, switched off: it asks, answers and goes on after any interruption** ([M29.3](docs/roadmap/M29-engine-exchange.md), `Engine/Exchange.lua`, `Engine/Node.lua`, [SPEC-29 §9.3, §9.4](docs/specs/SPEC-29-sync-engine.md)). Only what is missing travels, from anybody who has it, also when its author and the officers are away. A lost packet, a `/reload`, a crash or a provider who leaves cost only the rest. Long lists and long texts go in pieces that can be checked one by one.
 - **The new sync engine, switched off: the officers' data, the short-lived data and the messages between two players** ([M29.4](docs/roadmap/M29-engine-exchange.md), `Engine/Services.lua`, [SPEC-29 §9.3](docs/specs/SPEC-29-sync-engine.md)). What a member declares for the officers goes by whisper to one officer until it is confirmed, and never to anybody else. Long messages go in parts. Who comes back after a crash is answered at once, also when it had just asked for the same.
 - **The new sync engine, switched off: floods, lies and large guilds** ([M29.5](docs/roadmap/M29-engine-exchange.md), [SPEC-29 §6.4, §9.6](docs/specs/SPEC-29-sync-engine.md)). Every queue and memory has a limit and a test that fills it. A member with a modified addon who invents beacons, lists or questions costs the others little and stops nothing.
-- **The new sync engine, switched off: its traffic, measured and cut by a fifth to a third** ([M29.6](docs/roadmap/M29-engine-exchange.md), [SPEC-29 §9.5](docs/specs/SPEC-29-sync-engine.md)). With 50 clients that come and go all the time, each sends 235 bytes a minute, against 334 of today's sync; at rest 1.5 against 79; a change reaches 99% of the guild in a minute and a half instead of up to 25 minutes. On the first day of a guild it is at the limit of 500 and once over it, so this milestone is not closed yet. Who comes for the first time gets long lists from several members at once.
+- **The new sync engine, switched off: its traffic, measured and cut by a fifth to a third** ([M29.6](docs/roadmap/M29-engine-exchange.md), [SPEC-29 §9.5](docs/specs/SPEC-29-sync-engine.md)). With 50 clients that come and go all the time, each sends 235 bytes a minute, against 334 of today's sync; at rest 1.5 against 79; a change reaches 99% of the guild in a minute and a half instead of up to 25 minutes. On the first day of a guild it is 460 on average, and one run of five is over the limit of 500. Who comes for the first time gets long lists from several members at once.
 
 ## [0.28.0] - 2026-12-14
 
