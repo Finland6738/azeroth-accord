@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-14
+
+### Read first
+
+- **Nothing changes for a player.** This version adds only the next hidden part of the new sync engine, switched off: which guild it is in, who wrote what and who has the right to ([M28](docs/roadmap/M28-engine-guild-keys.md), [SPEC-29 §10](docs/specs/SPEC-29-sync-engine.md)). Nothing in the addon calls it before `v0.31.0`.
+- **The sync protocol is the same** (protocol 2): it talks to every `v0.25.x` and to `v0.27.0`. Versions up to `v0.24` exchange nothing with it: **the whole guild must be on `v0.25.0` or later**. New files were added: **restart the game** after updating.
+- **Not checked in the real client**, like the milestones before it: the owner does every in-game check at the end.
+
 ### Added
 
 - **The new sync engine, switched off: it knows which guild it is in, and when it does not** ([M28.1](docs/roadmap/M28-engine-guild-keys.md), `Engine/Guild.lua`, [SPEC-29 §10.2](docs/specs/SPEC-29-sync-engine.md)). A guild that the game does not give for a moment is a doubt, never an exit: in a doubt nothing is sent, taken in or deleted, and what the player writes is kept. Nothing in the addon calls it before `v0.31.0`.

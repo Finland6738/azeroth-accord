@@ -381,6 +381,8 @@ The last four show that the judge sees the mistakes. The model proves nothing ab
 
 **8,000 more histories, with the keys and ranks of §10** (before `v0.27.0`, 2026-12-13) broke in 21: a change replaced before it was signed came back (14, see §8.3), and computers that did not know the key of a confirmation showed less without saying so (7, see §10.4). Both are corrected, each with a test (`Tests/test_engine_deletions.lua`, `Tests/test_engine_policies.lua`). The next run of new histories broke one: two computers of one key took back and wrote the same confirmation for ever (see §10.4); corrected and tested too. The run after that broke one without keys: every copy of the list that had dropped a replaced version was lost, and the old version was shown beside the new one. The rule of §8.1 was the limit, not the code: names without a list now stay 400 days in every record that more than one account writes.
 
+**4,200 new histories with keys and ranks** (before `v0.28.0`, 2026-12-14), the first with `Engine/Authority.lua` as it is on `main`: no fault. 3,300 ran before the change of the revocations (§10.3), 900 after it. The histories make no revocation: that is tested apart, in `Tests/test_engine_keys.lua`.
+
 **Two losses accepted openly:**
 
 - If everybody who held a revision loses it, it is lost (ENG-X1). The seal still names it. The page shows the previous version if it is still here, marked "a newer one exists, nobody has it". After 400 days of play (not of the calendar: who comes back after a year meets the others first) its writer's computer takes it out of the list. (It was 30 days: the histories of M27.4 showed that a change was lost when its writer had crashed and the only other holder was away for longer.)

@@ -11,7 +11,7 @@
 - Done when:
   - [x] Losses of 5 to 600 s of each source, loading screens and a real exit, change and return: right state, nothing deleted (`Tests/test_engine_guild.lua`).
 - Tests: new `Tests/test_engine_guild.lua`.
-- Real client: an evening with `/accord debug`: no false change.
+- Real client: an evening with `/accord debug`: no false change. Possible only after M30.5: until then nothing calls this file, and the report does not show it.
 - Suggested: Opus, high.
 
 ## M28.2 — One picture of the roster
