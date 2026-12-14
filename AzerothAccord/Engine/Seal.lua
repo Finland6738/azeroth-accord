@@ -34,6 +34,7 @@ Seal.PAGE = 16               -- entries of a page, on average at most
 Seal.MAX = 2000              -- entries of a list (SPEC-29 §6.4): over it the change is refused
 Seal.MAX_SESSIONS = 500
 Seal.ENTRY = 31
+Seal.GOOD = 36               -- names of good lists in one revocation: normally three, one for each shelf
 Seal.PURPOSE, Seal.PAGE_TAG, Seal.ROOT_TAG, Seal.KNOWN_TAG = "AzAccord/seal/3", "AzAccord/page/3", "AzAccord/root/3", "AzAccord/known/3"
 
 local function hash(text, yield) return ns.Hash.SHA256(text, yield) end
@@ -210,6 +211,10 @@ function Seal.Known(full, part, floorAt, yield)
 	for i, s in ipairs(parts) do parts[i] = num(s, 3) .. num(part[s], 5) end
 	return Bytes.ToText(hash(Seal.KNOWN_TAG .. "\0" .. num(floorAt or 0, 5) .. num(#full, 2) .. concat(out) .. concat(parts), yield))
 end
+
+-- The name of a signed list in a revocation (M28.4): of the WHOLE signature. Its first half can be the same for two lists, for who
+-- has the key. 12 characters.
+function Seal.Name(seal) return Bytes.ToText(sub(hash("AzAccord/list/1\0" .. seal.g), 1, 9)) end
 
 -- The 9 bytes of a guild in the signed text.
 function Seal.Guild(key) return sub(hash("AzAccord/guild/3\0" .. key), 1, 9) end

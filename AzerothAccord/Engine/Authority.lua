@@ -10,7 +10,8 @@
 -- "Not known yet" is an answer of its own: what depends on it waits (ENG-S3). Nothing here depends on what this client
 -- accepted before (ENG-S7).
 --
--- A key is REVOKED from a moment on: what it signed later is worth nothing, its lists up to then stay good. A revocation counts
+-- A key is REVOKED from a moment on, and the revocation NAMES its last good lists (Seal.Name): only these stay good. The moment
+-- alone would not do, because who has the key can date a new list back. A revocation counts
 -- when it is heard from the character itself, or when who may confirm the key signs it (the set `_revoke`). The signature of
 -- another key of the same character is not enough: the stolen key could revoke the good one (ENG-S8).
 --
@@ -27,14 +28,17 @@ ns.Engine.Authority, ns.modules = Authority, ns.modules or {}
 ns.modules.EngineAuthority = Authority
 
 local type, pairs, ipairs, next, setmetatable = type, pairs, ipairs, next, setmetatable
-local min = math.min
-local Bytes, Sets, Revision = ns.Engine.Bytes, ns.Engine.Sets, ns.Engine.Revision
+local min, sub = math.min, string.sub
+local Bytes, Sets, Revision, Seal = ns.Engine.Bytes, ns.Engine.Sets, ns.Engine.Revision, ns.Engine.Seal
+local NONE = {}
 
 Authority.KEYS = 4            -- keys of one character that count; a fifth needs an officer
 Authority.ENOUGH = 2          -- an officer's client adds its confirmation while fewer present officers gave one
+Authority.NAMES = 200         -- names of good lists kept for one revoked key: a character that goes on revoking adds no more
 Authority.UNCONFIRMED = 30    -- days a writer nobody speaks for is remembered
 
--- `writers`: the saved { [writer] = { pk = text, chars = { [guid] = day heard }, till = stamp or nil (revoked), seen = day } }.
+-- `writers`: the saved { [writer] = { pk = text, chars = { [guid] = day heard }, till = stamp or nil (revoked), good = { [name of a
+-- list] = true } with it, seen = day } }.
 function Authority.New(host, writers)
 	return setmetatable({ host = host, writers = writers or {}, said = { _bind = {}, _revoke = {} }, ledger = nil,
 		count = 0 }, Authority)   -- count: grows when the known writers change
@@ -93,10 +97,19 @@ function Authority:Said(leaf, rev, there)
 	end
 end
 
+-- Adds to `good` the names of lists in the text of a revocation (12 characters each). What is not such a text names none.
+local function names(good, text)
+	if type(text) ~= "string" or #text % 12 ~= 0 or #text > 12 * Seal.GOOD then return end
+	for i = 1, #text, 12 do
+		local name = sub(text, i, i + 11)
+		if Bytes.IsText(name, 12) then good[name] = true end
+	end
+end
+
 -- Who of the present officers whose key was heard first hand says so about (writer, guid): the number of different people,
--- whether the Guild Master is one, and the lowest stamp in the records.
+-- whether the Guild Master is one, the lowest stamp in the records, and the good lists they name.
 local function voices(self, set, writer, guid)
-	local people, n, master, stamp = {}, 0, false, nil
+	local people, n, master, stamp, good = {}, 0, false, nil, {}
 	for leaf, about in pairs(self.said[set][writer] or {}) do
 		local rev = self.ledger and self.ledger.revs[leaf]
 		if about == guid and rev and self.ledger:Entry(leaf, rev) then
@@ -107,11 +120,14 @@ local function voices(self, set, writer, guid)
 				if not known then people[rev.w] = rev.a n = n + 1 end
 				if self.host.roster:Rank(rev.a) == 0 then master = true end
 				local body = Revision.Body(rev)
-				if body and type(body.t) == "number" then stamp = stamp and min(stamp, body.t) or body.t end
+				if body and type(body.t) == "number" then
+					stamp = stamp and min(stamp, body.t) or body.t
+					names(good, body.g)
+				end
 			end
 		end
 	end
-	return n, master, stamp
+	return n, master, stamp, good
 end
 
 local function enough(self, guid, n, master)
@@ -172,29 +188,39 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Revocation
 ---------------------------------------------------------------------------------------------------------------------
--- The character `guid` (from the game's server) revokes a key that speaks for it, from the stamp `t` on: 0 = all of it.
--- Returns true when it counts.
-function Authority:HeardRevocation(writer, guid, t)
-	if type(t) ~= "number" or t < 0 or not self:Speaks(writer, guid) then return false end
+-- The character `guid` (from the game's server) revokes a key that speaks for it, from the stamp `t` on: 0 = all of it. `good`:
+-- the names of its last good lists (Retention:GoodNames). Returns true when it counts. Of two revocations the earlier moment
+-- counts; a list that only the later one named is then too young.
+function Authority:HeardRevocation(writer, guid, t, good)
+	if type(t) ~= "number" or not (t >= 0) or not self:Speaks(writer, guid) then return false end
 	local w = self.writers[writer]
 	if not w then return false end
 	if not w.till or t < w.till then w.till = t end
+	local all, n = w.good or {}, 0
+	for _ in pairs(all) do n = n + 1 end
+	if n < Authority.NAMES then names(all, good) end
+	w.good = all
 	return true
 end
 
--- The stamp after which the key is worth nothing, or nil when it is good.
+-- The stamp after which the key is worth nothing and the names of the lists that stay good, or nil when the key is good.
 function Authority:RevokedAt(writer)
 	local w = self.writers[writer]
-	local till = w and w.till
+	local till, good = w and w.till, w and w.good or NONE
 	if self.said._revoke[writer] and not self.asking then
 		self.asking = true
 		for _, guid in pairs(self.said._revoke[writer]) do
-			local n, master, stamp = voices(self, "_revoke", writer, guid)
-			if stamp and enough(self, guid, n, master) then till = till and min(till, stamp) or stamp end
+			local n, master, stamp, named = voices(self, "_revoke", writer, guid)
+			if stamp and enough(self, guid, n, master) then
+				till = till and min(till, stamp) or stamp
+				for name in pairs(good) do named[name] = true end
+				good = named
+			end
 		end
 		self.asking = nil
 	end
-	return till
+	if till then return till, good end
+	return nil
 end
 
 ---------------------------------------------------------------------------------------------------------------------

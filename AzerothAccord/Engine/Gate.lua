@@ -150,10 +150,11 @@ function Gate:List(seal, pk, name, yield, guessed)
 	if not host.may("take") then return answer(self, "list", "wait", "guild") end
 	if self:Deaf(name) then return answer(self, "list", "refused", "deaf") end
 	if type(seal) ~= "table" or not Bytes.IsText(seal.w, Revision.WRITER) or type(seal.t) ~= "number" or type(seal.n) ~= "number"
-		or not Sets.SHELF[seal.h] then return answer(self, "list", "refused", "shape") end
+		or not Sets.SHELF[seal.h] or not Bytes.IsText(seal.g, 86) then return answer(self, "list", "refused", "shape") end
 	if Revision.Time(seal.t) > host.now() + Gate.FUTURE then return answer(self, "list", "wait", "future") end
 	local needed, why = self:Needs(seal.w, seal.h, seal.t, seal.n)
 	if not needed then return answer(self, "list", why == "revoked" and "refused" or "taken", why) end
+	if not host.ledger:Allows(seal) then return answer(self, "list", "refused", "revoked") end
 	local known = host.authority:PublicKey(seal.w)
 	pk = known or pk
 	if not pk or #pk ~= 32 then return answer(self, "list", "wait", "key") end

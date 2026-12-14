@@ -27,7 +27,8 @@
 --   closed(old, new)  optional: an open list was closed by another
 --   content(leaf, rev, there)  optional: the content of a revision came or went
 --   took(leaf, entry) optional: its writer does not list it any more
---   limit(writer)     optional: the stamp after which the writer's key is worth nothing (revoked), or nil
+--   limit(writer)     optional: nil, or for a key that was revoked the stamp after which it is worth nothing, and
+--                     { [name] = true }, the names of its last good lists (Seal.Name): only these count
 local ADDON_NAME, ns = ...
 ns = ns or {}
 ns.Engine = ns.Engine or {}
@@ -194,14 +195,21 @@ function Ledger:Relist(writer, shelf, before, yield)
 	end
 end
 
--- Takes a seal that was verified. Returns "new", "same" (it is here), "old" (an open one closes it), "revoked" (signed after
--- the key was) or "full" (too many open ones: it is not taken, and the caller keeps asking until the writer has joined them; none is dropped).
+-- false when the key of the list was revoked and the list is not one of the good ones that the revocation names. The moment alone
+-- is not enough: who has the key can date a new list back (SPEC-29 §10.3).
+function Ledger:Allows(seal)
+	if not self.host.limit then return true end
+	local till, good = self.host.limit(seal.w)
+	return till == nil or seal.t <= till and good ~= nil and good[Seal.Name(seal)] == true
+end
+
+-- Takes a seal that was verified. Returns "new", "same" (it is here), "old" (an open one closes it), "revoked" (Ledger:Allows
+-- says no) or "full" (too many open ones: it is not taken, and the caller keeps asking until the writer has joined them; none is dropped).
 function Ledger:AddSeal(seal, yield)
 	local shelves = self.seals[seal.w]
 	if not shelves then shelves = {} self.seals[seal.w] = shelves end
 	local open = shelves[seal.h] or {}
-	local till = self.host.limit and self.host.limit(seal.w)
-	if till and seal.t > till then return "revoked" end
+	if not self:Allows(seal) then return "revoked" end
 	for _, other in ipairs(open) do
 		-- two different lists of one moment are a fork (ENG-X6): both stay, and only what both say counts
 		if other.t == seal.t and other.n == seal.n and other.g == seal.g then return "same" end
@@ -218,27 +226,27 @@ function Ledger:AddSeal(seal, yield)
 	return "new"
 end
 
--- The key of `writer` is worth nothing after the stamp `t`: its later lists go, and the last good one of each shelf takes their
--- place. `back(writer, shelf, t)` rebuilds it (Retention:BackBefore), already verified, or gives nil: then nothing of that
--- shelf is valid until somebody brings the good list again. Returns the number of lists that went.
-function Ledger:Revoke(writer, t, back, yield)
+-- The key of `writer` was revoked: the lists that are not among its good ones go, and the good ones that they had closed take
+-- their place. `back(writer, shelf)` gives those, rebuilt and verified (Retention:Good). Without them nothing of that shelf is
+-- valid until somebody brings a good list again. Returns the number of lists that went.
+function Ledger:Revoke(writer, back, yield)
 	local shelves, gone = self.seals[writer], 0
 	for shelf in pairs(Sets.SHELF) do
-		local open = shelves and shelves[shelf]
-		if open then
-			local kept, good = {}, nil
-			for _, seal in ipairs(open) do if seal.t <= t then kept[#kept + 1] = seal else gone = gone + 1 end end
-			if #kept < #open then
-				good = back and back(writer, shelf, t)
-				local there = false
-				for _, seal in ipairs(kept) do if good and (seal.t == good.t or closes(seal, good)) then there = true end end
-				if good and not there then
-					for i = #kept, 1, -1 do if closes(good, kept[i]) then tremove(kept, i) end end
-					kept[#kept + 1] = good
+		local late = false
+		for _, seal in ipairs(shelves and shelves[shelf] or NONE) do if not self:Allows(seal) then late = true end end
+		if late then
+			local good, kept = back and back(writer, shelf) or NONE, {}   -- it may take a while: what is open is read after it
+			for _, seal in ipairs(shelves[shelf] or NONE) do if self:Allows(seal) then kept[#kept + 1] = seal else gone = gone + 1 end end
+			for _, seal in ipairs(good) do
+				local there = not self:Allows(seal)
+				for _, other in ipairs(kept) do if other.g == seal.g or closes(other, seal) then there = true end end
+				if not there then
+					for k = #kept, 1, -1 do if closes(seal, kept[k]) then tremove(kept, k) end end
+					kept[#kept + 1] = seal
 				end
-				shelves[shelf] = #kept > 0 and kept or nil
-				self:Relist(writer, shelf, nil, yield)
 			end
+			shelves[shelf] = #kept > 0 and kept or nil
+			self:Relist(writer, shelf, nil, yield)
 		end
 	end
 	return gone

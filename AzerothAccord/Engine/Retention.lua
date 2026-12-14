@@ -21,7 +21,7 @@ ns.Engine.Retention, ns.modules = Retention, ns.modules or {}
 ns.modules.EngineRetention = Retention
 
 local pairs, ipairs, next, setmetatable = pairs, ipairs, next, setmetatable
-local sort, tremove, insert = table.sort, table.remove, table.insert
+local sort, tremove, insert, concat = table.sort, table.remove, table.insert, table.concat
 local Seal, Sets = ns.Engine.Seal, ns.Engine.Sets
 
 Retention.GRACE = 14              -- days
@@ -85,15 +85,15 @@ function Retention:Closed(seal, after, yield)
 		next = after.t, nextn = after.n, fell = after.L.c * 2 < seal.L.c or nil, f = not same(seal.f, after.f) and seal.f or nil, p = not same(seal.p, after.p) and seal.p or nil })
 end
 
--- Rebuilds the closed list of `writer` on `shelf` with the stamp `t`, or nil and why. Its signature says whether it is right:
--- the caller verifies it.
-function Retention:Back(writer, shelf, t, yield)
+-- Rebuilds the closed list of `writer` on `shelf` with the stamp `t` (and the session `n`, when given), or nil and why.
+-- Its signature says whether it is right: the caller verifies it.
+function Retention:Back(writer, shelf, t, yield, n)
 	local shelves, closed = self.saved.closed[writer], {}
 	for _, back in ipairs(shelves and shelves[shelf] or {}) do closed[back.t .. ":" .. back.n] = back end
 	local open = {}
 	for _, seal in ipairs(self.ledger:OpenSeals(writer, shelf)) do open[seal.t .. ":" .. seal.n] = seal end
 	local steps, at = {}, nil
-	for _, back in pairs(closed) do if back.t == t then at = back end end
+	for _, back in pairs(closed) do if back.t == t and (n == nil or back.n == n) then at = back end end
 	if not at then return nil, "none" end
 	while at and #steps < 200 do   -- up to a list that is open now
 		steps[#steps + 1] = at
@@ -114,17 +114,43 @@ function Retention:Back(writer, shelf, t, yield)
 	return nil, "gap"
 end
 
--- The last closed list of `writer` on `shelf` signed at `t` or before, proven by its own signature with the key `pk`; nil when
--- there is none here.
-function Retention:BackBefore(writer, shelf, t, pk, guild, yield)
-	local shelves, stamps = self.saved.closed[writer], {}
-	for _, back in ipairs(shelves and shelves[shelf] or {}) do if back.t <= t then stamps[#stamps + 1] = back.t end end
-	sort(stamps, function(a, b) return a > b end)
-	for _, stamp in ipairs(stamps) do
-		local seal = self:Back(writer, shelf, stamp, yield)
-		if seal and Seal.Verify(seal, pk, guild, yield) then return seal end
+-- The closed lists of `writer` on `shelf` that `wanted(back)` says yes to, rebuilt and proven by their own signature with the key
+-- `pk`: the newest first, and none that one of them closes.
+local function proven(self, writer, shelf, wanted, pk, guild, yield)
+	local shelves, stamps, out = self.saved.closed[writer], {}, {}
+	for _, back in ipairs(shelves and shelves[shelf] or {}) do if wanted(back) then stamps[#stamps + 1] = { back.t, back.n } end end
+	sort(stamps, function(a, b) if a[1] ~= b[1] then return a[1] > b[1] end return a[2] > b[2] end)
+	for _, s in ipairs(stamps) do
+		local old = false
+		for _, newer in ipairs(out) do if newer.t > s[1] and Seal.Knows(newer, s[2], s[1]) then old = true end end
+		local seal = not old and self:Back(writer, shelf, s[1], yield, s[2])
+		if seal and wanted(seal) and Seal.Verify(seal, pk, guild, yield) then out[#out + 1] = seal end
 	end
-	return nil
+	return out
+end
+
+-- The good ones of a revoked key (`good`: { [name] = true }), for Ledger:Revoke.
+function Retention:Good(writer, shelf, good, pk, guild, yield)
+	return proven(self, writer, shelf, function(list) return good[Seal.Name(list)] == true end, pk, guild, yield)
+end
+
+-- The names of the last lists that the key signed at `t` or before, on all shelves, as the text that a revocation carries
+-- (Authority:HeardRevocation), and how many did not fit. Who revokes holds these lists, so the others can have them from here.
+function Retention:GoodNames(writer, t, pk, guild, yield)
+	local names = {}
+	for shelf in ipairs(Sets.SHELF) do
+		local open, late = {}, false
+		for _, seal in ipairs(self.ledger:OpenSeals(writer, shelf)) do if seal.t <= t then open[#open + 1] = seal else late = true end end
+		for _, seal in ipairs(late and proven(self, writer, shelf, function(list) return list.t <= t end, pk, guild, yield) or {}) do
+			local old = false
+			for _, other in ipairs(open) do if other.t > seal.t and Seal.Knows(other, seal.n, seal.t) then old = true end end
+			if not old then open[#open + 1] = seal end
+		end
+		for _, seal in ipairs(open) do names[#names + 1] = Seal.Name(seal) end
+	end
+	sort(names)
+	local n = math.min(#names, Seal.GOOD)
+	return concat(names, "", 1, n), #names - n
 end
 
 -- One pass over everything. Returns what went: { contents, lists, gaps }.

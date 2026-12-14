@@ -126,6 +126,21 @@ describe("forgeries (T26)", function()
 		eq(bodies(a, 6), "")
 	end)
 
+	it("a list of a revoked key: only the named one, and the others cost no check of a signature", function()
+		local a, b, _, g = pair()
+		b:write(6) a:hear(b)
+		local real = listOf(b)
+		W().now = W().now + 600
+		eq(a.auth:HeardRevocation(b.key.writer, World.guidOf("p1"), E().Revision.Stamp(W().now), E().Seal.Name(real)), true)
+		local lie = E().Seal.Sign(b.key, { guild = W().guild, shelf = "page", stamp = real.t + 5, session = real.n, list = E().Seal.EmptyList() })
+		local n, check = 0, AzerothAccord.Ed25519.Verify
+		AzerothAccord.Ed25519.Verify = function(...) n = n + 1 return check(...) end
+		local word, why = g:List(lie, b.key.pk, "Thief")
+		AzerothAccord.Ed25519.Verify = check
+		eq(word, "refused") eq(why, "revoked") eq(n, 0)
+		eq((g:List(copy(real), b.key.pk, "Bob")), "taken")
+	end)
+
 	it("a signature of one purpose is worth nothing for another", function()
 		local a, b, _, g = pair()
 		b:write(6)

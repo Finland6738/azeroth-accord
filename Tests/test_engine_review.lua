@@ -314,7 +314,7 @@ describe("the lists", function()
 		for k = 1, 3 do b.ledger:AddSeal(E().Seal.Sign(a.key, { guild = W().guild, shelf = "page", stamp = joined.t + k, session = joined.n, full = joined.f,
 			part = joined.p, floor = joined.o, list = E().Seal.EmptyList() })) end
 		eq(bodies(b, 6), "")
-		local back = b.keep:BackBefore(a.key.writer, 2, joined.t, a.key.pk, W().guild)
+		local back = b.keep:Good(a.key.writer, 2, { [E().Seal.Name(joined)] = true }, a.key.pk, W().guild)[1]
 		notNil(back) eq(back.t, joined.t) deepEq(back.L.l, joined.L.l)
 		notNil((b.keep:Back(a.key.writer, 2, good.t)), "and the one before the crash")
 	end)

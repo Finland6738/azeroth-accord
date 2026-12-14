@@ -74,8 +74,8 @@ describe("the cases of SPEC-29 §8.3", function()
 		eq(bodies(c, 2), "2")
 		later() a:write(4) all()                               -- a list of the owner signed after the replacement
 		for _, p in ipairs({ a, c }) do
-			p.auth:HeardRevocation(b.key.writer, World.guidOf("p1"), theft)
-			p.ledger:Revoke(b.key.writer, theft, function(w, shelf, t) return p.keep:BackBefore(w, shelf, t, b.key.pk, World.state().guild) end)
+			p.auth:HeardRevocation(b.key.writer, World.guidOf("p1"), theft, b.keep:GoodNames(b.key.writer, theft, b.key.pk, World.state().guild))
+			p:revoke(b.key)
 		end
 		return bodies(a, 2), bodies(c, 2)
 	end

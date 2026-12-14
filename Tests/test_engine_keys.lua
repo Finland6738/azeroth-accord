@@ -155,8 +155,9 @@ describe("who speaks for whom", function()
 		A:HeardRevocation(w(9), guid(9), 300) A:HeardRevocation(w(9), guid(9), 900)
 		eq(A:RevokedAt(w(9)), 300, "the earliest counts")
 		heard(5)
-		says(2, 5, "_revoke", { t = 70 })
+		says(2, 5, "_revoke", { t = 70, g = ("N"):rep(12) .. ("M"):rep(12) })
 		eq(A:RevokedAt(w(5)), 70, "an officer, for who never heard it")
+		deepEq(select(2, A:RevokedAt(w(5))), { [("N"):rep(12)] = true, [("M"):rep(12)] = true }, "with the lists that stay good")
 		ranks[guid(2)] = "member"
 		isNil(A:RevokedAt(w(5)))
 	end)
@@ -210,17 +211,74 @@ describe("a stolen key (T22)", function()
 			-- m makes a new key, and its character says which one is good until when
 			local key = { seed = "new", pk = AzerothAccord.Ed25519.PublicKey("new") }
 			key.writer = E().Revision.Writer(key.pk)
+			local good, left = a.keep:GoodNames(m.key.writer, moment, m.key.pk, W().guild)
+			eq(left, 0) truthy(#good >= 12)
 			for _, p in ipairs({ a, b }) do
 				eq(p.auth:Heard(key.writer, key.pk, World.guidOf("p3")), true)
-				eq(p.auth:HeardRevocation(m.key.writer, World.guidOf("p3"), moment), true)
-				eq(p.ledger:Revoke(m.key.writer, moment, function(writer, shelf, t)
-					return p.keep:BackBefore(writer, shelf, t, m.key.pk, W().guild)
-				end), 1)
+				eq(p.auth:HeardRevocation(m.key.writer, World.guidOf("p3"), moment, good), true)
+				eq(p:revoke(m.key), 1)
 				for i = 5, 8 do eq(bodies(p, i), before[i], i) end
 				eq(p.ledger:AddSeal(thief.ledger:OpenSeals(m.key.writer, 2)[1]), "revoked", "the empty list does not come back")
 			end
 		end)
 	end
+
+	-- m's two lists (two shelves, signed at different moments), and a revocation of m's key some minutes later
+	local function revoked()
+		local P = world(3, { real = true, master = "p0" })
+		local a, m = P[1], P[3]
+		m:write(6) later() m:write(11)                            -- the shelf `page`, and a day later the shelf `now`
+		a:pull(m, 0)
+		W().now = W().now + 600
+		local moment = E().Revision.Stamp(W().now)
+		local good = m.keep:GoodNames(m.key.writer, moment, m.key.pk, W().guild)
+		eq(#good, 24)
+		eq(a.auth:HeardRevocation(m.key.writer, World.guidOf("p2"), moment, good), true)
+		W().now = W().now + 600
+		return a, m, moment, good
+	end
+
+	it("a thief who dates a list back, before the revocation, neither takes out nor adds anything", function()
+		local a, m = revoked()
+		eq(a:revoke(m.key), 0) eq(bodies(a, 6), "1") eq(bodies(a, 11), "2")
+		local real = m.ledger:OpenSeals(m.key.writer, 2)[1]
+		local rev, leaf = E().Revision.New({ set = "recipecat", id = "r8", author = World.guidOf("p2"), writer = m.key.writer, stamp = real.t, session = 9, body = { n = 666 } })
+		for _, lie in ipairs({ { real.t + 5, real.n }, { real.t - 5, 9 }, { real.t, 9, true } }) do
+			local list = lie[3] and E().Seal.Edit(E().Seal.EmptyList(), { E().Seal.Entry(rev, leaf) }, {}) or E().Seal.EmptyList()
+			local seal = E().Seal.Sign(m.key, { guild = W().guild, shelf = "page", stamp = lie[1], session = lie[2], list = list })
+			eq(E().Seal.Verify(seal, m.key.pk, W().guild), true, "its signature is right")
+			eq(a.ledger:AddSeal(seal), "revoked")
+		end
+		eq(bodies(a, 6), "1") eq(bodies(a, 8), "")
+	end)
+
+	it("a list that the thief had dated back before the revocation goes, and the good one comes back", function()
+		local P = world(3, { real = true, master = "p0" })
+		local a, m = P[1], P[3]
+		m:write(6) a:pull(m, 0)
+		local real = m.ledger:OpenSeals(m.key.writer, 2)[1]
+		W().now = W().now + 600
+		local moment = E().Revision.Stamp(W().now)
+		local good = m.keep:GoodNames(m.key.writer, moment, m.key.pk, W().guild)
+		eq(a.ledger:AddSeal(E().Seal.Sign(m.key, { guild = W().guild, shelf = "page", stamp = real.t + 5, session = real.n, list = E().Seal.EmptyList() })), "new")
+		eq(bodies(a, 6), "")
+		a.auth:HeardRevocation(m.key.writer, World.guidOf("p2"), moment, good)
+		eq(a:revoke(m.key), 1)
+		eq(bodies(a, 6), "1")
+	end)
+
+	it("a revocation that names nothing, or nonsense, leaves nothing of the key; the named lists are saved with it", function()
+		local a, m, moment, good = revoked()
+		deepEq(a.auth.writers[m.key.writer].good, { [good:sub(1, 12)] = true, [good:sub(13)] = true })
+		for _, bad in ipairs({ false, 7, "short", ("?"):rep(12), ("A"):rep(12 * 37) }) do
+			local P = world(2, { real = true, master = "p0" })
+			local x, y = P[1], P[2]
+			y:write(6) x:pull(y, 0)
+			x.auth:HeardRevocation(y.key.writer, World.guidOf("p1"), E().Revision.Stamp(W().now) + 1, bad)
+			eq(x:revoke(y.key), 1) eq(bodies(x, 6), "", tostring(bad))
+		end
+		truthy(moment)
+	end)
 
 	it("with no good list here, nothing of the key counts until somebody brings it", function()
 		local P = world(3, { real = true, master = "p0" })
@@ -231,8 +289,8 @@ describe("a stolen key (T22)", function()
 		local moment = E().Revision.Stamp(W().now)
 		later() m:write(6)
 		a:pull(m, 0)                       -- a never saw the good one
-		a.auth:HeardRevocation(m.key.writer, World.guidOf("p2"), moment)
-		a.ledger:Revoke(m.key.writer, moment, function() return nil end)
+		a.auth:HeardRevocation(m.key.writer, World.guidOf("p2"), moment, E().Seal.Name(good))
+		a:revoke(m.key)
 		eq(bodies(a, 6), "")
 		eq(a.ledger:AddSeal(good), "new")
 		eq(#a.ledger:Missing(m.key.writer, 2), 1)

@@ -191,6 +191,13 @@ end
 -- The other computer is online too: its character announces its key. `first`: only then is it first hand.
 function PC:hear(other) if self.auth then self.auth:Heard(other.key.writer, other.key.pk, guidOf(other.person)) end end
 
+-- A key was revoked: the lists that are not good go, the good ones that were closed come back. Returns how many went.
+function PC:revoke(key)
+	return self.ledger:Revoke(key.writer, function(writer, shelf)
+		return self.keep:Good(writer, shelf, select(2, self.auth:RevokedAt(writer)), key.pk, W.guild)
+	end)
+end
+
 -- An officer's client confirms the keys it heard.
 function PC:confirm()
 	if not self.auth or self.auth:Officer(self.key.writer, guidOf(self.person)) ~= true then return end
