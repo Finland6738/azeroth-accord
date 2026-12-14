@@ -18,7 +18,7 @@ Client.__index = Client
 local function guidOf(i) return ("Player-1-%08X"):format(0xA000 + i) end
 
 -- opts: clients, officers (their indexes; the first is the Guild Master), loss, latency { min, max }, seed, wants(client, set),
--- limit (false: no limit of the client), slices (a number: the jobs wait in one queue, as in Core/Executor.lua, and each client does
+-- limit (false: no limit of the client), realm (true: a sender comes as "C1-Realm", as from the game), slices (a number: the jobs wait in one queue, as in Core/Executor.lua, and each client does
 -- so many pieces of them in a step; without it a job runs at once and whole).
 function Net.new(opts)
 	Mock.FastCrypto()
@@ -56,13 +56,44 @@ end
 function Net:deliver(from, prefix, text, dist, target)
 	if self.tap then self.tap(from, prefix, text, dist, target) end
 	for _, c in ipairs(self.clients) do
-		if c.online and c ~= from and (dist == "GUILD" or (dist == "OFFICER" and self.officers[c.index]) or (dist == "WHISPER" and c.name == target)) then
+		if c.online and c ~= from and (dist == "GUILD" or (dist == "OFFICER" and self.officers[c.index]) or (dist == "WHISPER" and (c.name == target or c.name .. "-Realm" == target))) then
 			if random() >= self.loss then
 				local at = self.t + self.latency[1] + random() * (self.latency[2] - self.latency[1])
-				self.queue[#self.queue + 1] = { at = at, to = c, login = c.login, prefix = prefix, text = text, dist = dist, from = from.name }
+				self.queue[#self.queue + 1] = { at = at, to = c, login = c.login, prefix = prefix, text = text, dist = dist, from = from.name .. (self.opts.realm and "-Realm" or "") }
 			end
 		end
 	end
+end
+
+-- What of the officers' shelf is in a message for the members' channel or for one who is no officer (T27, ENG-S6); nil: nothing. Asked
+-- about every message of every test that uses this file.
+local function leak(net, kind, bytes, dist, target)
+	if dist == "OFFICER" then return nil end
+	local W, Sets = E().Wire, E().Sets
+	local function contents(at)
+		while at and at <= #bytes do
+			local rev, nextAt = W.ReadRevision(bytes, at)
+			if rev and Sets.Get(rev.s).shelf == "officer" then return rev.s .. " on " .. dist end
+			at = nextAt
+		end
+	end
+	if kind == "U" then
+		local form = bytes:byte(1)
+		if form == 1 and select(2, E().Exchange.HeadOf(bytes)) == 3 or form == 2 and bytes:byte(11) == 3 or form == 4 and bytes:byte(6) == 3 then
+			return "a list or a slice of the officers on " .. dist
+		end
+		return form == 3 and contents(2) or nil
+	elseif kind == "C" then for at = 5, #bytes, 5 do if bytes:byte(at) % 16 == 3 then return "a claim of the officers" end end
+	elseif kind == "L" then for at = 2 + bytes:byte(1), #bytes, 13 do if bytes:byte(at + 4) == 3 then return "a line of the officers" end end
+	elseif kind == "W" then
+		local at = 1
+		while at + 10 <= #bytes do
+			if bytes:byte(at + 4) == 3 then return "a question of the officers" end
+			local n = bytes:byte(at + 10)
+			at = at + 11 + (n == 255 and 0 or n * 9)
+		end
+	elseif kind == "D" and bytes:find("hand", 1, true) == 6 and not net.officers[tonumber(target:match("%d+"))] then return "handed to a member" end
+	return nil
 end
 
 function Client:Login(g)
@@ -105,7 +136,7 @@ function Client:Login(g)
 		end,
 		officersHere = function()
 			local out = {}
-			for _, c in ipairs(net.clients) do if c.online and c ~= self and net.officers[c.index] then out[#out + 1] = c.name end end
+			for _, c in ipairs(net.clients) do if c.online and c ~= self and (net.officers[c.index] or net.stale and net.stale[c.index]) then out[#out + 1] = c.name end end
 			return out
 		end,
 		direct = self.direct, short = self.short,
@@ -124,6 +155,8 @@ function Client:Login(g)
 		sameAccount = function(a, b) return a == b end })
 	local wire, put = self.node.wire, self.node.wire.Send   -- what each type of message costs, and how many went
 	wire.Send = function(w, kind, bytes, dist, target, lane, key)
+		local why = leak(net, kind, bytes, dist, target)
+		if why and net.leak then net.leak(self.name .. ": " .. why) elseif why then error(self.name .. ": " .. why) end
 		local ok, why = put(w, kind, bytes, dist, target, lane, key)
 		if ok then
 			local name = kind .. (kind == "U" and bytes:byte(1) or "")

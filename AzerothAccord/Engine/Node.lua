@@ -75,6 +75,7 @@ function Node.New(host)
 		self.exchanges[audience] = Eng.Exchange.New(self, audience)
 		self.gossip[audience].node.exchange = self.exchanges[audience]
 	end
+	self.services = Eng.Services.New(self)
 	self.listed = function(seal) self:Listed(seal) end
 	self.careAt, self.sweptOn = host.clock() + Node.CARE, nil
 	return self
@@ -124,8 +125,9 @@ local function seal(self, shelf, force, yield)
 	local before = #open == 1 and open[1] or nil
 	local new, why
 	if force then new = writer:Meet(shelf, yield) else new, why = writer:Seal(shelf, false, yield) end
-	-- a member cannot speak to the officers' channel: that list is handed to one of them (M29.4)
-	if new and (shelf ~= 3 or self:IsOfficer()) then self.exchanges[Node.AUDIENCE[shelf]]:Announce(new, before, yield) end
+	-- a member cannot speak to the officers' channel: that list is handed to one of them (Engine/Services.lua)
+	if new and (shelf ~= 3 or self:IsOfficer()) then self.exchanges[Node.AUDIENCE[shelf]]:Announce(new, before, yield)
+	elseif new then self.services.handAt, self.services.handWait = 0, nil end
 	if why and self.host.event then self.host.event("sign", why) end
 	return new
 end
@@ -156,7 +158,9 @@ end
 
 function Node:Got(kind, bytes, dist, sender)
 	if self.gate:Deaf(sender) then return end
-	-- a whisper carries contents of pages, which are the members'. Everything else is said to the whole audience, and counts only so
+	-- a whisper carries contents of pages, which are the members', and what two players say to each other (what a member has for the
+	-- officers comes so: Services). Everything else is said to the whole audience, and counts only so
+	if dist == "WHISPER" and kind == "D" then self.job("direct", function(yield) self.services:OnDirect(bytes, sender, yield) end) return end
 	if dist == "WHISPER" and kind ~= "U" then return end
 	local audience = dist == "OFFICER" and "OFFICER" or "GUILD"
 	if kind == "B" then self.gossip[audience]:OnBeacon(bytes, sender)
@@ -165,7 +169,8 @@ function Node:Got(kind, bytes, dist, sender)
 	elseif kind == "C" then self.exchanges[audience]:OnClaim(bytes, sender)
 	elseif kind == "U" then self.job("receive", function(yield) self.exchanges[audience]:OnUnit(bytes, sender, yield, dist == "WHISPER") end)
 	elseif kind == "I" then self:OnIntro(bytes, sender)
-	elseif kind == "Q" then self:OnWho(bytes) end
+	elseif kind == "Q" then self:OnWho(bytes)
+	elseif kind == "E" and dist == "GUILD" then self.services:OnShort(bytes, sender) end
 end
 
 function Node:OnIntro(bytes, sender)
@@ -181,6 +186,7 @@ function Node:OnIntro(bytes, sender)
 			self.officersHeard = self.officersHeard or {}
 			self.officersHeard[from] = self.clock()
 		end
+		self.services:Newcomer()
 		if why == nil then                          -- a new key here: its confirmations, its contents
 			self.careAt = math.min(self.careAt, self.clock() + 10 + self.random() * 20)
 			if self:IsOfficer() and not self.introAt then self.introAt = self.clock() + Eng.Gossip.Jitter(self, 20) self.introIf = true end
@@ -290,6 +296,7 @@ function Node:Tick()
 			self.secondAt = t + 1
 			self.gossip.GUILD:Tick()
 			self.exchanges.GUILD:Tick()
+			self.services:Tick()
 			if self:IsOfficer() then
 				if not self.gossip.OFFICER.turnAt then self.gossip.OFFICER:Start() end
 				self.gossip.OFFICER:Tick()

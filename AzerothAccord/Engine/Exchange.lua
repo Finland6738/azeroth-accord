@@ -59,10 +59,11 @@ Exchange.IDLE = 20            -- names that came to nothing, from one sender in 
 Exchange.TOLDS = 1000
 Exchange.WANTS = 10           -- questions of one sender in a minute
 Exchange.SAME_WANT = 30       -- seconds: the same question of the same sender is not answered twice
-Exchange.CLAIMS = 3           -- claims of one sender about the same line that count in an hour
+Exchange.EMPTY = 2            -- claims about the same line that came to nothing: for the rest of the hour that sender's are not believed
 Exchange.HALF = 40            -- lists half here, of everybody; 4 of one sender
 Exchange.HALF_TIME = 180      -- seconds of the server without a piece: saved, so that a /reload in the middle does not start again
 Exchange.HALF_BYTES = 262144  -- of all of them, before a new one begins
+Exchange.CLAIM_NEXT = 2       -- seconds between a claim and what it announces: two who claim at the same moment hear each other first
 Exchange.PIECE_NEXT = 1       -- seconds between two pieces of a list
 Exchange.SLICES = 24          -- of one content: over the largest set
 Exchange.CUTS = 20            -- contents half here, of everybody; 2 of one sender
@@ -82,7 +83,7 @@ function Exchange.New(node, audience)
 		end
 		if good then n = n + 1 else half[key] = nil end
 	end
-	return setmetatable({ node = node, audience = audience, need = {}, offers = {}, half = half, nHalf = n, cuts = {}, gaps = {}, told = {}, wantAt = nil, nNeed = 0, nTold = 0, senders = {},
+	return setmetatable({ node = node, audience = audience, need = {}, offers = {}, half = half, nHalf = n, claimed = {}, cuts = {}, gaps = {}, told = {}, wantAt = nil, nNeed = 0, nTold = 0, senders = {},
 		stats = { wants = 0, units = 0, claims = 0, pages = 0, contents = 0, heard = 0, useless = 0 } }, Exchange)
 end
 
@@ -99,8 +100,8 @@ end
 local function senderOf(self, name)
 	local t = self.node.clock()
 	local s = self.senders[name]
-	if not s then s = { idle = 0, hour = 0, wants = 0, minute = 0, asked = {}, claims = {} } self.senders[name] = s end
-	if s.hour ~= floor(t / 3600) then s.hour, s.idle, s.claims = floor(t / 3600), 0, {} end
+	if not s then s = { idle = 0, hour = 0, wants = 0, minute = 0, asked = {}, empty = {} } self.senders[name] = s end
+	if s.hour ~= floor(t / 3600) then s.hour, s.idle, s.empty = floor(t / 3600), 0, {} end
 	if s.minute ~= floor(t / 60) then
 		s.minute, s.wants = floor(t / 60), 0
 		for k, at in pairs(s.asked) do if t - at > Exchange.SAME_WANT then s.asked[k] = nil end end
@@ -369,6 +370,18 @@ function Exchange:AskedByOther(short, shelf, have, names)
 	end
 end
 
+-- `asker` asks about a line again, with the list `have` and `n` contents missing (Exchange.ALL: who knows how many). Somebody claimed
+-- the answer to its last question: did that help?
+function Exchange:Judge(key, asker, have, n)
+	local c = self.claimed[key]
+	local before = c and c.want and c.want[asker]
+	if not before then return end
+	self.claimed[key] = nil
+	local empty = senderOf(self, c.by).empty
+	if have > before[1] or n < before[2] then empty[key] = nil
+	else empty[key] = (empty[key] or 0) + (n == Exchange.ALL and 0.25 or 1) end   -- of so many it cannot be seen: more patience
+end
+
 function Exchange:OnWant(bytes, sender)
 	local s = senderOf(self, sender)
 	s.wants = s.wants + 1
@@ -392,7 +405,8 @@ function Exchange:OnWant(bytes, sender)
 		local question = short .. shelf .. ":" .. have .. ":" .. (names == "all" and "all" or names and ns.Hash.Fast(concat(names)) or "")
 		if s.asked[question] then right = false else s.asked[question] = self.node.clock() end
 		for _, writer in ipairs(right and gossip:Find(short) or {}) do
-			local t = gossip:Line(writer, shelf)
+			local t, key = gossip:Line(writer, shelf), writer .. char(shelf)
+			self:Judge(key, sender, have, n)
 			if t and have < t then self:Offer(writer, shelf, have, sender) end
 			if names then
 				local can = names == "all" and "all" or {}
@@ -405,14 +419,24 @@ function Exchange:OnWant(bytes, sender)
 				end
 				if can == "all" or #can > 0 then self:Offer(writer, shelf, max(have, t or 0), sender, can) end
 			end
+			local offer = self.offers[key]
+			if offer then
+				offer.want = offer.want or {}
+				offer.want[sender] = { have, n }
+				-- asked again while the answer is going out: said again, or another one would begin it anew
+				if offer.begun and (offer.pages or offer.leaves or offer.all) then
+					self:Claim(offer, offer.pages ~= nil, offer.leaves ~= nil or offer.all ~= nil)
+					offer.begun = node.clock()
+				end
+			end
 		end
 	end
 end
 
 -- A claim: the writer (4 bytes) and the shelf, +16 when the list goes too, +32 when the contents do. The later one counts: who is
 -- already answering stops, because the question was asked again meanwhile (a /reload) and somebody else took the rest. Two claims at
--- the same moment: the lower GUID goes on, so that exactly one does. Who claims the same again and again is not believed: it would keep
--- the others silent.
+-- the same moment: the lower GUID goes on, so that exactly one does. Who claims and does not answer would keep the others silent: that
+-- shows when the same asker comes back and lacks as much as before (Exchange:Judge), and then the claims of that sender are not believed.
 function Exchange:OnClaim(bytes, sender)
 	local node = self.node
 	local from = node.host.guidOf(sender)
@@ -422,9 +446,9 @@ function Exchange:OnClaim(bytes, sender)
 		local shelf, list, contents = what % 16, floor(what / 16) % 2 == 1, floor(what / 32) % 2 == 1
 		for _, writer in ipairs(self.node.gossip[self.audience]:Find(sub(bytes, at, at + 3))) do
 			local key = writer .. char(shelf)
-			local offer, claims = self.offers[key], senderOf(self, sender).claims
-			claims[key] = (claims[key] or 0) + 1
-			if offer and claims[key] <= Exchange.CLAIMS and (not offer.begun or first or node.clock() - offer.begun > Exchange.SAME) then
+			local offer = self.offers[key]
+			if offer and (senderOf(self, sender).empty[key] or 0) < Exchange.EMPTY and (not offer.begun or first or node.clock() - offer.begun > Exchange.SAME) then
+				if offer.want then self.claimed[key] = { by = sender, want = offer.want } end
 				if contents then offer.leaves, offer.all = nil, nil end
 				if list then offer.list, offer.pages = nil, nil end
 				if not offer.list and not offer.pages and not offer.leaves and not offer.all then self.offers[key] = nil end
@@ -482,7 +506,9 @@ end
 
 -- A list as bytes, or nil when it is too long for one message. `from`: the list it is told from, or nil: from nothing. `contents`: whether new contents go with it.
 -- `known`: who asked has the key already. A short list is told from nothing: as small as its differences, and it serves everybody.
-function Exchange:PackList(seal, yield, from, contents, known, since)
+-- `hand` (Engine/Services.lua): { room = bytes, skip = { [leaf] = true } not again }; it gets sent = { the leaves that go } and
+-- rest = true when something that is here did not fit.
+function Exchange:PackList(seal, yield, from, contents, known, since, hand)
 	local node = self.node
 	local pk = node.authority:PublicKey(seal.w)
 	if not pk then return nil, nil, "key" end
@@ -501,16 +527,22 @@ function Exchange:PackList(seal, yield, from, contents, known, since)
 		packSessions(seal, from), num(#gone, 2), concat(gone), num(#add, 2) }
 	for _, e in ipairs(add) do head[#head + 1] = Seal.Pack(e) end
 	local bytes = concat(head)
-	local room = Wire.Room(Wire.PARTS, "data")
+	local room = hand and hand.room or Wire.Room(Wire.PARTS, "data")
 	if #bytes > room then return nil, pk, "long" end
 	if contents ~= false then
 		local left = min(room, #bytes + (contents == "small" and Exchange.SMALL or room)) - #bytes
 		sort(add, function(a, b) return a.t > b.t end)
 		local more, all = {}, true
 		for _, e in ipairs(add) do
-			local rev = node.ledger.revs[e.l]
+			local rev = not (hand and hand.skip[e.l]) and node.ledger.revs[e.l]
 			local raw = rev and Wire.PackRevision(rev)
-			if raw and #raw <= left then more[#more + 1], left = raw, left - #raw else all = false end
+			if raw and #raw <= left then
+				more[#more + 1], left = raw, left - #raw
+				if hand then hand.sent[#hand.sent + 1] = e.l end
+			else
+				all = false
+				if hand and raw then hand.rest = true end
+			end
 		end
 		if contents ~= "small" or all then bytes = bytes .. concat(more) end
 	end
@@ -623,13 +655,19 @@ function Exchange:Answer(offer, yield)
 	local node = self.node
 	if offer.pages then return self:NextPiece(offer) or offer.leaves ~= nil or offer.all == true end
 	local open = node.ledger:OpenSeals(offer.writer, offer.shelf)
+	offer.soon = nil
 	if offer.list then
-		offer.list = nil
+		local one, whole = #open == 1 and offer.have > 0, false
+		for _, seal in ipairs(open) do if not one and seal.L.c > 8 then whole = true end end
+		if whole and not offer.listClaimed then
+			self:Claim(offer, true)
+			offer.listClaimed, offer.begun, offer.soon = true, offer.begun or node.clock(), true
+			return true
+		end
+		offer.list, offer.listClaimed = nil, nil
 		for _, seal in ipairs(open) do
-			local from = nil
-			if offer.have > 0 and #open == 1 then from = node.keep:Back(offer.writer, offer.shelf, offer.have, yield) end
-			local since = not from and offer.have > 0 and #open == 1 and offer.have or nil
-			if not from and not since and seal.L.c > 8 then self:Claim(offer, true) end
+			local from = one and node.keep:Back(offer.writer, offer.shelf, offer.have, yield) or nil
+			local since = one and not from and offer.have or nil
 			self:SendList(seal, from, offer.shelf ~= 2 and true or "small", yield, offer.have > 0, since)
 		end
 		return offer.leaves ~= nil or offer.all == true
@@ -646,7 +684,8 @@ function Exchange:Answer(offer, yield)
 	local whisper = offer.n <= Exchange.FEW and offer.shelf == 2
 	if not offer.begun and (whisper or size > Exchange.LONG) then
 		self:Claim(offer, false, true)
-		offer.begun = self.node.clock()
+		offer.begun, offer.soon = self.node.clock(), true
+		return true
 	end
 	local targets = nil
 	if whisper then targets = {} for asker in pairs(offer.askers) do targets[#targets + 1] = asker end sort(targets) end
@@ -684,7 +723,7 @@ local function settled(self, writer, shelf, t)
 	end
 end
 
--- `alone`: it was whispered, so the others did not hear it.
+-- `alone`: it was whispered, so the others did not hear it. Returns how many could not enter now.
 local function contentsOf(self, bytes, at, sender, yield, alone)
 	local n = 0
 	while at <= #bytes do
@@ -696,13 +735,12 @@ local function contentsOf(self, bytes, at, sender, yield, alone)
 			local word
 			word, _, leaf = self.node.gate:Revision(rev, sender, yield)
 			if word == "taken" then
-				n = n + 1
 				if rev.s == "_endorse" or rev.s == "_endorse!" then   -- what it confirms may be in no list
 					local body = Revision.Body(rev)
 					local set = body and Sets.Get(body.s)
 					if set and Bytes.IsText(body.w, Revision.WRITER) and Sets.SHELVES[set.shelf] then self:Gap(body.w, Sets.SHELVES[set.shelf]) end
 				end
-			end
+			elseif word == "wait" then n = n + 1 end
 		end
 		if not alone then self:Heard(rev, leaf, yield) end
 	end
@@ -774,7 +812,7 @@ local function differences(self, bytes, sender, yield, alone)
 		list(self, { w = head.w, h = head.h, t = head.t, n = head.n, g = head.g, L = built, f = sessions.f, p = sessions.p, o = sessions.o, d = "" }, pk, sender,
 			yield, from ~= nil or built.c ~= head.count)
 	end
-	contentsOf(self, bytes, at, sender, yield, alone)
+	return contentsOf(self, bytes, at, sender, yield, alone)
 end
 
 -- A slice of a content that is missing here. What is put together is read like any other content: the gate works out its leaf.
@@ -901,10 +939,11 @@ local function piece(self, bytes, sender, yield)
 	end
 end
 
+-- Returns how many contents of a list that came with them could not enter now, or nil.
 function Exchange:OnUnit(bytes, sender, yield, alone)
 	self.stats.heard = self.stats.heard + 1
 	local kind = byte(bytes, 1)
-	if kind == 1 then differences(self, bytes, sender, yield, alone)
+	if kind == 1 then return differences(self, bytes, sender, yield, alone)
 	elseif kind == 2 then piece(self, bytes, sender, yield)
 	elseif kind == 3 then contentsOf(self, bytes, 2, sender, yield, alone)
 	elseif kind == 4 then slice(self, bytes, sender, yield, alone) end
@@ -928,7 +967,7 @@ function Exchange:Tick()
 				self.offers[key] = nil
 				self.node.job("answer", function(yield)
 					if self:Answer(offer, yield) then
-						offer.at = self.node.clock() + (offer.pages and Exchange.PIECE_NEXT or Exchange.NEXT)
+						offer.at = self.node.clock() + (offer.soon and Exchange.CLAIM_NEXT or offer.pages and Exchange.PIECE_NEXT or Exchange.NEXT)
 						local other = self.offers[key]
 						if not other then self.offers[key] = offer
 						elseif offer.pages and not other.pages then other.pages = offer.pages end   -- asked for something more meanwhile

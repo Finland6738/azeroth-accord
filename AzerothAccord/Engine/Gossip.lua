@@ -17,7 +17,9 @@
 -- beacon, and is answered at once. A change that happens while one is here arrives at once in any case (Exchange:Announce).
 --
 -- A difference that was talked about and not solved is remembered, and waits 5 minutes, then twice as long each time, up to 6
--- hours. One client that can never accept one writer leaves the guild silent.
+-- hours. One client that can never accept one writer leaves the guild silent. But who comes in again after a crash looks as it did
+-- before, and everybody who comes for the first time looks the same: so the first two beacons of a login say that they are, and then
+-- the difference is talked about as if it were new.
 --
 -- The node (Engine/Node.lua): ledger, authority, wire, exchange, clock(), random() in 0..1, online() how many clients are here.
 local ADDON_NAME, ns = ...
@@ -45,6 +47,7 @@ Gossip.MEMO = { 300, 21600 }     -- seconds: the wait of a difference that was n
 Gossip.MEMOS = 500
 Gossip.BEACON_EVERY = 25         -- seconds: one sender's beacons count once in this time (an honest one leaves 30 between two) ...
 Gossip.ASKED_AFTER = 5           -- ... but for the first one that says that a page was opened
+Gossip.LOGIN_EVERY = 120         -- seconds: one sender's word that it has just come in counts once in this time
 Gossip.PAGE_REST = 300           -- seconds between two talks about the shelf `page`, when nobody has a page open
 Gossip.SHORT_ID = 4              -- bytes of the writer in lines and questions
 Gossip.LINE = 13                 -- bytes: writer 4, shelf 1, stamp 5, hash 3
@@ -128,7 +131,7 @@ end
 function Gossip:Start()
 	local t = self.node.clock()
 	self.fireAt = t + Gossip.FIRST[1] + self.node.random() * (Gossip.FIRST[2] - Gossip.FIRST[1])
-	self.turnAt, self.first, self.sentAt = self.fireAt, true, t
+	self.turnAt, self.first, self.sentAt, self.new = self.fireAt, true, t, 2
 	self.interval, self.heard = Gossip.SHORT, {}
 	self.pageAt = t + Gossip.PAGE_REST * (0.5 + self.node.random() / 2)
 end
@@ -159,11 +162,12 @@ end
 
 function Gossip:Beacon()
 	local asked = self.node.paged()
-	local out = { char(asked and 1 or 0) }
+	local out = { char((asked and 1 or 0) + ((self.new or 0) > 0 and 2 or 0)) }
 	for i, s in ipairs(self:Sums()) do out[i + 1] = num(s, 4) end
 	if self.node.wire:Send("B", concat(out), self.audience, nil, "control", "B" .. self.audience) then
 		self.sentAt = self.node.clock()
 		if asked then self.askedAt = self.sentAt end
+		self.new = (self.new or 1) - 1
 		self.stats.beacons = self.stats.beacons + 1
 	end
 end
@@ -190,14 +194,15 @@ function Gossip:Tick()
 	end
 end
 
--- The buckets that were not talked about lately: { [bucket] = true }, or nil.
-local function fresh(self, differ, mine, theirs)
+-- The buckets that were not talked about lately: { [bucket] = true }, or nil. `login`: the other one has just come in.
+local function fresh(self, differ, mine, theirs, login)
 	local t, out = self.node.clock(), nil
 	for i in pairs(differ) do
 		local key = i .. ":" .. mine[i] .. ":" .. theirs[i]
 		local m = self.memo[key]
-		if not m or t >= m.at then
-			if not m then
+		if not m or t >= m.at or login then
+			if m and login then m.wait = Gossip.MEMO[1]
+			elseif not m then
 				if self.nMemo >= Gossip.MEMOS then
 					local oldest for k, v in pairs(self.memo) do if not oldest or v.at < self.memo[oldest].at then oldest = k end end
 					self.memo[oldest] = nil
@@ -216,10 +221,12 @@ end
 function Gossip:OnBeacon(bytes, sender)
 	if #bytes ~= 1 + Gossip.SUMS * 4 then return end
 	local t = self.node.clock()
-	local asked = byte(bytes, 1) % 2 == 1
+	local asked, login = byte(bytes, 1) % 2 == 1, floor(byte(bytes, 1) / 2) % 2 == 1
 	local last = self.last[sender]
 	if last and t - last.at < (asked and not last.asked and Gossip.ASKED_AFTER or Gossip.BEACON_EVERY) then return end
-	if last then last.at, last.asked = t, asked else self.last[sender] = { at = t, asked = asked } end
+	if last then last.at, last.asked = t, asked else last = { at = t, asked = asked } self.last[sender] = last end
+	login = login and (not last.login or t - last.login >= Gossip.LOGIN_EVERY)
+	if login then last.login = t end
 	local page = pageNow(self, asked)
 	local mine, theirs, differ = self:Sums(), {}, {}
 	for i = 1, Gossip.SUMS do
@@ -228,7 +235,7 @@ function Gossip:OnBeacon(bytes, sender)
 	end
 	if next(differ) == nil then self.heard[sender] = true return end
 	self.stats.differences = self.stats.differences + 1
-	local new = fresh(self, differ, mine, theirs)
+	local new = fresh(self, differ, mine, theirs, login)
 	if not new then return end
 	self:Wake()
 	local plan = self.plan

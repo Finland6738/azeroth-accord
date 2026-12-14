@@ -23,8 +23,9 @@ local function settled(net, most, note)
 end
 
 describe("a transfer", function()
-	it("cut after every few packets, by a reload or a crash in turn: the rest arrives, and nearly nothing comes twice", function()
-		local net = Net.new{ clients = 3, officers = { 1 }, seed = 31 }
+	for _, seed in ipairs({ 31, 32, 33 }) do
+	it("cut after every few packets, by a reload or a crash in turn: the rest arrives, and nearly nothing comes twice, seed " .. seed, function()
+		local net = Net.new{ clients = 3, officers = { 1 }, seed = seed }
 		for i = 1, 3 do net.clients[i].opened.all = true end
 		net.clients[1]:Login() net.clients[2]:Login()
 		net:advance(60)
@@ -74,6 +75,7 @@ describe("a transfer", function()
 		truthy(cuts >= 6, "cut " .. cuts .. " times")
 		truthy(twice <= 9, ("%d came again in %d cuts: %s"):format(twice, cuts, table.concat(again, " ")))   -- at most one message of two who answered at the same moment
 	end)
+	end
 
 	for _, missing in ipairs({ 1, 17, 50, 99, 100 }) do
 		it("any " .. missing .. " of 100 versions missing, the author and the officers away, one member online: complete", function()

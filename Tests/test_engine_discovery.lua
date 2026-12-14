@@ -156,6 +156,18 @@ describe("who lacks what", function()
 		truthy(guild:total("bytes") / 360 / 20 < 10)
 	end)
 
+	it("who comes in as empty as the one before, or again after a crash, is answered like the first one", function()
+		local guild = new(6, { writers = 30 })
+		guild:advance(1800)
+		for round = 1, 6 do
+			local c = client(guild, 7, {})
+			guild.clients[7] = c
+			c.gossip:Start()
+			guild:advance(150)
+			truthy(guild:agree(), "login " .. round)
+		end
+	end)
+
 	it("two halves that did not hear each other, and one client that hears both: all the same (T18, the part of the lines)", function()
 		local guild = new(10)
 		for i = 1, 5 do add(guild.clients[i], writerOf(100 + i % 2), 1, 700) end
@@ -166,6 +178,18 @@ describe("who lacks what", function()
 end)
 
 describe("the beacon", function()
+	it("of somebody who says again and again that they have just come in counts as that once in two minutes", function()
+		local guild = new(2)
+		guild:advance(1800)
+		guild:reset()
+		local c = guild.clients[1]
+		for _ = 1, 24 do
+			guild:advance(25)
+			c.gossip:OnBeacon("\2" .. ("\1"):rep(160), "Liar")
+		end
+		truthy(guild:total("L") <= 6, guild:total("L"))
+	end)
+
 	it("is kept for oneself when two different senders said the same, never because of one, and goes every hour anyway", function()
 		local guild = new(1)
 		local c = guild.clients[1]

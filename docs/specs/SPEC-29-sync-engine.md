@@ -501,7 +501,7 @@ vault = { format = 1,
 | `UNIT` | `GUILD`, `OFFICER`, whisper | seal, changes of its list or whole pages of it, revisions, or a slice of one large revision | 1–6 packets |
 | `CLAIM` | `GUILD`, `OFFICER` | "I answer this request": before every answer by whisper and every long one. The later one counts; at the same moment the lower GUID goes on | 1 packet |
 | `EPHEM` | `GUILD` | short-lived data | 1–2 packets |
-| `DIRECT` | whisper | messages between two players | – |
+| `DIRECT` | whisper | messages between two players; one that does not fit goes in parts, at most 8, about 8 KB deflated | 1–48 packets |
 
 Nine types, in place of the summaries and requests inside `HELLO`, `BHELLO`, `DIGEST`, `REQ`, `REC`, `NACK`, `MANIFEST` and `OHELLO`.
 
@@ -542,7 +542,7 @@ Four rules keep it quiet:
 3. **One question for everything**, after a short wait to collect; who hears somebody else ask the same waits for that answer.
 4. **An answer is made one message at a time, as late as possible**, and leaves out what somebody else said meanwhile. A list of four entries at most is always told whole: it costs the same as its differences, and serves everybody.
 
-**A difference that was talked about and not solved is remembered**, and waits 5 minutes, then 10, then 20, up to 6 hours. It wakes nobody meanwhile.
+**A difference that was talked about and not solved is remembered**, and waits 5 minutes, then 10, then 20, up to 6 hours. It wakes nobody meanwhile. But who comes in again after a crash looks exactly as before, and all who come for the first time look the same: so the first two beacons of a login say that they are, and then the difference is talked about as if it were new, once in two minutes for each sender. (Found in M29.4: without it a client that had crashed a few times waited for hours.)
 
 After an hour without a beacon of its own a client sends one anyway (less often over 100 members, so that the guild stays under two a minute): nobody can keep the others silent with false beacons. This hourly beacon is **not** in the model; it adds about 4 B/min per client at rest (ESTIMATE).
 
@@ -565,7 +565,8 @@ After an hour without a beacon of its own a client sends one anyway (less often 
 - `now` shelf: answers on `GUILD`, one serves everybody.
 - `page` shelf: `WANT` on `GUILD`, the first to answer says `CLAIM`, the data go by whisper. With three askers or more, on `GUILD`.
 - `officer` shelf: everything on `OFFICER`, or by whisper between officers if the measure B-O fails.
-- **A member's own record for the officers** (today a declared absence) is a revision on that member's `officer` shelf. The member can neither hear `OFFICER` nor announce the line on `GUILD`, so the client hands seal and revision by whisper to one officer of the roster, and repeats, with growing waits, until that officer's client confirms with a `DIRECT` receipt. From there it is officers' data like the others.
+- **A member's own record for the officers** (today a declared absence) is a revision on that member's `officer` shelf. The member can neither hear `OFFICER` nor announce the line on `GUILD`, so the client hands seal and revision by whisper to one officer of the roster, and repeats, with growing waits, until that officer's client confirms with a `DIRECT` receipt. From there it is officers' data like the others. The client looks in the roster, at that moment, that who receives it is an officer. What does not fit in one message goes the next time: the receipt says that the first part is there. A record that the officer cannot take now gets no receipt, and is handed again.
+- **Short-lived data** are said again every 10 minutes and to who comes in. That they are over is said twice, a minute apart: with one packet only, who lost it would have kept the listing until its end.
 - **A content over one message** (about 1.4 KB: a catalogue, a page of the handbook, a logo, a tab of the bank) is deflated and goes in slices, one in each message, at most 24. The receiver puts together the slices of one sender, at most 2 contents of each sender and 20 in all, and only of contents that a signed list names and that are missing here; then it checks the content like any other. When some slices are lost the next question brings them all again, and those that are here stay. (Missing in the first code, where such a content never travelled. The tests of the modules found it.)
 - A newcomer takes different lines from different peers, at most one stream from each.
 - Order: keys and endorsements, then `now`, then the page that is open, then the rest; newest first. The order has no effect on correctness.
@@ -624,7 +625,7 @@ The comparison with M25 is **not** a fair race: the model has no lockdowns, no o
 | A line with an invented time | Not believed: a line enters only with a seal whose signature is right. It is asked for 6 times; after 20 names that came to nothing in an hour, that sender's are not believed until the next one |
 | A member who invents many writers | A writer that speaks for nobody known counts among at most 400, 100 an hour from one sender; after 30 days they go. (One an hour, as first written, would have stopped a newcomer, who meets all the writers of the guild at once.) They enter the sums like the others: all the clients hold them |
 | Flood of `WANT` | 10 a minute from one sender; the same question not answered twice in 30 s |
-| Claims of everything, again and again, to keep the others silent | Three claims of one sender about the same line count in an hour, and a claim by whisper never |
+| Claims of everything, again and again, to keep the others silent | When who asked comes back and lacks as much as before, the claim came to nothing; after two of them that sender's claims about that line are not believed for the rest of the hour. A claim by whisper never counts |
 | 500 invented lines, to fill the place of the honest ones | When the 500 places are full, one of the sender that named most makes room |
 | Flood of false seals | Each costs 15 ms: cheap checks first, 16 waiting per sender, 10 false ones = ignored for 10 minutes |
 | Two halves of the guild that do not hear each other | Both work; the first common client joins them |
@@ -713,6 +714,8 @@ Officers' clients confirm on their own the keys and the revocations that they he
 **Private keys are never exported, sent or put in the personal backup.** A lost key costs one new signature, so there is nothing to gain in copying it.
 
 **In the code** (M28.3, M28.4): `Engine/Keys.lua` makes, reads and announces the key; `Engine/Authority.lua` knows who speaks for whom and what is revoked. The small program for the officers is `tools/officer-key.html`: one page, no network, with the browser's secure random source. The texts for the player and the wiki page on keys come with M30.4, when there is something to see.
+
+**Who sends a revocation: decided on 2026-12-14, M30.4.** A revocation begins with a choice of the player, who sees an unknown key on their own character and says from when on it is not theirs; nothing of the exit criteria of M29 needs it, and without that page nobody would call it. M30.4 therefore adds, together with the page: one more message on `GUILD` (`REVOKE`: the writer, the moment, the names of `Retention:GoodNames`), heard as `Authority:HeardRevocation`, said again to who comes in like the short-lived data while its author is here; and the record `_revoke` that an officer's client writes on its own after it heard one first hand, beside the confirmations of `Node:Care`. Receiving such a record works already (M28.4).
 
 ### 10.4 Officers' changes
 
