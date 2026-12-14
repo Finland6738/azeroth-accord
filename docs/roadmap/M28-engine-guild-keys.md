@@ -28,18 +28,18 @@
 - Depends on: M26.5, M28.2
 - Scope: one key for each computer and account. **Members:** made in the game from collected noise, if M26.6 allowed it. **Officers:** made outside the game by a small program in `tools/` and pasted once (owner, 2026-12-11); their changes count only with it. The announcement is signed, so nobody can claim another's key. A lost key is replaced by a new one: the rights belong to the character. The private key never enters the backup.
 - Done when:
-  - [ ] Two characters of one account, two computers, a lost file and a copied file end with the right owner.
-  - [ ] The player understands what to paste and where, in the nine languages.
+  - [x] Two characters of one account, two computers, a lost file and a copied file end with the right owner (`Engine/Keys.lua`, the histories of `Tests/test_engine_authority.lua`). The page for officers is `tools/officer-key.html`: one file, no network.
+  - [ ] The player understands what to paste and where, in the nine languages: **moved to M30.4**, with the other texts, because the engine is off until then.
 - Tests: new `Tests/test_engine_keys.lua`.
-- Docs: a wiki page on keys.
+- Docs: a wiki page on keys, moved to M30.4 with the texts.
 - Suggested: Opus, high.
 
 ## M28.4 — Confirmed and revoked keys
 - Branch: `step/m28-4-key-trust`
 - Depends on: M28.3
-- Scope: who never heard an author trusts a confirmation: one officer for a member's key, the Guild Master or two officers for an officer's key (owner, 2026-12-13). An unknown key on one's own character is shown to the player. Revocation comes from the character itself or from who may confirm the key, never from another key alone, or a stolen key could revoke the good one; it names the last good list, and gives back what a thief took out within 14 days.
+- Scope: who never heard an author trusts a confirmation: one officer for a member's key, the Guild Master or two officers for an officer's key (owner, 2026-12-13); `Engine/Authority.lua`. An unknown key on one's own character is shown to the player. Revocation comes from the character itself or from who may confirm the key, never from another key alone, or a stolen key could revoke the good one; it names the last good list, and gives back what a thief took out within 14 days.
 - Done when:
-  - [ ] A stolen key that signs an empty list, revoked after 1 and 13 days: everything is back.
+  - [x] A stolen key that signs an empty list, revoked after 1 and 13 days: everything is back (`Tests/test_engine_keys.lua`).
 - Tests: `test_engine_keys`.
 - Suggested: Opus, high.
 
@@ -48,8 +48,8 @@
 - Depends on: M28.4
 - Scope: a right is judged on the roster of now. The good changes of a former officer count with an **endorsement** that present officers' clients keep; what arrives only after the demotion goes to "to review". No answer depends on what this client accepted before.
 - Done when:
-  - [ ] Changes before, after and dated back around a demotion, also while offline: the same view on every client.
-  - [ ] A confirmation from a file of a year ago brings nothing back.
+  - [x] Changes before, after and dated back around a demotion, also while offline: the same view on every client.
+  - [x] A confirmation from a file of a year ago brings nothing back.
 - Tests: new `Tests/test_engine_authority.lua`; M27.3's histories with ranks that change.
 - Suggested: Opus, high.
 

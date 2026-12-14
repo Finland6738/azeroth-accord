@@ -693,6 +693,8 @@ Officers' clients confirm on their own the keys and the revocations that they he
 
 **Private keys are never exported, sent or put in the personal backup.** A lost key costs one new signature, so there is nothing to gain in copying it.
 
+**In the code** (M28.3, M28.4): `Engine/Keys.lua` makes, reads and announces the key; `Engine/Authority.lua` knows who speaks for whom and what is revoked. The small program for the officers is `tools/officer-key.html`: one page, no network, with the browser's secure random source. The texts for the player and the wiki page on keys come with M30.4, when there is something to see.
+
 ### 10.4 Officers' changes
 
 1. The change is signed by its writer. The character must be an officer **in the roster of whoever looks at it, now**.

@@ -50,10 +50,57 @@ describe("random histories (T34)", function()
 		end
 	end)
 	broken("a deletion mark dropped at the next list", "P2", function(eng) eng.Writer.MarkNeeded = function() return false end end)
+	broken("acceptance by memory", "P1", function(eng)
+		local real = eng.Ledger.Authorised
+		eng.Ledger.Authorised = function(self, leaf, rev)
+			self.memory = self.memory or {}
+			if real(self, leaf, rev) == true then self.memory[leaf] = true end
+			return self.memory[leaf] or false
+		end
+	end, 30, true)   -- with keys and ranks: there the rights change
 	broken("a newer list closes the older one whatever it knows", "P3", function(eng) eng.Seal.Knows = function(_, _, t) return t > 0 end end)
 end)
 
 describe("the cases of SPEC-29 §8.3", function()
+	-- A stolen key replaces a page; its owner goes on writing, then the key is revoked from the moment of the theft.
+	local function stolen()
+		local P = world(3, { real = true, master = "p0" })
+		local a, b, c = P[1], P[2], P[3]
+		local function all() for _ = 1, 2 do for _, x in ipairs(P) do for _, y in ipairs(P) do if x ~= y then x:pull(y, 0) end end x:confirm() end end end
+		a:write(2) all()
+		later()
+		local theft = E().Revision.Stamp(World.state().now)
+		later() b:write(2) all()
+		eq(bodies(c, 2), "2")
+		later() a:write(4) all()                               -- a list of the owner signed after the replacement
+		for _, p in ipairs({ a, c }) do
+			p.auth:HeardRevocation(b.key.writer, World.guidOf("p1"), theft)
+			p.ledger:Revoke(b.key.writer, theft, function(w, shelf, t) return p.keep:BackBefore(w, shelf, t, b.key.pk, World.state().guild) end)
+		end
+		return bodies(a, 2), bodies(c, 2)
+	end
+	it("what a key replaced is back when the key is revoked: its writer never left it out", function()
+		local a, c = stolen()
+		eq(a, "1") eq(c, "1")
+	end)
+	it("with that rule switched off the page would be lost", function()
+		local eng = E()
+		local real = eng.Writer.Keep
+		eng.Writer.Keep = function(self, shelf)
+			local out = real(self, shelf)
+			for leaf in pairs(out) do
+				local rev = self.ledger.revs[leaf]
+				for _, r in pairs(rev and self.ledger.revs or {}) do
+					for _, name in ipairs(r.r or {}) do if name == eng.Revision.Name(leaf) then out[leaf] = nil end end
+				end
+			end
+			return out
+		end
+		local a, c = stolen()
+		eng.Writer.Keep = real
+		eq(a, "") eq(c, "")
+	end)
+
 	it("a crash: the computer takes its data back from the others and signs one list with both (T11)", function()
 		local P = world(2)
 		local a, b = P[1], P[2]

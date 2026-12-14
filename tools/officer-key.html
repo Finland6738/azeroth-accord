@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!-- The key of an officer for the new sync engine of Azeroth Accord (M28.3, SPEC-29 §10.3). One file, no network: save it,
+     open it in any browser, press the button, copy the text, paste it in the game once. The key is made by the browser's
+     secure random source (crypto.getRandomValues) and is not kept anywhere by this page. The same form as Engine/Keys.lua. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Azeroth Accord: officer key</title>
+<style>
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; color: #e8e6f0; background: #14121c; }
+button { font: inherit; padding: .5rem 1rem; border: 0; border-radius: .4rem; background: #2aa198; color: #06110f; cursor: pointer; }
+output { display: block; margin: 1rem 0; padding: 1rem; background: #221f2e; border-radius: .4rem; font-family: monospace; word-break: break-all; min-height: 1.5rem; }
+</style>
+</head>
+<body>
+<h1>Officer key</h1>
+<p>An officer's addon signs what the officer writes. Its key is made here, outside the game, because the game has no safe way to make one.</p>
+<ol>
+<li>Press <strong>Make a key</strong>, then <strong>Copy</strong>.</li>
+<li>In the game paste it once, where Azeroth Accord asks for it.</li>
+<li>Do not send it to anybody. If you lose it, or somebody saw it, make a new one: nothing else is lost.</li>
+</ol>
+<button id="make">Make a key</button> <button id="copy" disabled>Copy</button>
+<output id="key"></output>
+<p id="say" role="status"></p>
+<script>
+const text = bytes => btoa(String.fromCharCode(...bytes)).replace(/=+$/, "");
+async function keyText(seed) {
+  const head = new TextEncoder().encode("AzAccord/paste/1\0");
+  const all = new Uint8Array(head.length + seed.length);
+  all.set(head); all.set(seed, head.length);
+  const sum = new Uint8Array(await crypto.subtle.digest("SHA-256", all));
+  return ["AZK1", text(seed), text(sum).slice(0, 4)].join("-");
+}
+const el = id => document.getElementById(id);
+el("make").onclick = async () => {
+  if (!globalThis.crypto?.subtle) {   // a browser gives it only to a page that it trusts: a saved file, or https
+    el("say").textContent = "This browser cannot make a key here. Save this page on your computer and open the saved file.";
+    return;
+  }
+  el("key").textContent = await keyText(crypto.getRandomValues(new Uint8Array(32)));
+  el("copy").disabled = false;
+  el("say").textContent = "";
+};
+el("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(el("key").textContent); el("say").textContent = "Copied."; }
+  catch { getSelection().selectAllChildren(el("key")); el("say").textContent = "Selected: press Ctrl+C."; }
+};
+</script>
+</body>
+</html>

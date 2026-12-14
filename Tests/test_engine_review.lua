@@ -28,6 +28,46 @@ describe("a member with a modified addon", function()
 		eq(bodies(new, 6), "2") eq(bodies(new, 8), "3")
 	end)
 
+	it("2: a claim that another's or an own revision is an officers' page shows nothing there", function()
+		local P = world(3, { real = true, master = "p0" })
+		local a, b, m = P[1], P[2], P[3]
+		W().officers.p2 = nil
+		a:hear(m) a:hear(b)
+		b:write(2) a:pull(b, 0)
+		m:pull(b, 0)
+		-- an allowed record whose id and names are those of the page
+		local rev, leaf = E().Revision.New({ set = "recipecat", id = "r2", author = World.guidOf("p2"), writer = m.key.writer, stamp = E().Revision.Stamp(W().now) + 5,
+			session = 77, names = { leafOf(b, 2) }, body = { n = 666 } })
+		local e = E().Seal.Entry(rev, leaf)
+		local lie = { s = "handbook", g = E().Revision.Tag("handbook", "r2"), l = leaf, t = e.t, n = e.n }
+		later()
+		a.ledger:AddSeal(sign(m, "page", { lie }))
+		eq(select(2, a.ledger:AddRevision(rev, leaf)), "entry")
+		later()
+		a.ledger:AddSeal(sign(m, "page", { e }))
+		eq((a.ledger:AddRevision(rev, leaf)), "new")
+		later()
+		a.ledger:AddSeal(sign(m, "page", { lie }))
+		eq(bodies(a, 2), "1", "the page is still the officer's")
+	end)
+
+	it("2: an endorsement counts only for what it really is, and only from an officer", function()
+		local P = world(3, { real = true, master = "p0" })
+		local a, b, m = P[1], P[2], P[3]
+		W().officers.p2 = nil
+		a:hear(m) a:hear(b)
+		m:write(6) later()
+		local target = leafOf(m, 6)
+		for _, who in ipairs({ m, b }) do
+			local e, leaf = E().Revision.New({ set = "_endorse", id = target, author = World.guidOf(who.person), writer = who.key.writer, stamp = E().Revision.Stamp(W().now),
+				session = 77, body = { s = "handbook", g = E().Revision.Tag("handbook", "r2") } })
+			a.ledger:AddSeal(sign(who, "now", { E().Seal.Entry(e, leaf) }))
+			a.ledger:AddRevision(e, leaf)
+		end
+		a:pull(m, 0)
+		eq(bodies(a, 2), "") eq(bodies(a, 6), "1")
+	end)
+
 	it("16: a member with 250 versions of a record does not lock it", function()
 		local P = world(2)
 		local a, m = P[1], P[2]
@@ -42,6 +82,18 @@ describe("a member with a modified addon", function()
 		eq(#a.ledger:Heads("recipecat", "r6"), E().Ledger.PER_WRITER)
 		later() a:write(6)
 		eq(bodies(a, 6), "1")
+	end)
+
+	it("17: what a member claims in an officers' set is not missed, and nobody asks for it", function()
+		local P = world(3, { real = true, master = "p0" })
+		local a, m = P[1], P[3]
+		W().officers.p2 = nil
+		a:hear(m)
+		local entries = {}
+		for i = 1, 40 do entries[i] = { s = "builds", g = E().Revision.Tag("builds", "T:1"), l = E().Bytes.ToText(AzerothAccord.Hash.SHA256("x" .. i):sub(1, 16)), t = 5, n = 1 } end
+		a.ledger:AddSeal(sign(m, "page", entries))
+		eq(select(2, a.ledger:Heads("builds", "T:1")).missing, 0)
+		eq(#a.ledger:Missing(m.key.writer, 2), 0)
 	end)
 
 	it("18: what one pushes into the days of grace pushes out only the own", function()
@@ -180,6 +232,69 @@ describe("data that were lost", function()
 		later() b:write(6, true)
 		for _, p in ipairs({ a, c, d }) do p:pull(b, 0) end
 		for _, p in ipairs(P) do eq(bodies(p, 6), "deleted") end
+	end)
+end)
+
+describe("former officers", function()
+	local function all(P) for _ = 1, 2 do for _, x in ipairs(P) do for _, y in ipairs(P) do if x ~= y then x:pull(y, 0) end end x:confirm() x:endorse() end end end
+
+	it("9: an empty list signed before anybody confirmed destroys nothing", function()
+		local P = world(3, { real = true, master = "p0" })
+		local a, b, c = P[1], P[2], P[3]
+		b:write(2) b:write(4) later() all(P)
+		W().officers.p1 = nil
+		local pages = {}
+		for leaf, rev in pairs(b.ledger.revs) do if rev.s == "handbook" then pages[#pages + 1] = leaf end end
+		eq(#pages, 2)
+		for _, leaf in ipairs(pages) do b.writer:LeaveOut(leaf, 2) end
+		later() b.writer:SealAll()
+		a:pull(b, 0) c:pull(b, 0)
+		a:endorse() c:endorse()
+		all({ a, c })
+		eq(bodies(a, 2), "1") eq(bodies(a, 4), "2") eq(bodies(c, 2), "1")
+	end)
+
+	it("9: an officer back after a long time confirms what is good; one unknown answer takes nothing back", function()
+		local P = world(3, { real = true, master = "p0" })
+		local a, b, c = P[1], P[2], P[3]
+		b:write(2) all(P)
+		a:logout() later(500) a:boot(a.file)
+		W().officers.p1 = nil
+		a:endorse()
+		for _, p in ipairs({ c }) do p:pull(a, 0) end
+		eq(bodies(a, 2), "1") eq(bodies(c, 2), "1")
+		W().untold = { [World.guidOf("p1")] = true }
+		for _ = 1, 3 do a:endorse() c:endorse() end
+		W().untold = nil
+		eq(bodies(a, 2), "1")
+	end)
+
+	it("12: the confirmations come to rest", function()
+		local P = world(3, { real = true, master = "p0" })
+		local a, b, c = P[1], P[2], P[3]
+		b:write(2) later() all(P) c:write(2) later() all(P)      -- b's page was replaced by c
+		W().officers.p1 = nil
+		for _ = 1, 3 do all(P) end
+		local before = W().endorsed
+		for _ = 1, 6 do for _, p in ipairs(P) do p:endorse() end end
+		eq(W().endorsed, before)
+		eq(bodies(a, 2), "2")
+	end)
+
+	it("14: what is only confirmed, with the content away, is said to be missing", function()
+		local P = world(4, { real = true, master = "p0" })
+		local a, b, c, new = P[1], P[2], P[3], P[4]
+		b:write(2) later() all({ a, b, c })
+		W().officers.p1 = nil
+		a:endorse() c:endorse() a:pull(c, 0)
+		new:hear(a) new:hear(b) new:hear(c)
+		for _, seal in ipairs(a.ledger:OpenSeals(a.key.writer, 1)) do new.ledger:AddSeal(seal) end
+		for leaf, rev in pairs(a.ledger.revs) do if rev.s == "_endorse" then new.ledger:AddRevision(rev, leaf) end end
+		eq(select(2, new.ledger:Heads("handbook", "r2")).missing, 1)
+		local page = leafOf(a, 2)
+		local asked = false
+		for _, leaf in ipairs(new.ledger:MissingEndorsed()) do if leaf == page then asked = true end end
+		eq(asked, true)
 	end)
 end)
 
