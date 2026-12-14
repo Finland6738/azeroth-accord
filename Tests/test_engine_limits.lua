@@ -47,7 +47,7 @@ describe("a member with a modified addon", function()
 		net:advance(600) fresh(net)
 		attack(net, 3600, 5, function()
 			local out = { "\1" }
-			for i = 1, E().Gossip.SUMS do out[i + 1] = num(math.floor(Net.random() * 4294967295), 4) end
+			for i = 1, E().Gossip.SUMS do out[i + 1] = num(math.floor(Net.random() * 16777215), 3) end
 			return "B", table.concat(out)
 		end)
 		local b = honest(net)
@@ -63,7 +63,7 @@ describe("a member with a modified addon", function()
 		net.tap = function(from) if from.index ~= 2 then said = said + 1 end end
 		attack(net, 7200, 30, function()
 			local out = { "\0" }
-			for i, s in ipairs(net.clients[1].node.gossip.GUILD:Sums()) do out[i + 1] = num(s, 4) end
+			for i, s in ipairs(net.clients[1].node.gossip.GUILD:Sums()) do out[i + 1] = num(s, 3) end
 			return "B", table.concat(out)
 		end)
 		truthy(said >= 2, "packets of the others in two hours: " .. said)
@@ -93,7 +93,7 @@ describe("a member with a modified addon", function()
 		net:advance(600) fresh(net)
 		attack(net, 1800, 1, function(k)
 			local i = k % 10 + 1
-			return "W", E().Gossip.Short(net.clients[i].keys.writer) .. "\1" .. num(0, 5) .. string.char(255)
+			return "W", E().Exchange.Item(E().Gossip.Short(net.clients[i].keys.writer), 1, 0, true, 255, "")
 		end)
 		local b = honest(net)
 		log(("flood of questions: %.0f B/min for each of the others"):format(b))
@@ -106,8 +106,7 @@ describe("a member with a modified addon", function()
 		local node = net.clients[3].node
 		local e = node.exchanges.GUILD
 		for k = 1, 3000 do
-			local bytes = string.char(1) .. "\0" .. "\1" .. num(k, 9) .. num(1000, 5) .. num(5, 3) .. num(0, 2) .. ("g"):rep(64) .. num(0, 5) .. num(0, 3)
-				.. num(0, 5) .. "\0" .. num(0, 2) .. num(0, 2) .. num(0, 2) .. num(0, 2)
+			local bytes = string.char(1) .. "\0" .. "\1" .. num(k, 9) .. num(1000, 5) .. num(5, 3) .. num(0, 2) .. ("g"):rep(64) .. "\0\0\0"
 			node:Got("U", bytes, "GUILD", "C2")
 		end
 		truthy(e.nTold <= E().Exchange.TOLDS, e.nTold)
@@ -125,8 +124,8 @@ describe("what is kept in memory", function()
 		local e, X = node.exchanges.GUILD, E().Exchange
 		local function half(i, by) e:OnUnit("\2" .. num(i, 9) .. "\1" .. num(1000, 5) .. num(5, 3) .. "\1" .. ("x"):rep(31), by, nil) end
 		for i = 1, 20 do half(i, "C2") end
-		eq(e.nHalf, 4, "of one")
-		for by = 1, 20 do for i = 1, 4 do half(100 * by + i, "C" .. (100 + by)) end end
+		eq(e.nHalf, X.HALF_SENDER, "of one")
+		for by = 1, 20 do for i = 1, 5 do half(100 * by + i, "C" .. (100 + by)) end end
 		eq(e.nHalf, X.HALF, "of all")
 		-- a large one of somebody else fills the bytes
 		for _, h in pairs(e.half) do h.size = X.HALF_BYTES end
@@ -149,7 +148,7 @@ describe("what is kept in memory", function()
 		net:advance(1300, 1)
 		eq(count(), 0) eq(e.nHalf, 0) isNil(next(e.half))
 		for _, leaf in ipairs(gone) do truthy(node.ledger.revs[leaf], "and what was missing is here again") end
-		for i = 1, 300 do e:OnWant(E().Gossip.Short(w) .. "\1" .. num(0, 5) .. "\0", "D" .. i) node.gossip.GUILD:OnBeacon(("x"):rep(161), "D" .. i) end
+		for i = 1, 300 do e:OnWant(X.Item(E().Gossip.Short(w), 1, 0, true), "D" .. i) node.gossip.GUILD:OnBeacon(("x"):rep(121), "D" .. i) end
 		net:advance(4500, 5)
 		local function names(t) local n = 0 for k in pairs(t) do if k:find("^D") then n = n + 1 end end return n end
 		eq(names(e.senders), 0, "who is silent for an hour is forgotten") eq(names(node.gossip.GUILD.last), 0)

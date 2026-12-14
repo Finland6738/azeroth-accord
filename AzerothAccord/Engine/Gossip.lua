@@ -4,7 +4,7 @@
 -- audience (the members, the officers) knows every line of it, also of shelves whose contents it did not download: so what it
 -- chose not to take never looks like a difference. A line depends on lists only, never on refused revisions, rights or choices.
 --
---   BEACON  40 sums over the lines, one packet. Sent at a random moment of an interval that grows from 60 s to 20 minutes while
+--   BEACON  40 sums over the lines, one packet. Sent at a random moment of an interval that grows from 2 to 20 minutes while
 --           nothing changes, and not at all when two different senders said the same already (Trickle, RFC 6206). After an hour
 --           of silence it goes anyway: nobody can keep the others quiet with false beacons
 --   LINES   the lines of the sums that differ: after a random wait, and not when somebody else said them meanwhile. A message
@@ -38,11 +38,12 @@ local Bytes = ns.Engine.Bytes
 local num, read = Bytes.Number, Bytes.Read
 
 Gossip.SUMS = 40
+Gossip.SUM = 3                   -- bytes of each: two different ones look equal once in 16 million, until the next change
 Gossip.FIRST = { 10, 30 }        -- seconds after a login before the first beacon
-Gossip.SHORT, Gossip.LONG = 60, 1200   -- seconds: the interval of the beacon
+Gossip.SHORT, Gossip.LONG = 120, 1200   -- seconds: the interval of the beacon
 Gossip.QUIET = 2                 -- equal beacons of different senders that make one's own needless
 Gossip.HOUR = 3600
-Gossip.LINES_WAIT = 12
+Gossip.LINES_WAIT = 25
 Gossip.MEMO = { 300, 21600 }     -- seconds: the wait of a difference that was not solved, and its longest
 Gossip.MEMOS = 500
 Gossip.BEACON_EVERY = 25         -- seconds: one sender's beacons count once in this time (an honest one leaves 30 between two) ...
@@ -86,6 +87,7 @@ function Gossip:Line(writer, shelf)
 	sort(all, Bytes.Less)
 	local h = ns.Hash.Fast(concat(all)) % 16777216
 	line = { open = open, t = t, h = h, short = shortOf(writer) }
+	line.shelf = shelf
 	line.sum = ns.Hash.Fast(line.short .. shelf .. ":" .. t .. ":" .. h)   -- kept: a beacon of a large guild adds up some thousands
 	self.lines[key] = line
 	return line.t, line.h, line
@@ -121,7 +123,7 @@ function Gossip:Sums(all)
 	local sums = {}
 	for i = 1, Gossip.SUMS do sums[i] = 0 end
 	for _, l in ipairs(all or self:All()) do
-		sums[l.bucket] = (sums[l.bucket] + l.sum) % 4294967296
+		sums[l.bucket] = (sums[l.bucket] + l.sum) % 256 ^ Gossip.SUM
 	end
 	return sums
 end
@@ -164,7 +166,7 @@ end
 function Gossip:Beacon()
 	local asked = self.node.paged()
 	local out = { char((asked and 1 or 0) + ((self.new or 0) > 0 and 2 or 0)) }
-	for i, s in ipairs(self:Sums()) do out[i + 1] = num(s, 4) end
+	for i, s in ipairs(self:Sums()) do out[i + 1] = num(s, Gossip.SUM) end
 	if self.node.wire:Send("B", concat(out), self.audience, nil, "control", "B" .. self.audience) then
 		self.sentAt = self.node.clock()
 		if asked then self.askedAt = self.sentAt end
@@ -203,6 +205,17 @@ function Gossip:Tick()
 	end
 end
 
+-- A line to be said soon, instead of the long list behind it: who lacks that list will ask. Not when somebody else says it first.
+function Gossip:Name(line)
+	if not line then return end
+	local plan = self.plan
+	if not plan then
+		plan = { at = self.node.clock() + Gossip.Jitter(self.node, Gossip.LINES_WAIT), buckets = {} }
+		self.plan = plan
+	end
+	plan.buckets[bucket(line.short, line.shelf)] = true
+end
+
 -- The buckets that were not talked about lately: { [bucket] = true }, or nil. `login`: the other one has just come in.
 local function fresh(self, differ, mine, theirs, login)
 	local t, out = self.node.clock(), nil
@@ -228,7 +241,7 @@ local function fresh(self, differ, mine, theirs, login)
 end
 
 function Gossip:OnBeacon(bytes, sender)
-	if #bytes ~= 1 + Gossip.SUMS * 4 then return end
+	if #bytes ~= 1 + Gossip.SUMS * Gossip.SUM then return end
 	local t = self.node.clock()
 	local asked, login = byte(bytes, 1) % 2 == 1, floor(byte(bytes, 1) / 2) % 2 == 1
 	local last = self.last[sender]
@@ -239,7 +252,7 @@ function Gossip:OnBeacon(bytes, sender)
 	local page = pageNow(self, asked)
 	local mine, theirs, differ = self:Sums(), {}, {}
 	for i = 1, Gossip.SUMS do
-		theirs[i] = read(bytes, i * 4 - 2, 4)
+		theirs[i] = read(bytes, (i - 1) * Gossip.SUM + 2, Gossip.SUM)
 		if theirs[i] ~= mine[i] and (page or i <= HALF) then differ[i] = true end
 	end
 	if next(differ) == nil then self.heard[sender] = true return end

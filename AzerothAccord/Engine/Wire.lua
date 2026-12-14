@@ -8,8 +8,9 @@
 -- A packet:  "3"  type letter  number of parts  [part  id id]  text
 -- The version comes first, in clear: what is not 3 is dropped before anything else is read.
 --
--- The text. A message may carry nearly every byte; a few are written with an escape. That is 1.5% more than the bytes, against
--- the 33% of Base64 (the measure B-C). Which bytes the client really loses is one of the measures of M26.6 (/accord measure
+-- The text. A message may carry nearly every byte; a few are written with an escape. Every byte is moved by SHIFT first, so that the
+-- ones that cost two are not the zeros, which numbers are full of. That is 1.5% more than the bytes, against the 33% of Base64 (the
+-- measure B-C). Which bytes the client really loses is one of the measures of M26.6 (/accord measure
 -- bytes): Wire.FORBIDDEN is the list, and Wire.Use("base64") the way back.
 --
 -- The host: send(prefix, text, dist, target) -> the client's result code (0 = accepted); hold() true while nothing may go out
@@ -52,41 +53,34 @@ Wire.TYPES = { I = "INTRO", B = "BEACON", L = "LINES", W = "WANT", U = "UNIT", C
 ---------------------------------------------------------------------------------------------------------------------
 Wire.ESCAPE = 1
 Wire.FORBIDDEN = { 0, 10, 13 }
-local out, back, pattern = {}, {}, nil
-local base64 = false
+Wire.SHIFT = 97
+local out, back = {}, nil
+local base64, bad = false, false
 
 -- "escape" (the default) or "base64".
 function Wire.Use(form)
 	base64 = form == "base64"
-	out, back = {}, {}
-	local esc = char(Wire.ESCAPE)
-	local all = { Wire.ESCAPE }
-	for _, b in ipairs(Wire.FORBIDDEN) do all[#all + 1] = b end
-	local class = {}
-	for i, b in ipairs(all) do
-		out[char(b)] = esc .. char(64 + i)
-		back[char(64 + i)] = char(b)
-		class[i] = b == 0 and "%z" or "%" .. char(b)
-		if b ~= 0 and char(b):find("%w") == nil and b < 33 then class[i] = char(b) end
+	local esc, code = char(Wire.ESCAPE), { [Wire.ESCAPE] = 1 }
+	for i, b in ipairs(Wire.FORBIDDEN) do code[b] = i + 1 end
+	out, back = {}, setmetatable({}, { __index = function() bad = true return "" end })
+	for b = 0, 255 do
+		local moved = (b + Wire.SHIFT) % 256
+		local said = code[moved] and esc .. char(64 + code[moved]) or char(moved)
+		out[char(b)], back[said] = said, char(b)
 	end
-	pattern = "[" .. concat(class) .. "]"
 end
 Wire.Use("escape")
 
 function Wire.ToText(bytes)
 	if base64 then return Bytes.ToText(bytes) end
-	return (gsub(bytes, pattern, out))
+	return (gsub(bytes, ".", out))
 end
 
 -- The bytes of a text, or nil when it is not one.
 function Wire.FromText(text)
 	if base64 then return Bytes.FromText(text) end
-	local bad = false
-	local bytes = gsub(text, char(Wire.ESCAPE) .. "(.?)", function(c)
-		local b = back[c]
-		if not b then bad = true end
-		return b
-	end)
+	bad = false
+	local bytes = gsub(text, "\1?.", back)
 	if bad then return nil end
 	return bytes
 end
@@ -121,7 +115,11 @@ end
 -- The ids of `_bind` and `_revoke` are "<writer>:<character>:<who says it>", and who says it is who writes: 16 bytes, not 43. The
 -- length 255, which no id has, says that this form follows.
 local SAID, SHORT = { _bind = true, _revoke = true }, 255
+-- The id of what a player writes about themselves is the GUID of the author, or begins with it ("<GUID>:self"): then only the rest is
+-- said, after this number.
+local OWN = 254
 local function packId(rev)
+	if sub(rev.i, 1, #rev.a) == rev.a and #rev.i - #rev.a < 100 then return char(OWN, #rev.i - #rev.a) .. sub(rev.i, #rev.a + 1) end
 	if SAID[rev.s] then
 		local writer, guid, by = rev.i:match("^([%w+/]+):(Player%-%d+%-%x+):([%w+/]+)$")
 		if writer and #writer == 12 and by == rev.w then
@@ -132,26 +130,42 @@ local function packId(rev)
 	return num(#rev.i, 1) .. rev.i
 end
 
--- A revision. Flags: 1 a mark, 2 an end, 4 names.
-function Wire.PackRevision(rev)
-	local flags = (rev.k and 1 or 0) + (rev.e and 2 or 0) + (rev.r and 4 or 0)
-	local o = { num(Sets.Get(rev.s).code, 1), char(flags), packId(rev), Wire.PackGuid(rev.a), Bytes.FromText(rev.w), num(rev.t, 5), num(rev.n, 3) }
+-- A number that is nearly always small: one byte up to 254, else 255 and three.
+function Wire.Count(n) return n < 255 and char(n) or "\255" .. num(n, 3) end
+function Wire.ReadCount(s, at)
+	local n = byte(s, at)
+	if n ~= 255 then return n, at + 1 end
+	return read(s, at + 1, 3), at + 4
+end
+
+-- A revision. Flags: 1 a mark, 2 an end, 4 names, 8 its writer is `writer`, which the message says once for all.
+function Wire.PackRevision(rev, writer)
+	local same = writer ~= nil and rev.w == writer
+	local flags = (rev.k and 1 or 0) + (rev.e and 2 or 0) + (rev.r and 4 or 0) + (same and 8 or 0)
+	local o = { num(Sets.Get(rev.s).code, 1), char(flags), packId(rev), Wire.PackGuid(rev.a), same and "" or Bytes.FromText(rev.w), num(rev.t, 5), num(rev.n, 3) }
 	if rev.e then o[#o + 1] = num(rev.e, 2) end
 	if rev.r then
 		o[#o + 1] = num(#rev.r, 1)
 		for _, name in ipairs(rev.r) do o[#o + 1] = Bytes.FromText(name) end
 	end
-	if rev.b then o[#o + 1] = num(#rev.b, 3) o[#o + 1] = rev.b end
+	if rev.b then o[#o + 1] = Wire.Count(#rev.b) o[#o + 1] = rev.b end
 	return concat(o)
 end
 
 -- Reads one at `at`. Returns it and where the next thing starts, or nil: the bytes are not one. What it says is checked by the
--- gate.
-function Wire.ReadRevision(s, at)
+-- gate. `writer`: the one of the message.
+function Wire.ReadRevision(s, at, writer)
 	local set, flags, n = Sets.ByCode(byte(s, at) or 0), byte(s, at + 1), byte(s, at + 2)
-	if not set or not n or flags > 7 then return nil end
-	local rev, about, guid = { s = set.name }, nil, nil
-	if n == SHORT then
+	if not set or not n or flags > 15 then return nil end
+	local same = flags >= 8
+	if same then flags = flags - 8 if not writer then return nil end end
+	local rev, about, guid, rest = { s = set.name }, nil, nil, nil
+	if n == OWN then
+		local size = byte(s, at + 3)
+		if not size or at + 3 + size > #s then return nil end
+		rest = sub(s, at + 4, at + 3 + size)
+		at = at + 4 + size
+	elseif n == SHORT then
 		if not SAID[rev.s] then return nil end
 		about, at = text(s, at + 3, 9)
 		if not about then return nil end
@@ -164,8 +178,12 @@ function Wire.ReadRevision(s, at)
 	end
 	rev.a, at = readGuid(s, at)
 	if not rev.a then return nil end
-	rev.w, at = text(s, at, 9)
-	if not rev.w then return nil end
+	if rest then rev.i = rev.a .. rest end
+	if same then rev.w = writer
+	else
+		rev.w, at = text(s, at, 9)
+		if not rev.w then return nil end
+	end
 	if about then rev.i = about .. ":" .. guid .. ":" .. rev.w end
 	rev.t, rev.n = read(s, at, 5), read(s, at + 5, 3)
 	if not rev.n then return nil end
@@ -184,10 +202,11 @@ function Wire.ReadRevision(s, at)
 	end
 	if flags % 2 == 1 then rev.k = 1
 	else
-		local size = read(s, at, 3)
-		if not size or at + 2 + size > #s then return nil end
-		rev.b = sub(s, at + 3, at + 2 + size)
-		at = at + 3 + size
+		local size
+		size, at = Wire.ReadCount(s, at)
+		if not size or at + size - 1 > #s then return nil end
+		rev.b = sub(s, at, at + size - 1)
+		at = at + size
 	end
 	return rev, at
 end
@@ -271,11 +290,14 @@ function Wire:Send(kind, bytes, dist, target, lane, key)
 	return true
 end
 
--- Packets waiting in a lane.
+-- Packets waiting in a lane, and how many of them are no whispers.
 function Wire:Waiting(lane)
-	local n = 0
-	for _, m in ipairs(self.lanes[lane].queue) do n = n + #m.packets - m.sent end
-	return n
+	local n, open = 0, 0
+	for _, m in ipairs(self.lanes[lane].queue) do
+		n = n + #m.packets - m.sent
+		if m.dist ~= "WHISPER" then open = open + #m.packets - m.sent end
+	end
+	return n, open
 end
 
 -- Takes out every message for a player who is not here.

@@ -29,6 +29,11 @@ describe("the text", function()
 		isNil(Wire().FromText("ab\1")) isNil(Wire().FromText("\1z"))
 	end)
 
+	it("writes a zero as one character: numbers are full of them", function()
+		eq(#Wire().ToText(("\0"):rep(100)), 100)
+		eq(#Wire().ToText(E().Bytes.Number(5, 5) .. E().Bytes.Number(1, 3)), 8)
+	end)
+
 	it("is at least 15% shorter than Base64 (B-C)", function()
 		local bytes = noise(3000)
 		local gain = 1 - #Wire().ToText(bytes) / #AzerothAccord.Config.Base64(bytes)
@@ -59,6 +64,24 @@ describe("the byte forms", function()
 			deepEq(back, rev) eq(at, #raw + 1) eq(Rev.Leaf(back), Rev.Leaf(rev))
 			eq(#raw < 60, i == id)
 			for cut = 1, #raw - 1 do isNil((E().Wire.ReadRevision(raw:sub(1, cut), 1))) end
+		end
+	end)
+
+	it("what a player writes about themselves says the GUID once, and the writer may be the one of the message", function()
+		local by = E().Revision.Writer(("k"):rep(32))
+		local guid = "Player-12-0000A001"
+		for _, id in ipairs({ guid, guid .. ":self", guid .. ("x"):rep(70), "E:" .. guid, "Player-12-0000A00" }) do
+			local rev = { s = "accounts", i = id, a = guid, w = by, t = 500, n = 7, b = "{s1:vi1;}", r = { "AAAAAAAAAAAA" } }
+			for _, writer in ipairs({ false, by }) do
+				local raw = Wire().PackRevision(rev, writer or nil)
+				local back, at = Wire().ReadRevision("zz" .. raw, 3, writer or nil)
+				deepEq(back, rev) eq(at, #raw + 3)
+				for cut = 1, #raw - 1 do isNil((Wire().ReadRevision(raw:sub(1, cut), 1, writer or nil))) end
+				if writer then isNil((Wire().ReadRevision(raw, 1)), "the message says no writer") end
+				if not writer and id == guid then truthy(#raw < 60, #raw) end
+			end
+			eq(#Wire().PackRevision(rev, by), #Wire().PackRevision(rev) - 9)
+			eq(#Wire().PackRevision(rev, ("B"):rep(12)), #Wire().PackRevision(rev), "another writer is said")
 		end
 	end)
 

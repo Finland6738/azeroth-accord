@@ -247,7 +247,7 @@ As they are in the code since M29.5. "Full" says what goes; the last column is t
 | Messages whose parts are not all here | 100; 8 per sender; 30 s | the new one is not taken | `engine_wire` |
 | Work waiting for a frame | the executor's queue, 300 jobs | what came from others is left out: it comes again. Connected in M30 | M30 |
 | Lists being checked | 16 per sender | the next one waits for another time | `engine_gate` |
-| Lists half here, in pieces | 40, 256 KB; 4 per sender; 3 minutes, saved | the new one is not taken | `engine_limits` |
+| Lists half here, in pieces | 40, 256 KB; 6 per sender; 3 minutes, saved | the sender's oldest, if it has waited 15 s for a piece; otherwise the new one is not taken | `engine_limits` |
 | Contents half here, in slices | 20; 2 per sender; 10 minutes | the new one is not taken | `engine_limits` |
 | Direct messages half here | 20; 2 per sender; 2 minutes | the new one is not taken | `engine_services` |
 | Revisions waiting for their list | 1,000 or 512 KB, saved | oldest first; asked for again later | `engine_gate` |
@@ -293,7 +293,7 @@ Today `Sync`, `Store`, `Vouch`, `Manifest`, `Transport`, `Codec` and `Executor` 
 - each component can be tested alone, with fakes for its neighbours;
 - one way in, one rule of validity for all the sets.
 
-If M29.6 ends over these numbers, the design failed its own purpose, and that is said openly.
+If M29.6 ends over these numbers, the design failed its own purpose, and that is said openly. **On 2026-12-14: 6,503 lines without the facade of M30, and one file of 1,167** (§9.5). The other three goals hold.
 
 ## 8. The data
 
@@ -493,8 +493,9 @@ vault = { format = 1,
 - **Two prefixes**, `AzAccord3` for control and `AzAccord3d` for data (names are PROPOSAL). The rule of one packet a second is for each prefix, so a long transfer never delays a question. Not more than two: the Wiki warns that too much data on several prefixes can disconnect the client.
 - **The unit of cost is the packet of 255 bytes**, not the message. Everything that repeats fits in one packet. No message is over 6 packets: losing one packet loses the message.
 - Header in clear: the version `3`, one letter for the type, the number of the message and of the part: an unknown type or version is dropped before decoding.
-- Everything in a fixed binary form; a content is its canonical text (§8.1), so it needs no CBOR. The whole message is deflated when that is shorter, and then written as text with nearly every byte as it is: only 0, 10, 13 and the escape take two. Which bytes the client really carries is measured in M26.6; the way back is Base64.
-- In a fight or an instance, as today: control and data wait, nothing is prepared.
+- Everything in a fixed binary form; a content is its canonical text (§8.1), so it needs no CBOR. The whole message is deflated when that is shorter, and then written as text with nearly every byte as it is: every byte is moved by 97 first, and only four of the 256 take two characters, never the zero, which numbers are full of. Which bytes the client really carries is measured in M26.6; the way back is Base64.
+- In a fight or an instance, as today: control and data wait, nothing is prepared, and the answers that were planned are dropped. (The first code went on preparing them: they went out minutes later, when somebody else had said the same.)
+- **What can be worked out is not sent.** A content that travels with its list has no entry in the message: the receiver makes it from the content, and the signature says whether it is right. The same for the names of what it replaces, for the GUID in the id of what a player writes about themselves, for the writer, and for every count that is zero. That is about a quarter less for a change.
 
 **In the code** (`Engine/Wire.lua`, M29.1): the text is **23.6% shorter than Base64** on 3,000 random bytes (the goal of B-C was 15%; the bytes that the client carries are still to be measured in the game). Each prefix rests by itself for 2 s when the client refuses a packet, and control goes first, so a transfer that the client slows down never stops a question. What waits for a player who went offline is dropped at the first refusal. The numbers of the messages begin anywhere at each login: with numbers that begin at zero, the half message of before a `/reload` and the first one of after it could be put together.
 
@@ -502,7 +503,7 @@ vault = { format = 1,
 |---|---|---|---:|
 | `INTRO` | `GUILD` | public key, character, version, signature of "this key speaks for this character in this guild" | 1 packet |
 | `WHO` | `GUILD` | the first bytes of keys whose contents are here and whose character is not known: their owners announce them again | 1 packet |
-| `BEACON` | `GUILD`, `OFFICER` | 40 sums of 4 bytes over the lines of that audience: on `GUILD` 20 for the shelf `now` and 20 for `page`, the officers' shelf only on `OFFICER`; and whether a page is open here | 1 packet |
+| `BEACON` | `GUILD`, `OFFICER` | 40 sums of 3 bytes over the lines of that audience: on `GUILD` 20 for the shelf `now` and 20 for `page`, the officers' shelf only on `OFFICER`; and whether a page is open here | 1 packet |
 | `LINES` | `GUILD`, `OFFICER` | for the sums that differ: writer (4), shelf, newest stamp, short hash (3) | 13 B per line |
 | `WANT` | `GUILD`, `OFFICER` | lines or single revisions that are missing, and what is held | 1 packet, normally |
 | `UNIT` | `GUILD`, `OFFICER`, whisper | seal, changes of its list or whole pages of it, revisions, or a slice of one large revision | 1–6 packets |
@@ -544,10 +545,10 @@ sequenceDiagram
 
 Four rules keep it quiet:
 
-1. **Silence if somebody already said it.** A client sends its beacon at a random time, and not at all if it heard two equal to its own from two *different* senders. The interval grows from 60 s to 20 minutes while nothing changes, and returns to 60 s when something does (Trickle, [RFC 6206](https://www.rfc-editor.org/rfc/rfc6206)).
+1. **Silence if somebody already said it.** A client sends its beacon at a random time, and not at all if it heard two equal to its own from two *different* senders. The interval grows from 2 to 20 minutes while nothing changes, and returns to 2 when something does (Trickle, [RFC 6206](https://www.rfc-editor.org/rfc/rfc6206)).
 2. **Random waits of exponential shape** before an answer: few answer early, the others hear it and stop.
 3. **One question for everything**, after a short wait to collect; what is to be asked in the next moments goes with it; who hears somebody else ask the same counts it as asked, and waits for that answer.
-4. **An answer is made one message at a time, as late as possible**, and leaves out what somebody else said meanwhile. A list of four entries at most is always told whole: it costs the same as its differences, and serves everybody.
+4. **An answer is made one message at a time, as late as possible**, and leaves out what somebody else said meanwhile. Who asks for a list that everybody was told in the last 10 seconds gets no other answer: the question was already on its way. Each provider makes at most four long answers at a time, and the next one free takes the next. A list of four entries at most is always told whole: it costs the same as its differences, and serves everybody.
 
 **A difference that was talked about and not solved is remembered**, and waits 5 minutes, then 10, then 20, up to 6 hours. It wakes nobody meanwhile. But who comes in again after a crash looks exactly as before, and all who come for the first time look the same: so the first two beacons of a login say that they are, and then the difference is talked about as if it were new, once in two minutes for each sender. (Found in M29.4: without it a client that had crashed a few times waited for hours.)
 
@@ -556,9 +557,10 @@ After an hour without a beacon of its own a client sends one anyway (less often 
 | Wait (PROPOSAL, from the model) | Value |
 |---|---:|
 | first beacon after a login | 10–30 s |
-| before `LINES` | up to 12 s |
-| before `WANT` | up to 10 s |
-| before `UNIT` | up to 25 s |
+| before `LINES` | up to 25 s |
+| before `WANT` | up to 20 s |
+| before `UNIT` | up to 50 s on the channel, 15 s by whisper |
+| between the claim of a long answer and its first message | 3 s: two who claim at the same moment hear each other first |
 | ask again if nothing came | 40 s, then doubled up to 20 min; about a list that somebody only named, 6 times |
 | a list that was told, told again unasked | 60 s, then doubled up to 6 h |
 | an officer's client, before it confirms a new key | 30 s to 15 min: the others hear the first two and stop |
@@ -567,7 +569,8 @@ After an hour without a beacon of its own a client sends one anyway (less often 
 
 - The seal comes first. It is small, and from then on the client knows the full list: what is missing has a name.
 - **Only differences travel:** "from the list you have, take out these, add these". The signed fingerprints of the pages tell whether the result is right; if not, the whole list is asked for. When the list that the other has is not kept here any more, what was written after it is sent: nearly always that is all.
-- **A whole list over one message goes in pieces**: a head (key, signature, sessions known, the fingerprints of the pages), then its pages, one message each, when the lane has room. A page has 16 entries on average at most, the largest seen with 2,000 entries under 1,100 bytes. Every page can be checked alone, so it counts whoever sent it, and an invented one spoils nothing; only who sent the head answers for the signature. The pieces are saved, for three minutes, so a `/reload` in the middle goes on. At most 40 lists half here, 4 of one sender, 256 KB. (In the first code the pages were all put in the lane at once and those that found no room were never sent: a list of 600 entries, or one with 390 sessions, reached nobody.)
+- **A long list is not told to who did not ask.** Who finds that others lack it only names it (`LINES`); who lacks it asks, and one or two askers get it by whisper, four times as fast as on the channel. While what was asked for is coming, nothing is asked again.
+- **A whole list over one message goes in pieces**: a head (key, signature, sessions known, the fingerprints of the pages), then its pages, one message each, when the lane has room. A page has 16 entries on average at most, the largest seen with 2,000 entries under 1,100 bytes. Every page can be checked alone, so it counts whoever sent it, and an invented one spoils nothing; only who sent the head answers for the signature. The pieces are saved, for three minutes, so a `/reload` in the middle goes on. At most 40 lists half here, 6 of one sender, 256 KB; when a sender has six, the one that has waited longest for a lost piece makes room. (In the first code the pages were all put in the lane at once and those that found no room were never sent: a list of 600 entries, or one with 390 sessions, reached nobody.)
 - **What only an officer's confirmation holds** (§10.4) is in no list of its writer. It is asked for and given like the rest of that writer's shelf. (In the first code nobody asked for it: a newcomer would never have seen a page that a former officer had taken out.)
 - `now` shelf: answers on `GUILD`, one serves everybody.
 - `page` shelf: `WANT` on `GUILD`, the first to answer says `CLAIM`, the data go by whisper. With three askers or more, on `GUILD`.
@@ -587,7 +590,7 @@ After an hour without a beacon of its own a client sends one anyway (less often 
 | Provider gone, packet lost, `/reload` of the receiver | What arrived is kept. The next `WANT` names only the rest |
 | A revision that is in no list here | Dropped, **with no blame**: the sender may have another list, or the packet with the seal was lost |
 | A seal with a false signature | Dropped and counted against the sender: nobody honest forwards a seal without checking it |
-| Nobody has a revision | It stays "known, missing", with its own doubling wait up to 6 hours, also when new peers come. After 400 days its writer takes it out |
+| Nobody has a revision | It stays "known, missing", with its own doubling wait up to 20 minutes, also when new peers come. After 400 days its writer takes it out |
 | The same refused revision comes again | Known as refused: not asked for, not checked again |
 | An officer's right is not known yet | The revision waits, saved. No new transfer when the right is known |
 | Queue full | Dropped. The next beacon finds it |
@@ -621,7 +624,49 @@ No acknowledgement, no negative answer, no list of who holds what, no chosen pro
 - **The average during continuous logins is worse than today's, and with ordinary records it goes over the limit.** It is the price of the signature (64 bytes for each changed line) and of the list entries. It is the weakest point of the design (ENG-R5).
 - A denser text form than Base64 takes about 20% off: 310 bytes then cost 303–323, and 450 cost 459–485, inside the limit. So the measure B-C is **needed**, not a refinement.
 
-The comparison with M25 is **not** a fair race: the model has no lockdowns, no officers' channel, no codec, and everybody wants everything. The scenario is also extreme: each client leaves every ten minutes. M29.6 measures it with the real code, and stops if the limit is exceeded.
+The model was **not** a fair race with M25: it has no lockdowns, no officers' channel, no codec, and everybody wants everything.
+
+**MEASURED on the real code** (M29.6, 2026-12-14; `Tests/test_engine_traffic.lua` with `--long`, allowed by the owner): the same scenario, two records written at each change, five seeds for each row. Each client leaves every ten minutes: no real guild does.
+
+| Sent per client while people come and go, B/min | Limit | M25 | New engine, average of 5 seeds | Each seed |
+|---|---:|---:|---:|---|
+| any day, tiny records, as M25 was measured | 500 | 334 | **235** | 240, 248, 213, 230, 243 |
+| any day, ordinary records (about 250 bytes more) | 500 | not measured | **400** | 338, 420, 476, 446, 319 |
+| **the first day of a guild** (no key was ever seen) | 500 | has no such day | **460** | 443, 469, 441, 435, **513** |
+
+| Other measures, the worst of the 15 runs | Limit | M25 | New engine |
+|---|---:|---:|---:|
+| the busiest client, B/min | 2,048 | 1,072 | 1,392 on a first day; 730 on any other |
+| one login, when everybody logs in within two minutes, KB | 10 | 8.8 | 2.9 |
+| everybody in step after it | 25 min | 16 min | 11 min |
+| at rest, average, B/min | 100 | 79 | 1.5 |
+| a change reaches everybody, 1% of the packets lost (30 clients, 3 seeds, 3,600 deliveries) | 99% in 3 min | up to 25 min | **99% in 95 s**, the last after 6 min |
+
+**The verdict: one seed of fifteen is over the limit (513, on a first day).** The criterion of M29 asks for every one of the five, and the two rounds of tuning are used. So M29.6 is not closed, `v0.29.0` was not published, and the owner decides.
+
+| Round | First day | Any day, ordinary records | Any day, tiny records | What changed |
+|---|---:|---:|---:|---|
+| before | 672 | 508 | 372 | – |
+| first | 530 | 460 | 284 | what can be worked out is not sent (§9.1); nothing is prepared in a fight |
+| second | 460 | 400 | 235 | zeros cost one character, empty fields nothing; longer waits (§9.2); no answer to a question that was already on its way |
+
+**A newcomer, 5,379 records of 60 authors, about 1.4 MB sent** (`Tests/test_engine_newcomer.lua`, one seed, whispers at 4 packets a second, which M26.6 still has to measure):
+
+| Members online who have them | All the lists | The first page (300 records) | Everything |
+|---:|---:|---:|---:|
+| 1 | 438 s | 528 s | 36 min |
+| 3 | 234 s | **252 s** | 14 min |
+| 5 | 182 s | 206 s | 10 min |
+
+**Where the new engine is worse than today's, or misses its own goals:**
+
+- **The goal ENG-N6 is missed**: with three members online the first page is whole after 4 minutes, not 2. The lists of all the authors come first, and they alone take nearly 4. It is the goal of a guild with 90 records for each author; the limit was a PROPOSAL.
+- **The first day of a guild** costs twice an ordinary one, and is at the limit. It happens once, at the change-over of M31.4, when everybody is online together.
+- **The busiest client** sent more than with M25 in one run of fifteen: the one that answers the newcomers of a first day.
+- **The size** (§7.2): 6,000 lines in `Engine/` and 503 for the signatures are already at the 6,500 that were the goal, and the facade of M30 is still to come. `Engine/Exchange.lua` has 1,167 lines against the 600 for a file. Today's sync has 8,992 without signatures.
+- **Ordinary records** cost more than the tiny ones of M25's measure; M25 was never measured with them, so nothing is claimed here.
+
+**Not measured:** 1,000 clients that log in together (a long test, not run); M25 again in these same runs (its numbers are those of `v0.25.0`); anything in the real client.
 
 ### 9.6 Failure and attack on the discovery
 
@@ -931,8 +976,8 @@ So the change-over is the one step with a price, and it needs the owner's word g
 | **T27** | Every byte sent in every run of the simulator | no officers' data, line or leaf on `GUILD` or to a member; a member's absence reaches the officers | M29.4 | `engine_services` |
 | **T28** | The states of ENG-F13 on a page | the right words for each, in the nine languages | M30.4 | `engine_states` |
 | **T29** | The import (§12.3) | all its checks | M31.1, M31.2 | `engine_import` |
-| **T30** | 50 clients of `test_sync_sim`, both engines, five seeds | limits N2–N5 | M29.6 | `sync_sim` |
-| **T31** | A newcomer with 5,379 records and one, three, five providers | limit N6 | M29.6 | `engine_transfer` |
+| **T30** | 50 clients of `test_sync_sim`, both engines, five seeds | limits N2–N5 | M29.6 | `engine_traffic` |
+| **T31** | A newcomer with 5,379 records and one, three, five providers | limit N6 | M29.6 | `engine_newcomer` |
 | **T32** | The source itself: who refers to whom, who writes in the Vault, what a read does | one way, one entrance, no read that builds | M28.6, M30.1 | `engine_gate`, `engine_facade` |
 | **T33** | Every job of the engine on a fake clock with the costs of ENG-V5 | no unit over the cap, also with 25,000 records | every step | each file |
 | **T34** | Random histories (L3) | no data lost, nothing deleted back, every client agrees | M27.3, again in M28.5 | `engine_validity` |

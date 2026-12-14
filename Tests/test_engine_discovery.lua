@@ -185,7 +185,7 @@ describe("the beacon", function()
 		local c = guild.clients[1]
 		for _ = 1, 24 do
 			guild:advance(25)
-			c.gossip:OnBeacon("\2" .. ("\1"):rep(160), "Liar")
+			c.gossip:OnBeacon("\2" .. ("\1"):rep(120), "Liar")
 		end
 		truthy(guild:total("L") <= 6, guild:total("L"))
 	end)
@@ -194,7 +194,7 @@ describe("the beacon", function()
 		local guild = new(1)
 		local c = guild.clients[1]
 		guild:advance(60)
-		local function same(from) c.gossip:OnBeacon(("\0") .. (function() local o = {} for i, s in ipairs(c.gossip:Sums()) do o[i] = E().Bytes.Number(s, 4) end return table.concat(o) end)(), from) end
+		local function same(from) c.gossip:OnBeacon(("\0") .. (function() local o = {} for i, s in ipairs(c.gossip:Sums()) do o[i] = E().Bytes.Number(s, 3) end return table.concat(o) end)(), from) end
 		for _ = 1, 40 do guild:advance(30) same("False") end
 		local one = c.said.B
 		truthy(one >= 4, "one sender alone silences nobody: " .. one)
@@ -211,7 +211,7 @@ describe("the beacon", function()
 		for _ = 1, 600 do
 			guild:advance(1)
 			local o = { string.char(guild.t % 2) }
-			for i = 2, 41 do o[i] = E().Bytes.Number(math.floor(random() * 2 ^ 32), 4) end
+			for i = 2, 41 do o[i] = E().Bytes.Number(math.floor(random() * 2 ^ 24), 3) end
 			for _, x in ipairs(guild.clients) do x.gossip:OnBeacon(table.concat(o), "Flood") end
 		end
 		truthy(c.gossip.stats.differences <= 600 / 12, c.gossip.stats.differences)
@@ -224,7 +224,7 @@ describe("the beacon", function()
 
 	it("of a wrong size is nobody's", function()
 		local c = new(1).clients[1]
-		for _, n in ipairs({ 0, 1, 160, 162, 400 }) do c.gossip:OnBeacon(("x"):rep(n), "Bob") end
+		for _, n in ipairs({ 0, 1, 120, 122, 161, 400 }) do c.gossip:OnBeacon(("x"):rep(n), "Bob") end
 		eq(next(c.gossip.last), nil) isNil(c.gossip.plan)
 	end)
 end)

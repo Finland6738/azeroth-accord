@@ -87,7 +87,12 @@ function Node:IsOfficer() return self.host.roster:Member(self.host.me()) == "off
 function Node:Start()
 	self.gossip.GUILD:Start()
 	if self:IsOfficer() then self.gossip.OFFICER:Start() end
-	if self.writer then self.writer:JudgeAll() end
+	if self.writer then
+		self.writer:JudgeAll()
+		for shelf in pairs(Sets.SHELF) do   -- written a moment before the last logout, and not signed yet
+			if self.writer:Pending(shelf) then self.sealAt = self.clock() + Node.BATCH end
+		end
+	end
 	self.introAt = self.clock() + 5 + self.random() * 10
 	for _, e in pairs(self.exchanges) do e:LookAgain() end
 end
@@ -181,6 +186,7 @@ function Node:OnIntro(bytes, sender)
 	self.job("key", function(yield)
 		local word, why = self.gate:Intro(intro, from, sender, yield)
 		if word ~= "taken" then return end
+		for _, e in pairs(self.exchanges) do e:CameIn(sender) end
 		local rank = self.host.roster:Member(from)
 		if rank == "officer" then
 			self.officersHeard = self.officersHeard or {}
@@ -284,7 +290,12 @@ end
 -- Called a few times a second while the guild is confirmed or uncertain.
 function Node:Tick()
 	local t, may = self.clock(), self.host.may
-	if may("send") then
+	if may("send") and self.host.hold() then   -- in a fight or an instance nothing is prepared, and what was planned is dropped: it would go
+		for _, audience in ipairs({ "GUILD", "OFFICER" }) do   -- out old. Who still lacks it asks again (SPEC-29 §9.1)
+			self.exchanges[audience]:Drop()
+			self.gossip[audience].plan = nil
+		end
+	elseif may("send") then
 		if self.introAt and t >= self.introAt then
 			local heard = 0
 			for _, at in pairs(self.officersHeard or {}) do if t - at < 60 then heard = heard + 1 end end

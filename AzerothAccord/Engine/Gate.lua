@@ -227,15 +227,16 @@ function Gate:Drop(leaf)
 	self.nWaiting, self.waitBytes = self.nWaiting - 1, self.waitBytes - #(w[1].b or "") - 200
 end
 
--- A revision. Its leaf is worked out here, so nobody can say what it is. Returns the word, the reason and the leaf.
-function Gate:Revision(rev, name, yield)
+-- A revision. Its leaf is worked out here, so nobody can say what it is. `done`: the leaf, when Engine/Exchange.lua just worked it out
+-- from these same contents. Returns the word, the reason and the leaf.
+function Gate:Revision(rev, name, yield, done)
 	local host = self.host
 	if not host.may("take") then return answer(self, "revision", "wait", "guild") end
 	if self:Deaf(name) then return answer(self, "revision", "refused", "deaf") end
 	local ok, bad = Revision.Check(rev)
 	if ok then ok, bad = Revision.CheckBody(rev) end
 	if not ok then return answer(self, "revision", "refused", bad) end
-	local leaf = Revision.Leaf(rev, yield)
+	local leaf = done or Revision.Leaf(rev, yield)
 	if not leaf then return answer(self, "revision", "wait", "no bit library") end
 	if host.ledger.revs[leaf] then answer(self, "revision", "taken", "same") return "taken", "same", leaf end
 	if self:IsRefused(leaf) then answer(self, "revision", "refused", "again") return "refused", "again", leaf end

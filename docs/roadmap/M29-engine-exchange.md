@@ -60,5 +60,7 @@
 - Depends on: M29.5
 - Scope: the 50 clients of SPEC-09 §2 with the two engines, same scenario, five seeds; a newcomer with 5,379 records and one, three and five providers; the size and number of lines against M25.
 - Done when:
-  - [ ] The table is written, also where the new engine is worse; the limits hold; the owner approves M30.
+  - [x] The table is written, also where the new engine is worse ([SPEC-29 §9.5](../specs/SPEC-29-sync-engine.md#95-traffic)).
+  - [ ] **The limits hold.** Not yet: after the two rounds of tuning the averages are inside the limit of 500 B/min (235, 400, and 460 on the first day of a guild), but one seed of fifteen is at 513. The work stopped here on 2026-12-14, as the rule at the top asks, and `v0.29.0` was not published.
+  - [ ] The owner decides: accept it, or a third round; then approves M30.
 - Suggested: Sonnet, high.

@@ -50,7 +50,7 @@ describe("a transfer", function()
 			node.Receive = function(self, ...) packets = packets + 1 return receive(self, ...) end
 		end
 		c:Login()
-		for _ = 1, 4000 do
+		for _ = 1, 12000 do
 			net:advance(1)
 			if packets >= 7 then
 				packets, cuts = 0, cuts + 1
@@ -142,10 +142,42 @@ describe("a transfer", function()
 		net:reset()
 		net:advance(7200, 1)
 		local w = net.byType.W or { n = 0 }
-		truthy(w.n <= 2 * (7200 / 1200 + 2), "questions in two hours: " .. w.n)
+		-- two clients, each every 20 minutes at most: up to a tenth sooner by chance, and up to an eighth to go with other questions
+		truthy(w.n <= 2 * (7200 / (1200 * (0.9 - 1 / 8)) + 2), "questions in two hours: " .. w.n)
 		net.clients[1].node:Write("recipecat", "77", { n = 77 })
 		net:advance(120)
 		eq((net.clients[3]:Body("recipecat", "77") or {}).n, 77)
+	end)
+
+	it("what was written a moment before a logout is signed and told at the next login, also the same day", function()
+		local net = Net.new{ clients = 3, officers = { 1 }, seed = 62 }
+		for i = 1, 3 do net.clients[i].opened.all = true net.clients[i]:Login() end
+		net:advance(120)
+		net.clients[2].node:Write("recipecat", "1", { n = 1 })
+		net.clients[2]:Logout()
+		net:advance(60)
+		net.clients[2]:Login()
+		settled(net, 600)
+		eq((net.clients[3]:Body("recipecat", "1") or {}).n, 1)
+	end)
+
+	it("in a fight nothing is prepared, and what was planned does not go out old (SPEC-29 §9.1)", function()
+		local net = Net.new{ clients = 4, officers = { 3 }, seed = 63 }   -- client 1 is no officer: it has no key to confirm
+		for i = 1, 4 do net.clients[i].opened.all = true end
+		for i = 1, 3 do net.clients[i]:Login() end
+		net:advance(60)
+		many(net, 2, 20)
+		settled(net, 1800)
+		local c = net.clients[1]
+		c.held = true
+		net.clients[4]:Login()
+		net:advance(600)
+		eq(c.node.wire:Waiting("data"), 0) eq(c.node.wire:Waiting("control"), 0)
+		eq(held(net.clients[4]), 20, "from the other one")
+		net:reset()
+		c.held = false
+		net:advance(120)
+		eq((net.byType.U1 or { n = 0 }).n + (net.byType.U2 or { n = 0 }).n + (net.byType.U3 or { n = 0 }).n, 0, "nothing that everybody has by now")
 	end)
 
 	it("the provider leaves in the middle: another goes on", function()
@@ -446,6 +478,31 @@ describe("who wants to stop the others", function()
 end)
 
 describe("the pieces", function()
+	it("a question comes back as it was, and what is nothing takes no room", function()
+		local X, list = E().Exchange, {}
+		local want = {}
+		for _, have in ipairs({ 0, 1, 2 ^ 39 + 5 }) do
+			for _, key in ipairs({ true, false }) do
+				for _, n in ipairs({ false, 1, 60, 255 }) do
+					local names = {}
+					for i = 1, n and n < 255 and n or 0 do names[i] = E().Bytes.ToText(E().Bytes.Number(i, 9)) end
+					local raw = {}
+					for i, name in ipairs(names) do raw[i] = E().Bytes.FromText(name) end
+					list[#list + 1] = X.Item("abcd", #want % 3 + 1, have, key, n or nil, table.concat(raw))
+					want[#want + 1] = { short = "abcd", shelf = #want % 3 + 1, hasKey = key, have = have, n = n or 0, names = n == 255 and "all" or n and names or nil }
+				end
+			end
+		end
+		local bytes, at = table.concat(list), 1
+		for _, q in ipairs(want) do
+			local got
+			got, at = X.ReadItem(bytes, at)
+			deepEq(got, q)
+		end
+		eq(at, #bytes + 1) eq(#X.Item("abcd", 1, 0, true), 5)
+		isNil((X.ReadItem("abc", 1))) isNil((X.ReadItem(X.Item("abcd", 1, 77, true):sub(1, -2), 1))) isNil((X.ReadItem(list[#list - 1]:sub(1, -2), 1)))
+	end)
+
 	it("asked for again while the answer is still going out: what got lost goes again", function()
 		local net = guild(3, { officers = { 1 }, seed = 111 })
 		login(net, 1, 3)
@@ -458,9 +515,9 @@ describe("the pieces", function()
 		e:Offer(w, 2, 2 ^ 39, "C3", names)
 		local offer = e.offers[w .. string.char(2)]
 		offer.served = { [names[1]] = net.t - E().Exchange.FLIGHT - 1 }
-		local ask = { E().Gossip.Short(w), string.char(2), E().Bytes.Number(2 ^ 39, 5), string.char(#names) }
-		for _, name in ipairs(names) do ask[#ask + 1] = E().Bytes.FromText(name) end
-		e:OnWant(table.concat(ask), "C3")
+		local raw = {}
+		for i, name in ipairs(names) do raw[i] = E().Bytes.FromText(name) end
+		e:OnWant(E().Exchange.Item(E().Gossip.Short(w), 2, 2 ^ 39, true, #names, table.concat(raw)), "C3")
 		truthy(offer.leaves[names[1]]) falsy(offer.served[names[1]])
 	end)
 

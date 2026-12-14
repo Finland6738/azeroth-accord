@@ -71,8 +71,9 @@ local function leak(net, kind, bytes, dist, target)
 	if dist == "OFFICER" then return nil end
 	local W, Sets = E().Wire, E().Sets
 	local function contents(at)
+		local writer = E().Bytes.ToText(bytes:sub(2, 10))
 		while at and at <= #bytes do
-			local rev, nextAt = W.ReadRevision(bytes, at)
+			local rev, nextAt = W.ReadRevision(bytes, at, writer)
 			if rev and Sets.Get(rev.s).shelf == "officer" then return rev.s .. " on " .. dist end
 			at = nextAt
 		end
@@ -82,15 +83,15 @@ local function leak(net, kind, bytes, dist, target)
 		if form == 1 and select(2, E().Exchange.HeadOf(bytes)) == 3 or form == 2 and bytes:byte(11) == 3 or form == 4 and bytes:byte(6) == 3 then
 			return "a list or a slice of the officers on " .. dist
 		end
-		return form == 3 and contents(2) or nil
+		return form == 3 and contents(11) or nil
 	elseif kind == "C" then for at = 5, #bytes, 5 do if bytes:byte(at) % 16 == 3 then return "a claim of the officers" end end
 	elseif kind == "L" then for at = 2 + bytes:byte(1), #bytes, 13 do if bytes:byte(at + 4) == 3 then return "a line of the officers" end end
 	elseif kind == "W" then
 		local at = 1
-		while at + 10 <= #bytes do
-			if bytes:byte(at + 4) == 3 then return "a question of the officers" end
-			local n = bytes:byte(at + 10)
-			at = at + 11 + (n == 255 and 0 or n * 9)
+		while at <= #bytes do
+			local q
+			q, at = E().Exchange.ReadItem(bytes, at)
+			if q.shelf == 3 then return "a question of the officers" end
 		end
 	elseif kind == "D" and bytes:find("hand", 1, true) == 6 and not net.officers[tonumber(target:match("%d+"))] then return "handed to a member" end
 	return nil
