@@ -670,6 +670,8 @@ With no guild known yet in this login the state is *unknown*.
 
 **In the code** (`Engine/Guild.lua`, M28.1): "two equal readings" are 5 s in a row with the same answer, another answer in between starts the count again, and so does a loading screen. The first name of a login is believed at once, because there is no known guild to protect. Nothing calls it yet.
 
+`Engine/Roster.lua` (M28.2) builds the picture 10 rows at a time. A picture is **complete** when the client gave every row it counts, each member once, the player's own among them; one with less than 90% of the members before is believed only when a second one says the same 60 s later. "Gone" also needs that no picture between the two has the member.
+
 **A guild that changes name** would make every seal worthless, because the guild is in the signed text, and absent authors could not sign again. **[game]** whether it can happen on Forever at all. If it can, the Guild Master's client signs one statement, "this guild was K until now", and the old seals count under the new name. **Not written:** nobody knows yet whether the game allows it, so no form of that statement was fixed in M28.1 (ENG-R8).
 
 ### 10.3 Keys

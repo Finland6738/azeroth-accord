@@ -19,7 +19,7 @@
 - Depends on: M28.1
 - Scope: a numbered picture of the members, complete or not, built in slices and never by whoever reads it. For each member: *officer, member, unknown, gone*. The engine reads only this one.
 - Done when:
-  - [ ] An empty or partial roster, or ranks without their permissions, never becomes a "no"; "gone" needs two complete pictures at least 60 s apart.
+  - [x] An empty or partial roster, or ranks without their permissions, never becomes a "no"; "gone" needs two complete pictures at least 60 s apart (`Engine/Roster.lua`, `Tests/test_engine_roster.lua`).
 - Tests: new `Tests/test_engine_roster.lua`.
 - Suggested: Sonnet, high.
 
