@@ -348,9 +348,4 @@ function Gossip:OnLines(bytes, sender)
 	end
 end
 
--- Another guild, or a login.
-function Gossip:Reset()
-	self.lines, self.memo, self.nMemo, self.heard, self.last, self.plan, self.index = {}, {}, 0, {}, {}, nil, nil
-	self:Start()
-end
 Gossip.Short = shortOf

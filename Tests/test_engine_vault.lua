@@ -21,7 +21,7 @@ describe("the saved file", function()
 		isNil(V().Guild("Realm/Guild"))
 		isNil(AzerothAccordVaultDB)
 		local g = V().Guild("Realm/Guild", true)
-		for _, part in ipairs({ "seals", "revs", "writer", "keep", "writers", "refused", "waiting" }) do eq(type(g[part]), "table") end
+		for _, part in ipairs({ "seals", "revs", "writer", "keep", "writers", "refused", "waiting", "half" }) do eq(type(g[part]), "table") end
 		eq(AzerothAccordVaultDB.format, V().FORMAT)
 		Mock.Reload()
 		notNil(AzerothAccordVaultDB.guilds["Realm/Guild"])

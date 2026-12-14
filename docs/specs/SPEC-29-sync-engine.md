@@ -494,15 +494,16 @@ vault = { format = 1,
 | Message | Channel | Content | Size |
 |---|---|---|---:|
 | `INTRO` | `GUILD` | public key, character, version, signature of "this key speaks for this character in this guild" | 1 packet |
+| `WHO` | `GUILD` | the first bytes of keys whose contents are here and whose character is not known: their owners announce them again | 1 packet |
 | `BEACON` | `GUILD`, `OFFICER` | 40 sums of 4 bytes over the lines of that audience: on `GUILD` 20 for the shelf `now` and 20 for `page`, the officers' shelf only on `OFFICER`; and whether a page is open here | 1 packet |
 | `LINES` | `GUILD`, `OFFICER` | for the sums that differ: writer (4), shelf, newest stamp, short hash (3) | 13 B per line |
 | `WANT` | `GUILD`, `OFFICER` | lines or single revisions that are missing, and what is held | 1 packet, normally |
-| `UNIT` | `GUILD`, `OFFICER`, whisper | seal, changes of its list or whole pages of it, revisions | 1–6 packets |
-| `CLAIM` | `GUILD`, `OFFICER` | "I answer this request" (only for answers by whisper) | 1 packet |
+| `UNIT` | `GUILD`, `OFFICER`, whisper | seal, changes of its list or whole pages of it, revisions, or a slice of one large revision | 1–6 packets |
+| `CLAIM` | `GUILD`, `OFFICER` | "I answer this request": before every answer by whisper and every long one. The later one counts; at the same moment the lower GUID goes on | 1 packet |
 | `EPHEM` | `GUILD` | short-lived data | 1–2 packets |
 | `DIRECT` | whisper | messages between two players | – |
 
-Eight types, in place of the summaries and requests inside `HELLO`, `BHELLO`, `DIGEST`, `REQ`, `REC`, `NACK`, `MANIFEST` and `OHELLO`.
+Nine types, in place of the summaries and requests inside `HELLO`, `BHELLO`, `DIGEST`, `REQ`, `REC`, `NACK`, `MANIFEST` and `OHELLO`.
 
 ### 9.2 Finding who lacks what
 
@@ -528,15 +529,18 @@ sequenceDiagram
   N->>G: WANT, only the single revisions still missing
 ```
 
+**An announcement is one packet, and can get lost.** Then a client has contents and does not know whose they are, or does not count what an officer confirms, until the next login of that player. So it asks with `WHO`, with waits that double up to 6 hours, and the owner announces the key again. (Found by a test with 20% of the packets lost: without it 3 guilds of 8 never came in step.)
+
 **The shelf `page` is in less of a hurry.** While nobody has a page open, its differences are talked about once in five minutes by the whole guild, so that one answer serves all who came in meanwhile. Who opens a page says so in the beacon and is answered at once; going from page to page says it once in five minutes, because the beacon is the same for all the pages. A change made while one is here arrives at once in any case.
 
 **A message of lines says whole sums**, so what is not in it is known to be missing. A sum with more than 80 lines goes in parts, and each says from which line to which it speaks. (In the first code such a sum did not fit in a message and was never said: a member who invents writers could have closed a twentieth of the guild that way.)
 
-Three rules keep it quiet:
+Four rules keep it quiet:
 
 1. **Silence if somebody already said it.** A client sends its beacon at a random time, and not at all if it heard two equal to its own from two *different* senders. The interval grows from 60 s to 20 minutes while nothing changes, and returns to 60 s when something does (Trickle, [RFC 6206](https://www.rfc-editor.org/rfc/rfc6206)).
 2. **Random waits of exponential shape** before an answer: few answer early, the others hear it and stop.
-3. **One question for everything**, after a short wait to collect.
+3. **One question for everything**, after a short wait to collect; who hears somebody else ask the same waits for that answer.
+4. **An answer is made one message at a time, as late as possible**, and leaves out what somebody else said meanwhile. A list of four entries at most is always told whole: it costs the same as its differences, and serves everybody.
 
 **A difference that was talked about and not solved is remembered**, and waits 5 minutes, then 10, then 20, up to 6 hours. It wakes nobody meanwhile.
 
@@ -548,16 +552,21 @@ After an hour without a beacon of its own a client sends one anyway (less often 
 | before `LINES` | up to 12 s |
 | before `WANT` | up to 10 s |
 | before `UNIT` | up to 25 s |
-| ask again if nothing came | 40 s, then doubled up to 20 min |
+| ask again if nothing came | 40 s, then doubled up to 20 min; about a list that somebody only named, 6 times |
+| a list that was told, told again unasked | 60 s, then doubled up to 6 h |
+| an officer's client, before it confirms a new key | 30 s to 15 min: the others hear the first two and stop |
 
 ### 9.3 Getting a revision
 
 - The seal comes first. It is small, and from then on the client knows the full list: what is missing has a name.
-- **Only differences travel:** "from the list you have, take out these, add these". The signed fingerprints of the pages tell whether the result is right; if not, only the wrong pages are asked for. A page has 16 entries on average at most, the largest seen with 2,000 entries under 1,100 bytes, so one message.
+- **Only differences travel:** "from the list you have, take out these, add these". The signed fingerprints of the pages tell whether the result is right; if not, the whole list is asked for. When the list that the other has is not kept here any more, what was written after it is sent: nearly always that is all.
+- **A whole list over one message goes in pieces**: a head (key, signature, sessions known, the fingerprints of the pages), then its pages, one message each, when the lane has room. A page has 16 entries on average at most, the largest seen with 2,000 entries under 1,100 bytes. Every page can be checked alone, so it counts whoever sent it, and an invented one spoils nothing; only who sent the head answers for the signature. The pieces are saved, for three minutes, so a `/reload` in the middle goes on. At most 40 lists half here, 4 of one sender, 256 KB. (In the first code the pages were all put in the lane at once and those that found no room were never sent: a list of 600 entries, or one with 390 sessions, reached nobody.)
+- **What only an officer's confirmation holds** (§10.4) is in no list of its writer. It is asked for and given like the rest of that writer's shelf. (In the first code nobody asked for it: a newcomer would never have seen a page that a former officer had taken out.)
 - `now` shelf: answers on `GUILD`, one serves everybody.
 - `page` shelf: `WANT` on `GUILD`, the first to answer says `CLAIM`, the data go by whisper. With three askers or more, on `GUILD`.
 - `officer` shelf: everything on `OFFICER`, or by whisper between officers if the measure B-O fails.
 - **A member's own record for the officers** (today a declared absence) is a revision on that member's `officer` shelf. The member can neither hear `OFFICER` nor announce the line on `GUILD`, so the client hands seal and revision by whisper to one officer of the roster, and repeats, with growing waits, until that officer's client confirms with a `DIRECT` receipt. From there it is officers' data like the others.
+- **A content over one message** (about 1.4 KB: a catalogue, a page of the handbook, a logo, a tab of the bank) is deflated and goes in slices, one in each message, at most 24. The receiver puts together the slices of one sender, at most 2 contents of each sender and 20 in all, and only of contents that a signed list names and that are missing here; then it checks the content like any other. When some slices are lost the next question brings them all again, and those that are here stay. (Missing in the first code, where such a content never travelled. The tests of the modules found it.)
 - A newcomer takes different lines from different peers, at most one stream from each.
 - Order: keys and endorsements, then `now`, then the page that is open, then the rest; newest first. The order has no effect on correctness.
 
@@ -612,9 +621,11 @@ The comparison with M25 is **not** a fair race: the model has no lockdowns, no o
 |---|---|
 | False beacon, to make the others speak | Each sender's beacons count once in 25 s (an honest client leaves 30 s between two), one more when it opens a page, and an unsolved difference waits. Nobody is ignored for it: an honest newcomer looks the same |
 | False beacon equal to ours, to keep us silent | Two different senders are needed; the hourly beacon goes anyway |
-| A line with an invented time | Not believed: a line enters only with a seal whose signature is right |
+| A line with an invented time | Not believed: a line enters only with a seal whose signature is right. It is asked for 6 times; after 20 names that came to nothing in an hour, that sender's are not believed until the next one |
 | A member who invents many writers | A writer that speaks for nobody known counts among at most 400, 100 an hour from one sender; after 30 days they go. (One an hour, as first written, would have stopped a newcomer, who meets all the writers of the guild at once.) They enter the sums like the others: all the clients hold them |
-| Flood of `WANT` | Budget per sender; the same answer not twice in 60 s |
+| Flood of `WANT` | 10 a minute from one sender; the same question not answered twice in 30 s |
+| Claims of everything, again and again, to keep the others silent | Three claims of one sender about the same line count in an hour, and a claim by whisper never |
+| 500 invented lines, to fill the place of the honest ones | When the 500 places are full, one of the sender that named most makes room |
 | Flood of false seals | Each costs 15 ms: cheap checks first, 16 waiting per sender, 10 false ones = ignored for 10 minutes |
 | Two halves of the guild that do not hear each other | Both work; the first common client joins them |
 | 1,000 members logging in together | The same beacon for all, so nearly all stay silent. To be proven by T35 |

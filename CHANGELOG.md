@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - **The new sync engine, switched off: its packets** ([M29.1](docs/roadmap/M29-engine-exchange.md), `Engine/Wire.lua`, [SPEC-29 §9.1](docs/specs/SPEC-29-sync-engine.md)). Questions and data travel apart, so a long transfer never delays a question, and the same data take a quarter less room than in Base64. Nothing in the addon calls it before `v0.31.0`. Not checked in the real client.
 - **The new sync engine, switched off: it finds out who lacks what** ([M29.2](docs/roadmap/M29-engine-exchange.md), `Engine/Gossip.lua`, [SPEC-29 §9.2](docs/specs/SPEC-29-sync-engine.md)). One short message says what a client has of everybody; who has the same stays silent, and only the differences are talked about. A difference that nobody can solve is remembered and wakes nobody.
+- **The new sync engine, switched off: it asks, answers and goes on after any interruption** ([M29.3](docs/roadmap/M29-engine-exchange.md), `Engine/Exchange.lua`, `Engine/Node.lua`, [SPEC-29 §9.3, §9.4](docs/specs/SPEC-29-sync-engine.md)). Only what is missing travels, from anybody who has it, also when its author and the officers are away. A lost packet, a `/reload`, a crash or a provider who leaves cost only the rest. Long lists and long texts go in pieces that can be checked one by one.
 
 ## [0.28.0] - 2026-12-14
 

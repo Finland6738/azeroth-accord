@@ -1,0 +1,325 @@
+-- Engine/Node: the parts of the new sync engine put together for one guild (M29.2, SPEC-29 §6). Lua 5.1. The engine is off: the
+-- addon makes no node until M30.
+--
+-- It only connects: who tells whom, and when. Every rule is in the parts. Heavy work goes through host.job, a job of the
+-- executor; nothing here reads the game.
+--
+-- The host: g (the tables of Engine/Vault.lua), key { pk, seed, writer } or nil (then this client only listens), guildKey text,
+-- now() server seconds, clock() seconds, random() in 0..1, me() the own GUID, send(prefix, text, dist, target) -> code, hold()
+-- true while nothing may go out, may(what) (Engine/Guild.lua), roster (Engine/Roster.lua), guidOf(sender) the GUID of a
+-- sender by the roster, online() clients heard lately, wants(set) true when the set is synced now, paged() true while a page that
+-- needs the shelf `page` is open, job(label, fn), intro(yield)
+-- the announcement of this key (Engine/Keys.lua), and those of Engine/Authority.lua and Engine/Writer.lua that come from the
+-- modules: sameAccount, rule, writers, standing, ends. changed(set, tag), known() (a new key), came(rev, sender) and event(name, ...) are
+-- told what happens.
+local ADDON_NAME, ns = ...
+ns = ns or {}
+ns.Engine = ns.Engine or {}
+local Node = {}
+Node.__index = Node
+ns.Engine.Node, ns.modules = Node, ns.modules or {}
+ns.modules.EngineNode = Node
+
+local pairs, ipairs, setmetatable = pairs, ipairs, setmetatable
+local Eng = ns.Engine
+local Sets, Revision, Seal = Eng.Sets, Eng.Revision, Eng.Seal
+
+Node.BATCH = 5               -- seconds: the changes of this time go in one list
+Node.CARE = 60               -- seconds between two looks at keys, confirmations and endorsements
+Node.ANSWERS = 2             -- officers who announce their key to a newcomer
+Node.WHO = { 60, 21600 }     -- seconds: the wait before the same key is asked for again, and its longest
+Node.WHOS = 40               -- keys in one question
+Node.INTRO_EVERY = 30        -- seconds between two announcements of the own key, however many ask
+Node.CONFIRM = { 30, 900 }   -- seconds an officer's client waits before it confirms a key: the others hear the first ones and stop
+Node.AUDIENCE = { [1] = "GUILD", [2] = "GUILD", [3] = "OFFICER" }
+
+function Node.New(host)
+	local g = host.g
+	local self = setmetatable({ host = host, g = g, clock = host.clock, random = host.random, online = host.online, wants = host.wants, paged = host.paged,
+		gossip = {}, exchanges = {}, whoAsked = {}, confirmAt = {} }, Node)
+	self.job = function(label, fn) return host.job("engine " .. label, fn) end
+	self.guild = Seal.Guild(host.guildKey)
+	local authority = Eng.Authority.New({ roster = host.roster, today = function() return Revision.Day(host.now()) end, sameAccount = host.sameAccount,
+		rule = host.rule, writers = host.writers, standing = host.standing }, g.writers)
+	self.authority = authority
+	local function officersOnly(set, id) return Sets.Standing(set, id) end
+	local ledger
+	local lhost = { now = host.now, guild = self.guild, random = function(n) return math.floor(host.random() * n) end, author = host.me,
+		officer = function(writer, guid) return authority:Officer(writer, guid) end, rights = function(rev) return authority:Rights(rev) end,
+		plausible = function(writer, set) return authority:Plausible(writer, set) end, limit = function(writer) return authority:RevokedAt(writer) end,
+		officersOnly = officersOnly, standing = function(rev) return authority:Standing(rev) end,
+		ends = host.ends or function(set, _, _, day) local days = Sets.Get(set).days return days and day + days or nil end,
+		content = function(leaf, rev, there) authority:Said(leaf, rev, there) end,
+		took = function(leaf, _, writer) if self.writer then self.writer:Took(leaf, writer) end end,
+		closed = function(old, new) if self.keep then self.keep:Closed(old, new) end end,
+		changed = host.changed }
+	ledger = Eng.Ledger.New(lhost, g)
+	self.ledger = ledger
+	authority:Attach(ledger)
+	ledger:Load()
+	if host.key then
+		self.writer = Eng.Writer.New(ledger, host.key, g.writer, lhost)
+		authority:Know(host.key.writer, host.key.pk)
+		authority:Heard(host.key.writer, host.key.pk, host.me())
+	end
+	self.keep = Eng.Retention.New(ledger, g.keep, self.writer)
+	self.gate = Eng.Gate.New({ ledger = ledger, authority = authority, guild = function() return self.guild end, may = host.may, now = host.now,
+		clock = host.clock, officer = function() return self:IsOfficer() end, rule = host.never, within = host.within,
+		taken = function(rev, leaf, name)
+			if self.writer then self.writer:Judge(leaf, rev) end
+			if host.came then host.came(rev, name) end
+		end }, g.refused, g.waiting)
+	self.wire = Eng.Wire.New({ send = host.send, hold = host.hold, clock = host.clock, random = host.random, got = function(...) self:Got(...) end })
+	for _, audience in ipairs({ "GUILD", "OFFICER" }) do
+		self.gossip[audience] = Eng.Gossip.New(setmetatable({ exchange = false }, { __index = self }), audience)
+		self.exchanges[audience] = Eng.Exchange.New(self, audience)
+		self.gossip[audience].node.exchange = self.exchanges[audience]
+	end
+	self.listed = function(seal) self:Listed(seal) end
+	self.careAt, self.sweptOn = host.clock() + Node.CARE, nil
+	return self
+end
+
+function Node:IsOfficer() return self.host.roster:Member(self.host.me()) == "officer" end
+
+-- A login, or the return of the guild: the beacons begin, and the key is announced.
+function Node:Start()
+	self.gossip.GUILD:Start()
+	if self:IsOfficer() then self.gossip.OFFICER:Start() end
+	if self.writer then self.writer:JudgeAll() end
+	self.introAt = self.clock() + 5 + self.random() * 10
+	for _, e in pairs(self.exchanges) do e:LookAgain() end
+end
+
+local function announceKey(self)
+	self.introAt = nil
+	if not self.host.intro then return end
+	self.introSent = self.clock()
+	self.job("announcement", function(yield)
+		local intro = self.host.intro(yield)
+		if intro then
+			self.wire:Send("I", Eng.Bytes.FromText(intro.k) .. Eng.Bytes.FromText(intro.g) .. Eng.Wire.PackGuid(intro.c), "GUILD", nil, "control", "I")
+		end
+	end)
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Writing
+---------------------------------------------------------------------------------------------------------------------
+-- Writes a value or, with `mark`, a deletion. Returns the leaf and the revision, or nil and a reason.
+function Node:Write(set, id, body, mark)
+	if not self.writer then return nil, "key" end
+	if not self.host.may("own") then return nil, "guild" end
+	local leaf, rev = self.writer:Write(set, id, body, mark)
+	if leaf then self.sealAt = self.sealAt or self.clock() + Node.BATCH end
+	return leaf, rev
+end
+
+function Node:View(set, id) return Eng.Policy.View(self.ledger, set, id) end
+
+-- Signs what is new and tells the others, from the list before.
+local function seal(self, shelf, force, yield)
+	local writer = self.writer
+	local open = self.ledger:OpenSeals(writer.key.writer, shelf)
+	local before = #open == 1 and open[1] or nil
+	local new, why
+	if force then new = writer:Meet(shelf, yield) else new, why = writer:Seal(shelf, false, yield) end
+	-- a member cannot speak to the officers' channel: that list is handed to one of them (M29.4)
+	if new and (shelf ~= 3 or self:IsOfficer()) then self.exchanges[Node.AUDIENCE[shelf]]:Announce(new, before, yield) end
+	if why and self.host.event then self.host.event("sign", why) end
+	return new
+end
+
+function Node:SignNow()
+	self.sealAt = nil
+	local todo
+	for shelf in pairs(Sets.SHELF) do if self.writer and self.writer:Pending(shelf) then todo = true end end
+	if not todo then return end
+	self.job("sign", function(yield)
+		for shelf in pairs(Sets.SHELF) do if self.writer:Pending(shelf) then seal(self, shelf, false, yield) end end
+	end)
+end
+
+-- A list of somebody was taken. One of the own key means a crash or a second computer.
+function Node:Listed(s)
+	if self.writer and s.w == self.writer.key.writer then self.job("meet", function(yield) seal(self, s.h, true, yield) end) end
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- What comes
+---------------------------------------------------------------------------------------------------------------------
+function Node:Receive(prefix, text, dist, sender)
+	if prefix ~= Eng.Wire.PREFIX.control and prefix ~= Eng.Wire.PREFIX.data then return end
+	if not self.host.may("take") then return end
+	self.wire:Receive(text, dist, sender)
+end
+
+function Node:Got(kind, bytes, dist, sender)
+	if self.gate:Deaf(sender) then return end
+	-- a whisper carries contents of pages, which are the members'. Everything else is said to the whole audience, and counts only so
+	if dist == "WHISPER" and kind ~= "U" then return end
+	local audience = dist == "OFFICER" and "OFFICER" or "GUILD"
+	if kind == "B" then self.gossip[audience]:OnBeacon(bytes, sender)
+	elseif kind == "L" then self.gossip[audience]:OnLines(bytes, sender)
+	elseif kind == "W" then self.exchanges[audience]:OnWant(bytes, sender)
+	elseif kind == "C" then self.exchanges[audience]:OnClaim(bytes, sender)
+	elseif kind == "U" then self.job("receive", function(yield) self.exchanges[audience]:OnUnit(bytes, sender, yield, dist == "WHISPER") end)
+	elseif kind == "I" then self:OnIntro(bytes, sender)
+	elseif kind == "Q" then self:OnWho(bytes) end
+end
+
+function Node:OnIntro(bytes, sender)
+	if #bytes < 97 then return end
+	local guid = Eng.Wire.ReadGuid(bytes, 97)
+	local intro = { k = Eng.Bytes.ToText(bytes:sub(1, 32)), g = Eng.Bytes.ToText(bytes:sub(33, 96)), c = guid }
+	local from = self.host.guidOf(sender)
+	self.job("key", function(yield)
+		local word, why = self.gate:Intro(intro, from, sender, yield)
+		if word ~= "taken" then return end
+		local rank = self.host.roster:Member(from)
+		if rank == "officer" then
+			self.officersHeard = self.officersHeard or {}
+			self.officersHeard[from] = self.clock()
+		end
+		if why == nil then                          -- a new key here: its confirmations, its contents
+			self.careAt = math.min(self.careAt, self.clock() + 10 + self.random() * 20)
+			if self:IsOfficer() and not self.introAt then self.introAt = self.clock() + Eng.Gossip.Jitter(self, 20) self.introIf = true end
+			self.gate:Reconsider()
+			if self.host.known then self.host.known() end
+		end
+	end)
+end
+
+-- WHO: an announcement is one packet and can get lost. Then this client has contents and does not know whose they are, or does not
+-- count what an officer confirms, until the next login of that player. So it asks, by the first bytes of the writer, and whoever
+-- holds the key announces it again. Several who lack the same key: one asks. A key whose owner is away is asked for less and less.
+local function putOff(self, writer, t)
+	local who = self.whoAsked[writer]
+	if not who then who = { wait = Node.WHO[1] } self.whoAsked[writer] = who
+	else who.wait = math.min(who.wait * 2, Node.WHO[2]) end
+	who.at = t + who.wait
+end
+
+function Node:AskWho(yield)
+	local authority, t, seen, unknown, n = self.authority, self.clock(), {}, {}, 0
+	local own = self.writer and self.writer.key.writer
+	for _, rev in pairs(self.ledger.revs) do
+		local key = rev.w .. rev.a
+		if rev.w ~= own and not seen[key] then
+			seen[key] = true
+			local w = authority.writers[rev.w]
+			local deafTo = rev.s == "_bind" and not (w and w.chars[rev.a]) and self.host.roster:Member(rev.a) == "officer"
+			if deafTo or authority:Speaks(rev.w, rev.a) ~= true then unknown[rev.w] = true end
+		end
+		n = n + 1
+		if yield and n % 100 == 0 then yield() end
+	end
+	for writer in pairs(self.whoAsked) do if not unknown[writer] then self.whoAsked[writer] = nil end end
+	local ask = {}
+	for writer in pairs(unknown) do
+		local who = self.whoAsked[writer]
+		if not who or t >= who.at then ask[#ask + 1] = writer end
+	end
+	if #ask == 0 then return end
+	table.sort(ask, Eng.Bytes.Less)
+	local body = {}
+	for i = 1, math.min(#ask, Node.WHOS) do body[i] = Eng.Gossip.Short(ask[i]) end
+	if self.wire:Send("Q", table.concat(body), "GUILD", nil, "control", "Q") then
+		for i = 1, #body do putOff(self, ask[i], t) end
+	end
+end
+
+function Node:OnWho(bytes)
+	local size = Eng.Gossip.SHORT_ID
+	if #bytes % size ~= 0 or #bytes > Node.WHOS * size then return end
+	local t, own = self.clock(), self.writer and Eng.Gossip.Short(self.writer.key.writer)
+	for at = 1, #bytes, size do
+		local short = bytes:sub(at, at + size - 1)
+		if short == own then
+			if not self.introAt then
+				self.introAt = math.max(t + self.random() * 3, (self.introSent or 0) + Node.INTRO_EVERY)
+				self.introIf = nil
+			end
+		else for _, writer in ipairs(self.gossip.GUILD:Find(short)) do putOff(self, writer, t) end end
+	end
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Time
+---------------------------------------------------------------------------------------------------------------------
+-- Keys to confirm, good changes of former officers, keys revoked: every minute or so.
+function Node:Care()
+	if not self.host.may("officer") then return end
+	self.job("care", function(yield)
+		local authority, ledger = self.authority, self.ledger
+		for writer, w in pairs(authority.writers) do
+			if w.till or authority.said._revoke[writer] then
+				ledger:Revoke(writer, function(who, shelf)   -- does nothing when only good lists are here
+					return self.keep:Good(who, shelf, select(2, authority:RevokedAt(who)) or {}, authority:PublicKey(who), self.guild, yield)
+				end, yield)
+			end
+		end
+		if not self.writer or not self:IsOfficer() then return end
+		-- every officer hears a new key at the same moment: each waits a time of its own, then looks again whether it is needed
+		local t, due = self.clock(), {}
+		for _, c in ipairs(authority:ToConfirm(self.writer.key.writer)) do
+			local key = c.writer .. c.guid
+			local at = self.confirmAt[key] or t + Node.CONFIRM[1] + self.random() * (Node.CONFIRM[2] - Node.CONFIRM[1])
+			due[key] = at
+			if t >= at then
+				self:Write("_bind", c.writer .. ":" .. c.guid .. ":" .. self.writer.key.writer, { v = 1 })
+			end
+		end
+		self.confirmAt = due
+		if self.writer:Endorse(yield) then self.sealAt = self.sealAt or self.clock() + Node.BATCH end
+	end)
+end
+
+-- Called a few times a second while the guild is confirmed or uncertain.
+function Node:Tick()
+	local t, may = self.clock(), self.host.may
+	if may("send") then
+		if self.introAt and t >= self.introAt then
+			local heard = 0
+			for _, at in pairs(self.officersHeard or {}) do if t - at < 60 then heard = heard + 1 end end
+			if self.introIf and heard >= Node.ANSWERS then self.introAt = nil else announceKey(self) end
+			self.introIf = nil
+		end
+		if self.sealAt and t >= self.sealAt then self:SignNow() end
+		if t >= (self.secondAt or 0) then
+			self.secondAt = t + 1
+			self.gossip.GUILD:Tick()
+			self.exchanges.GUILD:Tick()
+			if self:IsOfficer() then
+				if not self.gossip.OFFICER.turnAt then self.gossip.OFFICER:Start() end
+				self.gossip.OFFICER:Tick()
+				self.exchanges.OFFICER:Tick()
+			end
+		end
+		if t >= self.careAt then
+			self.careAt = t + Node.CARE * (0.8 + 0.4 * self.random())
+			self:Care()
+			self.job("who", function(yield) self:AskWho(yield) end)
+		end
+		self.wire:Pump()
+	end
+	if may("delete") then
+		local day = Revision.Day(self.host.now())
+		if self.g.swept ~= day then
+			self.g.swept = day
+			self.job("sweep", function(yield) self.keep:Sweep(yield) self.gate:Sweep() self.authority:Sweep() self:SignNow() end)
+		end
+	end
+end
+
+-- The roster or the keys say something else: what was refused for its right is looked at again.
+function Node:RightsChanged()
+	self.gate:Reconsider()
+	for _, e in pairs(self.exchanges) do e:LookAgain() end
+	self.careAt = math.min(self.careAt, self.clock() + 1)
+end
+
+-- A page was opened: its sets are synced from now on.
+function Node:Want() self.gossip.GUILD:Open() self.exchanges.GUILD:LookAgain() if self:IsOfficer() then self.exchanges.OFFICER:LookAgain() end end
+
+function Node:Logout() if self.writer then self.writer:Logout() end end

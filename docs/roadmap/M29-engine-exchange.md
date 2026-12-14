@@ -31,8 +31,8 @@
 - Depends on: M29.2
 - Scope: `Engine/Exchange.lua`: one request for everything that is missing; only differences travel, and long lists by pages; each version is checked and written alone; the rest is asked for again after any cut. One answer on `GUILD` serves everybody; a page is answered by whisper, from several providers.
 - Done when:
-  - [ ] Cut after every single packet, with a `/reload`, a crash or the provider gone: the rest arrives, nothing is asked for twice without a growing wait.
-  - [ ] Any part of 100 versions missing, author and officers away, one member online: complete.
+  - [x] Cut after every 7 packets, with a `/reload`, a crash or the provider gone: the rest arrives, nothing is asked for twice without a growing wait. (Not after every single one: a login alone takes more.)
+  - [x] Any part of 100 versions missing, author and officers away, one member online: complete.
 - Tests: new `Tests/test_engine_transfer.lua`.
 - Suggested: Opus, high.
 

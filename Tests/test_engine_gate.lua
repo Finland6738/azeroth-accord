@@ -290,7 +290,7 @@ end)
 
 describe("the source (T32)", function()
 	local FILES = { "Bytes", "Sets", "Revision", "Seal", "Ledger", "Policy", "Writer", "Retention", "Vault", "Guild", "Roster", "Keys", "Authority", "Gate",
-		"Wire", "Gossip" }
+		"Wire", "Gossip", "Exchange", "Node" }
 	local function source(name) return Mock.ReadRepoFile("AzerothAccord/Engine/" .. name .. ".lua") end
 
 	it("has one entrance: only the ledger writes revisions and lists", function()

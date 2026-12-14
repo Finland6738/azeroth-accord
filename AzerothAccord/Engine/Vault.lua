@@ -10,6 +10,7 @@
 --       keep    = { going, missing, closed }                   Engine/Retention.lua
 --       writers = { [writer] = { pk, characters ... } }        who speaks for whom (M28)
 --       refused = { [leaf] = { reason, day } }, waiting = { }  Engine/Gate.lua (M28.6)
+--       half    = { [audience] = { lists that came in part } } Engine/Exchange.lua (M29.3): of the last minutes only
 --     } } }
 --
 -- Plain tables whose contents are one text each (Engine/Revision.lua): the measures of Tests/test_engine_vault.lua chose
@@ -72,7 +73,7 @@ function Vault.Guild(key, create)
 		g = {}
 		db.guilds[key] = g
 	end
-	for _, part in ipairs({ "seals", "revs", "writer", "keep", "writers", "refused", "waiting" }) do tableIn(g, part) end
+	for _, part in ipairs({ "seals", "revs", "writer", "keep", "writers", "refused", "waiting", "half" }) do tableIn(g, part) end
 	return g
 end
 
