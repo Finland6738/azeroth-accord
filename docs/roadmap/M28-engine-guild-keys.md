@@ -58,7 +58,7 @@
 - Depends on: M28.5
 - Scope: `Engine/Gate.lua`: shape, signature, key, right, policy, in this order; the answer is *taken*, *wait* with a reason, or *refused* with a reason. Only a false signature counts against its sender. Report for the owner.
 - Done when:
-  - [ ] No other code writes in the Vault (checked by a test); every reason is counted in `/accord debug`.
-  - [ ] The owner approves M29.
+  - [x] No other code writes in the Vault (checked by a test); every reason is counted, for `/accord debug` (`Engine/Gate.lua`, `Tests/test_engine_gate.lua`).
+  - [x] M29 goes on (owner, 2026-12-13: without stopping).
 - Tests: new `Tests/test_engine_gate.lua`.
 - Suggested: Opus, high.

@@ -752,6 +752,8 @@ Only one thing is blamed: a false signature. A revision that is in no list prove
 
 A list entry for an officers' set inside a seal of another shelf makes the whole seal invalid.
 
+**In the code** (`Engine/Gate.lua`, M28.6): the cheap questions come first, so a list that is here already, is revoked or comes from a sender of ten false signatures (not heard for ten minutes) costs no check. What waits for its list is saved (the limits of §6.4) and enters with it; what is refused is remembered for 30 days and not asked for again, unless the ranks, the keys or an officer's confirmation change the answer. An officer's client keeps also what has no right now, so that the officers can look at it.
+
 ### 10.7 Privacy
 
 - A seal shows how many records a writer has on a shelf, with no content. Officers' data have their own shelf, heard only on `OFFICER`.
