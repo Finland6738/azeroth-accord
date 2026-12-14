@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **The new sync engine, switched off: its packets** ([M29.1](docs/roadmap/M29-engine-exchange.md), `Engine/Wire.lua`, [SPEC-29 §9.1](docs/specs/SPEC-29-sync-engine.md)). Questions and data travel apart, so a long transfer never delays a question, and the same data take a quarter less room than in Base64. Nothing in the addon calls it before `v0.31.0`. Not checked in the real client.
+
 ## [0.28.0] - 2026-12-14
 
 ### Read first

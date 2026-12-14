@@ -1,6 +1,6 @@
 # SPEC-29: The new sync engine (immutable versions, signed lists)
 
-**Status: approved by the owner on 2026-12-13 (decisions in §14), step [M26.1](../roadmap/M26-engine-foundations.md). The addon still runs on the sync of M25: what is ready of the new engine (M26, M27 and the steps ticked in M28) is in the code and switched off until M31.4.** A new engine replaces the sync of M25, and the data of every member are signed: this point becomes final with the measures of M26.6. The values marked PROPOSAL are still to be measured or approved in their steps. The reasons and the alternatives are in [ADR 0048](../adr/0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md).
+**Status: approved by the owner on 2026-12-13 (decisions in §14), step [M26.1](../roadmap/M26-engine-foundations.md). The addon still runs on the sync of M25: what is ready of the new engine (M26 to M28 and the steps ticked in M29) is in the code and switched off until M31.4.** A new engine replaces the sync of M25, and the data of every member are signed: this point becomes final with the measures of M26.6. The values marked PROPOSAL are still to be measured or approved in their steps. The reasons and the alternatives are in [ADR 0048](../adr/0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md).
 
 [SPEC-28](SPEC-28-sync-v2.md) stays valid for the published versions until the change-over of [M31.4](../roadmap/M31-engine-changeover.md).
 
@@ -485,9 +485,11 @@ vault = { format = 1,
 
 - **Two prefixes**, `AzAccord3` for control and `AzAccord3d` for data (names are PROPOSAL). The rule of one packet a second is for each prefix, so a long transfer never delays a question. Not more than two: the Wiki warns that too much data on several prefixes can disconnect the client.
 - **The unit of cost is the packet of 255 bytes**, not the message. Everything that repeats fits in one packet. No message is over 6 packets: losing one packet loses the message.
-- Header in clear, `3|TYPE|`: an unknown type or version is dropped before decoding.
-- Seals, beacons and lines in a fixed binary form; records in CBOR, with Deflate when it helps; then Base64, or a denser text form (§9.5).
+- Header in clear: the version `3`, one letter for the type, the number of the message and of the part: an unknown type or version is dropped before decoding.
+- Everything in a fixed binary form; a content is its canonical text (§8.1), so it needs no CBOR. The whole message is deflated when that is shorter, and then written as text with nearly every byte as it is: only 0, 10, 13 and the escape take two. Which bytes the client really carries is measured in M26.6; the way back is Base64.
 - In a fight or an instance, as today: control and data wait, nothing is prepared.
+
+**In the code** (`Engine/Wire.lua`, M29.1): the text is **23.6% shorter than Base64** on 3,000 random bytes (the goal of B-C was 15%; the bytes that the client carries are still to be measured in the game). Each prefix rests by itself for 2 s when the client refuses a packet, and control goes first, so a transfer that the client slows down never stops a question. What waits for a player who went offline is dropped at the first refusal. The numbers of the messages begin anywhere at each login: with numbers that begin at zero, the half message of before a `/reload` and the first one of after it could be put together.
 
 | Message | Channel | Content | Size |
 |---|---|---|---:|

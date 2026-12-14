@@ -11,7 +11,7 @@
 - Depends on: M28.6
 - Scope: `Engine/Wire.lua`: two new prefixes, one for control and one for data; the packet of 255 bytes as the unit; no message over 6 packets; fixed binary forms for lists; a text form denser than Base64, if it gains at least 15%; pace, lockdown, fight and instance as today.
 - Done when:
-  - [ ] Every byte form survives the round trip; the gain is written down.
+  - [x] Every byte form survives the round trip; the gain is written down.
 - Tests: new `Tests/test_engine_wire.lua`.
 - Real client: the bytes allowed, from M26.6.
 - Suggested: Opus, high.

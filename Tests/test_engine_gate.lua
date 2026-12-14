@@ -289,7 +289,8 @@ describe("nonsense, clocks and limits", function()
 end)
 
 describe("the source (T32)", function()
-	local FILES = { "Bytes", "Sets", "Revision", "Seal", "Ledger", "Policy", "Writer", "Retention", "Vault", "Guild", "Roster", "Keys", "Authority", "Gate" }
+	local FILES = { "Bytes", "Sets", "Revision", "Seal", "Ledger", "Policy", "Writer", "Retention", "Vault", "Guild", "Roster", "Keys", "Authority", "Gate",
+		"Wire" }
 	local function source(name) return Mock.ReadRepoFile("AzerothAccord/Engine/" .. name .. ".lua") end
 
 	it("has one entrance: only the ledger writes revisions and lists", function()
@@ -307,7 +308,7 @@ describe("the source (T32)", function()
 		for i, name in ipairs(FILES) do at[name] = i end
 		local toc = Mock.ReadRepoFile("AzerothAccord/AzerothAccord.toc")
 		local last = 0
-		for _, name in ipairs({ "Bytes", "Sets", "Revision", "Seal", "Ledger", "Policy", "Writer", "Retention", "Vault", "Guild", "Roster", "Keys", "Authority", "Gate" }) do
+		for _, name in ipairs(FILES) do
 			local pos = toc:find("Engine\\" .. name .. ".lua", 1, true)
 			truthy(pos and pos > last, name)
 			last = pos
