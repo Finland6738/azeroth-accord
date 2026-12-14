@@ -240,25 +240,32 @@ Rules that hold everywhere:
 
 ### 6.4 Limits of every queue and cache
 
-PROPOSAL, to be confirmed by M29.5. "Full" says what goes.
+As they are in the code since M29.5. "Full" says what goes; the last column is the test that fills it (`Tests/test_…`).
 
-| What | Limit | Full |
-|---|---:|---|
-| Messages received, waiting to be decoded | 100 or 128 KB | beacons and lines first, then units: all come again |
-| Seals waiting to be checked | 256; 16 per sender | the sender's oldest |
-| Revisions waiting for a key or a right | 1,000 or 512 KB, saved | oldest first; asked for again later |
-| Own changes not sent yet | no limit: they are saved records | – |
-| Send queue, control / data | 20 / 60 packets | data stop being produced |
-| Open requests | 4 groups; 1 stream per provider | wait |
-| Peers | 200 | the one not heard for the longest time |
-| Open seals of one writer and shelf | 16 | the others wait, reported, until the writer joins them; none is dropped |
-| Sessions known by a writer | 500 | the oldest are taken as known (§8.4) |
-| Names in a revision | 200 | the change is refused with a reason; **never cut** |
-| Active keys per character | 4 | an officer has to confirm a fifth |
-| Refused revisions remembered | 1,000 per guild | oldest: one more request |
-| Unsolved differences remembered | 500 | oldest: one more exchange |
-| Content kept for grace | 14 days, 1 MB | oldest first |
-| Entries in one seal | 2,000, in pages of 16 at most on average | the change is refused with a reason |
+| What | Limit | Full | Test |
+|---|---:|---|---|
+| Messages whose parts are not all here | 100; 8 per sender; 30 s | the new one is not taken | `engine_wire` |
+| Work waiting for a frame | the executor's queue, 300 jobs | what came from others is left out: it comes again. Connected in M30 | M30 |
+| Lists being checked | 16 per sender | the next one waits for another time | `engine_gate` |
+| Lists half here, in pieces | 40, 256 KB; 4 per sender; 3 minutes, saved | the new one is not taken | `engine_limits` |
+| Contents half here, in slices | 20; 2 per sender; 10 minutes | the new one is not taken | `engine_limits` |
+| Direct messages half here | 20; 2 per sender; 2 minutes | the new one is not taken | `engine_services` |
+| Revisions waiting for their list | 1,000 or 512 KB, saved | oldest first; asked for again later | `engine_gate` |
+| Own changes not sent yet | no limit: they are saved records | – | – |
+| Send queue, control / data | 20 / 60 packets | data stop being produced | `engine_wire` |
+| Lists named by others and not here | 500 | one of the sender that named most | `engine_transfer` |
+| Lists told lately | 1,000 | oldest: told once more | `engine_limits` |
+| Writers that speak for nobody known | 400; 100 an hour from one sender | the new one is not taken | `engine_gate` |
+| What each sender did | one hour after the last word | forgotten | `engine_limits` |
+| Open seals of one writer and shelf | 16 | the others wait, reported, until the writer joins them; none is dropped | `engine_validity` |
+| Sessions known by a writer | 500 | the oldest are taken as known (§8.4) | `engine_review` |
+| Names in a revision | 200 | the change is refused with a reason; **never cut** | `engine_revision` |
+| Active keys per character | 4 | an officer has to confirm a fifth | `engine_keys` |
+| Refused revisions remembered | 1,000 per guild | oldest: one more request | `engine_gate` |
+| Unsolved differences remembered | 500 | oldest: one more exchange | `engine_discovery` |
+| Short-lived data | 200; 8 per author | the author's oldest, then the oldest of who has most | `engine_services` |
+| Content kept for grace | 14 days, 1 MB | oldest first | `engine_deletions` |
+| Entries in one seal | 2,000, in pages of 16 at most on average | the change is refused with a reason | `engine_seal` |
 
 ## 7. Cost and size
 
@@ -539,7 +546,7 @@ Four rules keep it quiet:
 
 1. **Silence if somebody already said it.** A client sends its beacon at a random time, and not at all if it heard two equal to its own from two *different* senders. The interval grows from 60 s to 20 minutes while nothing changes, and returns to 60 s when something does (Trickle, [RFC 6206](https://www.rfc-editor.org/rfc/rfc6206)).
 2. **Random waits of exponential shape** before an answer: few answer early, the others hear it and stop.
-3. **One question for everything**, after a short wait to collect; who hears somebody else ask the same waits for that answer.
+3. **One question for everything**, after a short wait to collect; what is to be asked in the next moments goes with it; who hears somebody else ask the same counts it as asked, and waits for that answer.
 4. **An answer is made one message at a time, as late as possible**, and leaves out what somebody else said meanwhile. A list of four entries at most is always told whole: it costs the same as its differences, and serves everybody.
 
 **A difference that was talked about and not solved is remembered**, and waits 5 minutes, then 10, then 20, up to 6 hours. It wakes nobody meanwhile. But who comes in again after a crash looks exactly as before, and all who come for the first time look the same: so the first two beacons of a login say that they are, and then the difference is talked about as if it were new, once in two minutes for each sender. (Found in M29.4: without it a client that had crashed a few times waited for hours.)
@@ -622,14 +629,14 @@ The comparison with M25 is **not** a fair race: the model has no lockdowns, no o
 |---|---|
 | False beacon, to make the others speak | Each sender's beacons count once in 25 s (an honest client leaves 30 s between two), one more when it opens a page, and an unsolved difference waits. Nobody is ignored for it: an honest newcomer looks the same |
 | False beacon equal to ours, to keep us silent | Two different senders are needed; the hourly beacon goes anyway |
-| A line with an invented time | Not believed: a line enters only with a seal whose signature is right. It is asked for 6 times; after 20 names that came to nothing in an hour, that sender's are not believed until the next one |
+| A line with an invented time | Not believed: a line enters only with a seal whose signature is right. It is asked for 6 times; after 20 names that came to nothing in an hour, that sender's are not believed until the next one. Who says a later and later moment for the same line changes nothing in the waits |
 | A member who invents many writers | A writer that speaks for nobody known counts among at most 400, 100 an hour from one sender; after 30 days they go. (One an hour, as first written, would have stopped a newcomer, who meets all the writers of the guild at once.) They enter the sums like the others: all the clients hold them |
 | Flood of `WANT` | 10 a minute from one sender; the same question not answered twice in 30 s |
 | Claims of everything, again and again, to keep the others silent | When who asked comes back and lacks as much as before, the claim came to nothing; after two of them that sender's claims about that line are not believed for the rest of the hour. A claim by whisper never counts |
 | 500 invented lines, to fill the place of the honest ones | When the 500 places are full, one of the sender that named most makes room |
 | Flood of false seals | Each costs 15 ms: cheap checks first, 16 waiting per sender, 10 false ones = ignored for 10 minutes |
 | Two halves of the guild that do not hear each other | Both work; the first common client joins them |
-| 1,000 members logging in together | The same beacon for all, so nearly all stay silent. To be proven by T35 |
+| 1,000 members logging in together | The same beacon for all, so nearly all stay silent. **Measured with 80 newcomers and 20 who know: 1.0 KB each; in step after 365 to 1,105 s** in the runs of M29.5. The run with 1,000 is a long test, not run yet |
 
 ### 9.7 Properties to prove
 

@@ -138,6 +138,7 @@ function Exchange:Need(short, shelf, t, by)
 	local need = self.need[key]
 	if not need or t > need.t then
 		if by and senderOf(self, by).idle >= Exchange.IDLE then return end
+		if need and need.by == by then need.t = t return end   -- the same one says a later moment: the waits go on as they were
 		if not need then
 			if self.nNeed >= Exchange.NEEDS and not roomFor(self, by) then return end   -- the next beacon names it again
 			self.nNeed = self.nNeed + 1
@@ -212,6 +213,8 @@ local function base(self, writer, shelf)
 	return #open == 1 and open[1].t or 0
 end
 
+-- A question goes together with those whose moment is near: in the last quarter of their wait (`wait` is the next one, twice as long).
+local function due(q, t) return q.at <= t + q.wait / 8 end
 local function again(self, q, t, changed)
 	if changed then q.wait = Exchange.AGAIN[1] end
 	q.at = t + q.wait * (0.9 + 0.2 * self.node.random())   -- not all at the same moment
@@ -234,10 +237,10 @@ function Exchange:Ask(yield)
 				if myT and myT >= need.t or till and need.t > till then here = true end
 			end
 			if here then dropNeed(self, key)
-			elseif need.at <= t and need.tries >= Exchange.GIVE_UP then
+			elseif due(need, t) and need.tries >= Exchange.GIVE_UP then
 				if need.by then local s = senderOf(self, need.by) s.idle = s.idle + 1 end
 				dropNeed(self, key)
-			elseif need.at <= t then
+			elseif due(need, t) then
 				items[#items + 1] = need.short .. char(need.shelf) .. num(writer and not need.whole and base(self, writer, need.shelf) or 0, 5) .. char(0)
 				need.tries = need.tries + 1
 				again(self, need, t)
@@ -248,7 +251,7 @@ function Exchange:Ask(yield)
 	for _, key in ipairs(keysOf(self.gaps)) do
 		local gap = self.gaps[key]
 		local short = gap and Gossip.Short(gap.writer)
-		if gap and gap.at <= t and not self.need[short .. char(gap.shelf)] then
+		if gap and due(gap, t) and not self.need[short .. char(gap.shelf)] then
 			confirmed = confirmed or self:Confirmed()
 			local list = missing(self, gap.writer, gap.shelf, confirmed)
 			if #list == 0 then self.gaps[key], gap = nil, nil
@@ -350,22 +353,23 @@ end
 function Exchange:AskedByOther(short, shelf, have, names)
 	local t, key = self.node.clock(), short .. char(shelf)
 	local need = self.need[key]
-	if need and need.at <= t then
+	if need and due(need, t) then   -- it counts as asked from here too, with the longer wait that follows
+		local same = have == 0
 		for _, w in ipairs(self.node.gossip[self.audience]:Find(short)) do
-			if not need.whole and base(self, w, shelf) == have then need.at = t + Exchange.AGAIN[1] end
+			if not need.whole and base(self, w, shelf) == have then same = true end
 		end
-		if have == 0 then need.at = t + Exchange.AGAIN[1] end
+		if same then need.tries = need.tries + 1 again(self, need, t) end
 	end
 	if not names or shelf == 2 then return end   -- the contents of a page go by whisper, to who asks
 	for _, w in ipairs(self.node.gossip[self.audience]:Find(short)) do
 		local gap = self.gaps[w .. char(shelf)]
-		if gap and gap.at <= t then
+		if gap and due(gap, t) then
 			local asked, all = {}, true
 			if names ~= "all" then
 				for _, name in ipairs(names) do asked[name] = true end
 				for _, e in ipairs(missing(self, w, shelf)) do if not asked[Revision.Name(e.l)] then all = false end end
 			end
-			if all then gap.at = t + Exchange.AGAIN[1] end
+			if all then again(self, gap, t) end
 		end
 	end
 end
@@ -949,9 +953,21 @@ function Exchange:OnUnit(bytes, sender, yield, alone)
 	elseif kind == 4 then slice(self, bytes, sender, yield, alone) end
 end
 
+-- Forgets the senders that were silent for an hour, and what half came and will not go on.
+function Exchange:Sweep()
+	local t, now = self.node.clock(), self.node.host.now()
+	for name, s in pairs(self.senders) do if t - (s.minute + 1) * 60 > 3600 then self.senders[name] = nil end end
+	for key, cut in pairs(self.cuts) do if t - cut.at > Exchange.CUT_TIME then self.cuts[key] = nil end end
+	for _, key in ipairs(keysOf(self.half)) do
+		if now - self.half[key].at > Exchange.HALF_TIME then self.half[key], self.nHalf = nil, self.nHalf - 1 end
+	end
+	for key, c in pairs(self.claimed) do if not self.senders[c.by] then self.claimed[key] = nil end end
+end
+
 -- Called once a second or so.
 function Exchange:Tick()
 	local t = self.node.clock()
+	if t >= (self.sweepAt or 0) then self.sweepAt = t + 600 self:Sweep() end
 	if self.wantAt and t >= self.wantAt then
 		self.wantAt = t + Exchange.AGAIN[1]                     -- should the job never come
 		self.node.job("ask", function(yield) self:Ask(yield) end)

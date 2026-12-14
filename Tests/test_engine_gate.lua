@@ -272,6 +272,14 @@ describe("nonsense, clocks and limits", function()
 			local word, why = g:List(seal, key.pk, "Maker")
 			eq(word, i <= 3 and "taken" or "wait") eq(why, i > 3 and "strangers" or nil)
 		end
+		E().Gate.STRANGERS = 4                 -- and so many of everybody, whoever sends them
+		for i = 6, 8 do
+			local key = { seed = "x" .. i, pk = AzerothAccord.Ed25519.PublicKey("x" .. i) }
+			key.writer = E().Revision.Writer(key.pk)
+			local seal = E().Seal.Sign(key, { guild = W().guild, shelf = "page", stamp = 1000 + i, session = 1, list = E().Seal.EmptyList() })
+			local word, why = g:List(seal, key.pk, "Maker " .. i)
+			eq(word, i == 6 and "taken" or "wait") eq(why, i > 6 and "strangers" or nil)
+		end
 		eq((g:List(copy(listOf(b)), b.key.pk, "Maker")), "taken", "the ones that are known go on")
 	end)
 

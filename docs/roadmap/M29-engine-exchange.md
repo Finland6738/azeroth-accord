@@ -50,7 +50,8 @@
 - Depends on: M29.4
 - Scope: every queue, cache and waiting area has a limit and drops what can be asked for again; budgets for each sender; false beacons, false lists, invented writers; 1,000 clients logging in together.
 - Done when:
-  - [ ] Each limit is filled by a test, the others go on, and the long test of the 1,000 logins is inside its limits.
+  - [x] Each limit is filled by a test, and the others go on.
+  - [ ] The long test of the 1,000 logins is inside its limits (written, not run: the owner deferred the long tests). With 80 it is.
 - Tests: new `Tests/test_engine_limits.lua`, the long tests.
 - Suggested: Opus, high.
 

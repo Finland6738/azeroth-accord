@@ -72,19 +72,23 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Lines and sums
 ---------------------------------------------------------------------------------------------------------------------
+local function shortOf(writer) return sub(Bytes.FromText(writer), 1, Gossip.SHORT_ID) end
+
 -- The line of a writer on a shelf: stamp and hash, or nil. Worked out again only when its open lists change.
 function Gossip:Line(writer, shelf)
 	local open = self.node.ledger:OpenSeals(writer, shelf)
 	if #open == 0 then return nil end
 	local key = writer .. shelf
 	local line = self.lines[key]
-	if line and line.open == open then return line.t, line.h end   -- h: 3 bytes
+	if line and line.open == open then return line.t, line.h, line end   -- h: 3 bytes
 	local t, all = 0, {}
 	for i, seal in ipairs(open) do t = max(t, seal.t) all[i] = seal.g end
 	sort(all, Bytes.Less)
-	line = { open = open, t = t, h = ns.Hash.Fast(concat(all)) % 16777216 }
+	local h = ns.Hash.Fast(concat(all)) % 16777216
+	line = { open = open, t = t, h = h, short = shortOf(writer) }
+	line.sum = ns.Hash.Fast(line.short .. shelf .. ":" .. t .. ":" .. h)   -- kept: a beacon of a large guild adds up some thousands
 	self.lines[key] = line
-	return line.t, line.h
+	return line.t, line.h, line
 end
 
 local HALF = Gossip.SUMS / 2
@@ -94,7 +98,6 @@ local function bucket(short, shelf)
 	if shelf == 3 then return n % Gossip.SUMS + 1 end
 	return n % HALF + 1 + (shelf == 2 and HALF or 0)
 end
-local function shortOf(writer) return sub(Bytes.FromText(writer), 1, Gossip.SHORT_ID) end
 
 -- Every line of the audience, also of writers whose character is not known here: a sum that depends on what one client happens to
 -- know differs for ever between clients that hold the same lists. How many unknown writers there may be is the gate's business.
@@ -102,13 +105,11 @@ local function shortOf(writer) return sub(Bytes.FromText(writer), 1, Gossip.SHOR
 function Gossip:All()
 	local out = {}
 	for writer, shelves in pairs(self.node.ledger.seals) do
-		local short
 		for _, shelf in ipairs(self.shelves) do
 			if shelves[shelf] then
-				local t, h = self:Line(writer, shelf)
+				local t, h, line = self:Line(writer, shelf)
 				if t then
-					short = short or shortOf(writer)
-					out[#out + 1] = { writer = writer, short = short, shelf = shelf, t = t, h = h, bucket = bucket(short, shelf) }
+					out[#out + 1] = { writer = writer, short = line.short, shelf = shelf, t = t, h = h, sum = line.sum, bucket = bucket(line.short, shelf) }
 				end
 			end
 		end
@@ -120,7 +121,7 @@ function Gossip:Sums(all)
 	local sums = {}
 	for i = 1, Gossip.SUMS do sums[i] = 0 end
 	for _, l in ipairs(all or self:All()) do
-		sums[l.bucket] = (sums[l.bucket] + ns.Hash.Fast(l.short .. l.shelf .. ":" .. l.t .. ":" .. l.h)) % 4294967296
+		sums[l.bucket] = (sums[l.bucket] + l.sum) % 4294967296
 	end
 	return sums
 end
@@ -172,9 +173,17 @@ function Gossip:Beacon()
 	end
 end
 
+-- Forgets the senders that were silent for an hour, and the lines of writers that are here no more.
+function Gossip:Sweep()
+	local t, seals = self.node.clock(), self.node.ledger.seals
+	for name, last in pairs(self.last) do if t - last.at > 3600 then self.last[name] = nil end end
+	for key in pairs(self.lines) do if not seals[sub(key, 1, -2)] then self.lines[key] = nil end end
+end
+
 -- Called once a second or so.
 function Gossip:Tick()
 	local t = self.node.clock()
+	if t >= (self.sweepAt or 0) then self.sweepAt = t + 600 self:Sweep() end
 	if self.fireAt and t >= self.fireAt then
 		self.fireAt = nil
 		local equal = 0
