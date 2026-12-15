@@ -23,7 +23,7 @@
 - Done when:
   - [x] Each set has its row of M26.2 in the code, its rules and its tests green. On 2026-12-15 the 23 test files of this step are green on both engines. What had to be written again in them, and why, is in [annex B](../specs/SPEC-29-tests-of-m25.md#the-tests-of-the-modules-that-were-written-again-m302).
 - Done with it: the raid's sets inside an instance, as today ([SPEC-29 §6.6](../specs/SPEC-29-sync-engine.md#66-inside-an-instance-m302)).
-- Left to others: the numbers of versions that the modules save (M31.1); a conflict of the handbook that came in while the client was still opening the guild's file is in `State`, and nobody is told of it until the page shows it (M30.4).
+- Left to others: the numbers of versions that the modules save (M31.1; since 2026-12-15 nothing is translated, [SPEC-29 §11.4](../specs/SPEC-29-sync-engine.md#114-what-this-computer-remembers-of-the-old-data)); a conflict of the handbook that came in while the client was still opening the guild's file is in `State`, and nobody is told of it until the page shows it (M30.4).
 - Suggested: Opus, high. It may be shipped in more than one pull request.
 
 ## M30.3 — Officers' sets, likes and votes
@@ -33,14 +33,14 @@
 - Done when:
   - [x] The same totals on every client; nobody can tell who voted; nothing of the officers reaches a member. On 2026-12-15 the 10 test files of this step are green on both engines, and `Tests/test_engine_officers.lua` shows the three sentences between whole clients. What had to be written again, and why, is in [annex B](../specs/SPEC-29-tests-of-m25.md#the-officers-sets-m303).
 - Done with it: what a demoted officer's computer deletes (OFF-10), the officers' channel seen to work before anything leaves (OFF-07), the group finder's messages and questions ([SPEC-29 §9.3, §10.4](../specs/SPEC-29-sync-engine.md)).
-- Left: the messages between two players stay on `Net/Transport.lua`; an officer fetches every copy of a security week ([annex A §4](../specs/SPEC-29-data-sets.md#4-study-secwatch)); how the lines of §12.5 are counted ([SPEC-29 §7.2](../specs/SPEC-29-sync-engine.md#72-simpler-measured)).
+- Left: the messages between two players stay on `Net/Transport.lua`; an officer fetches every copy of a security week ([annex A §4](../specs/SPEC-29-data-sets.md#4-study-secwatch)); how the lines of §12.5 are counted (decided on 2026-12-15: 12,000 with everything counted, [SPEC-29 §7.2](../specs/SPEC-29-sync-engine.md#72-simpler-measured)).
 - Tests: the modules' tests, `test_likes`, `test_polls`, `test_bank_requests`.
 - Suggested: Opus, high.
 
 ## M30.4 — What the player sees
 - Branch: `step/m30-4-states`
 - Depends on: M30.3
-- Scope: in the pages: *two versions, choose*, *waiting for an officer*, *a newer version is missing*, *only on this computer*, *old and unsigned*; for officers the list *to review*; the notice of an unknown key on one's own character. The page where an officer pastes the key of `tools/officer-key.html`, with the words that say what to paste and where (from M28.3). The **sending of a revocation**, which no code does yet (decided in M29.4, [SPEC-29 §10.3](../specs/SPEC-29-sync-engine.md#103-keys)): the message `REVOKE` from the player's own click, and the record `_revoke` of the officers' clients that heard it. No new switch for the player (ADR 0031).
+- Scope: in the pages: *two versions, choose*, *waiting for an officer*, *a newer version is missing*, *only on this computer* (*old and unsigned* is no state any more: the guild starts from zero, owner 2026-12-15); for officers the list *to review*; the notice of an unknown key on one's own character. The page where an officer pastes the key of `tools/officer-key.html`, with the words that say what to paste and where (from M28.3). The **sending of a revocation**, which no code does yet (decided in M29.4, [SPEC-29 §10.3](../specs/SPEC-29-sync-engine.md#103-keys)): the message `REVOKE` from the player's own click, and the record `_revoke` of the officers' clients that heard it. No new switch for the player (ADR 0031).
 - Done when:
   - [ ] An officer settles a conflict in two clicks and sees both texts; every text in the nine languages; icons from `ui-icons.md`.
 - Docs: wiki pages on conflicts and keys, mockup images.

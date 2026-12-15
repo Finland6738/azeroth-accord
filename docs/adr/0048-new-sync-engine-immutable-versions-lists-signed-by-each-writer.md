@@ -30,7 +30,7 @@ Signatures were closed in M25 because one check costs 15.2 ms in the real client
 7. **Differences are found with one short beacon**, silent when others already said the same, and only what is missing is asked for, from anybody.
 8. **While the guild is not certain, nothing is sent and nothing is deleted.**
 9. **Keys:** one for each computer and account, in plain text in the saved file. Members' keys are made in the game if the measures support it; officers' keys outside the game. A key is revoked by the character itself or by who may confirm it, never by the signature of another key alone. Who may confirm: one officer for a member's key, the Guild Master or two officers for an officer's key.
-10. **Old data are never shown as signed.** M25's files are only read.
+10. **Old data are never shown as signed.** M25's files are only read. Amended on 2026-12-15 (owner): the guild starts from zero, and one officer brings over only the handbook, the guild page and the blocked players, as new versions signed by them ([SPEC-29 §11](../specs/SPEC-29-sync-engine.md#11-the-change-over-from-zero)).
 
 The rules are in [SPEC-29](../specs/SPEC-29-sync-engine.md). Point 3 becomes final with the measures of M26.6.
 
@@ -66,6 +66,6 @@ The rules are in [SPEC-29](../specs/SPEC-29-sync-engine.md). Point 3 becomes fin
 ## Consequences
 
 - Positive: data of absent authors can be checked by anybody; an exact list of what is missing; nothing is lost in silence when two officers write together; a deletion holds.
-- Negative: about 37 steps in six milestones, and two engines in the source until M31.5; **the average traffic during continuous logins is higher than today's** and needs a denser text form to stay in the limit (a model says 459–485 B/min against 500); every officer has to paste a key made outside the game; the whole guild updates together once more; after the change-over, going back loses what was written with the new engine.
+- Negative: about 37 steps in six milestones, and two engines in the source until M31.5; the new engine is larger than M25's sync, not smaller (the owner raised the limit to 12,000 lines on 2026-12-15, [SPEC-29 §7.2](../specs/SPEC-29-sync-engine.md#72-simpler-measured)); at the change-over the guild loses what is not brought over; **the average traffic during continuous logins is higher than today's** and needs a denser text form to stay in the limit (a model says 459–485 B/min against 500); every officer has to paste a key made outside the game; the whole guild updates together once more; after the change-over, going back loses what was written with the new engine.
 - Signatures protect from other members, not from another addon on the same computer, which can read the key.
 - Not verified: everything. The figures come from small models and from one measure of Ed25519 on one computer. The rules of validity were wrong in their first version; the corrected ones have not had a second independent review (M27.7).

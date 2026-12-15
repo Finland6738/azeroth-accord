@@ -1,31 +1,42 @@
-# M31 — New sync engine: migration and change-over
+# M31 — New sync engine: the change-over
 
-**Goal:** the guild moves to the new engine in one day, with its data, without trusting old data blindly and without touching the old files. The plan and its common rules are in [M26](M26-engine-foundations.md).
+**Goal:** the guild moves to the new engine in one day, **from zero**, without touching the old files. The plan and its common rules are in [M26](M26-engine-foundations.md).
+
+**Decided by the owner on 2026-12-15** (it replaces decision 5 of 2026-12-13): one officer brings over, once, only the handbook, the guild page (profile and logo) and the blocked players, as new versions signed by them. No importer, no old data of absent authors ([SPEC-29 §11](../specs/SPEC-29-sync-engine.md#11-the-change-over-from-zero)).
 
 **Exit criterion:** the owner's guild uses `v0.31.0` for 30 days with no lost record, no deleted record back and no slow frame caused by the sync; then the code of M25 is gone.
 
-## M31.1 — The importer
-- Branch: `step/m31-1-importer`
+**What is not brought over** ([SPEC-29 §11.3](../specs/SPEC-29-sync-engine.md#113-what-is-not-brought-over) has the whole list):
+
+- *Lost:* likes received, co-play, the roster's timeline, officers' notes, trials, security weeks and labels, the history of the guild message, the guild's firsts, polls and their results, bingo, quiz, Secret Santa, the older part of the bank's log.
+- *Set again by the officers:* who writes the handbook and the news, raid and loot sources, pinned addons, the community choices, the switch of the realm catalogue, builds, goals, news, the calendar and the season.
+- *Set again by each member:* wish lists, mentor offers, answers to events, season entries.
+- *Comes back by itself:* characters, contacts, addons, quest logs, statistics, usual hours; recipes when a profession window is opened; the bank's tabs at the next visit.
+
+**What each guild has to do before the day:**
+
+- close or finish: bank requests, crafting orders, board posts, **auctions with bids**, polls, applications that wait for an answer;
+- note down: the raid events that are coming and who answered, trials and absences that are running, officers' notes worth keeping, the season's roster, builds;
+- every active officer has pasted a key made with `tools/officer-key.html`.
+
+## M31.1 — The copy of the three things
+- Branch: `step/m31-1-copy`
 - Depends on: M30.6
-- Scope: the files of M25 are only read. Own records become signed versions. Records of others enter as *old, unsigned*, apart. Wrong, ended or deleted ones stay out, with a reason. An imported version never wins over a later old one: it opens a conflict. First a preview with numbers, then the import. The version numbers that modules keep beside the records (read marks, drafts, the auctions' book) are translated with them ([SPEC-29 §11.4](../specs/SPEC-29-sync-engine.md#114-special-data), decided in M30.2).
+- Scope: a page for officers: a preview that says what would be written (pages, profile, logo, blocked players), then one click. New versions signed by that officer; what is here already is not written over; the default pages that were deleted stay deleted. The memories of this computer that speak of old data are put back once ([SPEC-29 §11.4](../specs/SPEC-29-sync-engine.md#114-what-this-computer-remembers-of-the-old-data)): likes given, kudos waiting, polls voted, read marks, what was told, the `base` of a draft.
+- **Open, for the owner** ([SPEC-10 Q290](../specs/SPEC-10-risks-open-questions.md)): are the **declined applications** brought over too? Without them who was declined can apply again, while today a decline has no end.
 - Done when:
-  - [ ] In = out, for each set. Twice gives the same. A cut at any point goes on at the next start. The old files are identical byte by byte.
-  - [ ] False records added by hand to a file never become signed by somebody else.
-- Tests: new `Tests/test_engine_import.lua`, also with 25,000 records.
+  - [ ] The checks of [SPEC-29 §12.3](../specs/SPEC-29-sync-engine.md#123-checks-of-the-change-over) are green. Twice gives the same. A cut at any point goes on at the next start. The old files are identical byte by byte.
+  - [ ] False records added by hand to a file never show the name of somebody who did not write them.
+- Tests: new `Tests/test_engine_changeover.lua`.
 - Suggested: Opus, high.
 
-## M31.2 — Old data of absent authors
-- Branch: `step/m31-2-old-data`
-- Depends on: M31.1
-- Scope: an officer confirms, set by set, the old records worth keeping (handbook, likes, notes); the author is shown as *claimed*, with the officer's name. Window of 30 days (decision 5). The salts of the likes are copied, never recomputed.
-- Done when:
-  - [ ] Two officers with different files end with the same view; the like totals do not change.
-- Suggested: Opus, high.
+## M31.2 — Dropped
+It was *Old data of absent authors*: officers confirming old records for 30 days. Dropped on 2026-12-15 with the decision above; the number is not used again.
 
 ## M31.3 — Side by side on the owner's clients
 - Branch: `docs/m31-3-side-by-side`
-- Depends on: M31.2
-- Scope: the development switch runs both engines on the owner's two clients only: M25 decides, the new one listens and computes, a daily report says where they differ. Preview of the import on a **copy** of the real file.
+- Depends on: M31.1
+- Scope: the development switch runs both engines on the owner's two clients only: M25 decides, the new one listens and computes, a daily report says where they differ. The copy of M31.1 is tried there on a **copy** of the real file. No preview of an import: there is none.
 - Done when:
   - [ ] Seven days with every difference explained; the limits of time, memory and file hold in the game.
 - Real client: the whole step.
@@ -34,7 +45,7 @@
 ## M31.4 — Change-over, `v0.31.0`
 - Branch: `step/m31-4-changeover`
 - Depends on: M31.3 **and the owner's word, given for this step alone**
-- Scope: the new engine on for everybody; clients of M25 see the notice of a newer version that they already have; checklist, wiki, release notes: *the whole guild updates together*. Written way back: the previous version finds its own file as it was on that day; what was written with the new engine is lost going back.
+- Scope: the new engine on for everybody; clients of M25 see the notice of a newer version that they already have; checklist, wiki, release notes: *the whole guild updates together, and starts from zero*. The checklist has what to close and what to note down before the day (above), which officers still have no key, and the order of the first evening: officers first, then the copy of M31.1, then everybody. Written way back: the previous version finds its own file as it was on that day; what was written with the new engine is lost going back.
 - Done when:
   - [ ] The owner has a copy of the `SavedVariables` folders, the day is chosen, the guild is told.
   - [ ] Full tests and CI green; `docs/checklists/M31.md` run on two accounts.
@@ -45,7 +56,7 @@
 - Depends on: 30 days after M31.4 without serious reports
 - Scope: the code of `Net/` that nothing uses, its tests and the development switch; SPEC-28 marked as replaced, SPEC-02, SPEC-03, SPEC-07 and SPEC-11 brought into line. The old saved file stays on the players' computers until the owner decides otherwise.
 - Done when:
-  - [ ] The sync is smaller than today's 8,992 lines, and no file is over 600.
+  - [ ] The sync is at most 12,000 lines with everything counted ([SPEC-29 §7.2](../specs/SPEC-29-sync-engine.md#72-simpler-measured): `Engine/`, the signatures, `Executor`, `Transport`, `Codec`, what is left of `Net/Store.lua`), and no file of `Engine/` is over 600. `Net/Transport.lua` (1,516) stays as it is: the messages between two players and those of players without a guild use it.
 - Suggested: Sonnet, high.
 
 ## M31.6 — `v1.0.0`

@@ -32,11 +32,12 @@
 | 2 | A deletion mark lives as long as the deleted record could; for ever only if the record has no end date | **yes** (2026-12-13) |
 | 3 | M25 gets no other correction, except the officers' salts (M26.4) | **yes** (2026-12-13) |
 | 4 | Change-over of the whole guild on one day | **yes** (2026-12-13) |
-| 5 | Old data of absent authors only with an officer's confirmation, for 30 days, labelled as old and unsigned | **yes** (2026-12-13) |
+| 5 | Old data of absent authors only with an officer's confirmation, for 30 days, labelled as old and unsigned | yes (2026-12-13); **replaced on 2026-12-15: the guild starts from zero**, one officer brings over only the handbook, the guild page and the blocked players ([SPEC-29 §11](../specs/SPEC-29-sync-engine.md#11-the-change-over-from-zero)) |
 | 6 | Any officer may settle a conflict | **yes** (2026-12-13) |
 | 7 | `v1.0.0` after the change-over | **yes** (2026-12-13) |
 | 8 | The key is saved in plain text on the player's computer, where every addon can read it | **accept it and say it in the manual** (2026-12-13) |
 | 9 | Who confirms the key of an **officer** who is away? | **the Guild Master, or two officers** (2026-12-13) |
+| 10 | How large may the new engine be? | **the limit is raised** (2026-12-15); the number, 12,000 lines with everything counted, was chosen by the session that asked ([SPEC-29 §7.2](../specs/SPEC-29-sync-engine.md#72-simpler-measured)) |
 
 ## M26.1 — Specification and ADR
 - Branch: `docs/m26-1-engine-spec`

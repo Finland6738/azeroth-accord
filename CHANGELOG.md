@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- **Documents only: two decisions of the owner on the new sync engine** (2026-12-15, [SPEC-29 §7.2, §11](docs/specs/SPEC-29-sync-engine.md)). At the change-over the guild starts from zero, and one officer brings over only the handbook, the guild page and the blocked players: no importer ([M31](docs/roadmap/M31-engine-changeover.md) says what is not brought over and what to close or note down before the day). The engine may have up to 12,000 lines with everything counted; the limits of time, memory and traffic stay. Open: whether declined applications are brought over too ([SPEC-10 Q290](docs/specs/SPEC-10-risks-open-questions.md)).
+
 ### Added
 
 - **The new sync engine, switched off: the pages and modules can run on it** ([M30.1](docs/roadmap/M30-engine-addon.md), `Engine/Facade.lua`, `Engine/Live.lua`, `Engine/Calls.lua`, [SPEC-29 §6.5](docs/specs/SPEC-29-sync-engine.md)). `Store:Put`, `Get`, `Records`, `Count` and `STORE_CHANGED` give the same as today, answered by the new engine, when a development copy says so in its file; a published package cannot. A write is shown at once, also a guild logo of 15 KB, whose fingerprint is worked out a little in each frame. The event says whether a record is new, changed, deleted or gone. `Engine/Exchange.lua` is now three files with the same code. Nothing changes for a player.

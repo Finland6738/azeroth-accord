@@ -130,8 +130,8 @@ The tests are those of §12.2.
 | **ENG-F9** | A refused revision is not asked for again | fully | T17 |
 | **ENG-F10** | Two clients with the same seals, revisions, endorsements and roster show the same data, whatever the order of arrival | fully | T6, T19, T20, T34 |
 | **ENG-F11** | Officers' data never go to a member or on `GUILD` | fully, inside X10 | T27 |
-| **ENG-F12** | Old data enter with their origin declared, never as signed by somebody who did not sign | fully | T29 |
-| **ENG-F13** | The engine says the state of a record: only here, on other computers, newer version missing, in conflict, waiting for an officer, old and unsigned | fully | T28 |
+| **ENG-F12** | What is brought over from M25 is a new version of the officer who brings it, signed by them, never shown as signed by somebody who did not sign (§11) | fully | T29 |
+| **ENG-F13** | The engine says the state of a record: only here, on other computers, newer version missing, in conflict, waiting for an officer | fully | T28 |
 
 ### 5.3 Limits
 
@@ -210,7 +210,7 @@ Nothing calls back up: a lower part reports with a typed event that says *what* 
 | **Peers** | who is here, what each one costs or owes | `Present()`, `Budget(peer)` | gives trust |
 | **Wire** | packets, prefixes, pace, lockdown | `Send(type, data, lane)` | reads the content |
 | **Facade** | today's calls on top of the new parts | `Store:*`, `STORE_CHANGED` | has rules of its own |
-| **Importer** | M25's data, once (§11); removed later | `Preview()`, `Import()` | writes the old tables |
+| **Copy of the change-over** | three things of M25, once, by one officer (§11); removed later | `Preview()`, `Copy()` | writes the old tables |
 
 Two small services share Wire and Gate: **Ephemeral** (short-lived data sent first hand, as the group listings and the rallies) and **Direct** (a whisper with a receipt: a member's record for the officers; the messages of the modules stay on their own road, §9.3). They have no seals, because nobody carries them.
 
@@ -349,16 +349,22 @@ Today `Sync`, `Store`, `Vouch`, `Manifest`, `Transport`, `Codec` and `Executor` 
 
 If M29.6 ends over these numbers, the design failed its own purpose, and that is said openly. **On 2026-12-14: 6,503 lines without the facade of M30, and one file of 1,167** (§9.5). **On 2026-12-15, with the facade: 7,961, the longest file 580.** The goal of 6,500 lines is missed; the one for a file and the other three hold. **On 2026-12-15, with the rules of the members' sets and the instances (M30.2): 8,443**, the longest file 555. It is under today's 8,992, the limit of §12.5, by 6%.
 
-**On 2026-12-15, with the officers' sets and the group finder's messages (M30.3): 8,532**, counted as before (`Engine/` 8,029 and `Core/Ed25519.lua` 503), the longest file 555. 460 lines are left for M30.4 and M30.5. The rule of §12.5 does not say what is counted, and the answer depends on it:
+**On 2026-12-15, with the officers' sets and the group finder's messages (M30.3): 8,532**, counted as before (`Engine/` 8,029 and `Core/Ed25519.lua` 503), the longest file 555. The rule of §12.5 did not say what is counted, so on 2026-12-15 the owner was asked, and asked to raise the limit.
 
-| What is counted for the new engine | Lines | Against 8,992 |
-|---|---:|---|
-| `Engine/` alone: today's sync has no signatures | 8,029 | under |
-| with `Core/Ed25519.lua`, the count used since M29.6 | 8,532 | under |
-| with `Core/Field25519.lua` (217) too, which the signatures need and which was left out of that count by mistake | 8,749 | under |
-| with `Core/Executor.lua` (385) too, which the new engine uses and which is among today's 8,992 | 9,134 | **over** by 142 |
+**The limit since 2026-12-15: 12,000 lines, with everything counted.** The owner's decision is to raise it; the number was chosen by the session that asked. The limits of time per frame, memory and traffic (§5.3) are not raised: more lines are more to read, not more work in a frame.
 
-`Net/Transport.lua` and `Net/Codec.lua` (1,715 lines, also among today's 8,992) are not in the table: the messages between two players and those of players without a guild go on using them (§9.3), so they stay after M31.5. **Which count holds is the owner's to say** before M30.6, where the rule is judged.
+| What is counted (`wc -l`, at `cf2c0a06`, M30.5) | Lines |
+|---|---:|
+| `Engine/` | 8,049 |
+| the signatures: `Core/Ed25519.lua` 503, `Core/Field25519.lua` 217 | 720 |
+| `Core/Executor.lua` | 385 |
+| `Net/Transport.lua` 1,516 and `Net/Codec.lua` 199: the messages between two players and those of players without a guild go on using them (§9.3), so they stay after M31.5 | 1,715 |
+| the table `Store.SETS` of `Net/Store.lua`: the rules of the 48 sets | 491 |
+| **All of it** | **11,360** |
+
+**Like with like, the new engine is larger than today's sync.** The 8,992 lines of M25 have `Transport`, `Codec`, `Executor` and the whole `Store` in them, and no signatures. Against them stand these 11,360, or 10,640 without the signatures: about a quarter and a fifth more. The earlier counts of this section (6,503, 7,961, 8,443, 8,532) left `Transport`, `Codec`, `Executor`, `Store.SETS` and, by mistake, `Field25519` out, and so compared a part with the whole. The first goal, 6,500 lines, is missed whichever way it is counted. What M31.5 leaves of `Net/Store.lua` besides the table is the door of the facade; that step counts it too.
+
+**No file over 600 lines** holds for `Engine/` (the longest is 555). It cannot hold for `Net/Transport.lua`, which stays.
 
 ## 8. The data
 
@@ -533,7 +539,7 @@ vault = { format = 1,
     revs    = { [leaf] = revision },
     writers = { [writer] = { public key, characters, how it is known } },
     refused = { [leaf] = reason },
-    waiting = { ... }, grace, legacy, meta } } }
+    waiting = { ... }, grace, meta } } }
 ```
 
 - `format` grows with each change; a newer format is opened read only by an older addon, as today.
@@ -936,89 +942,82 @@ A list entry for an officers' set inside a seal of another shelf makes the whole
 | **ENG-S2** | Carrying, forwarding or answering never changes a right | T3, T26 |
 | **ENG-S3** | "Not known" never becomes "no" | T9 |
 | **ENG-S4** | No deletion outside *confirmed* | T9, T10 |
-| **ENG-S5** | A revision keeps the name of its real writer through every carrier, endorsement and import | T7, T29 |
+| **ENG-S5** | A revision keeps the name of its real writer through every carrier and endorsement; what is brought over (§11) carries the name of who brought it | T7, T29 |
 | **ENG-S6** | The officers' shelf never goes out on `GUILD`, nor in a whisper to somebody the roster does not call an officer | T27 |
 | **ENG-S7** | A right is judged on the roster of now and on endorsements, never on this client's memory | T7, T23, T34 |
 | **ENG-S8** | No key takes away another key of its character by its signature alone | T25 |
 
-## 11. Migration from M25
+## 11. The change-over from zero
 
-The importer is apart from the engine and is removed when it is no longer needed.
+**Decided by the owner on 2026-12-15** (§14, decision 5): the guild starts from zero. One officer brings over, once, **only** the handbook, the guild page (profile and logo) and the blocked players. There is no importer of M25's data, no class *old and unsigned* and no window of 30 days: those were the plan of 2026-12-13, and the state *old and unsigned* of ENG-F13 went with them. The small code of the copy is apart from the engine and is removed when it is no longer needed.
 
 ### 11.1 Principles
 
-1. **The old files are only read.** `AzerothAccordDB` and `AzerothAccordSyncDB` are never written by the importer or by the engine. The modules go on writing in `AzerothAccordDB` what is not synced, as settings.
-2. **Old data are not trusted because they are old.** Each record enters with an origin that says what is really known.
-3. The same import twice changes nothing.
-4. First a preview with numbers and reasons, then the import.
-5. Nothing of the old data is deleted without a separate word of the owner, also years later.
+1. **The old files are only read.** `AzerothAccordDB` and `AzerothAccordSyncDB` are never written by the copy or by the engine. The modules go on writing in `AzerothAccordDB` what is not synced, as settings.
+2. **Nobody uninstalls anything and nobody deletes a file.** The engine's own file starts empty, and the old one stays where it is until the owner says otherwise.
+3. The same copy twice changes nothing.
+4. First a look, with numbers: what would be written, page by page and name by name. Then the click.
 
-**What M25 can prove: nothing durable.** A record has the GUID of an author, but no signature. It was checked when it arrived, and that check was not kept with the record. A stored record of somebody else is *what this computer holds*, not *what the author wrote*.
+**Why from zero.** What M25 can prove is nothing durable: a record has the GUID of an author, but no signature, and the check made when it arrived was not kept with it. A record of somebody else is *what this computer holds*, not *what the author wrote*. An importer would have had to carry that doubt for every set, and a record deleted more than 60 days ago, whose mark M25 has thrown away, could have come back from anybody's file. With three things, looked at by one officer, no old, false or deleted record can enter.
 
-### 11.2 Four classes
+### 11.2 What one officer brings over
 
-| Class | Which | Enters as | Seen as |
-|---|---|---|---|
-| **A. Mine** | the author is a character of this account, and this computer's file has it | a signed revision of mine | normal |
-| **B. Mine as an officer** | the same for officers' sets, and the roster says officer now | a signed revision of mine | normal |
-| **C. Of others** | everything else that passes the checks | an **old record**: no signature, kept apart from the revisions | "old data, not signed" |
-| **D. Refused** | wrong shape, no right, ended, dated in the future, too big, deleted | not imported; counted by reason; still in the old file | only in the report |
-
-- Classes A and B keep their original time and are marked as imported.
-- **An imported revision never wins over a later old record.** If this computer, or an officer, holds a class C version of the same record with a later time, or a later step, the two are a conflict for an officer. *Example:* X wrote a page, Y improved it and left; X's old file must not bring the first version back.
-- Class C is replaced only by a **new** signed revision of that record, written after the change-over.
-- An author who comes back signs their own data from their own file. For a lively guild most of class C goes away in days by itself.
-
-### 11.3 Old records of authors who do not come back
-
-The handbook of a former Guild Master, old likes, notes of former officers.
-
-- An officer may **endorse** an old record: "this is what I hold", signed by the officer. The author is shown as *claimed*, with the officer's name beside it. It never becomes a signature of the author.
-- The fingerprint of an old record is computed from its old content, so two officers with the same copy endorse the same thing. Different copies are a conflict, settled by hand like any other.
-- The officer's client proposes the list; one look and one click for each set, not for each record.
-- **Window: 30 days** from the change-over (decision 5). Afterwards class C is closed. Class A is still accepted when an author returns, but in the sets that officers settle it goes to *to review* first: its deletion may be one that M25 forgot.
-- *Why a window:* an old record deleted more than 60 days ago may still be in somebody's file, and M25 has already thrown its mark away. No rule can recognise it. The officer's look is the only filter.
-
-### 11.4 Special data
-
-| Data | Rule |
-|---|---|
-| Deletions still marked in M25 | imported first. They refuse the old records they name |
-| Likes | class C with endorsement: the book belongs to the officers. The saved salts are **copied**, never recomputed: without them a like could be given twice |
-| Bank sheets, co-play, availability, census, activity | not imported from others when they would end within 30 days: they are made again alone |
-| Requests and orders still open | imported with their state. A quiet day for the change-over is better |
-| Records that wait for another record | after it |
-| Short-lived data | not imported |
-| Personal data (Personal section, to-do, blacklist) | not touched: another file, another owner |
-| Other guilds known to the account | prepared when that guild is entered, not before |
-| Who left the guild, and since when (`store.left`) | copied into the engine's book (§8.7), or everybody who left would stay 30 days more |
-| The numbers of versions that the modules keep | translated record by record, below |
-
-**Saved version numbers** (decided in M30.2: they belong to the importer). Today `rev` is 1, 2, 3; in the engine it is 1 for a first version and then a stamp of ten digits. Some modules save it beside the records, and nobody but the importer ever sees the old number and the new one of the same record together. For each record it brings in, with the old number R and the new one N:
-
-| Saved | Where | Rule |
+| What | Set | Rule |
 |---|---|---|
-| what was read or told | `handbook.read`, the read marks of `news`, what `BuildKit` told | R or more becomes N; less (changed since) is removed, so that it still looks new |
-| the version that an editor started from | `handbook.draft.base` | R becomes N; anything else becomes 0: the editor says that the page changed |
-| the version that something was seen of | the auctions' book (`r`) | R becomes N; anything else goes |
-| the past versions of a page, the key of a conflict's notice | `handbook.revs` and its lost texts | left as they are: they are compared only with each other, and an old number is lower than every stamp |
+| the handbook | `handbook` | the pages that the officer's client shows on that day, with title, text and order; a default page that was deleted stays deleted (a mark goes with the copy, or a later click on *Create the default pages* would bring it back) |
+| the guild page | `gprofile`, `glogo` | the profile and the logo as they are shown |
+| the blocked players | `gblock` | every player blocked now, with the reason |
 
-Without this every page of the handbook with an unread change would look read, because an imported page is a first version (`rev` 1), and every draft would be refused once.
+- **They are new versions, written and signed by that officer**, on that day. The page shows their name. Who wrote a page before is not claimed by anybody: it was never proven.
+- **Only an officer** can do it, with a key made outside the game that the guild knows (§10.3), or the versions would count for nobody.
+- **Once.** If a second officer does the same, the same content twice is no conflict (§8.5); a page that differs is shown as two versions, and an officer chooses. What is here already in the new engine is never written over.
+- **Open:** whether the **declined applications** (`gapp`) are brought over too. The owner was asked and has not answered ([SPEC-10 Q290](SPEC-10-risks-open-questions.md)).
+
+### 11.3 What is not brought over
+
+Everything else of the guild. Part of it comes back by itself, part has to be written again, part is over.
+
+| What happens | Data |
+|---|---|
+| **comes back by itself** while people play | each one's characters, main and contacts (`accounts`, `contacts`: their own settings stay), addons, quest logs, statistics, item level, when they usually play (measured on each computer); recipes when a profession window is opened, and the recipe catalogue with them; the bank's tabs at the next visit, and what the game's own bank log still shows |
+| **is set or written again by the officers** | who may write the handbook and the news, the sources of raid and loot, the officers' settings and the pinned addons (`guildcfg`, `ocfg`, `addonpins`), the choices of the community page, the switch of the realm catalogue (`gcat`), builds and build notes, goals, news, the raid calendar and the season |
+| **is set again by each member** | wish lists, mentor offers, answers to events, season entries |
+| **is lost**, and stays readable only in the old version of the addon | likes received, co-play, the timeline of the roster, officers' notes, trials, security weeks and labels, history of the guild message, the guild's firsts (`legacy`), polls and their results, bingo, quiz and Secret Santa, the older part of the bank's log |
+| **must be closed or noted down before the day** | bank requests, crafting orders, board posts, **auctions with bids**, polls, raid events with their answers, group listings, applications that wait for an answer, trials and declared absences that are running |
+
+What is the player's and not the guild's is not touched: settings, the kudos received (they are kept only on this computer), the Personal section, to-dos, the blacklist, the backup text (its own recipes and contacts can be put back with it, §10.3).
+
+### 11.4 What this computer remembers of the old data
+
+The modules keep a few things beside the records, on this computer only. After the change-over some of them would speak of records that are gone. They are put back to nothing **once for each guild**, when the new engine first opens it; this writes only in the tables of the modules, as they do every day, never in the old tables of the sync.
+
+| Remembered | Where | Rule |
+|---|---|---|
+| likes given or waiting, kudos that wait to be sent, polls voted | `likes`, `bulletin` | goes: otherwise nobody could like a second time a player whose count starts again from zero |
+| what was read or told | `handbook.read`, the read marks of `news`, what `BuildKit` told, the book of the notices | goes: a page that was brought over is a first version (`rev` 1) and would look read |
+| the version that an editor started from | `handbook.draft.base` | the text of the draft stays; `base` becomes 0, and the editor says that the page changed |
+| what was seen of requests, orders, posts and auctions | `bank.seen`, `econ` | goes |
+| the past versions of a page | `handbook.revs` | stay: they are only on this computer, they are compared only with each other, and an old number is lower than every stamp. The notice of an old conflict goes |
+| the salts of the likes | `salts` | stay: nobody can rebuild them, and they say nothing about a count |
+| who left the guild, and since when | `store.left` | not copied: in the new engine there is no record of anybody who left |
+
+**The numbers of versions are not translated any more** (decided in M30.2 for the importer, replaced on 2026-12-15): with no old record beside a new one there is nothing to translate. The only numbers that are kept are those of `handbook.revs`, for the reason above.
 
 ### 11.5 The change-over and the way back
 
 ```mermaid
 flowchart LR
-  A["Side by side<br/>new engine listens and computes,<br/>M25 decides"] --> B["Preview<br/>numbers and reasons"]
-  B --> C["Change-over<br/>the whole guild,<br/>one version"]
-  C --> D["Window<br/>30 days of endorsements"]
+  A["Side by side<br/>new engine listens and computes,<br/>M25 decides"] --> B["Before the day<br/>close what is open,<br/>note down the rest"]
+  B --> C["Change-over<br/>the whole guild,<br/>one version, from zero"]
+  C --> D["One officer brings over<br/>handbook, guild page,<br/>blocked players"]
   D --> E["M25 code removed,<br/>old file kept"]
 ```
 
 1. **Side by side**, only on the owner's test clients: both engines run, the new one on its own prefixes. Every day a report compares what they would show, record by record.
-2. **Preview** on a copy of the real file: classes by set, conflicts, size, time.
+2. **Before the day** the guild closes what is open and notes down what it wants to keep (§11.3, the checklist of M31.4).
 3. **Change-over** (decision 4). New prefix: the two engines cannot hear each other. A version-3 client sends on the old prefix only the "newer version" notice that M25 already understands, as M25 did for its own predecessor.
-4. Members who have not updated see their last data and the notice. Their changes made in the meantime stay in their file, and enter as class A when they update.
+4. **One officer brings over the three things** of §11.2.
+5. Members who have not updated see their last data and the notice. What they change in the meantime stays in their file and **does not come over** when they update: the reason for doing it all on one day.
 
 | Going back | How |
 |---|---|
@@ -1081,7 +1080,7 @@ So the change-over is the one step with a price, and it needs the owner's word g
 | **T26** | Forged author, changed content, another's key claimed, a signature used for another purpose, an honest carrier of refused data | refused at the Gate; only the false signature is blamed | M28.6 | `engine_gate` |
 | **T27** | Every byte sent in every run of the simulator | no officers' data, line or leaf on `GUILD` or to a member; a member's absence reaches the officers; each officers' set by itself, also in the saved file of a member | M29.4, M30.3 | `engine_services`, `engine_officers` |
 | **T28** | The states of ENG-F13 on a page | the right words for each, in the nine languages | M30.4 | `engine_states` |
-| **T29** | The import (§12.3) | all its checks | M31.1, M31.2 | `engine_import` |
+| **T29** | The change-over from zero (§12.3) | all its checks | M31.1 | `engine_changeover` |
 | **T30** | 50 clients of `test_sync_sim`, both engines, five seeds | limits N2–N5 | M29.6 | `engine_traffic` |
 | **T31** | A newcomer with 5,379 records and one, three, five providers | limit N6 | M29.6 | `engine_newcomer` |
 | **T32** | The source itself: who refers to whom, who writes in the Vault, what a read does | one way, one entrance, no read that builds | M28.6, M30.1 | `engine_gate`, `engine_facade` |
@@ -1094,14 +1093,16 @@ So the change-over is the one step with a price, and it needs the owner's word g
 
 M25's tests are sorted one by one in [annex B](SPEC-29-tests-of-m25.md): *still* (must hold on the new engine), *rewritten* for a new rule (with the reason), *gone* (with the reason). None disappears without a line.
 
-### 12.3 Checks of the import
+### 12.3 Checks of the change-over
 
-- Count in = count out: A + B + C + D equals the records in the old file, for each set.
+- What is written is what the preview said: the pages, the profile, the logo, the blocked players, and nothing else. Every other set is empty.
 - SHA-256 of the old files before and after: equal (offline, on copies).
 - Second run: no change. A cut at any point: the next start goes on or starts again, with the same result.
-- A file with false records added by hand: none becomes signed by somebody else.
-- Two officers with different files: the same final view on both.
-- An author with an old file against a later version by somebody who left: a conflict, never a silent return.
+- A file with false records added by hand: what the officer brings over carries the officer's name, never that of the author the file claims.
+- Who is no officer cannot do it, and nobody counts what they write.
+- A default page that was deleted does not come back with *Create the default pages*.
+- Two officers who both do it: the same view on both; a page that differs is shown as two versions.
+- The memories of §11.4 are put back once, and only those: a like can be given again, a draft is still there.
 
 ### 12.4 Measures
 
@@ -1137,7 +1138,7 @@ The work stops and comes back to the owner if:
 1. B-V or B-K fails: the signatures fall back to ENG-R1;
 2. after two rounds of tuning a traffic limit is still exceeded;
 3. a random history shows lost data and no rule explains it;
-4. the new engine ends larger than the old one;
+4. the new engine ends over **12,000 lines, with everything counted** (§7.2). Until 2026-12-15 the rule said *larger than the old one*, 8,992 lines: the owner asked to raise it;
 5. the two engines side by side show differences that cannot be explained one by one.
 
 ## 13. Risks not settled
@@ -1153,7 +1154,7 @@ The work stops and comes back to the owner if:
 | **ENG-R7** | Months with two engines in the source | The milestones have an end for the old one | Stop and compare the costs at each milestone |
 | **ENG-R8** | A guild that is renamed, or closed and founded again with the same name: no unique id in the API dump | **[game]** | The statement of §10.2, by hand |
 | **ENG-R9** | The rules of validity. The first version was wrong, and its own model did not see it | T34, and the review of M27.7 | M28 does not start |
-| **ENG-R10** | Officers do not paste their key, and their changes do not count | the preview of M31.3 says who has none | The change-over waits until every active officer has a key |
+| **ENG-R10** | Officers do not paste their key, and their changes do not count | the checklist of M31.4, with the roster beside it | The change-over waits until every active officer has a key |
 
 ## 14. Decisions of the owner
 
@@ -1163,10 +1164,12 @@ The work stops and comes back to the owner if:
 | 2 | How long does a deletion mark live? | **As long as the deleted record could; for ever only if it has no end date** (owner, 2026-12-13) | always for ever: a larger file. A fixed time: deleted records can return (ENG-X3) |
 | 3 | Does M25 get other corrections? | **Only the officers' salts (M26.4), because nobody can rebuild them** (owner, 2026-12-13) | none: a copy of the SavedVariables by hand |
 | 4 | How does the guild change over? | **Everybody on one day** (owner, 2026-12-13) | two engines side by side for weeks: double traffic |
-| 5 | Old data of absent authors? | **Only with an officer's confirmation, for 30 days, labelled as old and unsigned** (owner, 2026-12-13) | not at all: the handbook and the likes of who left are lost. Without a limit: forgotten deletions can return |
+| 5 | What of the old data comes over? | **The guild starts from zero. One officer brings over, once, only the handbook, the guild page (profile and logo) and the blocked players**, as new versions signed by them (owner, 2026-12-15; §11). It replaces the answer of 2026-12-13: *old data of absent authors only with an officer's confirmation, for 30 days, labelled as old and unsigned* | an importer for every set: more work, and the risk that old, false or forgotten deleted records come back |
 | 6 | Who settles a conflict? | **Any officer** (owner, 2026-12-13) | only the Guild Master: conflicts wait for one person |
 | 7 | When does `v1.0.0` come? | **After the change-over** (owner, 2026-12-13) | before: a version 1 with a protocol about to be thrown away |
 | 8 | The key is saved in plain text on the player's computer, where every addon can read it | **Accept it and say it in the manual** (owner, 2026-12-13) | there is no alternative inside an addon: without it, no signatures |
 | 9 | Who confirms the key of an **officer** who is away? | **The Guild Master, or two officers** (owner, 2026-12-13) | one officer: simpler, but one dishonest officer can invent another |
+| 10 | How large may the new engine be? | **The limit is raised** (owner, 2026-12-15). The number, **12,000 lines with everything counted**, was chosen by the session of M30.3 that asked, not by the owner (§7.2). The limits of time per frame, memory and traffic are **not** raised | the old limit, 8,992: M30.4 and M31 could not be finished without taking functions away |
+| – | Are the **declined applications** brought over too? | **Open**: the owner was asked ([SPEC-10 Q290](SPEC-10-risks-open-questions.md), M31.1) | without them who was declined can apply again, while today a decline has no end |
 
 The steps are in the milestone files: [M26](../roadmap/M26-engine-foundations.md) rules and measures, [M27](../roadmap/M27-engine-data.md) data, [M28](../roadmap/M28-engine-guild-keys.md) guild, keys and rights, [M29](../roadmap/M29-engine-exchange.md) discovery and transfer, [M30](../roadmap/M30-engine-addon.md) the addon, [M31](../roadmap/M31-engine-changeover.md) migration and change-over.

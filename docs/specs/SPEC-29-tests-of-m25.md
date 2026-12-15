@@ -25,7 +25,7 @@ The rule: what the player gets must be the same on both engines, so a test keeps
 | the count that `Store:Prune` returns | `test_orders`, `test_addons_census` | they went at the change of day, by the end in each record: the test looks at what is left |
 | "older" for a closed record that comes again | `test_news`, `test_guides` | "locked": there is no order of numbers, the state says it |
 | of two entries of the guild message with the same text and day the later one stays | `test_motd_history` | the first one, on every client (*append*, annex A) |
-| a deletion of nothing (a withdrawal by an old version) | `test_addons_census`, `test_availability` | nothing is kept of it; an old withdrawal is the importer's (M31) |
+| a deletion of nothing (a withdrawal by an old version) | `test_addons_census`, `test_availability` | nothing is kept of it; no old withdrawal comes over (M31, from zero) |
 | a deletion that carries the fields of what it deletes | `test_recipe_scan` | a mark has no content, and is judged by what it deletes |
 | one whisper that asks the author for one set | `test_recipe_sync` | the shelf of the pages is brought, from whoever has it: `test_engine_members`, *a view that needs one member's records* |
 | guides that travel only when a page asks | `test_guides` | they come with the shelf of the pages |
