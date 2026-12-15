@@ -178,10 +178,10 @@ function Node:Got(kind, bytes, dist, sender)
 	if self.gate:Deaf(sender) then return end
 	if dist == "WHISPER" and kind ~= "D" and not self.host.guidOf(sender) then return end   -- somebody outside the guild (SPEC-29 §10.6)
 	if self:IsAway() and self:GotAway(kind, bytes, dist, sender) then return end
-	-- a whisper carries contents of pages, which are the members', and what two players say to each other (what a member has for the
+	-- a whisper carries contents of pages, which are the members', short-lived records for who asked for them, and what two players say to each other (what a member has for the
 	-- officers comes so: Services). Everything else is said to the whole audience, and counts only so
 	if dist == "WHISPER" and kind == "D" then self.job("direct", function(yield) self.services:OnDirect(bytes, sender, yield) end) return end
-	if dist == "WHISPER" and kind ~= "U" then return end
+	if dist == "WHISPER" and kind ~= "U" and kind ~= "E" then return end
 	local audience = dist == "OFFICER" and "OFFICER" or "GUILD"
 	if kind == "B" then self.gossip[audience]:OnBeacon(bytes, sender)
 	elseif kind == "L" then self.gossip[audience]:OnLines(bytes, sender)
@@ -190,7 +190,7 @@ function Node:Got(kind, bytes, dist, sender)
 	elseif kind == "U" then self.job("receive", function(yield) self.exchanges[audience]:OnUnit(bytes, sender, yield, dist == "WHISPER") end)
 	elseif kind == "I" then self:OnIntro(bytes, sender)
 	elseif kind == "Q" then self:OnWho(bytes)
-	elseif kind == "E" and dist == "GUILD" then self.services:OnShort(bytes, sender) end
+	elseif kind == "E" then self.services:OnShort(bytes, sender) end
 end
 
 function Node:OnIntro(bytes, sender)

@@ -212,7 +212,7 @@ Nothing calls back up: a lower part reports with a typed event that says *what* 
 | **Facade** | today's calls on top of the new parts | `Store:*`, `STORE_CHANGED` | has rules of its own |
 | **Importer** | M25's data, once (§11); removed later | `Preview()`, `Import()` | writes the old tables |
 
-Two small services share Wire and Gate: **Ephemeral** (short-lived data sent first hand, as the group listings and the rallies) and **Direct** (messages between two players: votes, receipts, applications). They have no seals, because nobody carries them.
+Two small services share Wire and Gate: **Ephemeral** (short-lived data sent first hand, as the group listings and the rallies) and **Direct** (a whisper with a receipt: a member's record for the officers; the messages of the modules stay on their own road, §9.3). They have no seals, because nobody carries them.
 
 ### 6.2 Four things with four lifetimes
 
@@ -264,7 +264,7 @@ As they are in the code since M29.5. "Full" says what goes; the last column is t
 | Active keys per character | 4 | an officer has to confirm a fifth | `engine_keys` |
 | Refused revisions remembered | 1,000 per guild | oldest: one more request | `engine_gate` |
 | Unsolved differences remembered | 500 | oldest: one more exchange | `engine_discovery` |
-| Short-lived data | 200; 8 per author | the author's oldest, then the oldest of who has most | `engine_services` |
+| Short-lived data and direct messages from one sender | 30 a minute; 200 senders counted | the new one is not taken | `engine_services` |
 | Content kept for grace | 14 days, 1 MB | oldest first | `engine_deletions` |
 | Entries in one seal | 2,000, in pages of 16 at most on average | the change is refused with a reason | `engine_seal` |
 
@@ -564,7 +564,7 @@ vault = { format = 1,
 | `WANT` | `GUILD`, `OFFICER` | lines or single revisions that are missing, and what is held | 1 packet, normally |
 | `UNIT` | `GUILD`, `OFFICER`, whisper | seal, changes of its list or whole pages of it, revisions, or a slice of one large revision | 1–6 packets |
 | `CLAIM` | `GUILD`, `OFFICER` | "I answer this request": before every answer by whisper and every long one. The later one counts; at the same moment the lower GUID goes on | 1 packet |
-| `EPHEM` | `GUILD` | short-lived data | 1–2 packets |
+| `EPHEM` | `GUILD`, whisper | short-lived data; by whisper to who asked | 1–2 packets |
 | `DIRECT` | whisper | messages between two players; one that does not fit goes in parts, at most 8, about 8 KB deflated | 1–48 packets |
 
 Nine types, in place of the summaries and requests inside `HELLO`, `BHELLO`, `DIGEST`, `REQ`, `REC`, `NACK`, `MANIFEST` and `OHELLO`.
@@ -632,7 +632,8 @@ After an hour without a beacon of its own a client sends one anyway (less often 
 - `page` shelf: `WANT` on `GUILD`, the first to answer says `CLAIM`, the data go by whisper. With three askers or more, on `GUILD`.
 - `officer` shelf: everything on `OFFICER`, or by whisper between officers if the measure B-O fails.
 - **A member's own record for the officers** (today a declared absence) is a revision on that member's `officer` shelf. The member can neither hear `OFFICER` nor announce the line on `GUILD`, so the client hands seal and revision by whisper to one officer of the roster, and repeats, with growing waits, until that officer's client confirms with a `DIRECT` receipt. From there it is officers' data like the others. The client looks in the roster, at that moment, that who receives it is an officer. What does not fit in one message goes the next time: the receipt says that the first part is there. A record that the officer cannot take now gets no receipt, and is handed again.
-- **Short-lived data** are said again every 10 minutes and to who comes in. That they are over is said twice, a minute apart: with one packet only, who lost it would have kept the listing until its end.
+- **Short-lived data** (group listings, rallies) are said once by their author, and by whisper to who asks for what came before them: the questions and the limits are today's (`GASK`, [SPEC-13 §6.7](SPEC-13-action-center-notices.md); `RASK`, [SPEC-14 §9](SPEC-14-calendar-raids-season.md)). Nothing of them is kept in the engine: they are in `Net/Store.lua`, with the rules and the ends of their modules. (Until M30.3 the engine said them again every 10 minutes and to who came in, and did not answer the questions: the refresh button brought nothing, and each login brought everybody's answer to a rally on `GUILD`.)
+- **The messages between two players** (a vote and its receipt, the answer to who wants to join a group, the quiz, an application) stay on the road of today, `Net/Transport.lua`: its saved queue, the spelling of a name that works, the hidden *not found* lines of the game. Decided in M30.3, in place of `DIRECT`. So two roads leave a client, and one order matters: who was accepted in a group must not read first that it closed. What is said to everybody about a listing therefore waits for the answers (`GAPP`) that are still in that queue, 10 seconds at most. The engine's own whispers use the same spelling and hide the same lines. `DIRECT` carries a member's record for the officers.
 - **A content over one message** (about 1.4 KB: a catalogue, a page of the handbook, a logo, a tab of the bank) is deflated and goes in slices, one in each message, at most 24. The receiver puts together the slices of one sender, at most 2 contents of each sender and 20 in all, and only of contents that a signed list names and that are missing here; then it checks the content like any other. When some slices are lost the next question brings them all again, and those that are here stay. (Missing in the first code, where such a content never travelled. The tests of the modules found it.)
 - A newcomer takes different lines from different peers, at most one stream from each.
 - Order: keys and endorsements, then `now`, then the page that is open, then the rest; newest first. The order has no effect on correctness. Built in M30.1: while lists are coming, or something of the open page is missing, only that is asked for; what was asked for three times and did not come holds the rest up no longer.

@@ -43,6 +43,7 @@ The rule: what the player gets must be the same on both engines, so a test keeps
 | records put by hand into the table of a demoted officer | `test_timeline` | the records came while they were an officer, and the change of rank was not seen |
 | an officer's relay makes a former officer's choice good | `test_inactivity` | refused: a present officer's confirmation does (`test_engine_officers`, *what a former officer chose*) |
 | a declared absence is whispered to two officers | `test_inactivity` | to one, and to another when that one does not confirm that it has it (§9.3); from there it goes to the others |
+| a listing or a rally that an officer forges in a `REC` | `test_groups`, `test_rallies` | the author of a short-lived record is who sends it: refused for its id |
 | the counter of refused records | `test_security_score` | the gate has its own. **Owed by M30.5** |
 
 ## `test_sync_levels.lua`

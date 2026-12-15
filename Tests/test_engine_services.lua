@@ -135,72 +135,67 @@ describe("the officers' data", function()
 end)
 
 describe("short-lived data", function()
-	it("is heard by all, told again to who comes later, gone at its time, and never saved", function()
-		local net = guild{ clients = 4, officers = { 1 }, seed = 5 }
+	-- Every client keeps what it hears: { [set|id] = { author, body } }, as Net/Store.lua does with the rules of the modules.
+	local function listening(opts)
+		local net = guild(opts)
+		for _, c in ipairs(net.clients) do
+			c.held = {}
+			c.short = function(set, id, body, author) c.held[set .. "|" .. id] = { author = author, body = body } end
+		end
+		return net
+	end
+
+	it("is heard by all, said to who asks for it, and never saved", function()
+		local net = listening{ clients = 4, officers = { 1 }, seed = 5 }
 		login(net, 1, 3)
 		net:advance(30)
-		eq(net.clients[2].node.services:Say("groups", "g1", { dungeon = "X", need = 2 }, 30), true)
+		eq(net.clients[2].node.services:Say("groups", "g1", { dungeon = "X", need = 2 }), true)
 		net:advance(5)
-		eq(#net.clients[1].node.services:List("groups"), 1) eq(#net.clients[2].node.services:List("groups"), 1)
-		local got = net.clients[3].node.services:List("groups")[1]
-		eq(got.author, net.clients[2].guid) eq(got.body.need, 2)
+		for _, i in ipairs({ 1, 3 }) do
+			local got = net.clients[i].held["groups|g1"]
+			eq(got.author, net.clients[2].guid) eq(got.body.need, 2)
+		end
+		net:reset()
 		login(net, 4, 4)
 		net:advance(120)
-		eq(#net.clients[4].node.services:List("groups"), 1, "a newcomer")
-		net:advance(1900)
-		for i = 1, 4 do eq(#net.clients[i].node.services:List("groups"), 0, "at its time") end
+		isNil(net.clients[4].held["groups|g1"], "nobody says it again to who comes in: they ask, as today")
+		isNil(net.byType.E)
+		eq(net.clients[2].node.services:Say("groups", "g1", { dungeon = "X", need = 1 }, "C4"), true)   -- the answer (GASK)
+		net:advance(5)
+		eq(net.clients[4].held["groups|g1"].body.need, 1)
+		eq(net.clients[3].held["groups|g1"].body.need, 2, "a whisper: the others do not hear it")
 		for i = 1, 4 do for _, rev in pairs(net.clients[i].node.ledger.revs) do falsy(rev.s == "groups") end end
 	end)
 
-	it("is taken back by who said it, and only by them", function()
-		local net = guild{ clients = 3, officers = { 1 }, seed = 6 }
+	it("is its sender's, whatever it says; too large or of another set it does not leave", function()
+		local net = listening{ clients = 3, officers = { 1 }, seed = 6 }
 		login(net, 1, 3)
 		net:advance(30)
-		net.clients[2].node.services:Say("rally", "r", { where = "Y" }, 60)
+		local S = net.clients[3].node.services
+		S:Say("rally", net.clients[2].guid .. ":1", { where = "Y", author = net.clients[2].guid })
 		net:advance(5)
-		net.clients[3].node.services.mine["rally|r"] = { set = "rally", id = "r", till = 1e9, next = 1e9 }
-		net.clients[3].node.services:Say("rally", "r", nil)
-		net:advance(5)
-		eq(#net.clients[1].node.services:List("rally"), 1)
-		net.clients[2].node.services:Say("rally", "r", nil)
-		net:advance(5)
-		eq(#net.clients[1].node.services:List("rally"), 0)
+		eq(net.clients[1].held["rally|" .. net.clients[2].guid .. ":1"].author, net.clients[3].guid)
+		for _, bad in ipairs({ { "accounts", "a", {} }, { "rally", "", {} }, { "rally", "a", { x = ("x"):rep(400) } } }) do isNil((S:Say(bad[1], bad[2], bad[3]))) end
 	end)
 
-	it("that it is over is said twice: the first time may get lost", function()
-		local net = guild{ clients = 2, officers = { 1 }, seed = 15 }
-		login(net, 1, 2)
-		net:advance(30)
-		net.clients[2].node.services:Say("rally", "r", { where = "Y" }, 600)
-		net:advance(5)
-		net.loss = 1
-		net.clients[2].node.services:Say("rally", "r", nil)
-		net:advance(5)
-		net.loss = 0
-		eq(#net.clients[2].node.services:List("rally"), 0) eq(#net.clients[1].node.services:List("rally"), 1)
-		net:advance(90)
-		eq(#net.clients[1].node.services:List("rally"), 0)
-		isNil(next(net.clients[2].node.services.mine))
-		net.clients[2].node.services:Say("rally", "r", { where = "Z" }, 600)   -- said again
-		net:advance(90)
-		eq(#net.clients[1].node.services:List("rally"), 1)
-	end)
-
-	it("who floods takes room only from themselves; nonsense is dropped", function()
-		local net = guild{ clients = 3, officers = { 1 }, seed = 7 }
+	it("who floods is not listened to for the rest of the minute, and nobody else pays; nonsense is dropped", function()
+		local net = listening{ clients = 3, officers = { 1 }, seed = 7 }
 		login(net, 1, 3)
 		net:advance(10)
-		local S = net.clients[1].node.services
-		local code = string.char(E().Sets.Get("groups").code)
-		S:OnShort(code .. "\1a" .. "\0\10" .. E().Revision.Canonical({ x = 1 }), "C2")
-		for i = 1, 30 do S:OnShort(code .. "\2" .. ("%02d"):format(i) .. "\0\10" .. E().Revision.Canonical({ x = i }), "C3") end
+		local c = net.clients[1]
+		local S, code = c.node.services, string.char(E().Sets.Get("groups").code)
+		local function body(x) return E().Revision.Canonical({ x = x }) end
+		S.spent = {}
+		for i = 1, 50 do S:OnShort(code .. "\2" .. ("%02d"):format(i) .. body(i), "C3") end
+		S:OnShort(code .. "\1a" .. body(1), "C2")
 		local mine, flood = 0, 0
-		for _, m in ipairs(S:List("groups")) do if m.author == net.clients[2].guid then mine = mine + 1 else flood = flood + 1 end end
-		eq(mine, 1) eq(flood, E().Services.PER_SENDER)
+		for _, m in pairs(c.held) do if m.author == net.clients[2].guid then mine = mine + 1 else flood = flood + 1 end end
+		eq(mine, 1) eq(flood, E().Services.BUDGET)
 		local n = S.stats.dropped
-		for _, bytes in ipairs({ "", code, code .. "\0", code .. "\9ab", code .. "\1a\0\10nonsense", string.char(E().Sets.Get("accounts").code) .. "\1a\0\10{}", code .. "\1a\255\255{}" }) do
+		for _, bytes in ipairs({ "", code, code .. "\0", code .. "\9ab", code .. "\1anonsense", string.char(E().Sets.Get("accounts").code) .. "\1a{}" }) do
 			S:OnShort(bytes, "C2")
 		end
+		S:OnShort(code .. "\1b" .. E().Revision.Canonical({ x = ("x"):rep(400) }), "C2")
 		eq(S.stats.dropped, n + 7)
 	end)
 end)

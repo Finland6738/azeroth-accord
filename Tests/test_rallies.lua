@@ -369,12 +369,16 @@ describe("rallies between clients", function()
 		local t = officer.Compat.ServerTime()
 		local forged = { id = Sim.guidOf(2) .. ":1", author = Sim.guidOf(2), rev = 1, time = t, kind = "pvp", text = "Fake",
 			created = t, start = t, ends = t + 900 }
-		officer.Transport:Send("GUILD", { t = "REC", s = "rally", r = { forged } })
+		if Mock.engine then   -- the author of a short-lived record is who sends it: the id is not theirs
+			local body = officer.Store.Copy(forged)
+			body.id = nil
+			truthy(officer.Engine.Live.state.node.services:Say("rally", forged.id, body))
+		else officer.Transport:Send("GUILD", { t = "REC", s = "rally", r = { forged } }) end
 		sim:advance(5)
 		for i = 2, 4 do
 			local Sc = sim:client(i):addon().Store
 			isNil(Sc:Get("rally", forged.id), "client " .. i)
-			eq(Sc.stats.reasons.relay, 1)
+			eq(Sc.stats.reasons[Mock.engine and "owner" or "relay"], 1)
 		end
 	end)
 

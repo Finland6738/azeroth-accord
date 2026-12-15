@@ -571,6 +571,13 @@ local function noteWhisper(form, id, t)
 	pruneRecent(t)
 end
 
+-- For the new engine (Engine/Live.lua), which sends on its own prefixes: the spelling for a whisper to `name` now, noted as above; nil: not now.
+function Transport.Whispering(name)
+	local form, id = Transport.WhisperTarget(name)
+	if form then noteWhisper(form, id, now()) end
+	return form
+end
+
 -- The recent Accord whisper the game's line names, or nil: Accord whispered it within MISS_WINDOW seconds and the
 -- player did not type a whisper to it in that time (then the line is the player's own and stays).
 local function recentFor(name)
@@ -690,7 +697,7 @@ function Transport:ResetPeers()
 end
 
 -- What today's sync says: not sent while the new engine answers for the modules (Engine/Live.lua, M30.1). The messages between two
--- players (votes, applications, the quiz) go on here until M30.3.
+-- players (votes, applications, the quiz) go on here, with the rules of this file (the saved queue, the spelling of a name): SPEC-29 §9.3.
 Transport.OLD_SYNC = { REC = true, REQ = true, NACK = true, HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true, MANIFEST = true }
 
 -- Queues `msg` ({ t = type, ...fields }). Returns the pending item (a handle for Cancel), or nil plus a reason:
@@ -705,7 +712,10 @@ function Transport:Send(dist, msg, opts)
 	opts = type(opts) == "table" and opts or {}
 	if not Transport.DISTS[dist] then return nil, "dist" end
 	if type(msg) ~= "table" then return nil, "shape" end
-	if Transport.OLD_SYNC[msg.t] and ns.Engine and ns.Engine.Live and ns.Engine.Live.Mode() == "on" then return nil, "engine" end
+	if Transport.OLD_SYNC[msg.t] and ns.Engine and ns.Engine.Live and ns.Engine.Live.Mode() == "on" then
+		if dist == "WHISPER" and ns.Engine.Live.Answer(msg, type(opts) == "table" and opts.target) then return {} end
+		return nil, "engine"
+	end
 	if dist == "WHISPER" and (type(opts.target) ~= "string" or opts.target == "") then return nil, "target" end
 	if opts.officerOnly == true and not officerAllowed(dist, opts.target) then
 		state.stats.dropped = state.stats.dropped + 1
@@ -735,6 +745,12 @@ function Transport:Send(dist, msg, opts)
 		officerOnly = opts.officerOnly == true or nil, keepPlace = opts.keepPlace == true or nil,
 		byHand = opts.byHand == true or nil,   -- the player asked for it: it does not wait for the end of a fight
 	})
+end
+
+-- true while a message of this type waits here: what the new engine says to everybody goes after it (Engine/Live.lua).
+function Transport:Waits(t)
+	for _, item in ipairs(state.queue) do if item.t == t then return true end end
+	return false
 end
 
 -- Queues `text` as it is (no encoding) on the addon prefix `prefix`: the header-only UPGRADE signal on the prefix of

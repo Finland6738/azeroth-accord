@@ -121,6 +121,10 @@ local function demo() return ns.Demo ~= nil and ns.Demo:IsActive() end
 local function clock() return compat().Now() end
 
 local function send(prefix, text, dist, target)
+	if dist == "WHISPER" then   -- the spelling that works, and no "not found" of the game in the chat
+		target = ns.Transport.Whispering(target)
+		if not target then return Eng.Wire.OFFLINE end
+	end
 	local ok, code = pcall(C_ChatInfo.SendAddonMessage, prefix, text, dist, target)
 	if not ok then return -1 end
 	if code == true or code == nil then return 0 end
@@ -190,20 +194,35 @@ end
 
 -- The short-lived sets (group listings, rallies) stay in the tables of Net/Store.lua with their rules: the engine only carries them.
 local function heardShort(set, id, body, author, sender)
-	if type(body) ~= "table" then return end
 	body.id, body.author = id, author
 	ns.Store:Accept(set, body, { sender = sender, dist = "GUILD" })
 end
 
+-- What a player was told by whisper goes first (Groups:Accept): who was accepted must not read that the group closed. A record
+-- waits for it, and for room in the lane, SOON seconds at most; those in which nothing may go out do not count.
+Live.SOON = 10
+local function say(set, rec, target, left)
+	local node = state.node
+	if not node or demo() then return end
+	local body, waits = ns.Store.Copy(rec), left > 0 and ns.Transport:Waits("GAPP")
+	body.id, body.author = nil, nil
+	if waits or not node.services:Say(set, rec.id, body, target) and left > 0 then
+		compat().After(0.5, function() say(set, rec, target, node.host.hold() and left or left - 0.5) end)
+	end
+end
+
 local function sayShort(set, id, origin)
 	local def = ns.Store.SETS[set]
-	if origin ~= "local" or not state.node or not def or not def.volatile or demo() then return end
-	local rec = ns.Store:Get(set, id)
-	if not rec then return end
-	local body, t, minutes = ns.Store.Copy(rec), compat().ServerTime(), 10
-	body.id, body.author = nil, nil
-	while minutes < Eng.Services.LONGEST and not (def.expires and def.expires(rec, t + minutes * 60)) do minutes = minutes + 10 end
-	state.node.services:Say(set, id, body, minutes)
+	local rec = origin == "local" and def and def.volatile and ns.Store:Get(set, id)
+	if rec then say(set, rec, nil, Live.SOON) end
+end
+
+-- The answer of a module to who asks for these records (Groups:OnAsk, Rallies:OnAsk): Transport:Send gives it here.
+function Live.Answer(msg, target)
+	local def = msg.t == "REC" and ns.Store.SETS[msg.s]
+	if not def or not def.volatile or not target or not state.node then return false end
+	for _, rec in ipairs(msg.r) do say(msg.s, rec, target, Live.SOON) end
+	return true
 end
 
 -- The guild was told what is here. The modules wait for it once in a login, to begin what needs the others' answers: not before they
@@ -383,6 +402,7 @@ function Live.Start()
 			local guid = guidOf(sender)
 			if not state.node or guid == C.Player.GUID() then return end   -- one's own words come back on GUILD
 			state.here[sender] = clock()
+			ns.Transport.Heard(sender)
 			if guid then state.spelled[guid] = sender end                   -- the name as a whisper to this player needs it
 			state.node:Receive(prefix, text, dist, sender)
 		elseif event == "PLAYER_LOGOUT" then close()

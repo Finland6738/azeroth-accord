@@ -1027,12 +1027,16 @@ describe("listings and applications across the guild", function()
 		local t = officer.Compat.ServerTime()
 		local forged = { id = Sim.guidOf(2) .. ":1", author = Sim.guidOf(2), rev = 1, time = t, kind = "quest", act = "Fake",
 			min = 1, max = 60, size = 5, have = 1, need = { d = 1 }, created = t, ends = t + 3600, status = "open" }
-		officer.Transport:Send("GUILD", { t = "REC", s = "groups", r = { forged } })
+		if Mock.engine then   -- the author of a short-lived record is who sends it: the id is not theirs
+			local body = officer.Store.Copy(forged)
+			body.id = nil
+			truthy(officer.Engine.Live.state.node.services:Say("groups", forged.id, body))
+		else officer.Transport:Send("GUILD", { t = "REC", s = "groups", r = { forged } }) end
 		sim:advance(5)
 		for i = 2, 4 do
 			local Sc = sim:client(i):addon().Store
 			isNil(Sc:Get("groups", forged.id), "client " .. i)
-			eq(Sc.stats.reasons.relay, 1)
+			eq(Sc.stats.reasons[Mock.engine and "owner" or "relay"], 1)
 		end
 	end)
 

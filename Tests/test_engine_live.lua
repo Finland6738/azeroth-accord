@@ -67,7 +67,7 @@ describe("the engine in whole addons", function()
 		for i = 2, 5 do eq((sim:client(i):addon().Store:Get("accounts", a:guid()) or {}).token, "Early", "client " .. i) end
 	end)
 
-	it("a group listing of today's finder goes out first hand, is heard, told to a newcomer, and never saved by the engine", function()
+	it("a group listing of today's finder goes out first hand, is heard, told to a newcomer who asks, and never saved by the engine", function()
 		local sim = guild(4, { 1 })
 		sim:advance(240)
 		sim:client(4):logout()
@@ -77,6 +77,7 @@ describe("the engine in whole addons", function()
 		truthy(listing, tostring(why))
 		sim:advance(60)
 		truthy(b:addon().Store:Get("groups", listing.id), "heard")
+		sim:advance(a:addon().Groups.ASK_HANDLE)   -- one question of a player is answered in this time, and they asked at their first login
 		late:login() late.Mock.FastCrypto()
 		sim:advance(300)
 		truthy(late:addon().Store:Get("groups", listing.id), "a newcomer")
@@ -84,6 +85,41 @@ describe("the engine in whole addons", function()
 		sim:advance(60)
 		falsy(b:addon().Groups:IsOpen(b:addon().Store:Get("groups", listing.id) or {}))
 		for _, c in ipairs({ a, b }) do for _, rev in pairs(state(c).node.ledger.revs) do truthy(rev.s ~= "rally" and rev.s ~= "groups") end end
+	end)
+
+	it("who is accepted in a group hears it before the group closes, also when the whisper waits longer (GRP-07)", function()
+		local sim = guild(3, { 1 })
+		sim:advance(240)
+		local a, b = sim:client(2), sim:client(3)
+		local listing = a:addon().Groups:Post({ kind = "dungeon", act = DEADMINES, need = { d = 1 }, size = 2, min = 1, max = 60 })
+		sim:advance(10)
+		local seen = {}
+		b:addon().Bus:On("APPLICANTS_CHANGED", function(id) seen[#seen + 1] = b:addon().Groups:Mine(id).state end)
+		truthy(b:addon().Groups:Apply(listing.id, "d"))
+		sim:advance(5)
+		a:addon().Transport:HoldWhispers(4)   -- after a loading screen whispers wait; GUILD does not
+		truthy(a:addon().Groups:Accept(listing.id, a:addon().Groups:Applicants(listing.id)[1].name))
+		sim:advance(20)
+		eq(b:addon().Groups:Mine(listing.id).state, "accepted")
+		for _, s in ipairs(seen) do ne(s, "closed") end
+		eq(b:addon().Groups:Status(b:addon().Store:Get("groups", listing.id)), "full")
+	end)
+
+	it("a whisper of the engine to somebody who is not here leaves no line of the game in the chat", function()
+		local sim = guild(3, { 1 })
+		sim:advance(240)
+		local a = sim:client(2)
+		local Tr = a:addon().Transport
+		local function line(name) return a.E.ERR_CHAT_PLAYER_NOT_FOUND_S:format(name) end
+		eq(Tr.SystemFilter(nil, nil, line("Gone-Realm")), false)
+		state(a).node.wire:Send("D", "x", "WHISPER", "Gone-Realm", "control")
+		sim:advance(2)
+		eq(Tr.SystemFilter(nil, nil, line("Gone-Realm")), true)
+		Tr:OnSystemMessage(line("Gone-Realm"))
+		local before = #a.Mock.chat.sent
+		state(a).node.wire:Send("D", "x", "WHISPER", "Gone-Realm", "control")
+		sim:advance(2)
+		for i = before + 1, #a.Mock.chat.sent do ne(a.Mock.chat.sent[i].target, "Gone-Realm") end
 	end)
 
 	it("after a logout and a login it goes on from the file, with the same key", function()
