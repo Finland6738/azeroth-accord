@@ -478,9 +478,11 @@ describe("the view", function()
 		local page = open()
 		local chips = {}
 		for _, c in ipairs(View().Chips()) do chips[#chips + 1] = c.text end
-		deepEq(chips, { "All", "Groups", "Rallies", "Handbook", "Bank", "Events", "Crafting", "Polls", "Officers and absences", "Applications", "Trials" })
+		local want = { "All", "Groups", "Rallies", "Handbook", "Bank", "Events", "Crafting", "Polls", "Officers and absences", "Applications", "Trials" }
+		if Mock.engine then table.insert(want, 4, "To review") end   -- an officer's page of the new sync engine only (M30.4)
+		deepEq(chips, want)
 		eq(#page.table:VisibleRows(), 2)
-		local craft = page.chips.buttons[7]
+		local craft = page.chips.buttons[Mock.engine and 8 or 7]
 		craft:GetScript("OnClick")(craft)
 		eq(View().filter, "craft")
 		eq(#page.table:VisibleRows(), 1)
@@ -610,7 +612,7 @@ describe("the view", function()
 		contains(text(), "/accord inbox")
 		request(BOB, 1, "open")
 		settle()
-		contains(A().Diagnostics.Report(), "Actions: 1 row(s), 1 to do, providers: groups, rally, handbook, bank, events, craft, polls, officer, apps, trials, 0 error(s)")
+		contains(A().Diagnostics.Report(), "Actions: 1 row(s), 1 to do, providers: groups, rally, " .. (Mock.engine and "review, " or "") .. "handbook, bank, events, craft, polls, officer, apps, trials, 0 error(s)")
 	end)
 end)
 
