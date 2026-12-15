@@ -10,7 +10,7 @@
 -- sender by the roster, online() clients heard lately, wants(set) true when the set is synced now, paged() true while a page that
 -- needs the shelf `page` is open, first(set) optional: true for the sets of the page that is open now, job(label, fn), intro(yield)
 -- the announcement of this key (Engine/Keys.lua), and those of Engine/Authority.lua and Engine/Writer.lua that come from the
--- modules: sameAccount, rule, writers, standing, ends. changed(set, tag), known() (a new key), came(rev, sender) and event(name, ...) are
+-- modules: sameAccount, rule, writers, standing, ends; gone(rev) and allGone(writer, set) of who left (Engine/Left.lua). changed(set, tag), known() (a new key), came(rev, sender) and event(name, ...) are
 -- told what happens.
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -46,7 +46,7 @@ function Node.New(host)
 	local ledger
 	local lhost = { now = host.now, guild = self.guild, random = function(n) return math.floor(host.random() * n) end, author = host.me,
 		officer = function(writer, guid) return authority:Officer(writer, guid) end, rights = function(rev) return authority:Rights(rev) end,
-		plausible = function(writer, set) return authority:Plausible(writer, set) end, limit = function(writer) return authority:RevokedAt(writer) end,
+		plausible = function(writer, set) return authority:Plausible(writer, set) and not (host.allGone and host.allGone(writer, set)) end, gone = host.gone, limit = function(writer) return authority:RevokedAt(writer) end,
 		officersOnly = officersOnly, standing = function(rev) return authority:Standing(rev) end,
 		ends = host.ends or function(set, _, _, day) local days = Sets.Get(set).days return days and day + days or nil end,
 		content = function(leaf, rev, there) authority:Said(leaf, rev, there) end,

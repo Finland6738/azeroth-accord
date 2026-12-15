@@ -232,7 +232,7 @@ describe("the trust rules (LEG-01..LEG-05)", function()
 		taken(entry(BOB, "prof", 171), OFF)
 		refused(entry(BOB, "max", EVE), nil, "wait")
 		taken(entry(BOB, "max", BOB))
-		eq(S().stats.bySet.legacy.wait, 1)
+		if not Mock.engine then eq(S().stats.bySet.legacy.wait, 1) end   -- the engine counts at its gate
 		local _, rejected = S():Receive("legacy", { entry(EVE, "max", BOB) }, "Eve", "GUILD")
 		eq(rejected, 0, "a max entry that waits is not counted against the sender")
 	end)
@@ -489,6 +489,14 @@ describe("the guild legacy between clients", function()
 			for i = 1, 40 do kill(sim:client(i).Mock, 600 + boss, "Boss " .. boss) end
 			sim:advance(180)
 		end
+		local function leave()
+			for i = 1, 40 do
+				local M = sim:client(i).Mock
+				M.world.inInstance, M.world.instanceType = false, "none"
+				M.Fire("PLAYER_ENTERING_WORLD", false, false)
+			end
+		end
+		if Mock.engine then leave() end   -- what is left to settle goes on outside as well
 		sim:advance(1300)
 		local first = sim:client(1):addon()
 		for boss = 1, BOSSES do
@@ -507,15 +515,18 @@ describe("the guild legacy between clients", function()
 		T.log(("legacy: %d bosses, %d REC on the wire (%.1f per boss), %d B"):format(BOSSES, puts, puts / BOSSES, bytes))
 		truthy(puts / BOSSES <= 3, "writes per boss: " .. puts / BOSSES)
 		-- the raid ends (outside the instance the others answer again, M25.3), then the one that was away logs in
-		for i = 1, 40 do
-			local M = sim:client(i).Mock
-			M.world.inInstance, M.world.instanceType = false, "none"
-			M.Fire("PLAYER_ENTERING_WORLD", false, false)
+		if Mock.engine then
+			local n = 0
+			for _, rev in pairs(first.Engine.Live.state.node.ledger.revs) do if rev.s == "legacy" then n = n + 1 end end
+			T.log(("legacy on the new engine: %d versions for %d bosses"):format(n, BOSSES))
+			truthy(n / BOSSES <= 3, "versions per boss: " .. n / BOSSES)
 		end
+		leave()
 		sim:client(41):login()
 		truthy(sim:advanceUntil(function() return sim:client(41):addon().Store:Count("legacy") == BOSSES end, 40 * 60),
 			"the one that was away")
 		eq(sim:client(42):addon().Store:Count("legacy"), 0)
+		if Mock.engine then return end   -- the rest is about the summaries of today's protocol
 		local summary = sim:client(42):addon().Sync:EncodeSummary()
 		eq(first.Sync:EncodeSummary(), summary, "the per-author summary of a client without it")
 		for i = 1, N do

@@ -8,9 +8,13 @@
 --   kinds     the sets with more than one kind of record: { pattern of the id, policy }, the first that matches
 --   days      the days a revision lives after it was written, where that is a fixed number. The other ends come from the
 --             record itself: its module gives them (M30)
+--   leaves    the days after which the records of a character that left the guild go; 0 = at once (Engine/Left.lua). Not said: they
+--             stay until their end, or need a confirmation (SPEC-29, annex A)
 --   who       who may write: "officers" of the roster of now, "writers" (the officers and the ranks they chose: the module of the
---             set says), "account" (the GUID in the id is the author's, or another character of the same player), "member". `whoOf`: the kinds that differ, by the start of the id. The module of the set may
---             say no to what this allows (the ranks that write announcements, the steps of an order): M30
+--             set says), "account" (the GUID in the id is the author's, or another character of the same player), "member" (then the
+--             module says whose it is: its `owner`, and `authority` for what only an officer may write in it, as the decision
+--             on a bank request or the removal of a mentor's offer). `whoOf`: the kinds that differ, by the start of the id.
+--             The module of the set may say no to what this allows (the ranks that write announcements, the steps of an order)
 --   ephemeral short-lived, first hand only: never a revision (SPEC-29 §6.1)
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -20,9 +24,9 @@ ns.Engine.Sets, ns.modules = Sets, ns.modules or {}
 ns.modules.EngineSets = Sets
 
 Sets.LIST = {
-	accounts = { code = 1, max = 4096, shelf = "now", policy = "own", who = "account" },
-	contacts = { code = 2, max = 512, shelf = "page", policy = "own", who = "account" },
-	recipes = { code = 3, max = 8192, shelf = "page", policy = "own", who = "account" },
+	accounts = { code = 1, max = 4096, shelf = "now", policy = "own", who = "account", leaves = 30 },
+	contacts = { code = 2, max = 512, shelf = "page", policy = "own", who = "account", leaves = 30 },
+	recipes = { code = 3, max = 8192, shelf = "page", policy = "own", who = "account", leaves = 30 },
 	recipecat = { code = 4, max = 12288, shelf = "page", policy = "union", who = "member" },
 	coplay = { code = 5, max = 8192, shelf = "page", policy = "own", days = 90, who = "account" },
 	likes = { code = 6, max = 512, shelf = "page", policy = "append", who = "officers" },
@@ -42,7 +46,7 @@ Sets.LIST = {
 	rally = { code = 20, max = 384, ephemeral = true },
 	handbook = { code = 21, max = 6144, shelf = "page", policy = "review", who = "writers" },
 	trials = { code = 22, max = 1280, shelf = "officer", policy = "steps", kinds = { { "^T:", "steps" }, { "", "review" } }, who = "officers" },
-	mentor = { code = 23, max = 384, shelf = "page", policy = "own", days = 180, who = "account" },
+	mentor = { code = 23, max = 384, shelf = "page", policy = "own", days = 180, who = "member" },
 	orders = { code = 24, max = 512, shelf = "now", policy = "steps", days = 90, who = "member" },
 	wish = { code = 25, max = 2560, shelf = "page", policy = "own", who = "account" },
 	board = { code = 26, max = 448, shelf = "now", policy = "steps", who = "member" },
@@ -56,9 +60,9 @@ Sets.LIST = {
 	legacy = { code = 34, max = 3072, shelf = "page", policy = "append", kinds = { { "^L:", "append" }, { "", "review" } }, who = "officers", whoOf = { { "^L:", "member" } } },
 	bingo = { code = 35, max = 768, shelf = "page", policy = "own", kinds = { { "^P:", "own" }, { "^C:", "own" }, { "", "review" } }, who = "officers", whoOf = { { "^P:", "account" }, { "^C:", "account" } } },
 	quiz = { code = 36, max = 768, shelf = "page", policy = "append", days = 90, who = "officers" },
-	santa = { code = 37, max = 768, shelf = "page", policy = "own", kinds = { { "^J:", "own" }, { "^P:", "own" }, { "^D:", "append" }, { "", "review" } }, who = "officers", whoOf = { { "^J:", "account" }, { "^P:", "account" } } },
+	santa = { code = 37, max = 768, shelf = "page", policy = "own", kinds = { { "^J:", "own" }, { "^P:", "append" }, { "^D:", "append" }, { "", "review" } }, who = "officers", whoOf = { { "^J:", "account" } } },
 	builds = { code = 38, max = 768, shelf = "page", policy = "review", who = "officers" },
-	quests = { code = 39, max = 6144, shelf = "page", policy = "own", who = "account" },
+	quests = { code = 39, max = 6144, shelf = "page", policy = "own", who = "account", leaves = 0 },
 	buildkit = { code = 40, max = 4096, shelf = "page", policy = "review", who = "officers" },
 	gprofile = { code = 41, max = 2560, shelf = "page", policy = "review", who = "officers" },
 	glogo = { code = 42, max = 15360, shelf = "page", policy = "review", who = "officers" },

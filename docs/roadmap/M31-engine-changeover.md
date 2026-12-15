@@ -7,7 +7,7 @@
 ## M31.1 — The importer
 - Branch: `step/m31-1-importer`
 - Depends on: M30.6
-- Scope: the files of M25 are only read. Own records become signed versions. Records of others enter as *old, unsigned*, apart. Wrong, ended or deleted ones stay out, with a reason. An imported version never wins over a later old one: it opens a conflict. First a preview with numbers, then the import.
+- Scope: the files of M25 are only read. Own records become signed versions. Records of others enter as *old, unsigned*, apart. Wrong, ended or deleted ones stay out, with a reason. An imported version never wins over a later old one: it opens a conflict. First a preview with numbers, then the import. The version numbers that modules keep beside the records (read marks, drafts, the auctions' book) are translated with them ([SPEC-29 §11.4](../specs/SPEC-29-sync-engine.md#114-special-data), decided in M30.2).
 - Done when:
   - [ ] In = out, for each set. Twice gives the same. A cut at any point goes on at the next start. The old files are identical byte by byte.
   - [ ] False records added by hand to a file never become signed by somebody else.

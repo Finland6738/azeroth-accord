@@ -243,7 +243,9 @@ function H.boot(opts)
 	-- AZACCORD_ENGINE=1: the modules on the new sync engine (M30.1)
 	-- the modules on the new sync engine (M30.1): a client of the simulator has the whole engine, with a key of its own and every
 	-- shelf, and speaks with the others; a single client has one that a test feeds by hand
-	local engine = cfg.engine and ns.Engine and ns.Engine.Facade ~= nil   -- the lean clients of the simulator have no engine
+	-- Mock.useEngine: the setup of a test asks for it, also in the ordinary run of the suite
+	Mock.world.useEngine = Mock.world.useEngine or Mock.useEngine   -- through a /reload and the next login too
+	local engine = (cfg.engine or Mock.world.useEngine) and ns.Engine and ns.Engine.Facade ~= nil   -- the lean clients of the simulator have no engine
 	if engine then   -- which version of its record a stamp is: Tests/lib/assert.lua
 		local Facade, stamps = ns.Engine.Facade, rawget(_G, "__stamps")
 		Mock.world.versions = Mock.world.versions or {}   -- through a /reload too
@@ -259,6 +261,12 @@ function H.boot(opts)
 			if rec then Mock.Version(key, rec, before + 1) end
 			return rec, why
 		end
+	end
+	-- The number that the next version of a record has for a test: one more than the one held, and on the new engine, where `rev` is a
+	-- stamp, one more than the versions that the test has seen.
+	function Mock.NextRev(set, id)
+		local held = addonObject.Store:Get(set, id)
+		return (held and (engine and (Mock.world.versions[set .. "|" .. id] or 1) or held.rev) or 0) + 1
 	end
 	Mock.engine = engine == true   -- a test asks it where today's protocol has a rule that the new one does not need
 	if engine and H.simulated then

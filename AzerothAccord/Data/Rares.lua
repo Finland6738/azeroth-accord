@@ -15,7 +15,7 @@
 -- saved, for the rate.
 --
 --   Rares.Enabled()                        Community.On("rares")
---   Rares.Flag()                           1 for the HELLO of a client that chose it, else nil
+--   Rares.Flag()                           1 for the HELLO of a client that chose it (the new engine: for its own record), else nil
 --   Rares:Look(unit)                       what the game shows: asks or sends
 --   Rares:ShareTarget()                    the target, by hand; the number of members it was sent to, or nil and why
 --                                          ("off", "demo", "target", "instance", "recent", "rate", "nobody")
@@ -211,9 +211,17 @@ function Rares:Heard(msg, sender, dist)
 	else state.peers[sender] = nil end
 end
 
--- The most recently heard first, FANOUT at most, online in the roster, never this character.
+-- The most recently heard first, FANOUT at most, online in the roster, never this character. On the new sync engine nobody says HELLO:
+-- the choice is in each character's own `accounts` record (`rs`), and who is here with the addon is known from Sync:Peers.
 function Rares:Recipients()
 	local out, t, own = {}, now(), me()
+	if ns.Store:OnEngine() then
+		state.peers = {}
+		for name, peer in pairs(ns.Sync:Peers()) do
+			local rec = ns.Store:Get("accounts", peer.guid)
+			if rec and rec.rs == 1 then state.peers[name] = t - (peer.ago or 0) end
+		end
+	end
 	for name, at in pairs(state.peers) do
 		local member = ns.Store:Member(name)
 		if at <= t - Rares.PEER_TTL then

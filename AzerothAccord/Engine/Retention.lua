@@ -1,7 +1,7 @@
 -- Engine/Retention: what leaves the disk, and when (M27.4, SPEC-29 §8.6, §8.7). Lua 5.1. The engine is off.
 --
 -- A mark, a name and an end live in the revisions (Engine/Writer.lua). Here is the rest:
---   content  a revision that its writer lists no more, or that ended, keeps its content GRACE days, then it goes. Over
+--   content  a revision that its writer lists no more, or that ended, or that goes with somebody who left (host.gone), keeps its content GRACE days, then it goes. Over
 --            GRACE_BYTES the oldest of who has most go first, so that nobody can push out another's. A listed one that has not
 --            ended always stays, also when somebody else replaced it: if that change turns out not to be allowed, it counts again
 --   lists    the first and the last closed list of each day are kept GRACE days, as the differences from the one that closed
@@ -172,7 +172,7 @@ function Retention:Sweep(yield)
 	for _, leaf in ipairs(leaves) do
 		local rev = ledger.revs[leaf]
 		if rev then
-			local ended = rev.e and rev.e < today
+			local ended = rev.e and rev.e < today or ledger.host.gone ~= nil and ledger.host.gone(rev)
 			if not ended and (ledger:Entry(leaf, rev) or ledger.endorsers[leaf]) then saved.going[leaf] = nil
 			else
 				local since = saved.going[leaf]

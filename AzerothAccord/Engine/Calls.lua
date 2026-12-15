@@ -25,7 +25,7 @@ local function node() return live.state.node end
 local function clock() return ns.Compat.Now() end
 local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
 
--- The guildmates with the addon who are online: name -> { guid, officer, bulletin }. Whoever was heard lately, and whoever has a key
+-- The guildmates with the addon who are online: name -> { guid, officer, bulletin, ago }, `ago` the seconds since their last word. Whoever was heard lately, and whoever has a key
 -- here: a client says nothing while there is nothing to say, so one that came in later would believe itself alone.
 local made, madeAt, madeFor
 function Calls:Peers()
@@ -34,15 +34,15 @@ function Calls:Peers()
 	if not made or madeFor ~= n or t - madeAt >= Calls.PEERS_KEEP then
 		made, madeAt, madeFor = {}, t, n
 		local S, seen, me = ns.Store, {}, n.host.me()
-		local function add(name, guid, member)
+		local function add(name, guid, member, at)
 			if guid == me or seen[guid] or (member and member.online == false) then return end
 			seen[guid] = true
 			name = live.state.spelled[guid] or live.Plain(name)
-			made[name] = { guid = guid, officer = n.host.roster:Member(guid) == "officer", bulletin = true }
+			made[name] = { guid = guid, officer = n.host.roster:Member(guid) == "officer", bulletin = true, at = at }
 		end
 		for name, at in pairs(live.state.here) do
 			local member = t - at <= Calls.HERE and S:Member(name)
-			if member and member.guid then add(name, member.guid, member) end
+			if member and member.guid then add(name, member.guid, member, at) end
 		end
 		for writer, w in pairs(n.authority.writers) do
 			if not n.authority:RevokedAt(writer) then
@@ -54,7 +54,7 @@ function Calls:Peers()
 		end
 	end
 	local out = {}
-	for name, p in pairs(made) do out[name] = { guid = p.guid, officer = p.officer, bulletin = p.bulletin } end
+	for name, p in pairs(made) do out[name] = { guid = p.guid, officer = p.officer, bulletin = p.bulletin, ago = p.at and t - p.at or nil } end
 	return out
 end
 

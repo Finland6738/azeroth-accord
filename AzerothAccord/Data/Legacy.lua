@@ -217,6 +217,18 @@ function Legacy.Compare(a, b)
 	return store().Compare(a, b)
 end
 
+-- The new sync engine keeps an entry that many saw (a boss, an achievement) for some minutes and then asks whether the guild still
+-- needs it: `held` is the entry that came meanwhile (nil: none). Returns nil for a record that does not wait at all, true when the guild has
+-- the entry already: one that is earlier than this one, or of the same moment (the clocks of a raid differ by a second or two, and of
+-- forty who saw the same kill each earlier one would write). A later one is another event, and the earliest counts (LEG-01).
+Legacy.SAME_EVENT = 5   -- seconds
+function Legacy.Settle(rec, held)
+	local kind, sub = Legacy.Parse(rec.id)
+	if kind ~= "L" or sub == "max" or sub == "prof" then return nil end      -- an officer's, or the character's own: nobody else writes it
+	if held == nil or type(held.at) ~= "number" or type(rec.at) ~= "number" then return false end
+	return held.at <= rec.at + Legacy.SAME_EVENT
+end
+
 -- An automatic entry is written once: its author never changes it.
 function Legacy.Transition(held, rec)
 	if Legacy.Parse(rec.id) == "L" and type(held) == "table" and held.author == rec.author
@@ -234,7 +246,7 @@ function Legacy.Within(rec)
 	local t = rec.time or 0
 	local hour, day = 0, 0
 	for id, other in pairs(store():Records(Legacy.SET)) do
-		if id ~= rec.id and type(other) == "table" and other.author == rec.author and Legacy.Parse(id) == "L" then
+		if id ~= rec.id and type(other) == "table" and other.author == rec.author and Legacy.Parse(id) == "L" and not store():IsWaiting(Legacy.SET, id) then
 			local o = other.time or 0
 			if o <= t and o > t - DAY then
 				day = day + 1

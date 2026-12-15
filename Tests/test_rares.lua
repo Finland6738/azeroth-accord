@@ -15,6 +15,7 @@ local SUBZONE = "Hidden Hollow"
 
 local function setup(features)
 	return function(M)
+		here = nil
 		M.features = features or { community = true }
 		M.guild.Set{ name = "Accord", myRank = 3, members = {
 			{ name = "Officer", rank = 1, guid = OFF, level = 60, class = "PRIEST", online = true },
@@ -44,7 +45,22 @@ local function rares()
 	return out
 end
 
-local function heard(name, rs) R():Heard({ t = "HELLO", rs = rs }, name, "GUILD") end
+-- A guildmate who takes sightings (rs = 1) or not was heard now: in the HELLO, or on the new engine in its own record.
+local here
+local function heard(name, rs)
+	if not Mock.engine then return R():Heard({ t = "HELLO", rs = rs }, name, "GUILD") end
+	local S = A().Store
+	local guid = S:Member(name).guid
+	here = here or {}
+	here[name] = { guid = guid, at = now() }
+	A().Sync.Peers = function()
+		local out = {}
+		for n, p in pairs(here) do out[n] = { guid = p.guid, ago = now() - p.at } end
+		return out
+	end
+	truthy(S:Accept("accounts", { id = guid, author = guid, rev = Mock.NextRev("accounts", guid), time = now(), token = "T" .. name, chars = { { guid = guid } }, rs = rs },
+		{ sender = name, dist = "GUILD" }))
+end
 
 -- Opted in, with Officer and Bob known to take sightings.
 local function ready()
@@ -115,8 +131,13 @@ describe("a player who did not choose it", function()
 		watch()
 		truthy(C():SetMe("rares", true))
 		eq(R().Flag(), 1)
-		A().Sync:SendHello()
-		eq(sent[1].msg.rs, 1)
+		if Mock.engine then
+			A().Accounts:RegisterSelf()
+			eq(A().Accounts:BuildRecord().rs, 1, "in the own record: nobody says HELLO")
+		else
+			A().Sync:SendHello()
+			eq(sent[1].msg.rs, 1)
+		end
 		truthy(A().Shell.Visible(A().Shell.views.rares))
 	end)
 end)
@@ -503,7 +524,7 @@ end)
 describe("the traffic of rare sightings", function()
 	it("stays within the limits of a guild in step", function()
 		local N, OPTED = 50, 30
-		local sim = Sim.new{ clients = N, officers = { 1, 11, 21, 31, 41 }, latency = { 0.05, 0.5 }, loss = 0.01, seed = 154,
+		local sim = Sim.new{ clients = N, officers = { 1, 11, 21, 31, 41 }, latency = { 0.05, 0.5 }, loss = 0.01, seed = 154, accounts = Mock.engine,   -- on the new engine the choice is in that record
 			setup = function(M) M.features = { community = true } end }
 		local sentBytes, whispers = {}, 0
 		for i = 1, N do

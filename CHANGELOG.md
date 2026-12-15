@@ -10,6 +10,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- **In the new sync engine, which is switched off: the rules of the sets that every member sees are as today** ([M30.2](docs/roadmap/M30-engine-addon.md), [SPEC-29 §6.5, §8.7](docs/specs/SPEC-29-sync-engine.md)). Found when the pages' tests ran on it:
+  - an officer can take a mentor's offer off the list again, and the pairs of the Secret Santa reach the givers (`Engine/Sets.lua`);
+  - of two entries of the guild's legacy for the same event the earlier one counts, whoever publishes first; an achievement or a level that only one player saw is not lost when that player logs out at once (`Data/Legacy.lua`, `Engine/Facade.lua`, `Engine/Writer.lua`);
+  - the writer of a handbook page whose text lost to another one's is told, as today (`Data/Handbook.lua`);
+  - the characters, contacts and recipes of who left the guild go after 30 days (#473), on the same day for everybody when an officer has the addon (`Engine/Left.lua`);
+  - who takes rare sightings is known again, from each one's own record (`Data/Accounts.lua`, `Data/Rares.lua`);
+  - a quest log that came while its player was out of the guild is not refused for a month after the return (`Engine/Rules.lua`).
 - **In the new sync engine, which is switched off: a record no longer disappears for a moment while a newer version of it is on its way** (`Engine/Ledger.lua`, `Engine/Facade.lua`, [SPEC-29 §6.5](docs/specs/SPEC-29-sync-engine.md)). The list that names the new version comes first; until its content is here the version before stays, and an even older one does not come back.
 - **In the new sync engine: a list signed while a long content was being worked out no longer says that this one is out** (`Engine/Writer.lua`). The change would have been lost.
 - **In the new sync engine: a record of somebody's other character is no longer refused for a month because the list of their characters was not here yet** (`Engine/Gate.lua`, `Engine/Facade.lua`). It waits, and is shown as soon as that list comes.

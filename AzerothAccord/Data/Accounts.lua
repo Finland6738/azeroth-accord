@@ -519,7 +519,8 @@ function Accounts:BuildRecord()
 	for _, c in ipairs(chars) do if c.guid == main then listed = true end end
 	local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version") or nil
 	return { token = token, chars = chars, main = listed and main or me, addonVersion = type(version) == "string" and version or nil,
-		profs = profs, il = il }
+		profs = profs, il = il,
+		rs = ns.Store:OnEngine() and ns.Rares and ns.Rares.Flag() or nil }   -- it takes rare sightings: there is no HELLO to say it in
 end
 
 local function sameChars(a, b)
@@ -554,7 +555,7 @@ function Accounts:Publish()
 	if not fields then return false, "record" end
 	local old = S:Get("accounts", me)
 	if old and old.token == fields.token and old.main == fields.main and old.addonVersion == fields.addonVersion
-		and sameChars(old.chars, fields.chars) and sameProfs(old.profs, fields.profs) and old.il == fields.il then
+		and sameChars(old.chars, fields.chars) and sameProfs(old.profs, fields.profs) and old.il == fields.il and old.rs == fields.rs then
 		state.stats.skipped = state.stats.skipped + 1
 		return false, "unchanged"
 	end
@@ -1091,6 +1092,12 @@ if ns.addon then
 			Accounts:MarkDirty()
 			state.publishedOnce, state.lastPublish = false, nil
 			Accounts:Start()
+		end)
+	end
+	-- the player chose to take rare sightings, or not any more (the new engine)
+	if ns.Bus then
+		ns.Bus:On("COMMUNITY_CHANGED", function()
+			if Accounts.AUTO and state.publishedOnce and ns.Store:OnEngine() and ns.GuildKey and ns.GuildKey:Current() then Accounts:Publish() end
 		end)
 	end
 	if ns.OnEnable then ns.OnEnable(function() Accounts:Start() end) end

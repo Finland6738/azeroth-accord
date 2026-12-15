@@ -463,7 +463,9 @@ end
 -- replaced by another author's of the same revision is a conflict lost (SPEC-15 §3.5). So is one replaced by a newer
 -- revision of the author of a rival (above) whose text is not this account's (RAID-04): that writer went on from its own
 -- version, not from this account's.
-function Handbook.Replaced(held, rec, origin)
+-- On the new sync engine `rev` says nothing of this kind, and there the engine says it: `beside` is true when the version replaced is still
+-- current beside the new one, whose author did not know of it (nil: today's sync).
+function Handbook.Replaced(held, rec, origin, beside)
 	local rival = type(held) == "table" and rivals[held.id]
 	if type(held) == "table" then rivals[held.id] = nil end
 	if not live(held) then return end
@@ -471,7 +473,8 @@ function Handbook.Replaced(held, rec, origin)
 	local mine = origin == "remote" and sameAccount(me_, held.author) and not sameAccount(me_, rec.author)
 	-- two writers seeding the default pages at once (SPEC-15 §7.2) lose no text of anybody
 	local lost = mine and held.rev == rec.rev and not (held.tpl and rec.tpl)
-	if mine and not lost and rival and rival.rev == held.rev and rec.rev > held.rev and sameAccount(rival.author, rec.author)
+	if beside ~= nil then lost = mine and beside and not (held.tpl and rec.tpl)
+	elseif mine and not lost and rival and rival.rev == held.rev and rec.rev > held.rev and sameAccount(rival.author, rec.author)
 		and (rec.title ~= held.title or rec.body ~= held.body) then
 		lost = true
 	end

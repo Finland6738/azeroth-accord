@@ -227,6 +227,12 @@ describe("the records (MOTD-01..MOTD-04)", function()
 		eq(H().Id("Hello", at), H().Id("Hello", at + 30))
 		truthy(H().Id("Hello", at) ~= H().Id("Hello!", at))
 		taken(entry(BOB, "Hello", { at = at - 20 }))
+		if Mock.engine then   -- "append": the first stays the first on every client, whatever comes later (SPEC-29 §8.5, annex A)
+			accept(entry(OFF, "Hello", { at = at }))
+			eq(S():Count("motd"), 1)
+			eq(S():Get("motd", H().Id("Hello", at)).author, BOB)
+			return
+		end
 		taken(entry(OFF, "Hello", { at = at }))
 		refused(entry(BOB, "Hello", { at = at - 20 }), BOB, "older")
 		eq(S():Count("motd"), 1)

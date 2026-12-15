@@ -213,11 +213,11 @@ describe("an officer writes", function()
 		-- another officer revises it: the next revision of this client is 3, whoever wrote 2
 		eq(S():Receive("handbook", { page(OFF, "rules", { rev = 2, time = GetServerTime() + 1, body = "Two." }) }, "Boss", "GUILD"), 1)
 		Mock.Advance(5)
-		local three = H():Save("P:rules", { title = "Rules", body = "Three." }, { base = 2 })
+		local three = H():Save("P:rules", { title = "Rules", body = "Three." }, { base = S():Get("handbook", "P:rules").rev })
 		eq(three.rev, 3); eq(three.order, 20)
 		local pages = H():Pages()
 		eq(#pages, 1); eq(pages[1].body, "Three.")
-		local del = H():Delete("P:rules", 3)
+		local del = H():Delete("P:rules", three.rev)
 		eq(del.rev, 4); eq(del.del, true)
 		eq(#H():Pages(true), 0)
 		-- a deleted page stays for ever: retention never drops it
@@ -291,7 +291,7 @@ describe("an officer writes", function()
 		local sent = capture()
 		H():Save("P:rules", { title = "Rules", body = "v1", order = 20 })
 		for i = 2, 8 do
-			truthy(H():Save("P:rules", { title = "Rules", body = "v" .. i }, { base = i - 1 }))
+			truthy(H():Save("P:rules", { title = "Rules", body = "v" .. i }, { base = S():Get("handbook", "P:rules").rev }))
 		end
 		local revs = H():Revisions("P:rules")
 		eq(#revs, 6, "the current one and 5 past")
@@ -310,7 +310,7 @@ describe("an officer writes", function()
 		-- nothing of the revisions is in the store's record
 		isNil(S():Get("handbook", "P:rules").revs)
 		-- restore writes a new revision
-		local back = H():Restore("P:rules", 4)
+		local back = H():Restore("P:rules", revs[5].rev)   -- v4
 		eq(back.rev, 9); eq(back.body, "v4")
 	end)
 
@@ -385,7 +385,7 @@ describe("two edits of the same revision (HBK-04)", function()
 		notNil(row); eq(row.urgency, 2)
 		-- restore: a new revision with my text; the row goes
 		Mock.Advance(5)
-		local back = H():Restore("P:rules", 2, lost.time)
+		local back = H():Restore("P:rules", lost.rev, lost.time)
 		eq(back.rev, 3); eq(back.body, "Mine.")
 		eq(#H():Conflicts(), 0)
 	end)
@@ -407,6 +407,7 @@ describe("two edits of the same revision (HBK-04)", function()
 		local mine = H():Save("P:raid", { title = "Raid", body = "Mine." }, { base = 1 })
 		eq(mine.rev, 2)
 		-- the other writer's rev 2 (earlier) loses here; then its move of its own text (rev 3) arrives
+		Mock.unseen = true   -- the new engine: that computer goes on without having received mine
 		eq((S():Receive("handbook", { page(OFF, "raid", { rev = 2, title = "Raid", time = mine.time - 2, body = "Theirs." }) },
 			"Boss", "GUILD")), 0)
 		eq(#H():Conflicts(), 0)
@@ -417,6 +418,7 @@ describe("two edits of the same revision (HBK-04)", function()
 		local lost
 		for _, r in ipairs(H():Revisions("P:raid")) do if r.lost then lost = r end end
 		eq(lost.body, "Mine.")
+		Mock.unseen = nil
 	end)
 
 	it("is not a conflict when the other writer moved my version on", function()
@@ -562,9 +564,9 @@ describe("the handbook between clients", function()
 		truthy(sim:client(1):addon().Handbook:Save("P:rules", { title = "Rules", body = "Base.", order = 20 }))
 		truthy(sim:advanceUntil(function() return holdsAll(sim, { 2, 3, 4 }, { "P:rules" }) end, 60))
 		-- both save from revision 1 before seeing each other's edit
-		truthy(sim:client(1):addon().Handbook:Save("P:rules", { title = "Rules", body = "One." }, { base = 1 }))
+		truthy(sim:client(1):addon().Handbook:Save("P:rules", { title = "Rules", body = "One." }, { base = sim:client(1):addon().Store:Get("handbook", "P:rules").rev }))
 		sim:advance(1)
-		truthy(sim:client(2):addon().Handbook:Save("P:rules", { title = "Rules", body = "Two." }, { base = 1 }))
+		truthy(sim:client(2):addon().Handbook:Save("P:rules", { title = "Rules", body = "Two." }, { base = sim:client(2):addon().Store:Get("handbook", "P:rules").rev }))
 		sim:advance(30)
 		for i = 1, 4 do
 			local rec = sim:client(i):addon().Store:Get("handbook", "P:rules")

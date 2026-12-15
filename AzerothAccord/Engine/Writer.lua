@@ -166,9 +166,16 @@ local function namesFor(self, set, id, heads)
 	return leaves, names
 end
 
+-- What is written once (policy "append") replaces nothing: the first one counts, also of two that did not know of each other, and the
+-- module of the set takes only a first version of it. A deletion names what it deletes, as everywhere.
+local function replaces(self, set, id, heads, mark)
+	if not mark and Sets.Policy(set, id) == "append" then return {}, {} end
+	return namesFor(self, set, id, heads)
+end
+
 -- What a version of this record would replace if it were written now: empty for a first version.
-function Writer:Names(set, id)
-	return (namesFor(self, set, id, (self.ledger:Heads(set, id))))
+function Writer:Names(set, id, mark)
+	return (replaces(self, set, id, (self.ledger:Heads(set, id)), mark))
 end
 
 -- The last day of a revision that replaces others: never before theirs, or the old ones would come back (SPEC-29 §8.6).
@@ -205,8 +212,8 @@ function Writer:Write(set, id, body, mark, yield, ends, more)
 	if count >= Seal.MAX then return nil, "entries" end        -- said now, not when the list is signed
 	local rev, leaf
 	for try = 1, Writer.TRIES do
-		local leaves, names = namesFor(self, set, id, heads)
-		local seen = more and more.seen and ledger.revs[more.seen]
+		local leaves, names = replaces(self, set, id, heads, mark)
+		local seen = more and more.seen and (mark or Sets.Policy(set, id) ~= "append") and ledger.revs[more.seen]
 		if seen and seen.s == set and seen.i == id and not names[Revision.Name(more.seen)] and #leaves < Revision.MAX_NAMES then
 			names[Revision.Name(more.seen)] = true
 			leaves[#leaves + 1] = more.seen

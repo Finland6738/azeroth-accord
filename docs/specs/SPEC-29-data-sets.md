@@ -40,7 +40,7 @@ The end dates come from what the modules do today. **Where a set has no end toda
 | `rally` | none (Ephemeral) | the caller, each member the own answer | – | the rally's own | dropped | 384 |  |
 | `handbook` | `page` | officers and the ranks they chose | review | none | endorsement | 6144 | 7 / 1 / 206 |
 | `trials` | `officer` | officers | steps for `T:`, review for notes | none (owner, SPEC-10 Q35) | endorsement | 1280 |  |
-| `mentor` | `page` | the member; officers remove | own; a removal is a mark | 180 days, written again while the offer lasts | goes 30 days after the leaving | 384 | 2 / 2 / 159 |
+| `mentor` | `page` | the member; officers remove | own; a removal is an officer's version, not a mark | 180 days, written again while the offer lasts | stays until its end (the page lists only members); a removal: endorsement | 384 | 2 / 2 / 159 |
 | `orders` | `now` | buyer the order, crafter the own part | steps | 90 days after the last step | stays until its end | 512 |  |
 | `wish` | `page` | the character's account | own | 30 days after the last entry ends | stays until its end | 2560 | 1 / 1 / 304 |
 | `board` | `now` | author the post, each member the own answer | steps | 7 days after `until` | stays until its end | 448 |  |
@@ -54,7 +54,7 @@ The end dates come from what the modules do today. **Where a set has no end toda
 | `legacy` | `page` | a member the automatic entries; officers write and hide | append by the date of the event, then leaf; the rest review | none | automatic: stays; an officer's: endorsement | 3072 | 8 / 7 / 159 |
 | `bingo` | `page` | a member the own card and claim; officers bounties and awards | own for cards and claims, review for the rest | 30 days after the week; a bounty 180 days after the last change | own: stays until its end; officers': endorsement | 768 | 1 / 1 / 124 |
 | `quiz` | `page` | the officer who hosted | append | 90 days | endorsement | 768 |  |
-| `santa` | `page` | the organiser the event and the draw, each member the own part | own for `J:` and `P:`, append for the draw, review for the event | as today: from the number of the event (at most 62 days) | own: stays until its end; officers': endorsement | 768 |  |
+| `santa` | `page` | the organiser (an officer) the event, the draw and the pairs, each member the own joining | own for `J:`, append for the draw and its pairs `P:`, review for the event | as today: from the number of the event (at most 62 days) | own: stays until its end; officers': endorsement | 768 |  |
 | `builds` | `page` | officers | review | none | endorsement | 768 |  |
 | `quests` | `page` | the character's account | own | none | goes at the leaving | 6144 | 60 / 60 / 2896 |
 | `buildkit` | `page` | officers | review | none | endorsement | 4096 |  |
@@ -79,7 +79,8 @@ Besides these, the engine has three internal sets, on the `now` shelf unless sai
 - **`season`** today keeps the current season and the three before it. An end may not depend on other records, or two clients would disagree: 730 days after the last change, and the view goes on showing four seasons.
 - **`mentor`:** an offer had no end, so its removal would have been a mark for ever. 180 days, and the client writes it again while the player keeps it on.
 - **`bank` is two shelves.** An officer's restricted sheets go on `officer`, as a set of their own in the engine (`bank` and `bank!`), so that the shelf never depends on the content.
-- **`motd`, `quiz`, the draw of `santa`** are written once: *append*, not *review*.
+- **`motd`, `quiz`, the draw of `santa` and its pairs** are written once: *append*, not *review*. Two entries of `motd` with the same text and day: the first one stays, where today the later one does; the player sees the same text on the same day.
+- **Corrected in M30.2, when the modules' tests ran on the engine:** the pairs of `santa` were given to the members, but the organiser writes them; the removal of a `mentor` offer was no officer's right.
 - **`absence`:** the member's own declaration and the officer's are two records with two ids, as today.
 - **Append sets and false dates** ([SPEC-29 §10.6](SPEC-29-sync-engine.md#106-who-may-attack-and-what-happens)): `likes`, `ballots` and `quiz` are written only by officers. `motd` carries its day in the id. The automatic entries of `legacy` can still be dated back by a member with a modified addon, as today (LEG-01); an officer hides them.
 

@@ -58,7 +58,7 @@ local function asked(self, def, rec)
 	local ok, why = def.owner(rec, self.asks)
 	if ok then return true end
 	if why == "wait" or unsure then return false, "wait" end
-	return false, apart and "right" or nil
+	return false, (apart or why == "left") and "right" or nil   -- "left": somebody who is not in the guild now and may come back
 end
 
 -- For the node: what the module of a set says about a version, true, false or nil (it waits for another record).

@@ -24,13 +24,26 @@ local function rec(id, fields)
 	return r
 end
 
+-- A record is here. Into today's table by hand; on the new engine as its author's computer wrote it (Tests/lib/engine_store.lua).
+local NAMES = { [BOB] = "Bob", [BOBALT] = "Bobalt", [EVE] = "Eve", [OFF] = "Officer" }
+local function put(set, r)
+	if not Mock.engine then S():Records(set)[r.id] = r return end
+	local author = r.author
+	if author == ME then
+		local fields = S().Copy(r)
+		fields.id, fields.author, fields.rev, fields.time = nil, nil, nil, nil
+		return truthy(S():Put(set, r.id, fields))
+	end
+	truthy(S():Accept(set, r, { sender = NAMES[author] or "Officer", dist = "GUILD" }))
+end
+
 -- The three records of `guid`; its account record lists `chars` (itself when not said).
 local function share(guid, chars, tag)
 	local list = {}
 	for i, g in ipairs(chars or { guid }) do list[i] = { guid = g } end
-	S():Records("accounts")[guid] = rec(guid, { token = "T" .. guid:sub(-3), chars = list })
-	S():Records("contacts")[guid] = rec(guid, { account = "T" .. guid:sub(-3), battleTag = tag })
-	S():Records("recipes")[guid .. ":164"] = rec(guid .. ":164", { author = guid, char = guid, skillLine = 164, ids = "" })
+	put("accounts", rec(guid, { token = "T" .. guid:sub(-3), chars = list }))
+	put("contacts", rec(guid, { account = "T" .. guid:sub(-3), battleTag = tag }))
+	put("recipes", rec(guid .. ":164", { author = guid, char = guid, skillLine = 164, ids = "" }))
 end
 
 -- How many of the three records of `guid` are held.
@@ -78,6 +91,7 @@ local function partial(fn)
 end
 
 local function mark(guid)
+	if Mock.engine then return A().Engine.Live.Facade().left[guid] end
 	local data = A().GuildKey:Data()
 	return data.store.left and data.store.left[guid]
 end
@@ -177,7 +191,8 @@ describe("members who left (#473)", function()
 		eq(held(BOB), 0)
 		comeBack("Bob")
 		isNil(mark(BOB))
-		truthy(S():Accept("accounts", old, { sender = "Bob", dist = "GUILD" }))
+		if Mock.engine then eq(held(BOB), 3, "still on the disk for some days: shown again at once")
+		else truthy(S():Accept("accounts", old, { sender = "Bob", dist = "GUILD" })) end
 	end)
 
 	it("never drops this client's own records nor those of its account's characters", function()

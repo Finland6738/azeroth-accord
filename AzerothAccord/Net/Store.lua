@@ -428,7 +428,7 @@ Store.SETS = {
 		bulk = true,                              -- its REC go as BULK
 		writer = function(rec, member) return ns.Handbook ~= nil and ns.Handbook.IsWriter(member) end,   -- HBK-01
 		rate = function(rec) return ns.Handbook ~= nil and ns.Handbook.Within(rec) end,                  -- HBK-05
-		replaced = function(held, rec, origin) if ns.Handbook then ns.Handbook.Replaced(held, rec, origin) end end,
+		replaced = function(held, rec, origin, beside) if ns.Handbook then ns.Handbook.Replaced(held, rec, origin, beside) end end,
 		-- never refuses: remembers another account's version of the same revision that lost here (RAID-04)
 		transition = function(held, rec) if ns.Handbook then return ns.Handbook.Rival(held, rec) end return true end,
 		owner = function(rec) if not ns.Handbook then return false end return ns.Handbook.ValidRecord(rec) end,   -- HBK-02
@@ -663,6 +663,8 @@ Store.SETS = {
 		rate = function(rec) return ns.Legacy ~= nil and ns.Legacy.Within(rec) end,                     -- LEG-04
 		quietWait = true,                          -- a "max" entry whose account is not known yet comes again later
 		ownOnly = true,                            -- an own entry replaced before it left is not sent on (Net/Sync.lua)
+		-- the new engine only: many see the same first at the same moment, and one or two of them write it
+		settle = function(rec, held) return ns.Legacy.Settle(rec, held) end,
 	},
 	bingo = {      -- the weekly card and the bounties (Data/Bingo.lua, M15.4, SPEC-19 §5): "K:" a chosen card, "P:" a
 		feature = "community",                     -- result, "Y:" a bounty, "C:" a claim, "A:" an award, "X:" a hidden record
@@ -905,6 +907,9 @@ function Store:Get(set, id)
 	local t = r and r.sets[set]
 	return t and t[id] or nil
 end
+
+-- true while the new engine answers for the modules: there are no greetings (HELLO) to say something in.
+function Store:OnEngine() return engineFacade() ~= nil end
 
 -- true for a record of this client that the new engine has not written yet (Engine/Facade.lua, `later`): the guild does not know it.
 function Store:IsWaiting(set, id)
@@ -1280,13 +1285,22 @@ end
 -- The store's `left` table: [GUID] = { t = the first complete read without it, d = true once its records are gone }.
 Store.LEFT_DAYS = 30            -- SPEC-10 Q267
 
+-- That table, or nil. The new engine has one of its own, in its own file: then the engine is the second answer.
+local function leftBook(create)
+	local engine = engineFacade()
+	if engine then return engine.left, engine end
+	local r = root(false)
+	if r and create and type(r.left) ~= "table" then r.left = {} end
+	return r and type(r.left) == "table" and r.left or nil
+end
+
 -- true when `rec` of `set` is of a character whose records this client dropped and that is still not in the roster.
 function Store:IsDropped(set, rec)
 	local def = Store.SETS[set]
 	if not (def and def.character) or type(rec) ~= "table" then return false end
-	local r = root(false)
+	local book = leftBook()
 	local guid = def.character(rec)
-	local mark = r and type(r.left) == "table" and guid and r.left[guid]
+	local mark = book and guid and book[guid]
 	return type(mark) == "table" and mark.d == true and self:MemberByGUID(guid) == nil
 end
 
@@ -1336,8 +1350,10 @@ end
 -- account is), and drops the records of those marked LEFT_DAYS ago. Nothing without a complete roster that gives every
 -- member's GUID and lists this character. Returns the number of records removed.
 function Store:SweepLeft()
-	local r, me = root(false), ownGUID()
-	if not (r and me) or (ns.Demo and ns.Demo:IsActive()) then return 0 end
+	local me = ownGUID()
+	if not me or (ns.Demo and ns.Demo:IsActive()) then return 0 end
+	local r, engine = root(false), select(2, leftBook())
+	if not (r or engine) then return 0 end
 	local R = ns.Roster
 	if not (R and R:IsComplete()) then return 0 end
 	for _, m in ipairs(R:Members()) do
@@ -1350,45 +1366,55 @@ function Store:SweepLeft()
 	end
 	if not inGuild(me) then return 0 end
 
-	local held = {}   -- character -> { { records, id }, ... }
+	local held, sets = {}, {}   -- character -> { { set, id }, ... }; set -> its records
 	for set, def in pairs(Store.SETS) do
-		local records = def.character and r.sets[set]
-		for id, rec in pairs(type(records) == "table" and records or {}) do
+		local records = nil
+		if def.character then records = engine and self:Records(set) or r and r.sets[set] end
+		sets[set] = type(records) == "table" and records or nil
+		for id, rec in pairs(sets[set] or {}) do
 			local guid = type(rec) == "table" and def.character(rec)
 			if type(guid) == "string" then
 				local list = held[guid]
 				if not list then list = {} held[guid] = list end
-				list[#list + 1] = { records, id }
+				list[#list + 1] = { set, id }
 			end
 		end
 	end
-	if type(r.left) ~= "table" then r.left = {} end
-	local kept = keptCharacters(r.sets, inGuild)
+	local left = leftBook(true)
+	if not left then return 0 end
+	local kept = keptCharacters(sets, inGuild)
 
 	-- a mark with nothing to drop goes; one of a dropped character stays, to refuse what arrives later
-	local forget = {}
-	for guid, mark in pairs(r.left) do
+	local forget, returned = {}, false
+	for guid, mark in pairs(left) do
 		if type(mark) ~= "table" or kept(guid) or not (mark.d or held[guid]) then forget[#forget + 1] = guid end
 	end
-	for _, guid in ipairs(forget) do r.left[guid] = nil end
+	for _, guid in ipairs(forget) do
+		returned = returned or type(left[guid]) == "table" and left[guid].d == true
+		left[guid] = nil
+	end
 
 	local t, removed = now(), 0
 	for guid, list in pairs(held) do
 		if not kept(guid) then
-			local mark = r.left[guid]
+			local mark = left[guid]
 			if not mark then
 				mark = { t = t }
-				r.left[guid] = mark
+				left[guid] = mark
 			end
+			if engine and not mark.d then mark.t = engine:SaidLeft(guid) or mark.t end   -- the day an officer says counts for everybody
 			if mark.d or t - (tonumber(mark.t) or t) >= Store.LEFT_DAYS * DAY then
 				mark.d = true
-				for _, x in ipairs(list) do x[1][x[2]] = nil end
+				if engine then engine:DropLeft(list) else for _, x in ipairs(list) do sets[x[1]][x[2]] = nil end end
 				removed = removed + #list
 			end
 		end
 	end
 	stats.pruned = stats.pruned + removed
-	if removed > 0 and ns.Sync and ns.Sync.Invalidate then ns.Sync:Invalidate() end
+	if engine then
+		engine:SayLeft(kept)
+		if returned then engine:Returned() end
+	elseif removed > 0 and ns.Sync and ns.Sync.Invalidate then ns.Sync:Invalidate() end
 	return removed
 end
 
@@ -1430,8 +1456,8 @@ function Store:DebugLines()
 		end
 		if kept then held[#held + 1] = ("%s %d/%d/%d"):format(set, kept.same, kept.older, kept.aside) end
 	end
-	local r, marked, dropped = root(false), 0, 0
-	for _, mark in pairs(r and type(r.left) == "table" and r.left or {}) do
+	local marked, dropped = 0, 0
+	for _, mark in pairs((leftBook()) or {}) do
 		if mark.d then dropped = dropped + 1 else marked = marked + 1 end
 	end
 	return {

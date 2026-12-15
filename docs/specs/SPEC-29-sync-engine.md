@@ -290,6 +290,9 @@ Rules of the facade, each with a test (`engine_facade`, `engine_live`); what the
 - **Records that wait for each other** (a sold auction for the bid that won it, and that bid for its auction): a module that asks for a record that is here and waits for another one gets it. Who comes later sees both.
 - **A set is judged whole.** When its table is made, what waits for another record of the set is looked at again, and the ends that depend on another record (an order and the crafter's part of it) are judged when all of them are there. `Store:Prune` asks the facade every hour, as today.
 - **The events of today's sync that the modules wait for:** `SYNC_HELLO` once the guild was told what is here (a beacon) and the modules know the guild; `SYNC_RECEIVED` once a second for the sets that brought something; `SYNC_LOADING` from the pages. The rules of silence are today's: a fight and the pause after it, an instance, a flight, a vehicle, a boss encounter.
+- **What many see at the same moment** (the first kill of a boss) waits 1 to 5 minutes on each computer, and goes out only if nobody else's came. "The same" is an entry that is earlier, or at most 5 s later: an entry that is really earlier is always written, so the first stays the first (LEG-01). What only one character can write (its level, its profession) does not wait. At a logout what still waits is written at once, or who logs out after the kill and comes back days later would have lost it.
+- **Two who change a page at the same time:** the module is told, with the event of the change, whether the version it replaces is still there *beside* the new one. With that the handbook tells the writer whose text lost, and nobody else (HBK-04). Today it compares numbers.
+- **What a greeting says today** (`HELLO`) and the modules need is in a record: who takes rare sightings is the field `rs` of each one's own `accounts` record, written only while the engine runs. It costs one change when the player chooses, and nothing afterwards.
 - **"The one I opened".** `rev` is 1 only for a first version that is alone: two first versions written at the same time show the stamp, so that a page that keeps the number it opened sees that the record changed. A write names the version that the player had before them, also when the right to it is not known here at that moment.
 
 ## 7. Cost and size
@@ -431,7 +434,7 @@ The 48 sets of `Net/Store.lua`, by policy. [Annex A](SPEC-29-data-sets.md) has o
 | Policy | Rule | Sets |
 |---|---|---|
 | **own** | one account owns the record: the newest of its revisions counts | `accounts`, `contacts`, `recipes`, `coplay`, `bank`, `addons`, `avail`, `wish`, `gstats`, `quests`, `mentor`, `timeline` |
-| **append** | written once: the first valid one counts | `likes`, `ballots`, `quiz`, `motd`, automatic entries of `legacy` |
+| **append** | written once: the first valid one counts, and a new one names nothing: of two who wrote without knowing of each other the first is right, not the last to arrive | `likes`, `ballots`, `quiz`, `motd`, automatic entries of `legacy` |
 | **union** | the contents are joined | `recipecat` |
 | **steps** | fixed order of states, as today | `bankreq`, `orders`, `board`, `auction`, `gapp`, `trials` |
 | **review** | all stay, the interface says so, an officer settles | `onotes`, `handbook`, `guildcfg`, `ocfg`, `goals`, `news`, `polls`, `raidev`, `season`, `builds`, `buildkit`, `gprofile`, `glogo`, `gcat`, `community`, `bingo`, `santa`, `addonpins`, `absence`, `seclabel`, `gblock` |
@@ -477,7 +480,9 @@ The sets that have no end today keep none (annex A): nothing is thrown away unle
 - **A listed revision that has not ended keeps its content**, also when somebody else replaced it: if that change turns out not to be allowed, this one counts again.
 - **14 days of grace.** A revision that its writer left out, or that ended, keeps its content for 14 days. So do the first and the last closed seal of each day, and every one closed by a seal of less than half its length, as the differences from the one that closed it: a thief who signs many times in a day leaves the good one.
 - Over 1 MB of such contents the oldest of the writer who has most of them go first, so that nobody can push out another's. This makes a stolen key repairable (§10.3) and lets a page show the previous version.
-- "The character left" is a statement signed by an officer, with a date. Each client's own observation would differ by hours and make the lists disagree. From that date the retention of each set applies (today 30 days for accounts, contacts, recipes).
+- "The character left" is a statement signed by an officer, with a date. Each client's own observation would differ by hours and make the views disagree. From that date the retention of each set applies (today 30 days for accounts, contacts, recipes; the quest logs go at once).
+  - **In the code** (`Engine/Left.lua`, M30.2): who left is worked out by `Store:SweepLeft` as today, only on a whole roster and never while another character of the same player is here. An officer's client writes the day in `_left`, after a random wait of 30 s to 15 minutes, if nobody said it before; the day of that statement counts for everybody. **Where no officer has the addon, each client counts from its own first whole roster without them**, as today: no rule is lost for such a guild. At a return the statement is deleted, and the next leaving has its own day.
+  - Their contents leave the disk after the days of grace. Their lists stay, because a line must not depend on what a client dropped (§9.2): what they name is neither missed nor asked for.
 - Officers' notes stay ([SPEC-12 §5.1](SPEC-12-officer-tools.md#51-format)).
 - The data of a guild the player left stay parked and untouched.
 
@@ -933,6 +938,19 @@ The handbook of a former Guild Master, old likes, notes of former officers.
 | Short-lived data | not imported |
 | Personal data (Personal section, to-do, blacklist) | not touched: another file, another owner |
 | Other guilds known to the account | prepared when that guild is entered, not before |
+| Who left the guild, and since when (`store.left`) | copied into the engine's book (§8.7), or everybody who left would stay 30 days more |
+| The numbers of versions that the modules keep | translated record by record, below |
+
+**Saved version numbers** (decided in M30.2: they belong to the importer). Today `rev` is 1, 2, 3; in the engine it is 1 for a first version and then a stamp of ten digits. Some modules save it beside the records, and nobody but the importer ever sees the old number and the new one of the same record together. For each record it brings in, with the old number R and the new one N:
+
+| Saved | Where | Rule |
+|---|---|---|
+| what was read or told | `handbook.read`, the read marks of `news`, what `BuildKit` told | R or more becomes N; less (changed since) is removed, so that it still looks new |
+| the version that an editor started from | `handbook.draft.base` | R becomes N; anything else becomes 0: the editor says that the page changed |
+| the version that something was seen of | the auctions' book (`r`) | R becomes N; anything else goes |
+| the past versions of a page, the key of a conflict's notice | `handbook.revs` and its lost texts | left as they are: they are compared only with each other, and an old number is lower than every stamp |
+
+Without this every page of the handbook with an unread change would look read, because an imported page is a first version (`rev` 1), and every draft would be refused once.
 
 ### 11.5 The change-over and the way back
 

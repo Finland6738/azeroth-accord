@@ -60,6 +60,7 @@ function Live.Build(opts)
 		sameAccount = Live.SameAccount,
 		rule = function(rev) if facade then return facade:Rule(rev) end end, never = function(rev) if facade then return facade:Rule(rev, true) end end,
 		standing = function(rev) return facade ~= nil and facade:Standing(rev) end,
+		gone = function(rev) return facade ~= nil and facade:GoneWith(rev) end, allGone = function(writer, set) return facade ~= nil and facade:AllGone(writer, set) end,
 		short = opts.short, writers = writers, within = function(rev) return facade == nil or facade:Within(rev) end,
 		-- the sets with a fixed number of days have it in Engine/Sets.lua; the others say it themselves
 		ends = function(set, id, body, day)
@@ -70,9 +71,10 @@ function Live.Build(opts)
 		known = function() if facade then facade:Waited() end end,
 		came = function(rev, name) if facade then facade:Came(rev, name) end end,
 		changed = function(set, tag) if facade then facade:Changed(set, tag) end end })
-	opts.g.later = opts.g.later or {}
+	opts.g.later, opts.g.left = opts.g.later or {}, opts.g.left or {}
 	facade = Eng.Facade.New({ node = node, later = opts.g.later, after = ns.Compat.After, gone = opts.gone, defs = ns.Store.SETS, store = ns.Store, active = ns.Store.IsActive,
-		size = function(rec) return ns.Config.EstimateSize(rec) end, emit = opts.emit, sameAccount = Live.SameAccount, failed = Live.Failed })
+		size = function(rec) return ns.Config.EstimateSize(rec) end, emit = opts.emit, sameAccount = Live.SameAccount, failed = Live.Failed,
+		left = opts.g.left, dropped = function(set, rec) return ns.Store:IsDropped(set, rec) end })
 	return facade, node
 end
 

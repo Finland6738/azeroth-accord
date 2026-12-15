@@ -32,12 +32,13 @@
 -- The event says what changed: the set, the id, the origin ("local", "remote"), and `what`: "new", "changed", "deleted", or "gone" for a
 -- record that is not here any more. What comes from others is shown and told in slices.
 --
--- What the engine asks of the modules about a version that comes is in Engine/Rules.lua.
+-- What the engine asks of the modules about a version that comes is in Engine/Rules.lua; when what waits in `later` goes out, in Engine/Later.lua.
 --
 -- host: node (Engine/Node.lua), later (a saved table), after(seconds, fn), defs the table Store.SETS, store what `owner` gets as its
 -- second argument, emit(set, id, origin, what, yield) (with `yield` the listeners may be spread over frames), active(set), size(record) as
 -- Config.EstimateSize; optional: gone() true when this guild is not the present one any more, failed(error) told of an error in a module's
--- rule, sameAccount(a, b) true, false, or nil when that is not known yet.
+-- rule, sameAccount(a, b) true, false, or nil when that is not known yet, left the saved book of who left the guild, dropped(set, record)
+-- true when the record went with them.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 ns.Engine = ns.Engine or {}
@@ -49,7 +50,6 @@ ns.modules.EngineFacade = Facade
 local pairs, type, next, setmetatable = pairs, type, next, setmetatable
 local Sets, Revision, Policy = ns.Engine.Sets, ns.Engine.Revision, ns.Engine.Policy
 
-Facade.PAUSE = { 60, 300 }     -- seconds: what a login finds in `later`
 Facade.AT_ONCE = 600           -- bytes of a content that is written in the frame of the click: about 3 ms
 Facade.STUCK = 600             -- seconds: a job that was not heard of for so long was lost, and another one may begin
 local OWN = { id = true, author = true, rev = true, time = true }   -- of the record, not of its content
@@ -74,6 +74,7 @@ function Facade.New(host)
 		opening = {},   -- set -> true while its table is being made
 		mine = {},      -- set|id -> true while this client writes it: the ledger says that it changed, and Put tells it once, as "local"
 		over = {},      -- set -> { [id] = true }: found ended when the whole set was judged
+		left = host.left or {},   -- who left the guild: Engine/Left.lua
 		parts = {},     -- set -> { [id] = record }: of the two sets that are one here, what each one says
 		stats = { shown = 0, written = 0, refused = {}, errors = 0 } }, Facade)
 end
@@ -149,6 +150,7 @@ local function show(self, set, id)
 	if not view or not def then return false end
 	local parts = (APART[set] or TOGETHER[set]) and into(self.parts, set)
 	local leaves, before = into(self.leaves, set), view[id]
+	local was = leaves[id]
 	local old = before
 	if parts then old = parts[id] end
 	local v = Policy.View(self.host.node.ledger, set, id, better(self, name), old and leaves[id])
@@ -181,6 +183,7 @@ local function show(self, set, id)
 	if rec and not rec.del then
 		if self.over[set] and self.over[set][id] then rec = nil                   -- judged with the others of the set: it ended
 		elseif def.expires and not self.opening[name] and def.expires(rec, today(self)) then rec = nil   -- an end that only the module knows (the fourth season back)
+		elseif self.host.dropped and self.host.dropped(name, rec) then rec = nil                  -- of somebody who left long ago
 		elseif rec ~= old and def.admit and not def.admit(rec, view) then rec = nil end
 	end
 	leaves[id] = rec and leaf or nil
@@ -204,7 +207,10 @@ local function show(self, set, id)
 	elseif self.waits[set] then self.waits[set][id] = nil end
 	into(self.states, name)[id] = state
 	self.stats.shown = self.stats.shown + 1
-	return rec ~= before
+	-- the version that was shown is still there beside the new one, which does not know of it: two wrote at the same time
+	local beside = false
+	if rec ~= before and v.conflict then for _, h in ipairs(v.others) do if h.leaf == was and h.rev.b ~= (v.rev and v.rev.b) then beside = true end end end
+	return rec ~= before, beside
 end
 
 local function ids(self, set, fn)
@@ -331,6 +337,7 @@ function Facade:Put(set, id, fields)
 	if mark and old and old.restricted and APART[set] then body.restricted = true end   -- what is shown is deleted, wherever it is
 	local at = setOf(set, body)
 	if not at then return nil, "set" end
+	if old and not old.del and not mark and Sets.Policy(at, id) == "append" then return nil, "owner" end   -- written once, whoever did
 	if TOGETHER[at] then body.restricted = nil end
 	local text, size = nil, nil
 	if not mark then
@@ -341,9 +348,9 @@ function Facade:Put(set, id, fields)
 	local rec = copy(body)
 	rec.id, rec.author, rec.time = id, node.host.me(), today(self)
 	local stamp = node.writer:Stamp()
-	local names = node.writer:Names(at, id)
+	local names = node.writer:Names(at, id, mark)
 	local more = { stamp = stamp, seen = old and self.leaves[at] and self.leaves[at][id] or nil }   -- what the player had before them is replaced
-	if more.seen and not node.ledger.revs[more.seen] then more.seen = nil end
+	if more.seen and (not node.ledger.revs[more.seen] or not mark and Sets.Policy(at, id) == "append") then more.seen = nil end
 	if more.seen and #names == 0 then names = { more.seen } end
 	rec.rev = #names == 0 and 1 or stamp
 	if TOGETHER[at] then rec.restricted = true end
@@ -384,7 +391,6 @@ function Facade:Put(set, id, fields)
 	return now or rec
 end
 
-
 -- The long contents, one after the other. What is written again meanwhile is written again here, so that each one names the one before.
 function Facade:WriteLong(yield)
 	if not yield then
@@ -414,72 +420,16 @@ function Facade:WriteLong(yield)
 	end
 end
 
--- A logout, or another guild: what is being written is written now, and what comes after is written at once.
+-- A logout, or another guild: what is being written is written now, and what comes after is written at once. Also what waited to see
+-- whether somebody else writes the same (`settle`) and nobody did: at the next login, perhaps days later, it would be too old for the others.
 function Facade:Close()
 	self.closed = true
 	self:WriteLong(function() end)
-end
-
--- Writes what waited of a set, all of it together and in the order of the ids, after the pause of the set. `login`: what the last
--- session left; a random pause for every set.
-function Facade:Publish(set, login)
-	local host = self.host
-	local def, records = host.defs[TOGETHER[set] or set], host.later and host.later[set]
-	if not records or next(records) == nil or (self.publishing[set] or 0) > clock(self) then return end
-	local delay = not login and def and (def.publishDelay or def.publishEvery and { def.publishEvery, def.publishEvery }) or Facade.PAUSE
-	local wait = delay[1] + (delay[2] - delay[1]) * host.node.random()
-	if def and def.publishEvery and not login then wait = math.max(1, (self.out[set] or -1e9) + def.publishEvery - clock(self)) end   -- the first one goes at once
-	self.publishing[set] = clock(self) + wait + Facade.STUCK
-	host.after(wait, function()
-		if host.gone and host.gone() or self.closed then return end   -- another guild, or a logout: at the next login
-		-- in a fight or an instance nobody hears and nothing was heard: another pause. Asked before the job too: it would wait in the
-		-- executor for the end of the instance, and a whole raid would write the same thing at the same moment
-		if host.node.host.hold() then
-			self.publishing[set] = nil
-			return self:Publish(set, true)
-		end
-		host.node.job("publish", function(yield)
-			if def and not host.node.host.hold() then self:Out(set, def, records, yield) end
-			if next(records) == nil and host.later[set] == records then host.later[set] = nil end
-			self.publishing[set] = nil
-			self:Publish(set)                                    -- what could not be written, and what came meanwhile
-		end)
-	end)
-end
-
-function Facade:Out(set, def, records, yield)
-	local host = self.host
-	local list, written = {}, false
-	for id in pairs(records) do list[#list + 1] = id end
-	table.sort(list)
-	if def.settle then   -- one at a time and not the same one for all: so that many share the work
-		local from = math.floor(host.node.random() * #list)
-		local turned = {}
-		for i = 1, #list do turned[i] = list[(i - 1 + from) % #list + 1] end
-		list = turned
-	end
-	for _, id in ipairs(list) do
-		if host.gone and host.gone() then return end
-		local rec = records[id]
-		local here = nil
-		if rec and def.settle then
-			here = Policy.View(host.node.ledger, set, id, better(self, TOGETHER[set] or set)).rev
-			if here and not def.settle(rec, Facade.Record(here, Revision.Body(here))) then here = nil end
-		elseif rec and not def.publishEvery then here = host.node.ledger:Heads(set, id)[1] end
-		if not rec then   -- gone meanwhile
-		elseif here or (def.expires and def.expires(rec, today(self))) then records[id] = nil
-		elseif (host.node:IsOfficer() or not Sets.Standing(set, id)) and (def.publishDelay or rec.author == host.node.host.me()) then
-			rec.time = today(self)
-			if not (def.settle and (written or (def.rate and not def.rate(rec)))) and write(self, set, id, rec, yield) then
-				written, self.out[set] = true, clock(self)
-				if records[id] == rec then records[id] = nil end
-			end
-		end
-		if records[id] == nil then show(self, set, id) end
-		if yield then yield() end
+	for set, records in pairs(self.host.later or {}) do
+		local def = self.host.defs[TOGETHER[set] or set]
+		if def and def.settle then guarded(self, self.Out, self, set, def, records, nil, true) end
 	end
 end
-function Facade:PublishAll() for set in pairs(self.host.later or {}) do self:Publish(set, true) end end
 
 -- Who a version came from, when it was just written: the auctions ask (`arrived`), because a bid may claim an earlier time than the
 -- one it was heard at. One that its author tells again, to somebody who came in later, is not such a case.
@@ -500,6 +450,7 @@ function Facade:Changed(set, tag)
 		end
 		return
 	end
+	if set == "_left" then return end                          -- Store:SweepLeft reads it
 	if set:sub(1, 1) == "_" then return self:All() end          -- a revoked key
 	local dirty = self.dirty[set]
 	if not dirty then dirty = {} self.dirty[set] = dirty end
@@ -567,10 +518,12 @@ function Facade:Again(set, id, yield)
 	local name = TOGETHER[set] or set
 	local def, view = self.host.defs[name], self.views[name]
 	local old = view and view[id]
-	if view and not guarded(self, show, self, set, id) then return false end
+	local changed, beside = true, nil
+	if view then changed, beside = guarded(self, show, self, set, id) end
+	if not changed then return false end
 	if not def then return false end
 	local now = view and view[id]
-	if def.replaced and old and now then guarded(self, def.replaced, old, now, "remote") end
+	if def.replaced and old and now then guarded(self, def.replaced, old, now, "remote", beside) end
 	if def.arrived and now then
 		local sender = self.came[set .. "|" .. id]
 		self.came[set .. "|" .. id] = nil
@@ -582,4 +535,5 @@ function Facade:Again(set, id, yield)
 	return true
 end
 
-Facade.Part = { copy = copy, dress = dress, into = into, TOGETHER = TOGETHER }   -- for Engine/Rules.lua
+-- For the files that go on from here: Later.lua, Rules.lua, Left.lua.
+Facade.Part = { copy = copy, dress = dress, into = into, show = show, write = write, better = better, guarded = guarded, TOGETHER = TOGETHER }

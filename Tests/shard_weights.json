@@ -54,6 +54,7 @@
  "test_engine_discovery.lua": 12,
  "test_engine_gate.lua": 9,
  "test_engine_limits.lua": 40,
+ "test_engine_members.lua": 120,
  "test_engine_newcomer.lua": 30,
  "test_engine_services.lua": 5,
  "test_engine_traffic.lua": 60,

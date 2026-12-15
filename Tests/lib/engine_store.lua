@@ -90,7 +90,10 @@ function Store:Accept(set, rec, ctx)
 	local held, was = now.facade:Get(set, rec.id), now.given[key]
 	if held then
 		local cmp = def.compare and def.compare(rec, held) or Store.Compare(rec, was or held)
-		if cmp == 0 then return refuse("same") elseif cmp < 0 and (was or rec.time < held.time) then return refuse("older") end
+		if cmp == 0 then return refuse("same")
+		elseif cmp < 0 and (was or rec.time < held.time) then
+			if not Mock.unseen then return refuse("older") end
+		end
 		if def.immutable then return refuse("immutable") end
 	end
 	if def.observation and (rec.observer ~= rec.author or not (function() for pair in pairs(rec.pairs or {}) do if tostring(pair):find(rec.author, 1, true) then return true end end end)()) then
@@ -101,7 +104,8 @@ function Store:Accept(set, rec, ctx)
 		if not ok then
 			if why == "wait" and def.wait then def.wait(rec, ctx) end
 			local author = member(rec.author)
-			if why ~= "wait" and def.authority and def.authority(rec) and author and not author.officer then why = "authority" end   -- asked first today
+			local by = ctx.sender and Store:Member(ctx.sender)
+			if why ~= "wait" and def.authority and def.authority(rec) and (by and not by.officer or not def.authorAny and author and not author.officer) then why = "authority" end   -- asked first today
 			return refuse(why or "owner")
 		end
 	end
@@ -119,8 +123,9 @@ function Store:Accept(set, rec, ctx)
 	for k, v in pairs(rec) do if not TODAY[k] then body[k] = Store.Copy(v) end end
 	if set == "bank" and rec.restricted then into, body.restricted = "bank!", nil end
 	-- the same number as the record held: two computers wrote without knowing of each other
-	now.apart = (now.apart or 0) + 1
-	local apart = was ~= nil and rec.rev <= was.rev and not rec.del
+	if not Mock.unseen then now.apart = (now.apart or 0) + 1 end   -- Mock.unseen: a test says that this computer goes on without having seen ours
+	local number = was and was.rev or held and not held.del and (Mock.world.versions[key] or 1) or nil   -- also of one that this client wrote
+	local apart = Mock.unseen or number ~= nil and rec.rev <= number and not rec.del
 	-- a record in somebody else's name, from one who is not an officer: today a relay that is refused. Here it can only be a forgery,
 	-- signed with the sender's own key: the engine must not show it
 	local from = ctx.sender and Store:Member(ctx.sender)
@@ -151,6 +156,7 @@ function Store:Accept(set, rec, ctx)
 	if now.node.ledger:Authorised(leaf, rev) == false then return refuse("authority") end
 	if def.compare and Eng.Policy.View(now.node.ledger, into, rec.id, function(a, b)
 		return def.compare(Eng.Facade.Record(a, Revision.Body(a)), Eng.Facade.Record(b, Revision.Body(b))) > 0 end).leaf ~= leaf then return refuse("older") end
+	if Mock.unseen and Eng.Policy.View(now.node.ledger, into, rec.id).leaf ~= leaf then return refuse("older") end
 	now.given[key] = { rev = rec.rev, time = rec.time, author = rec.author }
 	Mock.Version(key, now.facade:Get(set, rec.id), rec.rev)
 	Store.stats.accepted = Store.stats.accepted + 1
