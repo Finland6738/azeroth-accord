@@ -936,6 +936,7 @@ L["SHARE_REQUEST_LINE"] = "요청 %s: %s"
 L["SHARE_REQUEST_GIFT"] = "요청 %s: %s, 팁 %d골드"
 L["SHARE_LIKES_GIVEN"] = "이 계정이 준 좋아요: %d (이 컴퓨터에만 보관, 길드는 익명 합계만 봄)"
 L["SHARE_HELLO_LINE"] = "애드온 버전 %s과 가진 기록의 지문"
+L["SHARE_ENGINE_LISTS"] = "이 컴퓨터가 서명한 목록에는 내용 없이 총 %d개의 기록 이름이 들어 있습니다."
 L["SHARE_OFFICER_LEDGER"] = "공증인으로 쓴 좋아요 장부 항목: %d"
 L["SHARE_OFFICER_CFG"] = "길드 설정 기록: %d"
 

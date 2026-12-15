@@ -924,6 +924,7 @@ L["SHARE_REQUEST_LINE"] = "Richiesta %s: %s"
 L["SHARE_REQUEST_GIFT"] = "Richiesta %s: %s, mancia %d oro"
 L["SHARE_LIKES_GIVEN"] = "Like dati da questo account: %d (tenuti solo su questo computer; la gilda vede totali anonimi)"
 L["SHARE_HELLO_LINE"] = "Versione dell'addon %s e un'impronta dei record che hai"
+L["SHARE_ENGINE_LISTS"] = "Le liste firmate da questo computer nominano %d record in tutto, senza contenuto."
 L["SHARE_OFFICER_LEDGER"] = "Voci del libro dei like scritte come notaio: %d"
 L["SHARE_OFFICER_CFG"] = "Record delle impostazioni della gilda: %d"
 

@@ -935,6 +935,7 @@ L["SHARE_REQUEST_LINE"] = "Request %s: %s"
 L["SHARE_REQUEST_GIFT"] = "Request %s: %s, tip %d gold"
 L["SHARE_LIKES_GIVEN"] = "Likes this account has given: %d (kept only on this computer; the guild sees anonymous totals)"
 L["SHARE_HELLO_LINE"] = "Addon version %s and a fingerprint of the records held"
+L["SHARE_ENGINE_LISTS"] = "The lists this computer signs name %d record(s) in all, with no content."
 L["SHARE_OFFICER_LEDGER"] = "Like ledger entries written as notary: %d"
 L["SHARE_OFFICER_CFG"] = "Guild settings records: %d"
 

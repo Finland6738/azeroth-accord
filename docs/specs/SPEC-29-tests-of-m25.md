@@ -60,6 +60,7 @@ Each of these tests is still whole on today's engine. `test_engine_backup` runs 
 | a table of records filled by hand, others' and the account's own | `test_backup` | another player's record comes from that player's computer (`Accept`), the account's own is written (`Put`) |
 | the alt's own `accounts` record put back by the import | `test_backup` | nobody writes it but the alt, which does at its login: the text still carries it, and the alt's recipes and contacts come back |
 | `rev + 1` after a restored record | `test_backup` | the next version of the record (`Mock.NextRev`): a stamp is not a number to add one to |
+| a table of bank requests filled by hand for the sizes and the clear | `test_settings` | the record comes from its author's computer (`Accept`), or is written (`Put`); *Clear guild data* empties the file and the harness makes the node again from it (`Tests/lib/engine_store.lua`); the real node is in `test_engine_clear` |
 
 ## `test_sync_levels.lua`
 

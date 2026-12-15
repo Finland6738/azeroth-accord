@@ -936,6 +936,7 @@ L["SHARE_REQUEST_LINE"] = "请求 %s：%s"
 L["SHARE_REQUEST_GIFT"] = "请求 %s：%s，小费 %d 金币"
 L["SHARE_LIKES_GIVEN"] = "此账号给出的点赞：%d（只保存在此电脑上；公会只看到匿名总数）"
 L["SHARE_HELLO_LINE"] = "插件版本 %s 和所持记录的指纹"
+L["SHARE_ENGINE_LISTS"] = "此电脑签名的列表共列出 %d 条记录，不含内容。"
 L["SHARE_OFFICER_LEDGER"] = "作为公证人写入的点赞账本条目：%d"
 L["SHARE_OFFICER_CFG"] = "公会设置记录：%d"
 

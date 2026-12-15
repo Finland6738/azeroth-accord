@@ -135,7 +135,12 @@ end
 builders.hello = function()
 	local v = ns.Compat and ns.Compat.AddonVersion and ns.Compat.AddonVersion() or nil
 	if not v and C_AddOns and C_AddOns.GetAddOnMetadata then v = C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version") end
-	return { L["SHARE_HELLO_LINE"]:format(tostring(v or "?")) }, {}
+	local lines = { L["SHARE_HELLO_LINE"]:format(tostring(v or "?")) }
+	-- the new sync engine (M30.5): what its lists say of this computer, as numbers
+	local live = ns.Engine and ns.Engine.Live
+	local n = live and live.OwnLists and live.OwnLists()
+	if n then lines[#lines + 1] = L["SHARE_ENGINE_LISTS"]:format(n) end
+	return lines, {}
 end
 
 builders.officer = function(guid)

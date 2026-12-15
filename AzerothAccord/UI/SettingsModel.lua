@@ -482,7 +482,7 @@ function Model.Sizes()
 				end
 			end
 		else
-			out.parts[#out.parts + 1] = { name = p.name, bytes = p.bytes }
+			out.parts[#out.parts + 1] = { name = p.name, bytes = p.bytes, records = p.records }   -- the engine's file says its records too
 		end
 	end
 	table.sort(out.parts, function(a, b)

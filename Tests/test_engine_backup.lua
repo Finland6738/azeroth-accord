@@ -240,6 +240,21 @@ describe("a backup that is put back on the engine", function()
 		eq(shown(), before, "nothing was written")
 	end)
 
+	it("a record that the engine lost with the guild's file comes back from the text", function()
+		login()
+		local id = ME .. ":171"
+		truthy(S():Put("recipes", id, recipe(ME, { 9 })))
+		local text = B():Export()
+		later(86400)
+		AzerothAccordVaultDB.key = { seed = SEED, pk = PUBLIC }
+		A().GuildKey:Clear()          -- Clear guild data: nothing is known of the recipe now
+		isNil(S():Get("recipes", id))
+		local summary = B():Import(text)
+		notNil(summary)
+		eq(canon(S():Get("recipes", id).ids), canon({ 9 }))
+		eq(AzerothAccordVaultDB.key.seed, SEED, "the key stayed through both")
+	end)
+
 	it("a damaged or cut text changes nothing: not the records, not the key", function()
 		login()
 		AzerothAccordVaultDB = AzerothAccordVaultDB or { format = 1 }

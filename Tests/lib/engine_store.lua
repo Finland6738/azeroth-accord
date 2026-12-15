@@ -172,3 +172,11 @@ function Store:Accept(set, rec, ctx)
 	if def.arrived then def.arrived(now.facade:Get(set, rec.id), ctx, held) end
 	return true
 end
+
+-- Clear guild data (M30.5): Engine/Live.lua empties the guild's file; the node of this client is made again from it at the next call
+local clear = Live.Clear
+function Live.Clear(key)
+	local freed = clear(key)
+	if now.key == key then now.key, now.ready = nil, nil end
+	return freed
+end

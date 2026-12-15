@@ -104,19 +104,56 @@ function GuildKey:Known()
 	return keys
 end
 
+-- The file of the new sync engine for this guild while the engine answers for the modules (M30.5), else nil. Read only.
+local function engineFile(key)
+	if not (key and ns.Store and ns.Store:OnEngine() and ns.Engine and ns.Engine.Vault) then return nil end
+	return (ns.Engine.Vault.Guild(key, false))
+end
+
+local ENGINE_PARTS = { "seals", "writers", "writer", "keep", "refused", "waiting", "half", "later", "left", "heard", "demoted" }
+
+-- Real numbers of the engine's file (M30.5): for each data set the bytes of its versions in the file and the records shown (`records`:
+-- what today's line says too); the engine's own sets together as `_engine`; then each other table of the file that holds something.
+local function engineParts(g)
+	local C, parts, bySet = ns.Config, {}, {}
+	for _, rev in pairs(g.revs) do
+		local name = type(rev) == "table" and rev.s
+		if type(name) == "string" then
+			name = name == "bank!" and "bank" or name:sub(1, 1) == "_" and "_engine" or name
+			bySet[name] = (bySet[name] or 0) + C.EstimateSize(rev)
+		end
+	end
+	for name, bytes in pairs(bySet) do
+		local known = ns.Store.SETS[name] ~= nil and ns.Store.IsActive(name)
+		parts[#parts + 1] = { name = name, bytes = bytes, records = known and ns.Store:Count(name) or nil }
+	end
+	for _, name in ipairs(ENGINE_PARTS) do
+		if type(g[name]) == "table" and next(g[name]) ~= nil then parts[#parts + 1] = { name = name, bytes = C.EstimateSize(g[name]) } end
+	end
+	return parts
+end
+
 -- The size of the current guild's data per top-level table, biggest first: { { name, bytes }, ... }, total (SPEC-09 §5);
--- nil when there is no data. No names: the key itself is not part of it.
+-- nil when there is no data. No names: the key itself is not part of it. With the new engine the records are in its file, not in
+-- `store`: the lines are those of the file (M30.5), and nothing that was shown is left out.
 function GuildKey:SizeParts()
 	local key = self:Current()
 	local db = ns.Config and ns.Config.db.account
 	local data = key and type(db) == "table" and db.guilds and db.guilds[key]
 	if type(data) ~= "table" then return nil, 0 end
 	local parts, total = {}, 0
+	local g = engineFile(key)
 	for name, value in pairs(data) do
-		if type(value) == "table" then
+		if type(value) == "table" and not (g and name == "store") then
 			local size = ns.Config.EstimateSize(value)
 			total = total + size
 			parts[#parts + 1] = { name = tostring(name), bytes = size }
+		end
+	end
+	if g then
+		for _, part in ipairs(engineParts(g)) do
+			total = total + part.bytes
+			parts[#parts + 1] = part
 		end
 	end
 	table.sort(parts, function(a, b)
@@ -158,7 +195,8 @@ function GuildKey:Clear(key, keep)
 	if ns.Config:IsReadOnly("account") then return false, "read-only" end
 	local data = db.guilds[key]
 	if type(data) ~= "table" then return 0 end
-	local before = ns.Config.EstimateSize(data)
+	local live, file = ns.Engine and ns.Engine.Live, ns.Engine and ns.Engine.Vault and ns.Engine.Vault.Guild(key, false)
+	local before = ns.Config.EstimateSize(data) + (file and ns.Config.EstimateSize(file) or 0)
 	local kept = {}
 	for _, name in ipairs(keep or GuildKey.KEEP_ON_CLEAR) do kept[name] = true end
 	for name in pairs(data) do
@@ -169,8 +207,11 @@ function GuildKey:Clear(key, keep)
 		end
 	end
 	data.lastSeen = now()
+	-- the new sync engine's file of this guild too, and what runs on it (M30.5): the key stays, the data come back from the guild
+	if live and live.Clear then live.Clear(key) end
 	if ns.Bus then ns.Bus:Emit("GUILD_CHANGED", key, key) end
-	return before - ns.Config.EstimateSize(data)
+	file = ns.Engine and ns.Engine.Vault and ns.Engine.Vault.Guild(key, false)
+	return before - ns.Config.EstimateSize(data) - (file and ns.Config.EstimateSize(file) or 0)
 end
 
 if ns.addon then ns.addon.GuildKey = GuildKey end

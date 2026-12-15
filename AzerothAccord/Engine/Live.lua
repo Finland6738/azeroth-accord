@@ -325,6 +325,31 @@ local function open()
 	end, { instance = true, onDrop = function() if state.g == g and not state.node then state.g, state.guild = nil, nil end end })   -- tried again by the tick
 end
 
+-- Clear guild data (M30.5): the guild's file is emptied, in memory and saved, and what runs for it begins again from nothing; the data come
+-- back from the guild, as the data of a computer that lost its file do (SPEC-29 §8.3). What waits is written first, so that nothing
+-- works on a table that is being emptied. THE KEY STAYS (SPEC-29 §10.3): it is this computer's, the same for every guild, and the
+-- guild knows it. A new one would need an officer's confirmation again (and an officer's, the Guild Master's or two officers'), the
+-- player would be told of an unknown key on their own character, and what the old key wrote would stay under it. Returns the bytes freed.
+function Live.Clear(key)
+	local running = state.g ~= nil and state.guild == key
+	if running then stop() end
+	local freed = Eng.Vault.Clear(key)
+	if running then open() end
+	return freed
+end
+
+-- How many records the lists signed by this computer name, all shelves it writes: a number for "What I share" (M30.5), never a name or a
+-- content. nil while there is no node that writes.
+function Live.OwnLists()
+	local node = state.node
+	if not (node and node.writer) then return nil end
+	local n = 0
+	for shelf = 1, node:IsOfficer() and 3 or 2 do
+		for _ in pairs(node.ledger:Entries(node.writer.key.writer, shelf)) do n = n + 1 end
+	end
+	return n
+end
+
 -- A page that needs the sets of the shelf `page` was opened or closed. `sets`: those that it shows, which come first.
 function Live.Page(name, sets)
 	if sets then

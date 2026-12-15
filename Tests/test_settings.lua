@@ -23,7 +23,17 @@ local function request(requester, n, status)
 	local rec = { id = id, author = requester, rev = 1, time = GetServerTime(), requester = requester, kind = "withdraw", status = status or "open",
 		itemID = LINEN, count = 20, created = GetServerTime(), history = { { s = "open", by = requester, t = GetServerTime() } } }
 	if rec.status ~= "open" then rec.author = OFF end
-	S():Records("bankreq")[id] = rec
+	if Mock.engine then   -- a record comes from the computer of its author (annex B of SPEC-29: "a table filled by hand")
+		if rec.author == ME then
+			local fields = {}
+			for k, v in pairs(rec) do if k ~= "id" and k ~= "author" and k ~= "rev" and k ~= "time" then fields[k] = v end end
+			truthy(S():Put("bankreq", id, fields))
+		else
+			truthy(S():Accept("bankreq", rec, { sender = rec.author == OFF and "Boss" or "Bob", dist = "GUILD" }))
+		end
+	else
+		S():Records("bankreq")[id] = rec
+	end
 	A().Bus:Emit("STORE_CHANGED", "bankreq", id, "remote")
 end
 
