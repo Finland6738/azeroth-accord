@@ -347,7 +347,7 @@ Today `Sync`, `Store`, `Vouch`, `Manifest`, `Transport`, `Codec` and `Executor` 
 - each component can be tested alone, with fakes for its neighbours;
 - one way in, one rule of validity for all the sets.
 
-If M29.6 ends over these numbers, the design failed its own purpose, and that is said openly. **On 2026-12-14: 6,503 lines without the facade of M30, and one file of 1,167** (§9.5). **On 2026-12-15, with the facade: 7,961, the longest file 580.** The goal of 6,500 lines is missed; the one for a file and the other three hold.
+If M29.6 ends over these numbers, the design failed its own purpose, and that is said openly. **On 2026-12-14: 6,503 lines without the facade of M30, and one file of 1,167** (§9.5). **On 2026-12-15, with the facade: 7,961, the longest file 580.** The goal of 6,500 lines is missed; the one for a file and the other three hold. **On 2026-12-15, with the rules of the members' sets and the instances (M30.2): 8,443**, the longest file 555. It is under today's 8,992, the limit of §12.5, by 6%: M30.3 to M30.5 have about 500 lines left before that rule stops the work.
 
 ## 8. The data
 

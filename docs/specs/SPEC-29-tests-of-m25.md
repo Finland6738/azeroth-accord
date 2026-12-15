@@ -8,9 +8,32 @@
 | **rewritten** | the need stays, the rule is another one; the reason says which |
 | **gone** | the rule does not exist any more; the reason says why |
 
-The tests of the modules (likes, bank, roster, polls and the others) are not here: they all are *still*, and M30.1 runs them with both engines.
+The tests of the modules (likes, bank, roster, polls and the others) have no row each: they all are *still*, and run on both engines (`AZACCORD_ENGINE=1`). What had to be written again in them is in the next section.
 
 **289 tests in 15 files: 164 still, 99 rewritten, 26 gone.**
+
+## The tests of the modules that were written again (M30.2)
+
+The rule: what the player gets must be the same on both engines, so a test keeps asking for that. Only what looks at today's **messages, counters and numbers** is another thing there. Each of these tests is still whole on today's engine.
+
+| What the test looked at | Where | On the new engine |
+|---|---|---|
+| a version as `1, 2, 3`, given back by an editor (`base`) | `test_handbook`, `test_builds`, `test_buildkit`, `test_guides`, `test_mentors` | the version that was read is given back: a stamp. On both engines |
+| "a client that does not know the set": its summaries, what is pushed to it | `test_news`, `test_board`, `test_auctions`, `test_goals`, `test_mentors`, `test_recipe_catalogue`, `test_buildkit`, `test_addons_census` | it still holds nothing of the set, and who comes later still gets it. The summaries are gone: the guild changes over on one day |
+| an officer's relay makes a former writer's record good | `test_news`, `test_store` | refused: who carries proves nothing, an officer's confirmation does (T7) |
+| counters in `/accord debug` (`stats.bySet`, `reasons`) | `test_store`, `test_orders`, `test_handbook`, `test_legacy` | the gate has its own. **Owed by M30.5**: refusals by set in the report |
+| the count that `Store:Prune` returns | `test_orders`, `test_addons_census` | they went at the change of day, by the end in each record: the test looks at what is left |
+| "older" for a closed record that comes again | `test_news`, `test_guides` | "locked": there is no order of numbers, the state says it |
+| of two entries of the guild message with the same text and day the later one stays | `test_motd_history` | the first one, on every client (*append*, annex A) |
+| a deletion of nothing (a withdrawal by an old version) | `test_addons_census`, `test_availability` | nothing is kept of it; an old withdrawal is the importer's (M31) |
+| a deletion that carries the fields of what it deletes | `test_recipe_scan` | a mark has no content, and is judged by what it deletes |
+| one whisper that asks the author for one set | `test_recipe_sync` | the shelf of the pages is brought, from whoever has it: `test_engine_members`, *a view that needs one member's records* |
+| guides that travel only when a page asks | `test_guides` | they come with the shelf of the pages |
+| a table of records emptied or filled by hand | `test_auctions`, `test_store`, `test_left_members`, `test_digest` | a record comes from a computer of its author |
+| a set invented by the test | `test_community` | it has no number on the wire; a real one says the same (`test_legacy`, *switched off*) |
+| the `HELLO` that says who takes rare sightings | `test_rares` | the own record says it |
+| `HELLO`, the types in the queue | `test_instance_pause` | the beacons, and what the queue holds |
+| a list that reaches the others in 60 or 300 s | `test_handbook`, `test_addons_census` | a page over a message is asked for after its list (180 s); the key of who leaves at once is confirmed up to 15 minutes later |
 
 ## `test_sync_levels.lua`
 

@@ -74,7 +74,7 @@ function Live.Build(opts)
 		came = function(rev, name) if facade then facade:Came(rev, name) end end,
 		changed = function(set, tag) if facade then facade:Changed(set, tag) end end })
 	opts.g.later, opts.g.left = opts.g.later or {}, opts.g.left or {}
-	facade = Eng.Facade.New({ node = node, later = opts.g.later, after = ns.Compat.After, gone = opts.gone, defs = ns.Store.SETS, store = ns.Store, active = ns.Store.IsActive,
+	facade = Eng.Facade.New({ node = node, later = opts.g.later, after = ns.Compat.After, gone = opts.gone, defs = ns.Store.SETS, store = ns.Store, active = function(set) return ns.Store.IsActive(set) end,
 		size = function(rec) return ns.Config.EstimateSize(rec) end, emit = opts.emit, sameAccount = Live.SameAccount, failed = Live.Failed,
 		resting = resting, left = opts.g.left, dropped = function(set, rec) return ns.Store:IsDropped(set, rec) end })
 	return facade, node

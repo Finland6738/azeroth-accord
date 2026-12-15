@@ -88,6 +88,10 @@ describe("who writes the board (NEWS-01, NEWS-04)", function()
 	end)
 
 	it("takes what an officer relays, also of an author that lost the rank", function()
+		if Mock.engine then   -- who carries proves nothing: an officer's computer has to confirm it (SPEC-29 §10.4, Tests/test_engine_authority.lua)
+			refused(post(BOB, 1), OFF, "authority")
+			return
+		end
 		taken(post(BOB, 1), OFF)
 		refused(post(BOB, 1, { rev = 2, title = "Again" }), BOB, "authority")
 	end)
@@ -205,7 +209,7 @@ describe("the end of an announcement (SPEC-18 §3.4)", function()
 		Mock.StepClock(10 * DAY + 1)
 		S():Prune()
 		eq(S():Count("news"), 1)
-		eq(select(2, accept(rec, OFF)), "older")
+		eq(select(2, accept(rec, OFF)), Mock.engine and "locked" or "older")   -- the engine has no order of numbers: the state says it
 		Mock.StepClock(18 * DAY + 1)
 		S():Prune()
 		eq(S():Count("news"), 0)
@@ -268,6 +272,7 @@ describe("the list", function()
 
 	it("shows 30 at most, and searches title, text and author", function()
 		for i = 1, 20 do taken(post(OFF, i, { created = now() - i * 60 })) end
+		if Mock.engine then taken(writers(OFF, { { i = 2, n = "Veteran" } })) end   -- so that Ann may write: a relay alone proves nothing there
 		for i = 1, 15 do taken(post(ANN, i, { created = now() - i * HOUR }), OFF) end
 		eq(#N():List(), 30)
 		eq(#N():List({ search = "ann" }), 10)
@@ -694,6 +699,10 @@ describe("the board between clients", function()
 		sim:client(3):login()
 		truthy(sim:advanceUntil(function() return sim:client(3):addon().Store:Count("news") == 1 end, 25 * 60), "the newcomer")
 		sim:advance(600)
+		if Mock.engine then   -- the rest is about the summaries of today's protocol: a whole guild changes over on one day
+			eq(old.Store:Count("news"), 0)
+			return
+		end
 		local s, c, ec = old.Sync:EncodeSummary(), old.Sync:EncodeSummary(nil, true), old.Sync:EncodeSummary(nil, "ec")
 		for i = 1, 3 do
 			local Sy = sim:client(i):addon().Sync

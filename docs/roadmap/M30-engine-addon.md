@@ -21,7 +21,9 @@
 - Depends on: M30.1
 - Scope: the sets every member sees, in the order of M26.2: accounts, contacts and recipes; co-play, activity and quests; calendar, season and availability; orders, board and auctions; handbook, news, polls and community.
 - Done when:
-  - [ ] Each set has its row of M26.2 in the code, its rules and its tests green.
+  - [x] Each set has its row of M26.2 in the code, its rules and its tests green. On 2026-12-15 the 23 test files of this step are green on both engines. What had to be written again in them, and why, is in [annex B](../specs/SPEC-29-tests-of-m25.md#the-tests-of-the-modules-that-were-written-again-m302).
+- Done with it: the raid's sets inside an instance, as today ([SPEC-29 §6.6](../specs/SPEC-29-sync-engine.md#66-inside-an-instance-m302)).
+- Left to others: the refusals by set in `/accord debug` (M30.5); the numbers of versions that the modules save (M31.1); a conflict of the handbook that came in while the client was still opening the guild's file is in `State`, and nobody is told of it until the page shows it (M30.4).
 - Suggested: Opus, high. It may be shipped in more than one pull request.
 
 ## M30.3 — Officers' sets, likes and votes

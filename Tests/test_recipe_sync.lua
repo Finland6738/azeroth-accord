@@ -148,6 +148,7 @@ describe("asking for one set of one author (Sync:RequestSet)", function()
 	end
 
 	it("sends one small WHISPER REQ to the author when it is online, and gets the author's records of that set only", function()
+		if Mock.engine then return end   -- today's messages. On the engine: Tests/test_engine_members.lua, "a view that needs one member's records"
 		local sim = Sim.new{ clients = 4, seed = 31, loss = deaf(3) }
 		recipeRecord(sim:client(1), numbers(120))
 		sim:client(1):addon().Store:Put("contacts", sim:client(1):guid(), { battleTag = "One#1" })
@@ -168,6 +169,7 @@ describe("asking for one set of one author (Sync:RequestSet)", function()
 	end)
 
 	it("the same request is not repeated within five minutes, and an unknown set or author is refused", function()
+		if Mock.engine then return end   -- today's messages. On the engine: Tests/test_engine_members.lua, "a view that needs one member's records"
 		local sim = Sim.new{ clients = 3, seed = 33, loss = deaf(3) }
 		recipeRecord(sim:client(1), numbers(10))
 		sim:advance(40)
@@ -184,6 +186,7 @@ describe("asking for one set of one author (Sync:RequestSet)", function()
 	-- sync v2 (SPEC-28 SYN-12, SYN-15, SYN-41): with the author offline, the guildmate asked is chosen by a hash among those
 	-- present (an officer, or a member whose copy is checked against the author's vouched row)
 	it("with the author offline one guildmate is asked and answers from the copy it holds", function()
+		if Mock.engine then return end   -- today's messages. On the engine: Tests/test_engine_members.lua, "a view that needs one member's records"
 		local sim = Sim.new{ clients = 5, officers = { 2 }, seed = 35, loss = deaf(4) }
 		recipeRecord(sim:client(1), numbers(30))
 		sim:advance(60)
@@ -200,6 +203,7 @@ describe("asking for one set of one author (Sync:RequestSet)", function()
 	end)
 
 	it("nobody online that may deliver means nothing is sent, and the next try is not held back", function()
+		if Mock.engine then return end   -- today's messages. On the engine: Tests/test_engine_members.lua, "a view that needs one member's records"
 		-- without the manifest nobody vouches a row, so a member's copy could not be checked (SPEC-28 SYN-15)
 		local sim = Sim.new{ clients = 3, seed = 37, loss = deaf(3), manifest = false }
 		recipeRecord(sim:client(1), numbers(10))
@@ -218,6 +222,7 @@ describe("asking for one set of one author (Sync:RequestSet)", function()
 
 	-- sync v2 (SPEC-28 SYN-12): any member answers with what it holds; the asker checks it against a vouched row
 	it("a member that is not an officer answers for somebody else's records", function()
+		if Mock.engine then return end   -- today's messages. On the engine: Tests/test_engine_members.lua, "a view that needs one member's records"
 		local sim = Sim.new{ clients = 3, seed = 39 }
 		recipeRecord(sim:client(1), numbers(10))
 		sim:advance(40)
@@ -232,6 +237,7 @@ describe("asking for one set of one author (Sync:RequestSet)", function()
 	end)
 
 	it("answers at most 20 set requests per minute to one sender", function()
+		if Mock.engine then return end   -- today's messages. On the engine: Tests/test_engine_members.lua, "a view that needs one member's records"
 		local sim = Sim.new{ clients = 2, seed = 41 }
 		recipeRecord(sim:client(1), numbers(5))
 		sim:advance(40)
@@ -246,6 +252,7 @@ describe("asking for one set of one author (Sync:RequestSet)", function()
 	end)
 
 	it("a request for every set ('*') still gets the GUILD answer for everyone", function()
+		if Mock.engine then return end   -- today's messages. On the engine: Tests/test_engine_members.lua, "a view that needs one member's records"
 		local sim = Sim.new{ clients = 3, seed = 43, loss = deaf(3) }
 		recipeRecord(sim:client(1), numbers(10))
 		sim:advance(40)

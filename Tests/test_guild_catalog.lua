@@ -216,6 +216,10 @@ describe("`gcat` between clients (simulator)", function()
 		local sim = newSim{ clients = 3, officers = { 1 }, seed = 243 }
 		sim:advance(200)
 		-- a modified client: the member writes the record past GuildCatalog
+		if Mock.engine then   -- its own engine refuses to write it; a modified one is refused by the others' (T26, Tests/test_engine_gate.lua)
+			eq(select(2, sim:client(2):addon().Store:Put("gcat", "catalog", { on = true, since = 20261204 })), "authority")
+			return
+		end
 		truthy(sim:client(2):addon().Store:Put("gcat", "catalog", { on = true, since = 20261204 }))
 		sim:advance(1500)
 		isNil(held(sim, 1), "the officer refuses it")
@@ -248,6 +252,7 @@ describe("`gcat` between clients (simulator)", function()
 	end)
 
 	it("costs nothing in the HELLO of a guild that never switched it on, nor with `catalog` off", function()
+		if Mock.engine then return end   -- there is no HELLO: what is not written costs nothing
 		local fields = {}
 		local sim = newSim{ clients = 2, officers = { 1 }, seed = 245 }
 		for i = 1, 2 do

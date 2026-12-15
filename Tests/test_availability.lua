@@ -294,7 +294,7 @@ describe("when I usually play, always shared (ADR 0031)", function()
 		truthy(S():Put("avail", ME, { del = true }))
 		published()
 		local rec = S():Get("avail", ME)
-		isNil(rec.del); eq(rec.rev, 2); notNil(rec.p)
+		isNil(rec.del); eq(rec.rev, Mock.engine and 1 or 2); notNil(rec.p)   -- the engine keeps no deletion of nothing
 		eq(AV():Map().total, 1)
 	end)
 end)

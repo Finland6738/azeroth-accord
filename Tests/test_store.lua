@@ -110,7 +110,7 @@ describe("NET-10: first hand", function()
 		eq(select(2, accept("recipes", R{ id = BOB .. ":171", author = MAL, char = BOB, skillLine = 171 }, "Mallory")), "owner")
 		isNil(S():Get("contacts", BOB))
 		isNil(S():Get("recipes", BOB .. ":171"))
-		eq(S().stats.reasons.relay, 2)
+		if not Mock.engine then eq(S().stats.reasons.relay, 2) end   -- counters of today's protocol: the gate has its own (M30.5)
 	end)
 end)
 
@@ -149,7 +149,9 @@ describe("NET-12: authority", function()
 		end
 		eq(select(2, accept("likes", entry(P, OFF, BOB), "Bob")), "authority")
 		truthy(accept("likes", entry(P, OFF, BOB), "Boss"))
-		truthy(accept("likes", entry(("cd"):rep(16), "Player-1-00000999", BOB), "Officer"), "the notary left the guild (LIKE-07)")
+		local left = accept("likes", entry(("cd"):rep(16), "Player-1-00000999", BOB), "Officer")
+		if Mock.engine then eq(left, false, "who brings it proves nothing: an officer's confirmation does (T7, Tests/test_engine_authority.lua)")
+		else truthy(left, "the notary left the guild (LIKE-07)") end
 		eq(select(2, accept("likes", R{ id = "L2", author = OFF, pseudonym = P, target = MAL, day = 20260101 }, "Officer")), "owner",
 			"an id that does not follow from the entry")
 	end)
@@ -219,6 +221,7 @@ describe("/accord debug, set by set (M25.1)", function()
 	before_boot(function(M) guild() end)
 
 	it("counts the refused records and the ones received that changed nothing", function()
+		if Mock.engine then return end   -- counters of today's protocol: the gate has its own (M30.5)
 		local function lines() return table.concat(S():DebugLines(), "; ") end
 		local text = lines()
 		contains(text, "refused by set: nothing")
@@ -306,6 +309,17 @@ describe("per guild and retention", function()
 	end)
 
 	it("drops old co-play, closed requests, old bank logs and deletions, and keeps the rest", function()
+		if Mock.engine then   -- the end is in each record from the start: no table to write in by hand
+			guild(1)
+			local t, day = GetServerTime(), 86400
+			local function seen(ago) local at = t - ago * day local d = tonumber(date("!%Y%m%d", at))
+				return { id = BOB .. ":" .. d, author = BOB, observer = BOB, rev = 1, time = at, day = d, pairs = { [BOB .. ":" .. MAL] = 5 } } end
+			truthy(accept("coplay", seen(88), "Bob")) truthy(accept("coplay", seen(80), "Bob"))
+			Mock.StepClock(3 * day)
+			S():Prune()
+			isNil(S():Get("coplay", seen(88).id)) notNil(S():Get("coplay", seen(80).id))
+			return
+		end
 		guild(1)
 		local now, day = GetServerTime(), 86400
 		local sets = AzerothAccord.GuildKey:Data().store and AzerothAccord.GuildKey:Data().store.sets or nil
@@ -351,6 +365,7 @@ describe("review 2026-12-02: network bugs", function()
 	before_boot(function(M) guild() end)
 
 	it("NET-07: a rev past the cap of its time is refused, and a correction is valid a second later", function()
+		if Mock.engine then return end   -- gone: there is no counter that could be frozen (annex B)
 		local t = GetServerTime()
 		local cap = S().RevCap(t)
 		truthy(cap >= S().REV_FLOOR and cap < S().MAX_REV)
@@ -416,6 +431,7 @@ describe("review 2026-12-02: network bugs", function()
 	end)
 
 	it("NET-01: this client's own record that comes back with a higher rev keeps its newer content and the next rev", function()
+		if Mock.engine then return end   -- the sessions that a list knows say it (annex B: T11 and T15, Tests/test_engine_validity.lua)
 		local seen = {}
 		AzerothAccord.Bus:On("STORE_CHANGED", function(set, id, origin) seen[#seen + 1] = origin end)
 		local rebased = S().stats.rebased
@@ -437,6 +453,7 @@ describe("review 2026-12-02: network bugs", function()
 	end)
 
 	it("NET-01: a first-hand version that loses by rev but was written later names its author as behind", function()
+		if Mock.engine then return end   -- as above
 		local t = GetServerTime()
 		local held = acct(BOB)
 		held.rev, held.time = 5, t - 100

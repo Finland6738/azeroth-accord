@@ -332,7 +332,12 @@ describe("review DAT-05 and DAT-10", function()
 		Mock.Fire("SKILL_LINES_CHANGED")
 		eq(record(MINING).del, true, "a deletion replaces the list")
 		isNil(record(ALCHEMY).del, "the profession kept stays")
-		truthy(S():Check("recipes", S().Copy(record(MINING)), { sender = "Testchar" }), "other clients accept the deletion")
+		if not Mock.engine then truthy(S():Check("recipes", S().Copy(record(MINING)), { sender = "Testchar" }), "other clients accept the deletion")
+		else   -- a mark has no content: it is judged by what it deletes
+			local facade, marks = AzerothAccord.Engine.Live.Facade(), 0
+			for _, rev in pairs(facade.host.node.ledger.revs) do if rev.s == "recipes" and rev.k == 1 then marks = marks + 1 eq(facade:Rule(rev), true) end end
+			eq(marks, 1)
+		end
 		eq(Scan():DropAbandoned(), 0, "once")
 	end)
 

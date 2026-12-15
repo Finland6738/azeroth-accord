@@ -756,6 +756,10 @@ describe("one catalogue reaches the guild (simulator)", function()
 		local ok = sim:advanceUntil(function() return sim:client(3):addon().Store:Get("recipecat", "165") ~= nil end, 300)
 		truthy(ok, "the newcomer holds the catalogue")
 		sim:advance(600)   -- and the older sets
+		if Mock.engine then   -- the rest is about the summaries of today's protocol: a whole guild changes over on one day
+			eq(old.Store:Count("recipecat"), 0)
+			return
+		end
 		-- the summaries an older client compares are the same as its own
 		local s, c = old.Sync:EncodeSummary(), old.Sync:EncodeSummary(nil, true)
 		for i = 1, 3 do

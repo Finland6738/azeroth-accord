@@ -390,6 +390,7 @@ describe("the deal (SPEC-17 §6.2)", function()
 		truthy(B():Act(p.id, "confirm", BOB))
 		eq(B():Get(p.id).state, "closed")
 		local held, d = S().Copy(S():Get("board", p.id)), S().Copy(S():Get("board", "D" .. p.id:sub(2) .. ":" .. BOB))
+		if Mock.engine then held.rev, d.rev = 2, 1 end   -- as a computer of today would number them: a stamp is no `rev` of an old copy
 		Mock.Advance(6 * DAY, 3600)
 		S():Prune()
 		eq(S():Count("board"), 2)
@@ -643,6 +644,10 @@ describe("the board between clients", function()
 		sim:client(3):login()
 		truthy(sim:advanceUntil(function() return sim:client(3):addon().Store:Count("board") == 2 end, 25 * 60), "the newcomer")
 		sim:advance(600)
+		if Mock.engine then   -- the rest is about the summaries of today's protocol: a whole guild changes over on one day
+			eq(old.Store:Count("board"), 0)
+			return
+		end
 		local s, c = old.Sync:EncodeSummary(), old.Sync:EncodeSummary(nil, true)
 		for i = 1, 3 do
 			local Sy = sim:client(i):addon().Sync

@@ -184,6 +184,17 @@ describe("the engine inside an instance", function()
 		eq(body(a, "recipes", b.guid .. ":171"), 5) isNil(body(a, "accounts", b.guid))
 	end)
 
+	it("an announcement of the own key that waited when the instance began still goes", function()
+		local net = guild(2, { 1 })
+		local a, sent = net.clients[2], nil
+		a.node.wire:Send("I", ("x"):rep(105), "GUILD", nil, "control", "I")
+		a.node.wire:Send("B", ("x"):rep(121), "GUILD", nil, "control", "B")
+		a.inside = true
+		sent = watch(net, a)
+		net:advance(5)
+		deepEq(sent, { I = 1 })
+	end)
+
 	it("costs nothing while the others go on: no job, no packet, no list looked at", function()
 		local net = guild(6, { 1 })
 		local raider, late = net.clients[2], net.clients[3]

@@ -90,6 +90,12 @@ local function request(requester, n, status)
 	local rec = { id = id, author = requester, rev = 1, time = t, requester = requester, kind = "withdraw", status = status or "open",
 		itemID = LINEN, count = 20, created = t, history = { { s = "open", by = requester, t = t } } }
 	if rec.status ~= "open" then rec.history[2] = { s = rec.status, by = OFF, t = t } end
+	if Mock.engine then   -- as the requester's computer wrote it: the tables there are not to be written by hand
+		if rec.status ~= "open" then rec.author = OFF end   -- who decided
+		local by = S():MemberByGUID(rec.author).name
+		truthy(S():Accept("bankreq", rec, { sender = by, dist = "GUILD" }))
+		return id
+	end
 	S():Records("bankreq")[id] = rec
 	A().Bus:Emit("STORE_CHANGED", "bankreq", id, "remote")
 	return id
@@ -317,6 +323,13 @@ describe("things that wait", function()
 		local id = request(BOB, 1)
 		session()
 		local rec = S():Records("bankreq")[id]
+		if Mock.engine then
+			rec = S().Copy(rec)
+			local t = GetServerTime()
+			rec.author, rec.rev, rec.time, rec.status = OFF, 2, t, "approved"
+			rec.history[2] = { s = "approved", by = OFF, t = t }
+			truthy(S():Accept("bankreq", rec, { sender = S():MemberByGUID(OFF).name, dist = "GUILD" }))
+		end
 		rec.status = "approved"
 		again()
 		eq(row("pending").n, 1)

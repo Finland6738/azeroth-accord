@@ -23,7 +23,7 @@ Node.RESUME = { 5, 60 }     -- seconds after the instance, as Sync.RESUME_DELAY
 Node.BY_HAND = 120          -- seconds in which the answers to what the player asked for are taken here
 Node.HAND_AGAIN = 35        -- seconds: nothing came, so it is asked again, while that time lasts. The others may have told the list to everybody a
                             -- moment before, and then they do not answer (Exchange.JUST), nor the same question twice in half a minute
-local GOES_ON = { E = true, D = true }   -- of what waits to be sent when an instance begins
+local GOES_ON = { E = true, D = true, I = true }   -- of what waits to be sent when an instance begins: the own key is announced once
 
 function Node:IsAway() return self.host.away ~= nil and self.host.away() == true end
 

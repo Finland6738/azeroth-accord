@@ -114,7 +114,8 @@ describe("the guild's switches (SPEC-19 §2.2)", function()
 		eq(S().stats.rejected, before, "its records are ignored, nobody is counted against")
 		truthy(C():SetMe("rares", true))
 		truthy(S().IsActive("testfeature"))
-		truthy(S():Accept("testfeature", rec, { sender = "Officer", dist = "GUILD" }))
+		-- an invented set has no number on the wire of the new engine: there a real one says the same (Tests/test_legacy.lua, "switched off")
+		if not Mock.engine then truthy(S():Accept("testfeature", rec, { sender = "Officer", dist = "GUILD" })) end
 		S().SETS.testfeature = nil
 	end)
 end)

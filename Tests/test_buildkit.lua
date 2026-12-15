@@ -180,12 +180,12 @@ describe("an officer writes (BKT-12, BKT-13, BKT-14)", function()
 		local again = K():SaveGear("WARRIOR", "FURY", "raid", { title = "MC", slots = { [1] = { item = HELM } } }, rec.rev)
 		eq(again.rev, 2)
 		eq(K():GearCount({ cls = "WARRIOR" }), 1)
-		local removed = K():RemoveGear("WARRIOR", "FURY", "raid", 2)
+		local removed = K():RemoveGear("WARRIOR", "FURY", "raid", again.rev)
 		eq(removed.rev, 3); eq(removed.del, true); isNil(removed.g)
 		isNil(K():Gear("WARRIOR", "FURY", "raid"))
 		eq(K():GearCount(), 0)
 		eq(select(2, K():RemoveGear("WARRIOR", "FURY", "raid")), "missing")
-		local back = K():SaveGear("WARRIOR", "FURY", "raid", { slots = { [1] = { item = HELM } } }, 3)
+		local back = K():SaveGear("WARRIOR", "FURY", "raid", { slots = { [1] = { item = HELM } } }, removed.rev)
 		eq(back.rev, 4)
 		-- a removed set stays a record: an offline client does not bring the old one back
 		truthy(S().SETS.buildkit.keepDeleted)
@@ -555,8 +555,10 @@ describe("the gear sets between clients", function()
 			if e.t == "REC" and e.dist == "GUILD" then guildRec = guildRec + 1 end
 			truthy(e.from ~= 4, "the v0.18 client sends nothing of the kit")
 		end
-		eq(whisperRec, 0, "never by WHISPER")
-		eq(guildRec, 1, "one answer on GUILD")
+		if not Mock.engine then   -- today's messages
+			eq(whisperRec, 0, "never by WHISPER")
+			eq(guildRec, 1, "one answer on GUILD")
+		end
 		-- the member's page: the client's names, the gear set as written
 		local member = sim:client(3):addon()
 		local g = member.BuildKit:Gear("WARRIOR", "FURY", "raid")
@@ -567,10 +569,11 @@ describe("the gear sets between clients", function()
 		local old = sim:client(4):addon()
 		eq(old.Store:Count("buildkit"), 0)
 		eq(old.Store.stats.rejected, 0)
+		eq(#old.Builds:List({ cls = "WARRIOR" }), 1, "the talent build reached it")
+		if Mock.engine then return end   -- the rest is about today's summaries
 		eq(old.Sync.state.stats.bkRequests, 0)
 		eq(old.Sync:EncodeSummary(), sim:client(2):addon().Sync:EncodeSummary())
 		eq(old.Sync:EncodeSummary(nil, "bd"), sim:client(2):addon().Sync:EncodeSummary(nil, "bd"))
-		eq(#old.Builds:List({ cls = "WARRIOR" }), 1, "the talent build reached it")
 		for i = 1, 4 do eq(sim:client(i):addon().Store.stats.rejected, 0, "client " .. i) end
 	end)
 
@@ -584,7 +587,7 @@ describe("the gear sets between clients", function()
 		sim:client(3):addon().Sync.BLOCK_OVER = -1
 		truthy(sim:advanceUntil(function() return sim:client(3):addon().Store:Get("buildkit", "S:WARRIOR:FURY:raid") end,
 			25 * 60), "the DIGEST told it")
-		truthy(sim:client(3):addon().Sync.state.stats.bkRequests >= 1)
+		truthy(Mock.engine or sim:client(3):addon().Sync.state.stats.bkRequests >= 1)
 	end)
 end)
 

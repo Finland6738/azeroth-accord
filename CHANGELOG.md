@@ -29,6 +29,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - **In the new sync engine: a record that waits for another one of its set, or ends with it, is judged when the whole set is there** (`Engine/Facade.lua`): a crafter's part and its order, after a login. What ends during a day goes at the hourly look, as today.
 - **In the new sync engine: what a whole raid saw is not written by everybody at the moment it leaves the instance** (`Engine/Facade.lua`): each computer waits a time of its own, and hears the others first.
 
+### Changed
+
+- **The tests of the members' sets run on both sync engines** ([M30.2](docs/roadmap/M30-engine-addon.md), [SPEC-29 annex B](docs/specs/SPEC-29-tests-of-m25.md)). Where a test looked at today's messages, counters or numbers it was written again, with the reason. For the new engine, which is switched off, one line changes: it asks again at each record whether the guild has the set switched on (`Engine/Live.lua`).
+
 ## [0.29.0] - 2026-12-14
 
 ### Read first

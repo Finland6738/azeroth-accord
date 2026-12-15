@@ -596,6 +596,10 @@ describe("the mentor offers between clients", function()
 		sim:client(3):login()
 		truthy(sim:advanceUntil(function() return #sim:client(3):addon().Mentors:List() == 1 end, 25 * 60), "the newcomer")
 		sim:advance(600)   -- and the older sets
+		if Mock.engine then   -- the rest is about the summaries of today's protocol: a whole guild changes over on one day
+			eq(old.Store:Count("mentor"), 0)
+			return
+		end
 		-- the summaries an older client compares are the same as its own
 		local s, c = old.Sync:EncodeSummary(), old.Sync:EncodeSummary(nil, true)
 		for i = 1, 3 do

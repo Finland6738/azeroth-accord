@@ -285,6 +285,38 @@ describe("who left the guild (#473)", function()
 	end)
 end)
 
+-- Today one whisper asks the author, or who holds a copy, for that set alone. The engine brings the whole shelf of the pages, from anybody.
+describe("a view that needs one member's records", function()
+	it("gets them from who has them, the author away or not, and does not ask twice", function()
+		local sim = guild{ clients = 4, officers = { 2 }, seed = 33, levels = true }
+		local function list(c) return { char = c:guid(), skillLine = 171, name = "Alchemy", rank = 250, maxRank = 300, ids = c:addon().Recipes.Encode({ 2003, 2006 }), n = 2 } end
+		for i = 1, 4 do if i ~= 3 then sim:client(i):addon().Sync:Want({ "recipes" }) end end
+		sim:advance(60)
+		local author, viewer = sim:client(1), sim:client(3):addon()
+		local id = author:guid() .. ":171"
+		truthy(author:addon().Store:Put("recipes", id, list(author)))
+		sim:advance(120)
+		isNil(viewer.Store:Get("recipes", id), "no page is open there")
+		eq(viewer.Sync:RequestSet("nonsense", author:guid()), "invalid") eq(viewer.Sync:RequestSet("recipes", nil), "invalid")
+		eq(viewer.Sync:RequestSet("recipes", sim:client(3):guid()), "own")
+		author:logout()
+		sim:advance(5)
+		local status, name = viewer.Sync:RequestSet("recipes", author:guid())
+		eq(status, "sent") notNil(name)
+		eq(viewer.Sync:RequestSet("recipes", author:guid()), "recent")
+		truthy(sim:advanceUntil(function() return viewer.Store:Get("recipes", id) ~= nil end, 240), "from who holds a copy")
+		eq(viewer.Recipes:Lookup(author:guid(), 171).ids[1], 2003)
+	end)
+
+	it("says that nobody is there", function()
+		local sim = guild{ clients = 2, officers = { 1 }, seed = 34, levels = true }
+		local other = sim:client(1):guid()
+		sim:client(1):logout()
+		sim:advance(30)
+		eq(sim:client(2):addon().Sync:RequestSet("recipes", other), "nobody")
+	end)
+end)
+
 describe("who takes rare sightings (SPEC-19 §3.3)", function()
 	it("is known from each one's own record: there is no greeting to say it in", function()
 		local sim = guild{ clients = 4, officers = { 1 }, seed = 152, setup = function(M) M.features = { community = true } M.creatures.Zone("Hillsbrad Foothills") end }

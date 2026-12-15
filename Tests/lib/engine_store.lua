@@ -82,6 +82,8 @@ function Store:Accept(set, rec, ctx)
 	if not Live.Facade() or (Store.SETS[set] and Store.SETS[set].volatile) then return old.Accept(self, set, rec, ctx) end
 	local def = Store.SETS[set]
 	if not def or not Store.IsActive(set) then return refuse("set") end
+	-- the game carries on GUILD only what a member says, and a whisper of somebody else is dropped (Node:Got)
+	if ctx.sender and not Store:Member(ctx.sender) then return refuse(Store:RosterReady() and "sender" or "roster") end
 	local shape = Store.ValidShape(set, rec)
 	if shape then return refuse(shape) end
 	if self:IsDropped(set, rec) then return refuse("expired") end
@@ -102,6 +104,10 @@ function Store:Accept(set, rec, ctx)
 	if def.owner then
 		local ok, why = def.owner(rec, self)
 		if not ok then
+			local by, of = ctx.sender and Store:Member(ctx.sender), member(rec.author)
+			-- asked first today: may the sender bring it at all, and is the author one of the set's writers
+			if why == "wait" and by and not by.officer and not Store:SameAccount(by.guid, rec.author) then return refuse("relay") end
+			if why ~= "wait" and def.writer and by and of and Store:SameAccount(by.guid, rec.author) and not def.writer(rec, of) then return refuse("authority") end
 			if why == "wait" and def.wait then def.wait(rec, ctx) end
 			local author = member(rec.author)
 			local by = ctx.sender and Store:Member(ctx.sender)

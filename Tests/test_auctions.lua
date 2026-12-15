@@ -222,11 +222,13 @@ describe("the rule, the same on every client (SPEC-17 §9.3)", function()
 		truthy(accept(bid(a.id, CAT, 80, { rev = 3, at = t0, time = now(), state = "bid" })))
 		eq(U():Get(a.id).best.guid, CAT, "Take back too")
 		-- a client that never held the bid hears only the Deal done: it is no click either
-		clear()
-		truthy(accept(a))
-		truthy(accept(bid(a.id, ANN, 60, { at = t0, time = t0 })))
-		truthy(accept(bid(a.id, CAT, 80, { rev = 2, at = t0, time = now(), state = "done" })))
-		eq(U():Get(a.id).best.guid, CAT)
+		-- (another auction of the same moment: nothing of it was here)
+		local other = S().Copy(a)
+		other.id = a.id:gsub(":1$", ":2")
+		truthy(accept(other))
+		truthy(accept(bid(other.id, ANN, 60, { at = t0, time = t0 })))
+		truthy(accept(bid(other.id, CAT, 80, { rev = 2, at = t0, time = now(), state = "done" })))
+		eq(U():Get(other.id).best.guid, CAT)
 	end)
 end)
 
@@ -974,6 +976,10 @@ describe("the auctions between clients", function()
 		sim:client(3):login()
 		truthy(sim:advanceUntil(function() return sim:client(3):addon().Store:Count("auction") == 2 end, 25 * 60), "the newcomer")
 		sim:advance(600)
+		if Mock.engine then   -- the rest is about the summaries of today's protocol: a whole guild changes over on one day
+			eq(old.Store:Count("auction"), 0)
+			return
+		end
 		local s, c = old.Sync:EncodeSummary(), old.Sync:EncodeSummary(nil, true)
 		local ec, bt = old.Sync:EncodeSummary(nil, "ec"), old.Sync:EncodeSummary(nil, "bt")
 		for i = 1, 3 do
