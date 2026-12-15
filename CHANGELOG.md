@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **The new sync engine, switched off: the pages and modules can run on it** ([M30.1](docs/roadmap/M30-engine-addon.md), `Engine/Facade.lua`, `Engine/Live.lua`, `Engine/Calls.lua`, [SPEC-29 §6.5](docs/specs/SPEC-29-sync-engine.md)). `Store:Put`, `Get`, `Records`, `Count` and `STORE_CHANGED` give the same as today, answered by the new engine, when a development copy says so in its file; a published package cannot. A write is shown at once, also a guild logo of 15 KB, whose fingerprint is worked out a little in each frame. The event says whether a record is new, changed, deleted or gone. Nothing changes for a player.
+
+### Fixed
+
+- **In the new sync engine, which is switched off: a record no longer disappears for a moment while a newer version of it is on its way** (`Engine/Ledger.lua`, `Engine/Facade.lua`, [SPEC-29 §6.5](docs/specs/SPEC-29-sync-engine.md)). The list that names the new version comes first; until its content is here the version before stays, and an even older one does not come back.
+- **In the new sync engine: a list signed while a long content was being worked out no longer says that this one is out** (`Engine/Writer.lua`). The change would have been lost.
+- **In the new sync engine: a record of somebody's other character is no longer refused for a month because the list of their characters was not here yet** (`Engine/Gate.lua`, `Engine/Facade.lua`). It waits, and is shown as soon as that list comes.
+- **In the new sync engine: a newcomer gets the page that is open before the rest** (`Engine/Exchange.lua`, [SPEC-29 §9.3](docs/specs/SPEC-29-sync-engine.md)), and a roster that says the same as before makes nobody ask again for what was refused (`Engine/Roster.lua`).
+- **In the new sync engine: an officer's computer confirmed the same keys again every minute, without end** (`Engine/Facade.lua`). The engine's own records had no module to say yes, so its confirmations never counted for itself.
+- **In the new sync engine: two records that wait for each other are shown** (`Engine/Facade.lua`): a sold auction and the bid that won it, for who was there and for who comes later.
+- **In the new sync engine: what the modules wait for after a login and during a boss is as today** (`Engine/Live.lua`). They are told once that the guild knows what is here, as with today's `HELLO`; nothing is sent during a boss encounter, a flight or the pause after a fight; the guild's data are there after a `/reload` inside a raid; what a module writes at the logout goes into the engine's file.
+- **In the new sync engine: a record that waits for another one of its set, or ends with it, is judged when the whole set is there** (`Engine/Facade.lua`): a crafter's part and its order, after a login. What ends during a day goes at the hourly look, as today.
+
 ## [0.29.0] - 2026-12-14
 
 ### Read first

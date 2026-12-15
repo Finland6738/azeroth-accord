@@ -8,7 +8,7 @@
 -- now() server seconds, clock() seconds, random() in 0..1, me() the own GUID, send(prefix, text, dist, target) -> code, hold()
 -- true while nothing may go out, may(what) (Engine/Guild.lua), roster (Engine/Roster.lua), guidOf(sender) the GUID of a
 -- sender by the roster, online() clients heard lately, wants(set) true when the set is synced now, paged() true while a page that
--- needs the shelf `page` is open, job(label, fn), intro(yield)
+-- needs the shelf `page` is open, first(set) optional: true for the sets of the page that is open now, job(label, fn), intro(yield)
 -- the announcement of this key (Engine/Keys.lua), and those of Engine/Authority.lua and Engine/Writer.lua that come from the
 -- modules: sameAccount, rule, writers, standing, ends. changed(set, tag), known() (a new key), came(rev, sender) and event(name, ...) are
 -- told what happens.
@@ -35,7 +35,7 @@ Node.AUDIENCE = { [1] = "GUILD", [2] = "GUILD", [3] = "OFFICER" }
 
 function Node.New(host)
 	local g = host.g
-	local self = setmetatable({ host = host, g = g, clock = host.clock, random = host.random, online = host.online, wants = host.wants, paged = host.paged,
+	local self = setmetatable({ host = host, g = g, clock = host.clock, random = host.random, online = host.online, wants = host.wants, paged = host.paged, first = host.first, event = host.event,
 		gossip = {}, exchanges = {}, whoAsked = {}, confirmAt = {} }, Node)
 	self.job = function(label, fn) return host.job("engine " .. label, fn) end
 	self.guild = Seal.Guild(host.guildKey)
@@ -112,11 +112,12 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Writing
 ---------------------------------------------------------------------------------------------------------------------
--- Writes a value or, with `mark`, a deletion. Returns the leaf and the revision, or nil and a reason.
-function Node:Write(set, id, body, mark)
+-- Writes a value or, with `mark`, a deletion. Returns the leaf and the revision, or nil and a reason. `yield`: the content is hashed in
+-- slices (15 KB take 70 ms). `more`: as in Writer:Write.
+function Node:Write(set, id, body, mark, yield, more)
 	if not self.writer then return nil, "key" end
 	if not self.host.may("own") then return nil, "guild" end
-	local leaf, rev = self.writer:Write(set, id, body, mark)
+	local leaf, rev = self.writer:Write(set, id, body, mark, yield, nil, more)
 	if leaf then self.sealAt = self.sealAt or self.clock() + Node.BATCH end
 	return leaf, rev
 end
@@ -335,6 +336,11 @@ function Node:RightsChanged()
 	self.gate:Reconsider()
 	for _, e in pairs(self.exchanges) do e:LookAgain() end
 	self.careAt = math.min(self.careAt, self.clock() + 1)
+end
+
+-- Somebody's list of characters changed: what was refused because two characters were not known to be one player's.
+function Node:AccountsChanged()
+	if self.gate:Reconsider() > 0 then for _, e in pairs(self.exchanges) do e:LookAgain() end end
 end
 
 -- A page was opened: its sets are synced from now on.

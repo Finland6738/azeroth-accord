@@ -42,6 +42,18 @@ describe("the picture", function()
 		eq(first.members[guid(6)], second.members[guid(6)])
 	end)
 
+	it("says whether a picture differs from the one before, so that nothing is worked out again for nothing", function()
+		new()
+		local function changed(seconds) return (select(2, pass(seconds))) == true end
+		eq(changed(0), true, "the first one")
+		eq(changed(30), false) eq(changed(30), true, "who was never seen is gone for certain from now on") eq(changed(30), false)
+		rows[5][3] = 1 eq(changed(1), true, "a rank") eq(changed(1), false)
+		table.remove(rows, 30) eq(changed(1), true, "one less") eq(changed(30), false)
+		local before = r:Member(guid(30))
+		eq(changed(40), true, "gone") eq(before, "unknown") eq(r:Member(guid(30)), "gone") eq(changed(40), false)
+		told = {} eq(changed(1), true, "the ranks are not told")
+	end)
+
 	it("a roster that the client does not give: what is known stays, for 5 to 600 seconds (T9)", function()
 		for _, seconds in ipairs({ 5, 60, 600 }) do
 			for name, lose in pairs({

@@ -131,6 +131,7 @@ function Client:login()
 	self.cursor = #self.Mock.chat.sent
 	self.online = true
 	setRosterOnline(sim, self, true)
+	sim:opened()
 end
 
 function Client:stats()
@@ -476,6 +477,7 @@ local function bootClient(sim, i, opts)
 	local world = H.newWorld(only and { only = only } or nil)
 	H.worlds[#H.worlds + 1] = world
 	world.autoSync = sim.sync
+	world.simulated = true
 	world.autoAccounts = sim.accounts
 	world.autoContacts = sim.contacts
 	world.autoCoPlay = sim.coplay
@@ -517,6 +519,19 @@ local function bootClient(sim, i, opts)
 	return c
 end
 
+-- With AZACCORD_ENGINE=1: the new engine opens its file some seconds after a login, and the tests write and look at once.
+function Sim:opened()
+	for _ = 1, self.clients[1] and self.clients[1].Mock.engine and 200 or 0 do
+		local opening = false
+		for _, c in ipairs(self.clients) do
+			local live = c.online and c:addon().Engine.Live
+			if live and live.Mode() == "on" and live.Opening() then opening = true end
+		end
+		if not opening then return end
+		self:advance(0.1)
+	end
+end
+
 function Sim.new(opts)
 	opts = opts or {}
 	collectgarbage("collect")   -- the previous simulation of the test goes before this one is built (Tests/lib/harness.lua)
@@ -543,6 +558,7 @@ function Sim.new(opts)
 		c.online = false
 		setRosterOnline(sim, c, false)
 	end
+	sim:opened()
 	sim:resetStats()
 	return sim
 end

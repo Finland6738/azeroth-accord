@@ -70,6 +70,8 @@ Exchange.HALF = 40            -- lists half here, of everybody
 Exchange.HALF_SENDER = 6      -- of one sender: more than its ACTIVE answers. Full: the one that has waited longest for a piece goes ...
 Exchange.HALF_REST = 15       -- ... if it has waited for so many seconds: a piece of it got lost
 Exchange.FLOW = 15            -- seconds since something that was asked for came: what was asked too is on its way, and not asked again
+Exchange.FIRST_TRIES = 3      -- questions about a list or the open page: after them the rest is asked for too
+Exchange.FIRST_WAIT = 5       -- seconds between two looks whether the open page is here
 Exchange.HALF_TIME = 180      -- seconds of the server without a piece: saved, so that a /reload in the middle does not start again
 Exchange.HALF_BYTES = 262144  -- of all of them, before a new one begins
 Exchange.ACTIVE = 4           -- long answers at the same time: the others wait, and somebody else may take them
@@ -207,6 +209,23 @@ local function missing(self, writer, shelf, confirmed)
 	return out
 end
 
+-- The open page first (SPEC-29 §9.3). Of what is missing of one writer, what that page shows; nothing of it: all the rest. The second
+-- answer is "page", or "rest" while nothing else may be asked: the lists and the page of the other writers come before it.
+local function firstOf(self, list)
+	local wanted, out = self.node.first, {}
+	if not wanted then return list end
+	for _, e in ipairs(list) do if wanted(e.s) then out[#out + 1] = e end end
+	if #out > 0 then return out, "page" end
+	return list, "rest"
+end
+
+-- Is a list, or something of the open page, still on its way? What was asked for FIRST_TRIES times and did not come holds nothing up.
+local function pageComing(self)
+	for _, need in pairs(self.need) do if need.shelf == 2 and need.tries <= Exchange.FIRST_TRIES then return true end end
+	for _, gap in pairs(self.gaps) do if gap.shelf == 2 and gap.first ~= "rest" and (gap.tries or 0) <= Exchange.FIRST_TRIES then return true end end   -- nil: not looked at yet
+	return false
+end
+
 -- The contents of a writer's shelf that are here, and what they are called: { [leaf] = revision }.
 local function holding(self, writer, shelf)
 	local revs, out = self.node.ledger.revs, {}
@@ -296,18 +315,21 @@ function Exchange:Ask(yield)
 	for _, key in ipairs(keysOf(self.gaps)) do
 		local gap = self.gaps[key]
 		local short = gap and Gossip.Short(gap.writer)
-		if gap and due(gap, t) and gap.left and t - (self.flowAt or -1e9) < Exchange.FLOW then
-			gap.wait, gap.at = Exchange.AGAIN[1], t + Exchange.FLOW + node.random() * 5
-		elseif gap and due(gap, t) and not self.need[short .. char(gap.shelf)] then
+		if gap and due(gap, t) and not self.need[short .. char(gap.shelf)] then
 			confirmed = confirmed or self:Confirmed()
-			local list = missing(self, gap.writer, gap.shelf, confirmed)
+			local list, first = missing(self, gap.writer, gap.shelf, confirmed), nil
+			if gap.shelf == 2 then list, first = firstOf(self, list) end
+			if first ~= gap.first then gap.first, gap.tries, gap.left = first, 0, nil end   -- the page is here now, or another one was opened
 			if #list == 0 then self.gaps[key], gap = nil, nil
+			elseif first == "rest" and not gap.left and pageComing(self) then gap.at = t + Exchange.FIRST_WAIT
+			elseif gap.left and t - (self.flowAt or -1e9) < Exchange.FLOW then
+				gap.wait, gap.at = Exchange.AGAIN[1], t + Exchange.FLOW + node.random() * 5
 			else
 				local names, few = {}, #list <= Exchange.NAMES
 				if few then for i, e in ipairs(list) do names[i] = sub(Bytes.FromText(e.l), 1, 9) end end
 				items[#items + 1] = item(short, gap.shelf, base(self, gap.writer, gap.shelf), true, few and #list or Exchange.ALL, concat(names))
 				again(self, gap, t, gap.left ~= nil and #list < gap.left)
-				gap.left = #list
+				gap.left, gap.tries = #list, (gap.tries or 0) + 1
 			end
 			if yield then yield() end
 		end

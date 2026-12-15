@@ -62,6 +62,9 @@ Engine\Gossip.lua
 Engine\Exchange.lua
 Engine\Services.lua
 Engine\Node.lua
+Engine\Facade.lua
+Engine\Calls.lua
+Engine\Live.lua
 Core\Normalize.lua
 Core\Diagnostics.lua
 Core\DiagLog.lua

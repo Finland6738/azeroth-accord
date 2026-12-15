@@ -73,7 +73,7 @@ describe("a newcomer, 5,379 records", function()
 			net:advance(1800, 2)                                  -- they know each other, and are quiet
 			net:reset()
 			newcomer.g, newcomer.keys = {}, nil
-			newcomer.opened = { [FIRST] = true }
+			newcomer.opened, newcomer.first = { all = true }, { [FIRST] = true }
 			local from, lists, page, all = net.t, nil, nil, nil
 			newcomer:Login()
 			while net.t - from < 4 * 3600 do
@@ -85,8 +85,6 @@ describe("a newcomer, 5,379 records", function()
 				end
 				if not page and count(newcomer, FIRST) == first then
 					page = net.t - from
-					newcomer.opened.all = true
-					newcomer.node:Want()
 				end
 				if page and count(newcomer) >= RECORDS then all = net.t - from break end
 			end

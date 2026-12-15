@@ -240,6 +240,38 @@ function H.boot(opts)
 	end
 
 	for name, text in pairs(opts.saved or {}) do E[name] = deserialize(text) end
+	-- AZACCORD_ENGINE=1: the modules on the new sync engine (M30.1)
+	-- the modules on the new sync engine (M30.1): a client of the simulator has the whole engine, with a key of its own and every
+	-- shelf, and speaks with the others; a single client has one that a test feeds by hand
+	local engine = cfg.engine and ns.Engine and ns.Engine.Facade ~= nil   -- the lean clients of the simulator have no engine
+	if engine then   -- which version of its record a stamp is: Tests/lib/assert.lua
+		local Facade, stamps = ns.Engine.Facade, rawget(_G, "__stamps")
+		Mock.world.versions = Mock.world.versions or {}   -- through a /reload too
+		local Put, count = Facade.Put, Mock.world.versions
+		function Mock.Version(key, rec, n)
+			count[key] = n
+			if type(rec) == "table" and rec.rev and rec.rev > 1 then stamps[rec.rev] = stamps[rec.rev] or {} stamps[rec.rev][n] = true end
+		end
+		function Facade:Put(set, id, fields)
+			local key = set .. "|" .. tostring(id)
+			local before = self:Get(set, id) and (count[key] or 1) or 0
+			local rec, why = Put(self, set, id, fields)
+			if rec then Mock.Version(key, rec, before + 1) end
+			return rec, why
+		end
+	end
+	Mock.engine = engine == true   -- a test asks it where today's protocol has a rule that the new one does not need
+	if engine and H.simulated then
+		Mock.FastCrypto()
+		if not E.AzerothAccordVaultDB then
+			local seed = cfg.sha256("seed " .. tostring(Mock.player.guid))
+			local text = ns.Engine.Bytes.ToText
+			E.AzerothAccordVaultDB = { format = 1, run = "on", key = { seed = text(seed), pk = text(ns.Ed25519.PublicKey(seed)), made = "outside" } }
+		end
+		if not H.syncLevels then ns.Engine.Live.state.page = "all" end
+	elseif engine then
+		loadChunk((cfg.harnessPath:gsub("harness%.lua$", "engine_store.lua")), "Tests/lib/engine_store.lua")(Mock, E, ns)
+	end
 
 	Mock.Fire("ADDON_LOADED", cfg.addonName)
 	Mock.player.loggedIn = true
@@ -348,6 +380,7 @@ end
 
 local function matchesFilter(name)
 	local filter = cfg.filter
+	for text in (cfg.skip or ""):gmatch("[^|]+") do if name:lower():find(text:lower(), 1, true) then return false end end
 	return filter == "" or name:lower():find(filter:lower(), 1, true) ~= nil
 end
 

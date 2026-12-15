@@ -1,11 +1,13 @@
 """Offline tests of Azeroth Accord: the addon runs in Lua 5.1 (through lupa) on a mock WoW client.
 
-Usage: python -X utf8 Tests/run_tests.py [filter] [-v] [--long] [--shard K/N]
+Usage: python -X utf8 Tests/run_tests.py [filter] [-v] [--long] [--shard K/N] [--skip TEXT]
   filter   run only the tests whose "file > group > test" name contains this text (case-insensitive)
   --shard K/N  run only part K of N of the test files (1 <= K <= N). The parts have about the same run time: the files
            go, longest first, to the lightest part, by the seconds of Tests/shard_weights.json (a file missing there
            counts as DEFAULT_WEIGHT). CI runs the parts side by side (.github/workflows/ci.yml); together they are the
            whole suite.
+  --skip TEXT  leave out the tests whose full name contains this text, or one of several with | between them, for example
+           --skip "50 clients|traffic budget" (the simulations of a whole guild, some minutes each)
   -v       print a traceback under every failure
   --long   also run the long scenarios (the 1000 logins of SPEC-11 §6.5: 3-5 GB of memory and a few minutes); the
            same as the environment variable AZACCORD_LONG=1. The "Long tests" workflow runs them
@@ -192,6 +194,7 @@ def shard_files(test_files, part, parts):
 
 
 def main(argv):
+    skip = ""
     flt, verbose, long_runs = "", False, os.environ.get("AZACCORD_LONG") == "1"
     shard = None
     args = iter(argv)
@@ -200,6 +203,8 @@ def main(argv):
             verbose = True
         elif arg == "--long":
             long_runs = True
+        elif arg == "--skip":
+            skip = next(args, "")
         elif arg == "--shard" or arg.startswith("--shard="):
             value = arg.partition("=")[2] or next(args, "")
             m = re.match(r"^(\d+)/(\d+)$", value)
@@ -260,6 +265,7 @@ def main(argv):
         b"testFiles": lua.table_from([lua.table_from({b"path": b(f["path"]), b"name": b(f["name"])}) for f in test_files]),
         b"events": lua.table_from({b(e): True for e in events}) if events else None,
         b"filter": b(flt),
+        b"skip": b(skip),
         b"verbose": verbose,
         b"long": long_runs,
         b"readfile": read_file,
@@ -267,6 +273,7 @@ def main(argv):
         b"zcompress": zcompress,
         b"zdecompress": zdecompress,
         b"bitop": bitop,
+        b"engine": os.environ.get("AZACCORD_ENGINE") == "1",   # the modules on the new sync engine: Tests/lib/engine_store.lua
         b"histories": int(os.environ.get("AZACCORD_HISTORIES", "0")) or None,   # Tests/test_engine_validity.lua
         b"sha256": lambda text: hashlib.sha256(bytes(text)).digest(),
     })

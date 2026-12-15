@@ -873,8 +873,20 @@ local function root(create)
 	return data.store
 end
 
+-- The new sync engine, when it answers for the modules (Engine/Live.lua: only in a development copy, until M31.4).
+-- Not for the short-lived sets: nobody signs or carries them, and they stay in the tables here (Engine/Services.lua sends them).
+local function engineFacade(set)
+	local live = ns.Engine and ns.Engine.Live
+	local facade = live and live.Facade()
+	if not facade or (Store.SETS[set] and Store.SETS[set].volatile) then return nil end
+	if ns.Demo and ns.Demo:IsActive() then return nil end   -- the invented guild is in the tables here
+	return facade
+end
+
 -- The records of `set` in the current guild: { [id] = record } (an empty table without a guild).
 function Store:Records(set)
+	local engine = engineFacade(set)
+	if engine then return engine:Records(set) end
 	local r = root(true)
 	if not r then return {} end
 	local t = r.sets[set]
@@ -887,9 +899,17 @@ end
 
 function Store:Get(set, id)
 	if not Store.SETS[set] or id == nil then return nil end
+	local engine = engineFacade(set)
+	if engine then return engine:Get(set, id) end
 	local r = root(false)
 	local t = r and r.sets[set]
 	return t and t[id] or nil
+end
+
+-- true for a record of this client that the new engine has not written yet (Engine/Facade.lua, `later`): the guild does not know it.
+function Store:IsWaiting(set, id)
+	local engine = engineFacade(set)
+	return engine ~= nil and engine:Later(set, id)
 end
 
 local function copy(v)
@@ -913,6 +933,8 @@ end
 -- A write of this client: the record `id` of `set` with `fields`; author, rev and time are set here. Returns the stored
 -- record, or nil plus a reason ("set", "guild", "id", "player", "size", "owner").
 function Store:Put(set, id, fields)
+	local engine = engineFacade(set)
+	if engine then return engine:Put(set, id, fields) end
 	local def = Store.SETS[set]
 	if not def or not Store.IsActive(set) then return nil, "set" end
 	if not str(id) then return nil, "id" end
@@ -1084,6 +1106,8 @@ end
 -- changed the store, or false plus a reason ("older" and "same" are not errors: nothing to do; "carry": handed to
 -- ctx.carry, SYN-12).
 function Store:Accept(set, rec, ctx)
+	if engineFacade(set) then return false, "engine" end   -- a record of today's protocol never enters the new engine's. Not counted: the
+	                                                      -- receipt of a like brings its entry along (Data/Likes.lua)
 	local ok, why = self:Check(set, rec, ctx)
 	if why == "carry" then
 		ctx.carry(set, rec)
@@ -1244,7 +1268,8 @@ function Store:Prune()
 	stats.pruned = stats.pruned + removed
 	-- the records went without STORE_CHANGED: the sync's summary is read from the store again
 	if removed > 0 and ns.Sync and ns.Sync.Invalidate then ns.Sync:Invalidate() end
-	return removed
+	local engine = engineFacade()
+	return removed + (engine and engine:Prune() or 0)
 end
 
 ---------------------------------------------------------------------------------------------------------------------

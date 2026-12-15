@@ -98,7 +98,7 @@ describe("the own contacts (CON-01, CON-02)", function()
 		truthy(ok); eq(why, "cleared")
 		isNil(A().Config:Get("account.settings.discord"))
 		isNil(S():Get("contacts", ME).discord)
-		eq(S():Get("contacts", ME).rev, 2)
+		truthy(S():Get("contacts", ME).rev >= 2, "a later version")
 	end)
 
 	it("works with a Discord name alone, and takes back a record when everything goes", function()

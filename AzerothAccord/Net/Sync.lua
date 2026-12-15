@@ -1547,6 +1547,7 @@ end
 -- Starts the HELLO cycle (at login, or when the character joins a guild).
 function Sync:Start()
 	if not self.AUTO then return false end
+	if ns.Engine and ns.Engine.Live and ns.Engine.Live.Mode() == "on" then return false end   -- the new engine does it (M30.1)
 	if ns.Demo and ns.Demo:IsActive() then return false end   -- demo mode sends nothing: no timer (SPEC-11 §3.1)
 	state.startedAt = now()
 	scheduleHello(Sync.FirstHelloDelay())

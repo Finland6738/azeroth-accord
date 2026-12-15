@@ -689,6 +689,10 @@ function Transport:ResetPeers()
 	if old then peers().stats = old.stats end
 end
 
+-- What today's sync says: not sent while the new engine answers for the modules (Engine/Live.lua, M30.1). The messages between two
+-- players (votes, applications, the quiz) go on here until M30.3.
+Transport.OLD_SYNC = { REC = true, REQ = true, NACK = true, HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true, MANIFEST = true }
+
 -- Queues `msg` ({ t = type, ...fields }). Returns the pending item (a handle for Cancel), or nil plus a reason:
 -- "dist", "shape", "target", "prio", "encode: ...", "size", "full", "officerOnly" (opts.officerOnly and the destination is
 -- not for officers).
@@ -701,6 +705,7 @@ function Transport:Send(dist, msg, opts)
 	opts = type(opts) == "table" and opts or {}
 	if not Transport.DISTS[dist] then return nil, "dist" end
 	if type(msg) ~= "table" then return nil, "shape" end
+	if Transport.OLD_SYNC[msg.t] and ns.Engine and ns.Engine.Live and ns.Engine.Live.Mode() == "on" then return nil, "engine" end
 	if dist == "WHISPER" and (type(opts.target) ~= "string" or opts.target == "") then return nil, "target" end
 	if opts.officerOnly == true and not officerAllowed(dist, opts.target) then
 		state.stats.dropped = state.stats.dropped + 1

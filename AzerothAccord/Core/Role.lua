@@ -123,6 +123,10 @@ end
 -- the client says now counts, also when a known key is gone (the last read of a doubt; demo mode, which swaps the client).
 function Role:Refresh(final)
 	local role, key = Role.Compute()
+	-- the new sync engine (Engine/Live.lua) opens its file some seconds after the login: for the modules the guild is known from then
+	-- on, or they would find no record and write their own once more
+	local live = ns.Engine and ns.Engine.Live
+	if key and live and live.Opening() then key = nil end
 	local why = not final and doubtful(key)
 	if why and (doubt.since or startDoubt(why)) then return false end
 	endDoubt(key)

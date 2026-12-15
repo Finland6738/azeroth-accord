@@ -174,11 +174,17 @@ function Ledger:Relist(writer, shelf, before, yield)
 	local fresh = self.fresh and self.fresh.writer == writer and self.fresh[shelf] or NONE
 	if before and #open == 1 and next(fresh) == nil then   -- the usual case: one list after another, only the pages that differ are opened
 		local add, remove = Seal.Differences(before.L, open[1].L, yield)
-		for leaf in pairs(remove) do self:Take(leaf, writer, shelf) end
-		for _, e in ipairs(add) do self:Put(e.l, e, writer, shelf) end
+		local put = {}   -- the new ones first: a record whose version changes is never without any in between
+		for _, e in ipairs(add) do put[e.l] = true self:Put(e.l, e, writer, shelf) end
+		for leaf in pairs(remove) do if not put[leaf] then self:Take(leaf, writer, shelf) end end
 		return
 	end
 	local now, n = together(open, yield), 0
+	for leaf, e in pairs(now) do
+		if not self:Entries(writer, shelf)[leaf] then self:Put(leaf, e, writer, shelf) end
+		n = n + 1
+		if yield and n % 50 == 0 then yield() end
+	end
 	local gone = {}
 	for leaf, e in pairs(self:Entries(writer, shelf)) do
 		if not now[leaf] then
@@ -188,11 +194,6 @@ function Ledger:Relist(writer, shelf, before, yield)
 		end
 	end
 	for _, leaf in ipairs(gone) do self:Take(leaf, writer, shelf) end
-	for leaf, e in pairs(now) do
-		if not self:Entries(writer, shelf)[leaf] then self:Put(leaf, e, writer, shelf) end
-		n = n + 1
-		if yield and n % 50 == 0 then yield() end
-	end
 end
 
 -- false when the key of the list was revoked and the list is not one of the good ones that the revocation names. The moment alone

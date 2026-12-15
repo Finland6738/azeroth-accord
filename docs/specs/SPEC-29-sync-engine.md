@@ -245,7 +245,8 @@ As they are in the code since M29.5. "Full" says what goes; the last column is t
 | What | Limit | Full | Test |
 |---|---:|---|---|
 | Messages whose parts are not all here | 100; 8 per sender; 30 s | the new one is not taken | `engine_wire` |
-| Work waiting for a frame | the executor's queue, 300 jobs | what came from others is left out: it comes again. Connected in M30 | M30 |
+| Work waiting for a frame | the executor's queue, 300 jobs | what came from others is left out: it comes again; what this client has to do itself (show, write, sign, join) is tried again a second later | `engine_live` |
+| Long contents being written | no limit: they are the player's own clicks, in memory for about a second | a logout writes them at once | `engine_facade` |
 | Lists being checked | 16 per sender | the next one waits for another time | `engine_gate` |
 | Lists half here, in pieces | 40, 256 KB; 6 per sender; 3 minutes, saved | the sender's oldest, if it has waited 15 s for a piece; otherwise the new one is not taken | `engine_limits` |
 | Contents half here, in slices | 20; 2 per sender; 10 minutes | the new one is not taken | `engine_limits` |
@@ -267,6 +268,30 @@ As they are in the code since M29.5. "Full" says what goes; the last column is t
 | Content kept for grace | 14 days, 1 MB | oldest first | `engine_deletions` |
 | Entries in one seal | 2,000, in pages of 16 at most on average | the change is refused with a reason | `engine_seal` |
 
+### 6.5 The facade: today's calls (M30.1)
+
+`Net/Store.lua` asks `Engine/Facade.lua` for records while the engine runs, and the modules do not know the difference. The switch is `run = "on"` in the engine's own file, and it counts only in a development copy (`Config.DEV`): a published package cannot have it.
+
+| Call | Answer |
+|---|---|
+| `Records(set)`, `Get`, `Count` | tables that are kept up to date, the same table for the whole session. `rev` is 1 for a first version and then the stamp: it grows, and it counts nothing |
+| `Put(set, id, fields)` | the record at once, or today's words for a refusal (`set`, `id`, `player`, `guild`, `immutable`, `size`, `owner`, `authority`) |
+| `STORE_CHANGED(set, id, origin, what)` | `what` is *new*, *changed*, *deleted* or *gone*. What comes from others is told in slices, and the listeners of one event may be spread over frames |
+| `State(set, id)` | what today's calls cannot say: other current versions, a conflict, a version that is missing, one that waits. The pages show it from M30.4 |
+
+Rules of the facade, each with a test (`engine_facade`, `engine_live`):
+
+- **A long content is written in slices.** Its fingerprint costs about 5 ms for each KB. Up to 600 bytes it is worked out in the frame of the click; over that the record is shown at once and written a moment later, one after the other. When a list was begun or another version came meanwhile, the revision is made again, or that list would say that it is out. A logout writes at once what is left.
+- **What is shown does not go back while a version is missing.** The list that names a newer version comes before its content. Until the content is here, the version before stays, and `State` says that one is missing. This is the only case in which what is shown depends on what was shown before; it ends when the content comes, and at the next login.
+- **"Not known yet" is never a no.** Many rules ask whether two characters are one player's. While the list of characters that could say so is not here, the record waits. A *no* for that reason is kept like one about a right, and looked at again when such a list changes; before, it was remembered for 30 days.
+- **A deletion mark has no content.** Where a module judges a deletion by the fields of the record, it gets those of what the mark deletes.
+- **The modules learn the guild when its data can be read:** the lists checked, every record ready, the first picture of the roster there and a key to write with. Without one of the last two it goes on after 60 seconds. This work is also done inside an instance, so that a `/reload` in a raid does not leave the player without the guild's data. Nothing is written into today's tables meanwhile. ESTIMATE for 5,379 records: 3 to 4 seconds of work, about half a minute at 2 ms per frame. Today there is no such wait. **To be measured in M26.6 and judged in M30.6.**
+- **An error in the rule of a module** costs the record that it was about; the others are shown.
+- **Records that wait for each other** (a sold auction for the bid that won it, and that bid for its auction): a module that asks for a record that is here and waits for another one gets it. Who comes later sees both.
+- **A set is judged whole.** When its table is made, what waits for another record of the set is looked at again, and the ends that depend on another record (an order and the crafter's part of it) are judged when all of them are there. `Store:Prune` asks the facade every hour, as today.
+- **The events of today's sync that the modules wait for:** `SYNC_HELLO` once the guild was told what is here (a beacon) and the modules know the guild; `SYNC_RECEIVED` once a second for the sets that brought something; `SYNC_LOADING` from the pages. The rules of silence are today's: a fight and the pause after it, an instance, a flight, a vehicle, a boss encounter.
+- **"The one I opened".** `rev` is 1 only for a first version that is alone: two first versions written at the same time show the stamp, so that a page that keeps the number it opened sees that the record changed. A write names the version that the player had before them, also when the right to it is not known here at that moment.
+
 ## 7. Cost and size
 
 ### 7.1 Cost
@@ -284,6 +309,8 @@ ESTIMATE from ENG-V5, for a guild of 60 authors with 5,379 records. 2 ms per fra
 
 Memory and disk, ESTIMATE: 31 bytes per record in the lists, about 90 bytes per seal and up to 1.5 KB of known sessions per writer, about 100 bytes per record for its version. The saved file does not grow (0.89 times today's, measured offline in M27.6), plus at most 1 MB of grace. During the safety period the old data stay beside it.
 
+**The facade adds the records as tables** (§6.5), which is what today's whole store is: for 5,374 records about 12 MB in memory beside the 10 MB of the engine, so nearly twice today's (ESTIMATE from the two measures of M27.6, not measured together). That misses the goal of M30, *memory not worse than today's*. M30.6 measures it. A way out that was not tried: a content that is shown as a table needs no text, because the text can be made again from it.
+
 ### 7.2 Simpler, measured
 
 Today `Sync`, `Store`, `Vouch`, `Manifest`, `Transport`, `Codec` and `Executor` are 8,992 lines (counted at `v0.25.3`), with cycles between them and one state table of about 60 fields. Targets, PROPOSAL:
@@ -293,7 +320,7 @@ Today `Sync`, `Store`, `Vouch`, `Manifest`, `Transport`, `Codec` and `Executor` 
 - each component can be tested alone, with fakes for its neighbours;
 - one way in, one rule of validity for all the sets.
 
-If M29.6 ends over these numbers, the design failed its own purpose, and that is said openly. **On 2026-12-14: 6,503 lines without the facade of M30, and one file of 1,167** (§9.5). The other three goals hold.
+If M29.6 ends over these numbers, the design failed its own purpose, and that is said openly. **On 2026-12-14: 6,503 lines without the facade of M30, and one file of 1,167** (§9.5). **On 2026-12-15, with the facade: 7,908, and two files over 600** (`Exchange.lua` 1,189, `Facade.lua` 730). The goal of size is missed; the other three hold.
 
 ## 8. The data
 
@@ -579,7 +606,7 @@ After an hour without a beacon of its own a client sends one anyway (less often 
 - **Short-lived data** are said again every 10 minutes and to who comes in. That they are over is said twice, a minute apart: with one packet only, who lost it would have kept the listing until its end.
 - **A content over one message** (about 1.4 KB: a catalogue, a page of the handbook, a logo, a tab of the bank) is deflated and goes in slices, one in each message, at most 24. The receiver puts together the slices of one sender, at most 2 contents of each sender and 20 in all, and only of contents that a signed list names and that are missing here; then it checks the content like any other. When some slices are lost the next question brings them all again, and those that are here stay. (Missing in the first code, where such a content never travelled. The tests of the modules found it.)
 - A newcomer takes different lines from different peers, at most one stream from each.
-- Order: keys and endorsements, then `now`, then the page that is open, then the rest; newest first. The order has no effect on correctness.
+- Order: keys and endorsements, then `now`, then the page that is open, then the rest; newest first. The order has no effect on correctness. Built in M30.1: while lists are coming, or something of the open page is missing, only that is asked for; what was asked for three times and did not come holds the rest up no longer.
 
 **Each revision can be checked alone:** its leaf is in a signed list. It is written at once, without waiting for the rest.
 
@@ -658,12 +685,20 @@ The model was **not** a fair race with M25: it has no lockdowns, no officers' ch
 | 3 | 234 s | **252 s** | 14 min |
 | 5 | 182 s | 206 s | 10 min |
 
+That run wanted the first page **only**, and the rest afterwards. In the addon a page opens the whole shelf (§9.2), so M30.1 measured it as it is there, with the same seed:
+
+| Members online who have them | First page, without an order | First page, in the order of §9.3 | Everything |
+|---:|---:|---:|---:|
+| 1 | 1,920 s | **450 s** | 32 min |
+| 3 | 748 s | **280 s** | 14 min |
+| 5 | 586 s | **220 s** | 11 min |
+
 **Where the new engine is worse than today's, or misses its own goals:**
 
-- **The goal ENG-N6 is missed**: with three members online the first page is whole after 4 minutes, not 2. The lists of all the authors come first, and they alone take nearly 4. It is the goal of a guild with 90 records for each author; the limit was a PROPOSAL.
+- **The goal ENG-N6 is missed**: with three members online the first page is whole after 4 minutes, not 2. The lists of all the authors come first, and they alone take nearly 4. It is the goal of a guild with 90 records for each author; the limit was a PROPOSAL. **Still missed after M30.1** (280 s with three members, in the order of §9.3): only fewer or shorter lists would help.
 - **The first day of a guild** costs twice an ordinary one, and is at the limit. It happens once, at the change-over of M31.4, when everybody is online together.
 - **The busiest client** sent more than with M25 in one run of fifteen: the one that answers the newcomers of a first day.
-- **The size** (§7.2): 6,000 lines in `Engine/` and 503 for the signatures are already at the 6,500 that were the goal, and the facade of M30 is still to come. `Engine/Exchange.lua` has 1,167 lines against the 600 for a file. Today's sync has 8,992 without signatures.
+- **The size** (§7.2): 6,000 lines in `Engine/` and 503 for the signatures are already at the 6,500 that were the goal, and the facade of M30 is still to come. `Engine/Exchange.lua` has 1,167 lines against the 600 for a file. Today's sync has 8,992 without signatures. **With the facade (M30.1): 7,908 lines, signatures included: the goal is missed by a fifth.**
 - **Ordinary records** cost more than the tiny ones of M25's measure; M25 was never measured with them, so nothing is claimed here.
 
 **Not measured:** 1,000 clients that log in together (a long test, not run); M25 again in these same runs (its numbers are those of `v0.25.0`); anything in the real client.

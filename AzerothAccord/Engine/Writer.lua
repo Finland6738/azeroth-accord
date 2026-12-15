@@ -35,6 +35,7 @@ Writer.NAMES_OLD = 50      -- ... the newest of them at most: they guard from an
 Writer.OLD_FILE = 400      -- days: what an older file remembers as good is judged again
 Writer.SESSIONS = 400      -- over it the oldest sessions are given up, HUNDRED at a time (Seal.MAX_SESSIONS is the limit)
 Writer.HUNDRED = 100
+Writer.TRIES = 4           -- times that a revision is made again because something came in while its content was hashed in slices
 
 -- `key`: { pk, seed, writer }. `saved`, as the last logout left it: last (a stamp), at (seconds), good = { [leaf] = day },
 -- past = { [set:tag] = { [name] = { stamp, writer } } }, shelves = { [shelf] = { full = { sessions known whole }, part = {
@@ -44,7 +45,7 @@ Writer.HUNDRED = 100
 function Writer.New(ledger, key, saved, host)
 	saved = saved or {}
 	saved.good, saved.past, saved.shelves, saved.last = saved.good or {}, saved.past or {}, saved.shelves or {}, saved.last or 0
-	local self = setmetatable({ ledger = ledger, key = key, saved = saved, host = host or ledger.host, sealed = {}, known = {} }, Writer)
+	local self = setmetatable({ ledger = ledger, key = key, saved = saved, host = host or ledger.host, sealed = {}, known = {}, begun = {} }, Writer)
 	for shelf in pairs(Sets.SHELF) do
 		local s = saved.shelves[shelf]
 		if not s then s = {} saved.shelves[shelf] = s end
@@ -165,6 +166,11 @@ local function namesFor(self, set, id, heads)
 	return leaves, names
 end
 
+-- What a version of this record would replace if it were written now: empty for a first version.
+function Writer:Names(set, id)
+	return (namesFor(self, set, id, (self.ledger:Heads(set, id))))
+end
+
 -- The last day of a revision that replaces others: never before theirs, or the old ones would come back (SPEC-29 §8.6).
 local function endFor(self, set, id, heads, names, own, mark)
 	local last = mark and 0 or own
@@ -187,7 +193,9 @@ end
 
 -- Writes a value, or with `mark` the deletion of a record. Returns the leaf and the revision, or nil and a reason. The new
 -- revision is listed at once, here only; Seal signs it. `ends`: the last day, in place of the one of the set (false: none).
-function Writer:Write(set, id, body, mark, yield, ends)
+-- `more`, for Engine/Facade.lua: stamp, taken before with Writer:Stamp; seen, the leaf that the player had before them when they wrote:
+-- replaced too, also while the right to it is not known here.
+function Writer:Write(set, id, body, mark, yield, ends, more)
 	local ledger = self.ledger
 	local shelf = Sets.SHELVES[Sets.Get(set).shelf]
 	local heads = ledger:Heads(set, id)
@@ -195,16 +203,35 @@ function Writer:Write(set, id, body, mark, yield, ends)
 	local count = 0
 	for _ in pairs(ledger:Entries(self.key.writer, shelf)) do count = count + 1 end
 	if count >= Seal.MAX then return nil, "entries" end        -- said now, not when the list is signed
-	local leaves, names = namesFor(self, set, id, heads)
-	local latest = 0
-	for _, h in ipairs(heads) do if h.rev.w == self.key.writer then latest = max(latest, h.rev.t) end end
-	local stamp = self:Stamp(latest)
-	local own = ends or nil
-	if ends == nil and not mark then own = self.host.ends(set, id, body, Revision.Day(Revision.Time(stamp))) end
-	local rev, leaf = Revision.New({ set = set, id = id, author = self.host.author(), writer = self.key.writer, stamp = stamp,
-		session = self.session, names = leaves, body = body, mark = mark,
-		ends = endFor(self, set, id, heads, names, own, mark) }, yield)
-	if not rev then return nil, leaf end
+	local rev, leaf
+	for try = 1, Writer.TRIES do
+		local leaves, names = namesFor(self, set, id, heads)
+		local seen = more and more.seen and ledger.revs[more.seen]
+		if seen and seen.s == set and seen.i == id and not names[Revision.Name(more.seen)] and #leaves < Revision.MAX_NAMES then
+			names[Revision.Name(more.seen)] = true
+			leaves[#leaves + 1] = more.seen
+		end
+		local latest = 0
+		for _, h in ipairs(heads) do if h.rev.w == self.key.writer then latest = max(latest, h.rev.t) end end
+		local stamp = try == 1 and more and more.stamp or nil
+		if not stamp or stamp <= latest or stamp <= (self.begun[shelf] or 0) then stamp = self:Stamp(latest) end
+		local own = ends or nil
+		if ends == nil and not mark then own = self.host.ends(set, id, body, Revision.Day(Revision.Time(stamp))) end
+		local cut = false
+		rev, leaf = Revision.New({ set = set, id = id, author = self.host.author(), writer = self.key.writer, stamp = stamp,
+			session = self.session, names = leaves, body = body, mark = mark,
+			ends = endFor(self, set, id, heads, names, own, mark) }, yield and try < Writer.TRIES and function() cut = true yield() end or nil)
+		if not rev then return nil, leaf end
+		-- the hash of a long content waits for other work. A list begun meanwhile is younger than this stamp and does not name the
+		-- revision: it would say that it is out. And a version that came meanwhile has to be named: made again, the last time in one go
+		if not cut then break end
+		local now = ledger:Heads(set, id)
+		local same = #now == #heads and (self.begun[shelf] or 0) < stamp
+		for i, h in ipairs(now) do if not heads[i] or heads[i].leaf ~= h.leaf then same = false end end
+		if same then break end
+		heads = now
+		if mark and #heads == 0 then return nil, "nothing" end
+	end
 	self.saved.shelves[shelf].fresh[leaf] = true
 	ledger:Put(leaf, Seal.Entry(rev, leaf), self.key.writer, shelf)
 	ledger:AddRevision(rev, leaf)
@@ -328,6 +355,7 @@ function Writer:Seal(shelf, force, yield)
 	-- while it is being signed is younger than it
 	for _, e in pairs(ledger:Entries(me, shelf)) do after = max(after, e.t) end
 	local stamp = self:Stamp(after)
+	self.begun[shelf] = stamp
 	local keep = self:Keep(shelf, yield)
 	local list = base and base.L or Seal.EmptyList()
 	local add, remove = {}, {}

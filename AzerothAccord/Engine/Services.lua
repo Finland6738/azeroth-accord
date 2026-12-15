@@ -178,9 +178,11 @@ local function post(self, d)
 	return true
 end
 
--- Are the two names of one player? A whisper goes to "Bob" and comes back from "Bob-Realm".
+-- Are the two names of one player? A whisper goes to "Bob" and comes back from "Bob-Realm": of a member the GUID says so, of somebody
+-- outside the guild only the name, which host.plain writes in one way.
 local function same(self, a, b)
-	if a == b then return true end
+	local plain = self.node.host.plain
+	if a == b or plain and plain(a) == plain(b) then return true end
 	local guid = self.node.host.guidOf(a)
 	return guid ~= nil and guid == self.node.host.guidOf(b)
 end

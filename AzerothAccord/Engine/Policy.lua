@@ -9,7 +9,8 @@
 --            revision that names them all (choosing one, joining them by hand and deleting are the same operation)
 --
 -- First and newest are by the stamp, then by the leaf, never by arrival: every client gives the same answer for the same lists.
--- The module of a set may give its own order (`Policy.ORDER`, `Policy.RANK`, `Policy.JOIN`: M30).
+-- The module of a set may give its own order of two versions, as today's `compare` does (the facade passes it: `better`), or its own
+-- way of joining them (`Policy.JOIN`).
 local ADDON_NAME, ns = ...
 ns = ns or {}
 ns.Engine = ns.Engine or {}
@@ -43,6 +44,13 @@ local function values(heads)
 	return out
 end
 
+-- The one that wins every comparison of the module. `list` is newest first, so that equal ones give the same answer everywhere.
+local function winner(list, better)
+	local best
+	for _, h in ipairs(list) do if not best or better(h.rev, best.rev) then best = h end end
+	return best
+end
+
 local function first(set, list)
 	local order, best = Policy.ORDER[set], nil
 	for _, h in ipairs(list) do
@@ -67,10 +75,13 @@ local function furthest(set, list)
 end
 
 -- What a record shows: { body, rev, leaf } of the revision that counts (body nil: deleted, or nothing), and
+--   mark      the newest deletion mark, when nothing else is left
+--   joined    when the body is put together from more than one revision: their leaves as one text, newest first
 --   others    the other current revisions, newest first ("review" and "steps": they stay until somebody names them)
 --   conflict  true when a person has to choose ("review" with different contents, or a change beside a deletion)
 --   missing, waiting, refused   as Ledger:Heads counts them
-function Policy.View(ledger, set, id)
+-- `better(revA, revB)`: the module's order. `known`: the leaf (or `joined`) that the caller shows already: its body is not opened again.
+function Policy.View(ledger, set, id, better, known)
 	local heads, info = ledger:Heads(set, id)
 	local policy = Sets.Policy(set, id)
 	local out = { missing = info.missing, waiting = info.waiting, refused = info.refused, others = {}, conflict = false }
@@ -78,20 +89,30 @@ function Policy.View(ledger, set, id)
 	local live, best = values(heads), nil
 	if policy == "append" then
 		-- also one that a later one names: the first is never replaced, only removed by a mark
-		best = first(set, values(ledger:Good(set, id)))
+		local all = values(ledger:Good(set, id))
+		if better then table.sort(all, function(a, b) return Ledger.Newest(a, b) end) end
+		best = better and winner(all, better) or first(set, all)
 		live = {}
-	elseif policy == "steps" then best = furthest(set, live)
+	elseif policy == "steps" then best = better and winner(live, better) or furthest(set, live)
 	elseif policy == "review" then best = live[1]
 	else best = heads[1] end          -- own, union: a deletion counts like any change
-	if not best then return out end   -- only marks: deleted
+	if not best then                  -- only marks: deleted
+		out.mark = heads[1].rev
+		return out
+	end
 	out.leaf, out.rev = best.leaf, best.rev
-	if best.rev.k ~= 1 then out.body = Revision.Body(best.rev) end
 	if policy == "union" and #live > 0 then
-		local bodies = {}
-		for i, h in ipairs(live) do bodies[i] = Revision.Body(h.rev) end
-		out.body = #bodies == 1 and bodies[1] or (Policy.JOIN[set] or join)(bodies)
-		out.leaf, out.rev = live[1].leaf, live[1].rev
-	elseif policy == "review" or policy == "steps" then
+		local bodies, leaves = {}, {}
+		for i, h in ipairs(live) do leaves[i] = h.leaf end
+		out.leaf, out.rev, out.joined = live[1].leaf, live[1].rev, #live > 1 and table.concat(leaves, " ") or nil
+		if (out.joined or out.leaf) ~= known then
+			for i, h in ipairs(live) do bodies[i] = Revision.Body(h.rev) end
+			out.body = #bodies == 1 and bodies[1] or (Policy.JOIN[set] or join)(bodies)
+		end
+		return out
+	end
+	if best.rev.k ~= 1 and best.leaf ~= known then out.body = Revision.Body(best.rev) end
+	if policy == "review" or policy == "steps" then
 		for _, h in ipairs(heads) do
 			if h ~= best then
 				out.others[#out.others + 1] = h

@@ -83,8 +83,9 @@ describe("the records of the goals (SPEC-17 §7.1)", function()
 	it("takes a goal from an officer only (NET-12), also after the author was demoted", function()
 		truthy(accept(goal(OFF)))
 		refused(goal(BOB, 2), BOB, "authority")
-		refused(goal(OFF, 3), BOB, "authority")
-		truthy(accept(goal(BOB, 4), OFF))   -- an officer passes on the goal of somebody who is not one now
+		if not Mock.engine then refused(goal(OFF, 3), BOB, "authority") end   -- the new engine has signatures: anybody may carry it
+		-- an officer passes on the goal of somebody who is not one now. On the new engine an officer confirms it: test_engine_authority
+		if not Mock.engine then truthy(accept(goal(BOB, 4), OFF)) end
 		eq(select(2, G():Create({ kind = "gold", target = 5, title = "x" })), "authority")
 		falsy(G().CanWrite())
 	end)

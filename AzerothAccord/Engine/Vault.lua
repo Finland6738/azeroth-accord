@@ -11,6 +11,7 @@
 --       writers = { [writer] = { pk, characters ... } }        who speaks for whom (M28)
 --       refused = { [leaf] = { reason, day } }, waiting = { }  Engine/Gate.lua (M28.6)
 --       half    = { [audience] = { lists that came in part } } Engine/Exchange.lua (M29.3): of the last minutes only
+--       later   = { [set] = { [id] = record } }                Engine/Facade.lua (M30.1): own records that wait for their moment
 --     } } }
 --
 -- Plain tables whose contents are one text each (Engine/Revision.lua): the measures of Tests/test_engine_vault.lua chose
@@ -73,14 +74,14 @@ function Vault.Guild(key, create)
 		g = {}
 		db.guilds[key] = g
 	end
-	for _, part in ipairs({ "seals", "revs", "writer", "keep", "writers", "refused", "waiting", "half" }) do tableIn(g, part) end
+	for _, part in ipairs({ "seals", "revs", "writer", "keep", "writers", "refused", "waiting", "half", "later" }) do tableIn(g, part) end
 	return g
 end
 
 -- Looks at the lists and at some of the revisions of a guild. Returns { lists = n, revisions = n, hurt = { [writer] = { [shelf] =
 -- true } } } of what was set aside. For the own key the caller then calls Writer:Forget: what that list knew is not known now.
--- `g.looked` is where the next login goes on.
-function Vault.Check(g, yield)
+-- `g.looked` is where the next login goes on. `lists`: only the lists, and Vault.Leaves later, when the guild is open already.
+function Vault.Check(g, yield, lists)
 	local out = { lists = 0, revisions = 0, hurt = {} }
 	for writer, shelves in pairs(g.seals) do
 		if type(shelves) ~= "table" or not Bytes.IsText(writer, Revision.WRITER) then g.seals[writer] = nil out.lists = out.lists + 1
@@ -105,13 +106,21 @@ function Vault.Check(g, yield)
 			if next(shelves) == nil then g.seals[writer] = nil end
 		end
 	end
-	-- the revisions in the order of their leaves, some at each login
-	local leaves = {}
-	for leaf, rev in pairs(g.revs) do
-		if type(leaf) ~= "string" or type(rev) ~= "table" then g.revs[leaf] = nil out.revisions = out.revisions + 1
-		else leaves[#leaves + 1] = leaf end
-		if yield and #leaves % 200 == 0 then yield() end
+	local n = 0
+	for leaf, rev in pairs(g.revs) do   -- what has not the shape of a revision would stop who reads the file
+		if type(leaf) ~= "string" or not Revision.Check(rev) then g.revs[leaf] = nil out.revisions = out.revisions + 1 end
+		n = n + 1
+		if yield and n % 50 == 0 then yield() end
 	end
+	if not lists then out.revisions = out.revisions + Vault.Leaves(g, yield) end
+	return out
+end
+
+-- Compares some of the revisions with their leaves: two seconds of work, in slices. `drop(leaf)` takes a damaged one out (nil: only
+-- from the table). Returns how many were.
+function Vault.Leaves(g, yield, drop)
+	local leaves, damaged = {}, 0
+	for leaf in pairs(g.revs) do leaves[#leaves + 1] = leaf end
 	table.sort(leaves)
 	local from, n = type(g.looked) == "string" and g.looked or "", 0
 	local last
@@ -119,12 +128,16 @@ function Vault.Check(g, yield)
 		if leaf > from then
 			if n >= Vault.LEAVES_A_LOGIN then break end
 			n, last = n + 1, leaf
-			if Revision.Leaf(g.revs[leaf], yield) ~= leaf then g.revs[leaf] = nil out.revisions = out.revisions + 1 end
+			local rev = g.revs[leaf]
+			if rev and Revision.Leaf(rev, yield) ~= leaf then
+				if drop then drop(leaf) else g.revs[leaf] = nil end
+				damaged = damaged + 1
+			end
 			if yield then yield() end
 		end
 	end
 	g.looked = n >= Vault.LEAVES_A_LOGIN and last or nil   -- at the end: from the start next time
-	return out
+	return damaged
 end
 
 -- How many lists, revisions and bytes (as Config.EstimateSize counts) a guild has.

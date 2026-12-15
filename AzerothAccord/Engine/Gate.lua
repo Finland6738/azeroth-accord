@@ -12,7 +12,7 @@
 --
 -- The host: ledger, authority, guild() the 9 bytes, may(what) (Engine/Guild.lua), now() server seconds, clock() seconds,
 -- officer() true when this client's character is an officer, rule(rev) optional: false when the module of the set says that a
--- record can never be right, within(rev) optional: false when its author writes more often than the module of the set allows,
+-- record can never be right (with "right" when that depends on whose characters are whose, which may change), within(rev) optional: false when its author writes more often than the module of the set allows,
 -- taken(rev, leaf, name) optional: told of each revision that entered (`name`: who brought it; nil: it waited here for its list).
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -192,13 +192,20 @@ end
 -- change of a former officer is for the officers to look at (SPEC-29 §10.4).
 local function judge(self, rev, leaf, name)
 	local host = self.host
-	if host.rule and host.rule(rev) == false then remember(self, leaf, "rule", rev.w) return "refused", "rule" end
+	local fine, why = true, nil
+	if host.rule then fine, why = host.rule(rev) end
+	if fine == false then
+		why = why == "right" and why or "rule"
+		remember(self, leaf, why, rev.w)
+		return "refused", why
+	end
 	local right = host.ledger:Authorised(leaf, rev)
 	if right == false and not (host.authority:Standing(rev) and host.officer()) then
 		remember(self, leaf, "right", rev.w)
 		return "refused", "right"
 	end
-	local did, why = host.ledger:AddRevision(rev, leaf)
+	local did
+	did, why = host.ledger:AddRevision(rev, leaf)
 	if not did then
 		if why == "entry" then remember(self, leaf, "entry", rev.w) return "refused", "entry" end
 		return "wait", why
@@ -269,13 +276,16 @@ function Gate:Retry(writer, shelf, yield)
 	return #ready
 end
 
--- The roster or the keys changed: what was refused only for its right may be asked for again. `writer` nil: all of them.
+-- The roster, the keys or somebody's characters changed: what was refused only for its right may be asked for again. `writer` nil: all
+-- of them. Returns how many.
 function Gate:Reconsider(writer)
+	local n = 0
 	for leaf, r in pairs(self.refused) do
 		if r[1] == "right" then
-			if not writer or r[3] == writer then forget(self, leaf) end
+			if not writer or r[3] == writer then forget(self, leaf) n = n + 1 end
 		end
 	end
+	return n
 end
 
 -- Forgets what is too old. Only while the guild is confirmed (the caller asks).

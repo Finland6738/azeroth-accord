@@ -1,0 +1,313 @@
+-- The new sync engine in whole addons (M30.1; Engine/Live.lua): the simulator's clients, each with the real game session, roster,
+-- key, executor and Store, with the switch of development on. Nothing of today's sync runs in them.
+local DEADMINES = 36
+local function on(sim)
+	for i = 1, sim:count() do
+		local c = sim:client(i)
+		if c.online then c.Mock.FastCrypto() end
+	end
+end
+local function guild(n, officers, opts)
+	opts = opts or {}
+	opts.clients, opts.officers, opts.seed = n, officers, opts.seed or 5
+	opts.latency, opts.loss = { 0.05, 0.5 }, opts.loss or 0
+	opts.setup = function(M, _, c) M.features = { groups = true, groupfinder = false } M.player.level = 20 if not c.sim.off then c.E.AzerothAccordVaultDB = { format = 1, run = "on" } end end
+	local sim = Sim.new(opts)
+	sim:setStep(0.5)
+	on(sim)
+	return sim
+end
+local function live(c) return c:addon().Engine.Live end
+local function state(c) return live(c).state end
+local function contacts(c, n) return c:addon().Store:Put("contacts", c:guid(), { account = "T" .. c.index, battleTag = "X#" .. n }) end
+
+describe("the engine in whole addons", function()
+	it("starts, makes a key from the readings, knows the guild and the roster", function()
+		local sim = guild(2, { 1 })
+		eq(live(sim:client(1)).Mode(), "on")
+		sim:advance(180)
+		for i = 1, 2 do
+			local c = sim:client(i)
+			local s = state(c)
+			eq(s.session:State(), "confirmed", i)
+			truthy(s.keys:Get(), "a key, client " .. i)
+			truthy(s.node and s.node.writer, "a node that writes, client " .. i)
+			for j = 1, 2 do eq(s.roster:Member(sim:client(j):guid()), j == 1 and "officer" or "member", "client " .. i .. " about " .. j) end
+			truthy(#live(c).DebugLines() >= 4)
+		end
+	end)
+
+	it("a record written through the Store reaches the others, and a page's set waits for its page", function()
+		local sim = guild(4, { 1 })
+		sim:advance(240)
+		local a, b = sim:client(2), sim:client(3)
+		local rec, why = a:addon().Store:Put("goals", "G:1", {})
+		isNil(rec) truthy(why)
+		truthy(a:addon().Store:Put("accounts", a:guid(), { token = "Tok", chars = { { guid = a:guid() } } }))
+		local boss = sim:client(1)
+		truthy(contacts(a, 1))
+		sim:advance(180)
+		eq((b:addon().Store:Get("accounts", a:guid()) or {}).token, "Tok")
+		truthy(boss:addon().Store:Get("accounts", a:guid()))
+		live(b).Page("roster")
+		sim:advance(180)
+		eq((b:addon().Store:Get("contacts", a:guid()) or {}).battleTag, "X#1")
+		-- nothing of today's sync was sent (the messages between players are not its)
+		local other = {}
+		for i = 1, 4 do for _, e in ipairs(sim:client(i).Mock.chat.sent) do if e.prefix ~= "AzAccord3" and e.prefix ~= "AzAccord3d" and b:addon().Transport.OLD_SYNC[e.message:match("%|(%u+)%|") or "HELLO"] then other[#other + 1] = e.chatType .. " " .. e.message:gsub("[^%w|]", ""):sub(1, 12) end end end
+		deepEq(other, {})
+	end)
+
+	it("what is written in the first seconds, before anybody knows the writer's key, is shown to all of them", function()
+		local sim = guild(5, { 2 })
+		sim:advanceUntil(function() return state(sim:client(1)).node ~= nil and state(sim:client(1)).node.writer ~= nil end, 300)
+		local a = sim:client(1)
+		truthy(a:addon().Store:Put("accounts", a:guid(), { token = "Early", chars = { { guid = a:guid() } } }))
+		sim:advance(240)
+		for i = 2, 5 do eq((sim:client(i):addon().Store:Get("accounts", a:guid()) or {}).token, "Early", "client " .. i) end
+	end)
+
+	it("a group listing of today's finder goes out first hand, is heard, told to a newcomer, and never saved by the engine", function()
+		local sim = guild(4, { 1 })
+		sim:advance(240)
+		sim:client(4):logout()
+		local a, b, late = sim:client(2), sim:client(3), sim:client(4)
+		local spec = { kind = "dungeon", act = DEADMINES, need = { t = 1, h = 1, d = 2 }, min = 1, max = 60 }
+		local listing, why = a:addon().Groups:Post(spec)
+		truthy(listing, tostring(why))
+		sim:advance(60)
+		truthy(b:addon().Store:Get("groups", listing.id), "heard")
+		late:login() late.Mock.FastCrypto()
+		sim:advance(300)
+		truthy(late:addon().Store:Get("groups", listing.id), "a newcomer")
+		a:addon().Groups:Close(listing.id)
+		sim:advance(60)
+		falsy(b:addon().Groups:IsOpen(b:addon().Store:Get("groups", listing.id) or {}))
+		for _, c in ipairs({ a, b }) do for _, rev in pairs(state(c).node.ledger.revs) do truthy(rev.s ~= "rally" and rev.s ~= "groups") end end
+	end)
+
+	it("after a logout and a login it goes on from the file, with the same key", function()
+		local sim = guild(3, { 1 })
+		sim:advance(240)
+		local a, b = sim:client(2), sim:client(3)
+		truthy(contacts(b, 1))
+		sim:advance(60)
+		local pk = state(b).keys:Get().pk
+		b:logout()
+		a:addon().Store:Put("accounts", a:guid(), { token = "While away", chars = { { guid = a:guid() } } })
+		sim:advance(120)
+		b:login()
+		b.Mock.FastCrypto()
+		sim:advance(180)
+		eq(state(b).keys:Get().pk, pk)
+		eq(b:addon().Store:Get("contacts", b:guid()).battleTag, "X#1")
+		eq((b:addon().Store:Get("accounts", a:guid()) or {}).token, "While away")
+	end)
+
+	it("the game does not give the guild for a while: nothing is sent, nothing is lost, writing goes on", function()
+		local sim = guild(3, { 1 })
+		sim:advance(240)
+		local a, b = sim:client(2), sim:client(3)
+		local g = a.Mock.guild
+		local name = g.name
+		g.name = nil
+		a.Mock.Fire("PLAYER_GUILD_UPDATE")
+		eq(state(a).session:State(), "uncertain")
+		local from = #a.Mock.chat.sent
+		truthy(contacts(a, 7))
+		sim:advance(90)
+		eq(#a.Mock.chat.sent, from)
+		g.name = name
+		a.Mock.Fire("PLAYER_GUILD_UPDATE")
+		live(b).Page("roster")
+		sim:advance(180)
+		eq(state(a).session:State(), "confirmed")
+		eq((b:addon().Store:Get("contacts", a:guid()) or {}).battleTag, "X#7")
+	end)
+
+	it("demo mode: the invented guild is shown, nothing is sent or written, and afterwards all goes on", function()
+		local sim = guild(3, { 1 })
+		sim:advance(240)
+		local a, b = sim:client(2), sim:client(3)
+		local A = a:addon()
+		truthy(contacts(a, 1))
+		sim:advance(60)
+		local guilds = a.E.AzerothAccordVaultDB.guilds
+		local count = 0
+		for _ in pairs(guilds) do count = count + 1 end
+		local real, from = A.Store:Get("contacts", a:guid()), #a.Mock.chat.sent
+		truthy(A.Demo:Enter())
+		truthy(next(A.Store:Records("news")), "the demo's announcements")
+		isNil(A.Store:Get("contacts", a:guid()))
+		A.Store:Put("recipecat", "9", { skillLine = 9 })
+		truthy(contacts(b, 5))
+		sim:advance(90)
+		eq(#a.Mock.chat.sent, from, "nothing sent")
+		truthy(A.Demo:Exit())
+		for _ in pairs(guilds) do count = count - 1 end
+		eq(count, 0, "no file for the invented guild")
+		sim:advance(120)
+		isNil(next(A.Store:Records("news")))
+		isNil(A.Store:Get("recipecat", "9"))
+		deepEq(A.Store:Get("contacts", a:guid()), real)
+		live(a).Page("roster")
+		sim:advance(180)
+		eq((A.Store:Get("contacts", b:guid()) or {}).battleTag, "X#5")
+	end)
+
+	it("a module that writes at the logout writes into the engine, whoever is told of the logout first", function()
+		local sim = guild(2, { 1 })
+		sim:advance(240)
+		local a = sim:client(2)
+		local A = a:addon()
+		local wrote
+		local after = a.E.CreateFrame("Frame")                    -- made after the engine's own: told after it
+		after:RegisterEvent("PLAYER_LOGOUT")
+		after:SetScript("OnEvent", function() wrote = contacts(a, 9) end)
+		a:logout()
+		truthy(wrote, "written")
+		a:login() a.Mock.FastCrypto()
+		sim:advance(120)
+		eq((a:addon().Store:Get("contacts", a:guid()) or {}).battleTag, "X#9")
+		for _, g in pairs(a.E.AzerothAccordDB.guilds or {}) do isNil(((g.store or {}).sets or {}).contacts) end
+	end)
+
+	it("until the guild's file is open the modules know no guild, and nothing goes into today's tables", function()
+		local sim = guild(2, { 1 })
+		sim:advance(240)
+		local a = sim:client(2)
+		truthy(contacts(a, 1))
+		a:logout() a:login()
+		local A = a:addon()
+		eq(state(a).ready, nil) eq(A.GuildKey:Current(), nil)
+		local facade = state(a).facade
+		state(a).facade = nil                                     -- its file is still being read
+		eq(next(A.Store:Records("contacts")), nil)
+		eq(select(2, contacts(a, 2)), "guild")
+		state(a).facade = facade
+		a.Mock.FastCrypto()
+		truthy(sim:advanceUntil(function() return A.GuildKey:Current() ~= nil end, 90))
+		truthy(state(a).roster:Current(), "and who is an officer is known by then")
+		eq(A.Store:Get("contacts", a:guid()).battleTag, "X#1")
+	end)
+
+	it("a damaged content in the file stops nothing, and comes again from the others", function()
+		local sim = guild(3, { 1 })
+		sim:advance(240)
+		local a, b = sim:client(2), sim:client(3)
+		truthy(contacts(b, 4))
+		live(a).Page("roster") sim:advance(120)
+		eq((a:addon().Store:Get("contacts", b:guid()) or {}).battleTag, "X#4")
+		a:logout()
+		local n, m
+		a.saved.AzerothAccordVaultDB, n = a.saved.AzerothAccordVaultDB:gsub("X#4", "X#5")
+		a.saved.AzerothAccordVaultDB, m = a.saved.AzerothAccordVaultDB:gsub('%["revs"%]={', '["revs"]={["xxxxxxxxxxxxxxxxxxxxxx"]={["b"]=5},')
+		truthy(n > 0 and m > 0)
+		a:login()
+		a.Mock.FastCrypto()
+		live(a).Page("roster")
+		sim:advance(400)
+		eq((a:addon().Store:Get("contacts", b:guid()) or {}).battleTag, "X#4")
+	end)
+
+	it("a login inside an instance: the guild's data are there, and nothing is sent", function()
+		local sim = guild(2, { 1 })
+		sim:advance(240)
+		local a = sim:client(2)
+		truthy(contacts(a, 1))
+		a:logout()
+		a.Mock.world.inInstance, a.Mock.world.instanceType = true, "raid"
+		a:login()
+		a.Mock.FastCrypto()
+		local from = #a.Mock.chat.sent
+		truthy(sim:advanceUntil(function() return a:addon().GuildKey:Current() ~= nil end, 90))
+		eq((a:addon().Store:Get("contacts", a:guid()) or {}).battleTag, "X#1")
+		eq(#a.Mock.chat.sent, from)
+	end)
+
+	it("a full queue of the executor loses no update and no list", function()
+		local sim = guild(2, { 1 })
+		sim:advance(240)
+		local a, b = sim:client(1), sim:client(2)
+		local X = b:addon().Executor
+		local run, dropped = X.Run, 0
+		X.Run = function(self, q, label, fn, opts) if label:find("^engine") then dropped = dropped + 1 if opts and opts.onDrop then opts.onDrop() end return "dropped" end return run(self, q, label, fn, opts) end
+		truthy(b:addon().Store:Put("accounts", b:guid(), { token = "Mine", chars = { { guid = b:guid() } } }))
+		state(b).facade:All()
+		sim:advance(20)
+		truthy(dropped > 0)
+		X.Run = run
+		a:addon().Store:Put("accounts", a:guid(), { token = "Tok", chars = { { guid = a:guid() } } })
+		sim:advance(120)
+		eq((b:addon().Store:Get("accounts", a:guid()) or {}).token, "Tok")
+		eq((a:addon().Store:Get("accounts", b:guid()) or {}).token, "Mine")
+	end)
+
+	it("a roster that says the same again makes nothing be worked out again", function()
+		local sim = guild(3, { 1 })
+		sim:advance(300)
+		local a = sim:client(2)
+		local s = state(a)
+		local built, changed = s.roster.stats.built, 0
+		local rights = s.node.RightsChanged
+		s.node.RightsChanged = function(...) changed = changed + 1 return rights(...) end
+		for _ = 1, 10 do a.Mock.Fire("GUILD_ROSTER_UPDATE") sim:advance(31) end
+		truthy(s.roster.stats.built >= built + 8, "the roster was read")
+		truthy(changed <= 1, "rights looked at again " .. changed .. " times")   -- once: who was never seen is gone for certain now
+	end)
+
+	it("a player's name is written in one way, with the realm or without", function()
+		local P = AzerothAccord.Engine.Live.Plain
+		local own = GetNormalizedRealmName()
+		eq(P("Bob-" .. own), "Bob") eq(P("Bob"), "Bob") eq(P("Bob-Burning Blade"), P("Bob-BurningBlade")) eq(P("Bob-BurningBlade"), "Bob-BurningBlade")
+	end)
+
+	it("an officer confirms each key once, and a guild that changes nothing signs nothing", function()
+		local sim = guild(4, { 1, 2 })
+		sim:advance(1200)
+		local function count()
+			local n = 0
+			for _, rev in pairs(state(sim:client(3)).node.ledger.revs) do if rev.s == "_bind" then n = n + 1 end end
+			return n
+		end
+		local before = count()
+		truthy(before >= 2 and before <= 8, "confirmations " .. before)
+		sim:advance(1800)
+		eq(count(), before)
+	end)
+
+	it("sends nothing during a boss encounter, as today's sync", function()
+		local sim = guild(2, { 1 }, { setup = function(M, _, c) M.features = { season = true, groups = true, groupfinder = false } M.player.level = 20 c.E.AzerothAccordVaultDB = { format = 1, run = "on" } end })
+		sim:advance(240)
+		local a = sim:client(1)
+		a.Mock.Fire("ENCOUNTER_START", 663, "Lucifron", 9, 40)
+		local from = #a.Mock.chat.sent
+		truthy(contacts(a, 3))
+		sim:advance(60)
+		eq(#a.Mock.chat.sent, from)
+		a.Mock.Fire("ENCOUNTER_END", 663, "Lucifron", 9, 40, 1)
+		sim:advance(60)
+		truthy(#a.Mock.chat.sent > from)
+	end)
+
+	it("the modules hear that the guild was told, once they know it themselves, and which sets brought something", function()
+		local sim = guild(2, { 1 })
+		local a, b, hello, known, got = sim:client(1), sim:client(2), 0, nil, {}
+		b:addon().Bus:On("SYNC_HELLO", function(sent) if sent then hello = hello + 1 known = known or b:addon().GuildKey:Current() end end)
+		b:addon().Bus:On("SYNC_RECEIVED", function(set, n) got[set] = (got[set] or 0) + n end)
+		sim:advance(240)
+		truthy(hello >= 1) truthy(known, "the guild is known by then")
+		truthy(a:addon().Store:Put("accounts", a:guid(), { token = "Tok", chars = { { guid = a:guid() } } }))
+		sim:advance(90)
+		eq(got.accounts, 1)
+	end)
+
+	it("without the switch nothing starts and no table is made", function()
+		eq(AzerothAccord.Engine.Live.Mode(), nil)
+		isNil(AzerothAccord.Engine.Live.Facade())
+		isNil(AzerothAccordVaultDB)
+		AzerothAccordVaultDB = { format = 1, run = "on" }
+		AzerothAccord.Config.DEV = false
+		eq(AzerothAccord.Engine.Live.Mode(), nil, "never in a package")
+	end)
+end)

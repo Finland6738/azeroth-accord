@@ -142,6 +142,7 @@ function Client:Login(g)
 		end,
 		direct = self.direct, short = self.short,
 		paged = function() return next(self.opened) ~= nil end,
+		first = function(set) return self.first ~= nil and self.first[set] == true end, plain = self.plain,
 		job = function(_, fn)
 			if not net.opts.slices then fn(function() end) return end
 			self.jobs[#self.jobs + 1] = coroutine.create(fn)

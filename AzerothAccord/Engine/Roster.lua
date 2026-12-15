@@ -47,7 +47,8 @@ local function count(self, picture)
 end
 
 -- Reads the roster now and makes it the picture. `yield`: the job's. Returns the picture, or nil when the guild is not
--- confirmed, at the start or meanwhile: the picture before stays.
+-- confirmed, at the start or meanwhile: the picture before stays. Also returns true when it says something else than the one before
+-- about anybody: who is here, with which rank, or who is gone for certain by now.
 function Roster:Build(yield)
 	local host = self.host
 	if not host.may() then return nil end
@@ -93,8 +94,16 @@ function Roster:Build(yield)
 	self.picture = picture
 	self.stats.built = self.stats.built + 1
 	count(self, picture)
+	local seen = self.whole
 	if full then self.whole = picture else self.stats.partial = self.stats.partial + 1 end
-	return picture
+	local changed = not before or before.whole ~= full or before.count ~= n
+	for guid, m in next, members do if not changed and before.members[guid] ~= m then changed = true end end
+	if not changed and full then   -- the moments at which Member() begins to say "gone"
+		local from = seen and seen.at or t
+		for _, at in next, self.lost do if at and t - at >= Roster.GONE and from - at < Roster.GONE then changed = true end end
+		if t - self.first >= Roster.GONE and from - self.first < Roster.GONE then changed = true end
+	end
+	return picture, changed
 end
 
 function Roster:Current() return self.picture end

@@ -21,7 +21,8 @@
 -- before, and everybody who comes for the first time looks the same: so the first two beacons of a login say that they are, and then
 -- the difference is talked about as if it were new.
 --
--- The node (Engine/Node.lua): ledger, authority, wire, exchange, clock(), random() in 0..1, online() how many clients are here.
+-- The node (Engine/Node.lua): ledger, authority, wire, exchange, clock(), random() in 0..1, online() how many clients are here,
+-- event(name, audience) optional: told of each beacon.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 ns.Engine = ns.Engine or {}
@@ -172,6 +173,7 @@ function Gossip:Beacon()
 		if asked then self.askedAt = self.sentAt end
 		self.new = (self.new or 1) - 1
 		self.stats.beacons = self.stats.beacons + 1
+		if self.node.event then self.node.event("beacon", self.audience) end
 	end
 end
 

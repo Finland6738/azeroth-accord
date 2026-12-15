@@ -5,6 +5,9 @@
 --
 -- Events (arguments in order):
 --   CONFIG_LOADED()                                   Core/Config.lua; the SavedVariables are loaded and sanitized.
+--   STORE_CHANGED(set, id, origin, what)              Net/Store.lua; a record was written ("local"), arrived ("remote") or was
+--                                                     restored ("backup"). `what`, from the new sync engine only (M30.1): "new",
+--                                                     "changed", "deleted" or "gone" (not here any more).
 --   CONFIG_CHANGED(path)                              Core/Config.lua; Config:Set stored a value ("account.settings.theme"). The
 --                                                     look (UI/Theme.lua) repaints from it; SETTINGS_CHANGED below is the
 --                                                     one the settings page emits for an option the player changed.
