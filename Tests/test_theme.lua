@@ -993,10 +993,11 @@ describe("assets table", function()
 		isNil(A.IconCoords(nil))
 	end)
 
-	it("holds 146 outlined and 87 filled distinct glyphs that fit the atlas, filled after outlined", function()
+	it("holds 148 outlined and 89 filled distinct glyphs that fit the atlas, filled after outlined", function()
 		local A = AzerothAccord.Assets
-		eq(#A.glyphs, 146); eq(#A.filledGlyphs, 87)   -- ... the Security lights (M21.5), the Timeline's swap_vert and
-		                                              -- edit_note (#376), the tracker's lock_open (#419)
+		eq(#A.glyphs, 148); eq(#A.filledGlyphs, 89)   -- ... the Security lights (M21.5), the Timeline's swap_vert and
+		                                              -- edit_note (#376), the tracker's lock_open (#419), the new sync
+		                                              -- engine's difference and key (M30.4)
 		local outlined = {}
 		for _, g in ipairs(A.glyphs) do falsy(outlined[g], "duplicate " .. g); outlined[g] = true end
 		local seen = {}
@@ -1019,9 +1020,9 @@ describe("assets table", function()
 		end
 		for _, g in ipairs(A.glyphs) do cell(g) end
 		for _, g in ipairs(A.filledGlyphs) do cell(g, true) end
-		eq(n, 233)
-		local l, _, t = A.IconCoords("home", true)   -- the first filled one: cell 147
-		near(l, 20 * 48 / 1024, 1e-9); near(t, 6 * 48 / 1024, 1e-9)
+		eq(n, 237)
+		local l, _, t = A.IconCoords("home", true)   -- the first filled one: cell 149
+		near(l, 1 * 48 / 1024, 1e-9); near(t, 7 * 48 / 1024, 1e-9)
 	end)
 
 	it("every name the code used before keeps working and points at a glyph of the atlas", function()
