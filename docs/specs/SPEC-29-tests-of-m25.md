@@ -44,6 +44,11 @@ The rule: what the player gets must be the same on both engines, so a test keeps
 | an officer's relay makes a former officer's choice good | `test_inactivity` | refused: a present officer's confirmation does (`test_engine_officers`, *what a former officer chose*) |
 | a declared absence is whispered to two officers | `test_inactivity` | to one, and to another when that one does not confirm that it has it (§9.3); from there it goes to the others |
 | a listing or a rally that an officer forges in a `REC` | `test_groups`, `test_rallies` | the author of a short-lived record is who sends it: refused for its id |
+| a member's forged record in a `REC`, and the records kept aside for a vouched row | `test_bank_requests`, `test_bank_sync` | a version in somebody else's name is signed with a key that does not speak for them: nobody shows it, and an officer's decision goes on from there |
+| an officer passes on the decision of a former officer | `test_bank_requests` | refused: a present officer's confirmation makes it count (`test_engine_officers`, *a decision stays*) |
+| requests put by hand into the table | `test_bank_requests` | they come from a computer of their author, and each decision is a version |
+| a ballot written twice is *immutable* | `test_polls` | the word is *same*; that nobody replaces it is in `test_engine_officers` |
+| a notary of `v0.13` | `test_polls` | the guild has one version after the change-over: there that officer is away, and the vote waits all the same |
 | the counter of refused records | `test_security_score` | the gate has its own. **Owed by M30.5** |
 
 ## `test_sync_levels.lua`

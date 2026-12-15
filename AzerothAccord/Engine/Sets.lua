@@ -32,7 +32,7 @@ Sets.LIST = {
 	recipecat = { code = 4, max = 12288, shelf = "page", policy = "union", who = "member" },
 	coplay = { code = 5, max = 8192, shelf = "page", policy = "own", days = 90, who = "account" },
 	likes = { code = 6, max = 512, shelf = "page", policy = "append", who = "officers" },
-	bank = { code = 7, max = 12288, shelf = "page", policy = "own", days = 90, who = "member" },
+	bank = { code = 7, max = 12288, shelf = "page", policy = "own", who = "member" },
 	bankreq = { code = 8, max = 1536, shelf = "now", policy = "steps", days = 90, who = "member" },
 	guildcfg = { code = 9, max = 768, shelf = "now", policy = "review", who = "officers", raid = true },
 	timeline = { code = 10, max = 8192, shelf = "officer", policy = "own", who = "officers" },
@@ -72,10 +72,10 @@ Sets.LIST = {
 	gstats = { code = 44, max = 384, shelf = "page", policy = "own", days = 60, who = "account" },
 	secwatch = { code = 45, max = 8192, shelf = "officer", policy = "own", kinds = { { "^life:", "steps" }, { "", "own" } }, who = "officers" },
 	seclabel = { code = 46, max = 512, shelf = "officer", policy = "review", who = "officers" },
-	gapp = { code = 47, max = 1536, shelf = "officer", policy = "steps", days = 90, who = "officers" },
+	gapp = { code = 47, max = 1536, shelf = "officer", policy = "steps", who = "officers" },
 	gblock = { code = 48, max = 256, shelf = "officer", policy = "review", who = "officers" },
 	-- the officers' restricted sheets of `bank`: a set of its own here, so that the shelf never depends on the content
-	["bank!"] = { code = 49, max = 12288, shelf = "officer", policy = "own", days = 90, who = "officers" },
+	["bank!"] = { code = 49, max = 12288, shelf = "officer", policy = "own", who = "officers" },
 	-- the engine's own (SPEC-29 §10.3, §10.4, §8.7)
 	_bind = { code = 60, max = 512, shelf = "now", policy = "own", who = "officers" },        -- this key speaks for this character
 	_revoke = { code = 61, max = 512, shelf = "now", policy = "append", who = "officers" },   -- this key is worth nothing from this list on

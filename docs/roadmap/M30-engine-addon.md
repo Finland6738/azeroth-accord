@@ -31,7 +31,9 @@
 - Depends on: M30.2
 - Scope: timeline, notes, absences, trials, security, applications; bank requests with their fixed steps and the four-eyes rule; likes and polls, anonymous as today, signed by the officer who counts them.
 - Done when:
-  - [ ] The same totals on every client; nobody can tell who voted; nothing of the officers reaches a member.
+  - [x] The same totals on every client; nobody can tell who voted; nothing of the officers reaches a member. On 2026-12-15 the 10 test files of this step are green on both engines, and `Tests/test_engine_officers.lua` shows the three sentences between whole clients. What had to be written again, and why, is in [annex B](../specs/SPEC-29-tests-of-m25.md#the-officers-sets-m303).
+- Done with it: what a demoted officer's computer deletes (OFF-10), the officers' channel seen to work before anything leaves (OFF-07), the group finder's messages and questions ([SPEC-29 §9.3, §10.4](../specs/SPEC-29-sync-engine.md)).
+- Left: the messages between two players stay on `Net/Transport.lua`; an officer fetches every copy of a security week ([annex A §4](../specs/SPEC-29-data-sets.md#4-study-secwatch)); how the lines of §12.5 are counted ([SPEC-29 §7.2](../specs/SPEC-29-sync-engine.md#72-simpler-measured)).
 - Tests: the modules' tests, `test_likes`, `test_polls`, `test_bank_requests`.
 - Suggested: Opus, high.
 

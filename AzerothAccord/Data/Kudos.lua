@@ -367,10 +367,17 @@ function Kudos:Relay(msg, sender)
 	return nil
 end
 
+-- The same player: the server may spell a sender's name in another way than the roster.
+local function same(a, b)
+	if a == b then return true end
+	local x, y = store():Member(a), store():Member(b)
+	return x ~= nil and y ~= nil and x.guid ~= nil and x.guid == y.guid
+end
+
 -- The target's answer (k = "ack") to the relay with the notary's nonce `n2`.
 local function onAck(msg, sender)
 	local relay = type(msg.n) == "string" and state.relays[msg.n]
-	if not relay or (relay.to ~= true and relay.to ~= sender) then state.stats.ignored = state.stats.ignored + 1 return end
+	if not relay or (relay.to ~= true and not same(relay.to, sender)) then state.stats.ignored = state.stats.ignored + 1 return end
 	state.relays[msg.n] = nil
 	if relay.timer and relay.timer.Cancel then relay.timer:Cancel() end
 	local result = msg.r == "bad" and "bad" or "ok"

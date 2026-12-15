@@ -320,3 +320,189 @@ describe("nothing of the officers leaves before their channel was seen to work (
 		eq(sim:client(2):addon().Store:Get("onotes", Sim.guidOf(3)).text, MARK)
 	end)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Likes and polls: the totals are everybody's, who voted is nobody's
+---------------------------------------------------------------------------------------------------------------------
+describe("the likes and the votes of a poll on the engine (LIKE-05, POLL-04)", function()
+	-- The contents of a set in a saved file, with what still waits to be written.
+	local function bodies(g, E1, set)
+		local out = {}
+		for _, rev in pairs(g.revs) do if rev.s == set then out[#out + 1] = { text = rev.b, rev = rev } end end
+		for _, w in pairs(g.waiting) do if w[1].s == set then out[#out + 1] = { text = w[1].b, rev = w[1] } end end
+		for _, rec in pairs(g.later and g.later[set] or {}) do out[#out + 1] = { text = E1.Revision.Canonical(rec) } end
+		return out
+	end
+
+	it("every client counts the same, and nothing on the wire, in a file or in the report says who voted", function()
+		local sim = guild{ clients = 6, officers = { 1, 2 }, offline = { 6 }, notary = true, likes = true, seed = 61,
+			setup = function(M) M.features = { bulletin = true } end }
+		sim:advance(60)
+		local said, poll = {}, nil
+		for i = 1, 5 do sim:client(i):tap(function(bytes, dist) if dist ~= "WHISPER" then said[#said + 1] = { by = i, bytes = bytes, at = sim.time } end end) end
+		poll = sim:client(1):addon().Polls:Create({ q = "Raid night?", options = { "Wednesday", "Sunday" }, hours = 2 })
+		truthy(poll)
+		sim:advance(60)
+		local liked, votedAt = sim:client(5):guid(), sim.time
+		for _, i in ipairs({ 3, 4 }) do
+			truthy(sim:client(i):addon().Likes:Give(liked), "client " .. i)
+			truthy(sim:client(i):addon().Polls:Vote(poll.id, i - 2), "client " .. i)
+		end
+		truthy(sim:client(5):addon().Polls:Vote(poll.id, 2))
+		sim:advance(50)
+		for i = 1, 2 do   -- what the notary holds before it is published says no more
+			for _, b in ipairs(bodies(fileOf(sim, i), sim:client(i):addon().Engine, "ballots")) do
+				for _, v in ipairs({ 3, 4, 5 }) do falsy(b.text:find(sim:client(v):guid(), 1, true)) falsy(b.text:find(sim:charName(v), 1, true)) end
+			end
+		end
+		sim:advance(900)
+		sim:client(6):login()
+		sim:advance(900)
+		for i = 1, 6 do
+			local a = sim:client(i):addon()
+			eq(a.Likes:Total(liked), 2, "client " .. i)
+			local n, counts = a.Polls:Totals(poll.id)
+			eq(n, 3, "client " .. i) deepEq(counts, { 1, 2 }, "client " .. i)
+			local found = 0
+			for _, set in ipairs({ "likes", "ballots" }) do
+				for _, b in ipairs(bodies(fileOf(sim, i), a.Engine, set)) do
+					found = found + 1
+					truthy(b.rev.a == sim:client(1):guid() or b.rev.a == sim:client(2):guid(), "an officer signs, never the voter")
+					for _, v in ipairs({ 3, 4 }) do
+						falsy(b.text:find(sim:client(v):guid(), 1, true), set .. " on client " .. i .. " names client " .. v)
+						falsy(b.text:find(sim:charName(v), 1, true))
+						falsy(b.text:find(sim:client(v).E.AzerothAccordDB.token, 1, true), "nor the account")
+					end
+				end
+			end
+			eq(found, 5, "client " .. i)
+			-- the report: counters, no names and no GUID
+			for _, line in ipairs(a.Engine.Live.DebugLines()) do
+				falsy(line:find("Player%-"), line)
+				for v = 1, 6 do falsy(line:find(sim:charName(v) .. "[^%w]"), line) end
+			end
+		end
+		-- the ballots came out together after a pause, in the order of their pseudonyms: nothing of the order in which they were given
+		local ballots = {}
+		for _, b in ipairs(bodies(fileOf(sim, 6), sim:client(6):addon().Engine, "ballots")) do
+			ballots[#ballots + 1] = b.rev
+			local at = sim:client(1):addon().Engine.Revision.Time(b.rev.t) - sim.epoch
+			truthy(at - votedAt >= 60, "written a pause after the vote: " .. (at - votedAt))
+		end
+		table.sort(ballots, function(x, y) return x.t < y.t end)
+		local last = {}
+		for _, rev in ipairs(ballots) do
+			truthy(not last[rev.a] or last[rev.a] < rev.i, "in the order of the ids")
+			last[rev.a] = rev.i
+		end
+		-- who voted is in no message for everybody either: neither the messages of a vote, nor a ballot before the pause
+		for _, m in ipairs(said) do
+			if m.at - votedAt < 60 and m.at >= votedAt then for _, rev in ipairs(ballots) do falsy(m.bytes:find(rev.b, 1, true), "a ballot before the pause") end end
+		end
+	end)
+
+	it("of two notaries that write the same ballot the first counts, on every client, and nobody replaces it", function()
+		local sim = guild{ clients = 4, officers = { 1, 2 }, seed = 62, setup = function(M) M.features = { bulletin = true } end }
+		local a, b = sim:client(1):addon(), sim:client(2):addon()
+		local poll = a.Polls:Create({ q = "Raid night?", options = { "Wednesday", "Sunday" }, hours = 2 })
+		sim:advance(60)
+		local id = "B:" .. poll.created .. ":" .. ("a1"):rep(8)
+		local function ballot(o) return { poll = poll.id, o = o, p = ("b2"):rep(16), t = ("c3"):rep(8) } end
+		local one, two = a.Engine.Live.state.node, b.Engine.Live.state.node
+		truthy(one:Write("ballots", id, ballot(1)))
+		sim:advance(1)
+		truthy(two:Write("ballots", id, ballot(2)))   -- the main and an alt voted at the same moment
+		sim:advance(120)
+		for i = 1, 4 do deepEq(select(2, sim:client(i):addon().Polls:Totals(poll.id)), { 1, 0 }, "client " .. i) end
+		local rec, why = b.Store:Put("ballots", id, ballot(2))
+		isNil(rec) truthy(why)
+		truthy(two:Write("ballots", id, ballot(2)))   -- a modified addon
+		sim:advance(120)
+		for i = 1, 4 do deepEq(select(2, sim:client(i):addon().Polls:Totals(poll.id)), { 1, 0 }, "client " .. i .. ", after a second try") end
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- Bank requests
+---------------------------------------------------------------------------------------------------------------------
+describe("the requests to the bank on the engine (BANK-20, BANK-30)", function()
+	local function nodeOf(sim, i) return sim:client(i):addon().Engine.Live.state.node end
+	-- What a modified addon writes: the engine's own door, past the rules of the module.
+	local function forged(sim, i, id, status)
+		local held = sim:client(i):addon().Store:Get("bankreq", id)
+		local body = {}
+		for k, v in pairs(held) do if k ~= "id" and k ~= "author" and k ~= "rev" and k ~= "time" then body[k] = v end end
+		body.status = status
+		return nodeOf(sim, i):Write("bankreq", id, body)
+	end
+	local function all(sim, id, status, why)
+		for i = 1, sim:count() do
+			if sim:client(i).online then eq((sim:client(i):addon().Store:Get("bankreq", id) or {}).status, status, why .. ", client " .. i) end
+		end
+	end
+
+	it("a decision stays when its officer is none any more, also for who comes later; one made afterwards does not count", function()
+		local sim = guild{ clients = 5, officers = { 1, 2 }, offline = { 5 }, seed = 71 }
+		local member = sim:client(3):addon().BankRequests
+		local a, b = member:Create({ kind = "withdraw", amount = 100000 }).id, member:Create({ kind = "withdraw", amount = 200000 }).id
+		sim:advance(60)
+		truthy(sim:client(2):addon().BankRequests:Decide(a, "approved"))
+		sim:advance(120)
+		all(sim, a, "approved", "decided")
+		setRank(sim, 2, 3)
+		sim:advance(240)
+		truthy(forged(sim, 2, b, "approved"))
+		sim:advance(120)
+		for _, i in ipairs({ 1, 3, 4 }) do eq(sim:client(i):addon().Store:Get("bankreq", b).status, "open", "client " .. i) end
+		sim:client(2):logout()
+		sim:client(5):login()
+		sim:advance(1500)
+		all(sim, a, "approved", "confirmed by the other officer")
+		all(sim, b, "open", "after the demotion")
+		truthy(sim:client(1):addon().BankRequests:Decide(a, "fulfilled"))   -- and it goes on from there
+		sim:advance(120)
+		all(sim, a, "fulfilled", "the next step")
+	end)
+
+	it("four eyes: an officer's own request waits for another one, whatever a modified addon writes", function()
+		local sim = guild{ clients = 4, officers = { 1, 2 }, seed = 72 }
+		local id = sim:client(2):addon().BankRequests:Create({ kind = "withdraw", amount = 100000 }).id
+		sim:advance(60)
+		falsy((sim:client(2):addon().BankRequests:Decide(id, "approved")))
+		truthy(forged(sim, 2, id, "approved"))
+		sim:advance(120)
+		for _, i in ipairs({ 1, 3, 4 }) do eq(sim:client(i):addon().Store:Get("bankreq", id).status, "open", "client " .. i) end
+		truthy(forged(sim, 3, id, "fulfilled"))   -- nor a member's
+		sim:advance(120)
+		for _, i in ipairs({ 1, 4 }) do eq(sim:client(i):addon().Store:Get("bankreq", id).status, "open", "client " .. i) end
+		truthy(sim:client(1):addon().BankRequests:Decide(id, "approved"))
+		sim:advance(120)
+		for _, i in ipairs({ 1, 3, 4 }) do eq(sim:client(i):addon().Store:Get("bankreq", id).status, "approved", "client " .. i) end
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- How long
+---------------------------------------------------------------------------------------------------------------------
+describe("how long the officers' records last, as their modules say (annex A)", function()
+	before_boot(single(1, { applications = true }))
+	local function days(set, body)
+		local now = math.floor(GetServerTime() / DAY)
+		local ends = node().host.ends(set, "x", body, now)
+		return ends and ends - now or nil
+	end
+
+	it("a declined application has no end (APP-04); the others do", function()
+		local t = GetServerTime()
+		isNil(days("gapp", { st = "declined", at = t, su = t }))
+		truthy(days("gapp", { st = "declined", y = "closed", at = t, su = t }))
+		truthy(days("gapp", { st = "withdrawn", at = t, su = t })) truthy(days("gapp", { st = "received", at = t }))
+	end)
+
+	it("the sheets of the bank go after 90 days, its log after a year, the officers' too", function()
+		for _, set in ipairs({ "bank", "bank!" }) do
+			truthy(math.abs(days(set, { kind = "tab", tab = 1 }) - 90) <= 1, set)
+			truthy(math.abs(days(set, { kind = "log", tab = 1 }) - 365) <= 1, set)
+		end
+	end)
+end)

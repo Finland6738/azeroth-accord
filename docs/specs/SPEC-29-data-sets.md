@@ -75,10 +75,10 @@ Besides these, the engine has three internal sets, on the `now` shelf unless sai
 
 - **Every set whose records are closed or removed by somebody else has its end from the start.** [SPEC-29 §8.6](SPEC-29-sync-engine.md#86-deletions) says that what replaces a revision ends no earlier than it. An open request without an end could be closed only by a record without an end, for ever. So the end is a fixed time after **the last step**: every later step ends later by itself. What a page shows does not change: a module may hide a closed record earlier, as today.
 - **`bankreq`: an open request that nobody touches for 90 days ends.** Today it stays open for ever. The same holds for `orders` (today 60 days without a step close it, 30 more delete it) and for an open `bingo` bounty (180 days).
-- **`gapp`:** today an answered application goes 60 days after its answer, an open one 90 days after it came, and a decline stays. 90 days after the last step for both; the decline stays.
+- **`gapp`:** today an answered application goes 60 days after its answer, an open one 90 days after it came, and a decline stays. 90 days after the last step for both; the decline stays. **Built in M30.3 with today's ends** (`AppInbox.Expired`): the registry had ended a decline too after 90 days, and the player could have applied again.
 - **`season`** today keeps the current season and the three before it. An end may not depend on other records, or two clients would disagree: 730 days after the last change, and the view goes on showing four seasons.
 - **`mentor`:** an offer had no end, so its removal would have been a mark for ever. 180 days, and the client writes it again while the player keeps it on.
-- **`bank` is two shelves.** An officer's restricted sheets go on `officer`, as a set of their own in the engine (`bank` and `bank!`), so that the shelf never depends on the content.
+- **`bank` is two shelves.** An officer's restricted sheets go on `officer`, as a set of their own in the engine (`bank` and `bank!`), so that the shelf never depends on the content. The end is the module's (90 days, the logs 365): the registry ended the logs too after 90 (corrected in M30.3).
 - **`motd`, `quiz`, the draw of `santa` and its pairs** are written once: *append*, not *review*. Two entries of `motd` with the same text and day: the first one stays, where today the later one does; the player sees the same text on the same day.
 - **Corrected in M30.2, when the modules' tests ran on the engine:** the pairs of `santa` were given to the members, but the organiser writes them; the removal of a `mentor` offer was no officer's right.
 - **`absence`:** the member's own declaration and the officer's are two records with two ids, as today.
@@ -104,4 +104,4 @@ In the new engine this is no obstacle. A line and a list say what its **writer**
 | End | 56 days after the week, as today; the totals have none |
 | Officer demoted | nothing more is fetched, and the data are deleted as today (OFF-10) |
 
-This needs one new kind of record in `Data/SecurityScore.lua`, in M30.3.
+This needs one new kind of record in `Data/SecurityScore.lua`. **Not built in M30.3:** every officer fetches all the copies of a week, and each client shows and counts the same best three (`Score.Admit`). Nothing that an officer sees depends on it. The price is room on the disk and traffic on `OFFICER` in a guild with more than three observing officers: at most 8 KB for each part, week and further observer, for eight weeks. To be decided with the measures of M30.6.

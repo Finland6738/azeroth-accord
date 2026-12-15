@@ -208,12 +208,29 @@ describe("the requests in the network simulator", function()
 		end
 		-- client 4 (a member) writes an approval in its own name, and one in an officer's name
 		local T = sim:client(4):addon().Transport
-		T:Send("GUILD", { t = "REC", s = "bankreq", r = { forged("approved", Sim.guidOf(4), 2) } })
-		T:Send("GUILD", { t = "REC", s = "bankreq", r = { forged("approved", Sim.guidOf(1), 3) } })
+		-- on the new engine a version in another name is signed with the writer's own key, which speaks for nobody else
+		local function send(rec)
+			if not Mock.engine then return T:Send("GUILD", { t = "REC", s = "bankreq", r = { rec } }) end
+			local node, body = sim:client(4):addon().Engine.Live.state.node, {}
+			for k, v in pairs(rec) do if k ~= "id" and k ~= "author" and k ~= "rev" and k ~= "time" then body[k] = v end end
+			node.writer.host.author = function() return rec.author end
+			truthy(node:Write("bankreq", rec.id, body))
+			sim:advance(10)
+		end
+		send(forged("approved", Sim.guidOf(4), 2))
+		send(forged("approved", Sim.guidOf(1), 3))
 		-- and a cancel of client 3's request in client 3's name
-		T:Send("GUILD", { t = "REC", s = "bankreq", r = { forged("cancelled", Sim.guidOf(3), 4) } })
+		send(forged("cancelled", Sim.guidOf(3), 4))
 		sim:advance(60)
-		for i = 1, 5 do eq(sim:client(i):addon().Store:Get("bankreq", id).status, "open", "client " .. i .. " still sees it open") end
+		local last = Mock.engine and 3 or 5   -- on the engine client 4 writes past the rules of its own addon, and is not asked what it shows
+		for i = 1, last do eq(sim:client(i):addon().Store:Get("bankreq", id).status, "open", "client " .. i .. " still sees it open") end
+		if Mock.engine then
+			eq(sim:client(5):addon().Store:Get("bankreq", id).status, "open")
+			truthy(sim:client(1):addon().BankRequests:Decide(id, "rejected"))   -- and an officer's decision goes on as if nothing had been
+			sim:advance(60)
+			for _, i in ipairs({ 1, 2, 3, 5 }) do eq(sim:client(i):addon().Store:Get("bankreq", id).status, "rejected", "client " .. i) end
+			return
+		end
 		-- sync v2 (SPEC-28 §4, SYN-11…SYN-19): the approval in the member's own name is refused; the two records in other
 		-- names are carried, so they wait aside, never in the Store, until a vouched row matches: none ever will
 		local officer = sim:client(1):addon()
@@ -932,7 +949,14 @@ describe("the author who left the guild (#505)", function()
 
 	it("closes the open and approved requests after complete roster reads, and keeps the name", function()
 		officer()
-		theirs(1); theirs(2, { status = "approved", author = ME, rev = 2 }); theirs(3, { status = "fulfilled", author = ME, rev = 2 })
+		if Mock.engine then   -- there a record comes from a computer of its author, and a decision is a version of its own
+			for n, status in ipairs({ false, "approved", "fulfilled" }) do
+				local rec = theirs(n)
+				S():Records("bankreq")[rec.id] = nil
+				truthy(S():Accept("bankreq", rec, { sender = "Bob", dist = "GUILD" }))
+				if status then truthy(R():Decide(rec.id, status)) end
+			end
+		else theirs(1); theirs(2, { status = "approved", author = ME, rev = 2 }); theirs(3, { status = "fulfilled", author = ME, rev = 2 }) end
 		readAgain()   -- these records carry no name (an older version): it is seen in the roster
 		leaves()
 		eq(held(1).status, "open", "one read is not enough")
@@ -1103,6 +1127,10 @@ describe("review DAT-03, DAT-08, DAT-09", function()
 	end
 
 	it("DAT-03: an officer passes on the decision of an officer who was demoted or left since; a member cannot", function()
+		if Mock.engine then   -- who carries it proves nothing there: a present officer confirms it (Tests/test_engine_officers.lua)
+			eq((S():Accept("bankreq", decided(BOB), { sender = "Boss" })), false)
+			return
+		end
 		truthy(S():Accept("bankreq", decided(BOB), { sender = "Boss" }), "Bob decided as an officer and is a member now")
 		eq(S():Get("bankreq", ME .. ":7").status, "fulfilled")
 		local gone = decided("Player-1-00000D0D", "rejected")

@@ -141,7 +141,7 @@ describe("snapshots in the network simulator", function()
 		isNil(sim:client(5):addon() and tab(sim:client(5), 1) or nil)
 		sim:client(3):logout()
 		sim:client(5):login()
-		local ok = sim:advanceUntil(function() return tab(sim:client(5), 1) ~= nil end, 300)
+		local ok = sim:advanceUntil(function() return tab(sim:client(5), 1) ~= nil end, Mock.engine and 1500 or 300)   -- engine: an officer confirms the key of who is gone within 15 minutes
 		truthy(ok, "the officers relay the snapshot of a member who is gone")
 		eq(tab(sim:client(5), 1).authorName, Sim.nameOf(3))
 	end)
@@ -209,11 +209,18 @@ describe("snapshots in the network simulator", function()
 		sim:advance(40)
 		local forged = { id = Sim.guidOf(1) .. ":t1", author = Sim.guidOf(1), rev = 1, time = 1767225600 + 30, kind = "tab", tab = 1,
 			rank = 1, restricted = true, it = "1.2589.20", n = 1, name = "Fake" }
-		sim:client(3):addon().Transport:Send("GUILD", { t = "REC", s = "bank", r = { forged } })
+		if Mock.engine then   -- in the officer's name, signed with the member's own key; on the members' shelf with the mark, and on the officers'
+			local node = sim:client(3):addon().Engine.Live.state.node
+			node.writer.host.author = function() return Sim.guidOf(1) end
+			local body = { kind = "tab", tab = 1, rank = 1, restricted = true, it = "1.2589.20", n = 1, name = "Fake" }
+			truthy(node:Write("bank", forged.id, body)) truthy(node:Write("bank!", forged.id, body))
+			sim:advance(120)
+		else sim:client(3):addon().Transport:Send("GUILD", { t = "REC", s = "bank", r = { forged } }) end
 		sim:advance(20)
 		for _, i in ipairs({ 1, 2, 4 }) do
 			isNil(sim:client(i):addon().Store:Get("bank", forged.id), "client " .. i)
 		end
+		if Mock.engine then return end   -- the gate has its own counters (M30.5)
 		truthy((sim:client(2):addon().Store.stats.reasons.authority or 0) > 0, "an officer refused it: the sender is no officer")
 		truthy((sim:client(4):addon().Store.stats.reasons.restricted or 0) > 0, "a member refused it as restricted")
 	end)

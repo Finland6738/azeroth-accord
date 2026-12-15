@@ -364,7 +364,8 @@ describe("ballots in the store (POLL-02, POLL-04)", function()
 		refused("ballots", ballot(OFF, p, 1, ("e5"):rep(8), { voter = BOB }), nil, "owner")
 		refused("ballots", ballot(OFF, p, 1, ("E5"):rep(8)), nil, "owner")
 		-- the same id written again by the same notary with another choice: never replaced
-		refused("ballots", ballot(OFF, p, 1), nil, "immutable")
+		refused("ballots", ballot(OFF, p, 1), nil, Mock.engine and "same" or "immutable")   -- two notaries: Tests/test_engine_officers.lua
+		eq(S():Get("ballots", ballot(OFF, p).id).o, 2)
 		eq(P():Totals(p.id), 1)
 	end)
 
@@ -817,9 +818,10 @@ describe("polls between clients", function()
 	end)
 
 	it("a notary of v0.13 never receives a BALLOT; the vote waits for one with M14", function()
-		local sim = Sim.new{ clients = 4, officers = { 1, 2 }, offline = { 2 }, setup = simulated, accounts = true,
+		-- on the new engine the guild has one version: there the other officer is away
+		local sim = Sim.new{ clients = 4, officers = { 1, 2 }, offline = Mock.engine and { 1, 2 } or { 2 }, setup = simulated, accounts = true,
 			notary = true, likes = true, seed = 152, latency = 0.1 }
-		makeOld(sim:client(1))
+		if not Mock.engine then makeOld(sim:client(1)) end
 		local log = watch(sim)
 		sim:advance(120)
 		-- client 2 (an officer with M14) opens the poll before going away: the others have it
@@ -841,7 +843,7 @@ describe("polls between clients", function()
 		for _, e in ipairs(log) do
 			if e.t == "BALLOT" and e.msg.k == "v" then truthy(e.target:find(name, 1, true), "to " .. tostring(e.target)) end
 		end
-		eq(sim:client(1):addon().Store:Count("ballots"), 0, "the old client holds nothing of M14")
+		if not Mock.engine then eq(sim:client(1):addon().Store:Count("ballots"), 0, "the old client holds nothing of M14") end
 	end)
 
 	it("two polls and 40 votes through the notaries stay inside the shared traffic budget (SPEC-09 §7)", function()

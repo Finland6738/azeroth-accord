@@ -347,7 +347,18 @@ Today `Sync`, `Store`, `Vouch`, `Manifest`, `Transport`, `Codec` and `Executor` 
 - each component can be tested alone, with fakes for its neighbours;
 - one way in, one rule of validity for all the sets.
 
-If M29.6 ends over these numbers, the design failed its own purpose, and that is said openly. **On 2026-12-14: 6,503 lines without the facade of M30, and one file of 1,167** (§9.5). **On 2026-12-15, with the facade: 7,961, the longest file 580.** The goal of 6,500 lines is missed; the one for a file and the other three hold. **On 2026-12-15, with the rules of the members' sets and the instances (M30.2): 8,443**, the longest file 555. It is under today's 8,992, the limit of §12.5, by 6%: M30.3 to M30.5 have about 500 lines left before that rule stops the work.
+If M29.6 ends over these numbers, the design failed its own purpose, and that is said openly. **On 2026-12-14: 6,503 lines without the facade of M30, and one file of 1,167** (§9.5). **On 2026-12-15, with the facade: 7,961, the longest file 580.** The goal of 6,500 lines is missed; the one for a file and the other three hold. **On 2026-12-15, with the rules of the members' sets and the instances (M30.2): 8,443**, the longest file 555. It is under today's 8,992, the limit of §12.5, by 6%.
+
+**On 2026-12-15, with the officers' sets and the group finder's messages (M30.3): 8,532**, counted as before (`Engine/` 8,029 and `Core/Ed25519.lua` 503), the longest file 555. 460 lines are left for M30.4 and M30.5. The rule of §12.5 does not say what is counted, and the answer depends on it:
+
+| What is counted for the new engine | Lines | Against 8,992 |
+|---|---:|---|
+| `Engine/` alone: today's sync has no signatures | 8,029 | under |
+| with `Core/Ed25519.lua`, the count used since M29.6 | 8,532 | under |
+| with `Core/Field25519.lua` (217) too, which the signatures need and which was left out of that count by mistake | 8,749 | under |
+| with `Core/Executor.lua` (385) too, which the new engine uses and which is among today's 8,992 | 9,134 | **over** by 142 |
+
+`Net/Transport.lua` and `Net/Codec.lua` (1,715 lines, also among today's 8,992) are not in the table: the messages between two players and those of players without a guild go on using them (§9.3), so they stay after M31.5. **Which count holds is the owner's to say** before M30.6, where the rule is judged.
 
 ## 8. The data
 
@@ -462,7 +473,7 @@ The 48 sets of `Net/Store.lua`, by policy. [Annex A](SPEC-29-data-sets.md) has o
 | **union** | the contents are joined | `recipecat` |
 | **steps** | fixed order of states, as today | `bankreq`, `orders`, `board`, `auction`, `gapp`, `trials` |
 | **review** | all stay, the interface says so, an officer settles | `onotes`, `handbook`, `guildcfg`, `ocfg`, `goals`, `news`, `polls`, `raidev`, `season`, `builds`, `buildkit`, `gprofile`, `glogo`, `gcat`, `community`, `bingo`, `santa`, `addonpins`, `absence`, `seclabel`, `gblock` |
-| none | `secwatch` is *own*, and each client fetches three copies of a week by a common rule ([annex A §4](SPEC-29-data-sets.md#4-study-secwatch)); `groups` and `rally` are short-lived and use Ephemeral | `secwatch`, `groups`, `rally` |
+| none | `secwatch` is *own*, and each client shows the best three copies of a week, by a common rule ([annex A §4](SPEC-29-data-sets.md#4-study-secwatch)); `groups` and `rally` are short-lived and use Ephemeral | `secwatch`, `groups`, `rally` |
 
 - In a *review* set one revision is shown until the choice is made, the same on every client (newest), **with a mark that there is another**. A change made while somebody else deleted the record is shown, and asks for a choice: a deletion never hides it. The same content written twice is no conflict.
 - To settle is to write a revision that names all of them. Choosing one, joining them by hand and deleting are the same operation.
