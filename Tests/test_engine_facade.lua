@@ -597,6 +597,15 @@ describe("the facade", function()
 			truthy(c.facade:Put("legacy", "L:kill:1", { at = 100 + i }))
 			eq(c.facade:Get("legacy", "L:kill:1").at, 100 + i, "shown here at once")
 		end
+		-- in an instance nothing is written, and no job is left waiting for its end: each takes another pause of its own
+		local jobs, c = 0, net.clients[2]
+		local job, after, wait = c.node.job, c.facade.host.after, nil
+		c.node.job = function(...) jobs = jobs + 1 return job(...) end
+		c.facade.host.after = function(s, fn) wait = s return after(s, fn) end
+		c.held = true
+		fns[2]()
+		eq(jobs, 0) truthy(wait >= 60 and wait <= 300, "another pause: " .. tostring(wait))
+		c.held, c.node.job = false, job
 		fns[1]()
 		net:advance(90)
 		fns[2]() fns[3]()

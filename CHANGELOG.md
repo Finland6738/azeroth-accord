@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **In the new sync engine: two records that wait for each other are shown** (`Engine/Facade.lua`): a sold auction and the bid that won it, for who was there and for who comes later.
 - **In the new sync engine: what the modules wait for after a login and during a boss is as today** (`Engine/Live.lua`). They are told once that the guild knows what is here, as with today's `HELLO`; nothing is sent during a boss encounter, a flight or the pause after a fight; the guild's data are there after a `/reload` inside a raid; what a module writes at the logout goes into the engine's file.
 - **In the new sync engine: a record that waits for another one of its set, or ends with it, is judged when the whole set is there** (`Engine/Facade.lua`): a crafter's part and its order, after a login. What ends during a day goes at the hourly look, as today.
+- **In the new sync engine: what a whole raid saw is not written by everybody at the moment it leaves the instance** (`Engine/Facade.lua`): each computer waits a time of its own, and hears the others first.
 
 ## [0.29.0] - 2026-12-14
 

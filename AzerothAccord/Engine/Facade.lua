@@ -432,8 +432,13 @@ function Facade:Publish(set, login)
 	self.publishing[set] = clock(self) + wait + Facade.STUCK
 	host.after(wait, function()
 		if host.gone and host.gone() or self.closed then return end   -- another guild, or a logout: at the next login
+		-- in a fight or an instance nobody hears and nothing was heard: another pause. Asked before the job too: it would wait in the
+		-- executor for the end of the instance, and a whole raid would write the same thing at the same moment
+		if host.node.host.hold() then
+			self.publishing[set] = nil
+			return self:Publish(set, true)
+		end
 		host.node.job("publish", function(yield)
-			-- in an instance nobody hears and nothing was heard
 			if def and not host.node.host.hold() then self:Out(set, def, records, yield) end
 			if next(records) == nil and host.later[set] == records then host.later[set] = nil end
 			self.publishing[set] = nil
