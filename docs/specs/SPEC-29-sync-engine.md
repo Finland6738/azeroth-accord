@@ -279,7 +279,7 @@ As they are in the code since M29.5. "Full" says what goes; the last column is t
 | `STORE_CHANGED(set, id, origin, what)` | `what` is *new*, *changed*, *deleted* or *gone*. What comes from others is told in slices, and the listeners of one event may be spread over frames |
 | `State(set, id)` | what today's calls cannot say: other current versions, a conflict, a version that is missing, one that waits. The pages show it from M30.4 |
 
-Rules of the facade, each with a test (`engine_facade`, `engine_live`):
+Rules of the facade, each with a test (`engine_facade`, `engine_live`); what the engine asks about a version that comes is in `Engine/Rules.lua`:
 
 - **A long content is written in slices.** Its fingerprint costs about 5 ms for each KB. Up to 600 bytes it is worked out in the frame of the click; over that the record is shown at once and written a moment later, one after the other. When a list was begun or another version came meanwhile, the revision is made again, or that list would say that it is out. A logout writes at once what is left.
 - **What is shown does not go back while a version is missing.** The list that names a newer version comes before its content. Until the content is here, the version before stays, and `State` says that one is missing. This is the only case in which what is shown depends on what was shown before; it ends when the content comes, and at the next login.
@@ -320,7 +320,7 @@ Today `Sync`, `Store`, `Vouch`, `Manifest`, `Transport`, `Codec` and `Executor` 
 - each component can be tested alone, with fakes for its neighbours;
 - one way in, one rule of validity for all the sets.
 
-If M29.6 ends over these numbers, the design failed its own purpose, and that is said openly. **On 2026-12-14: 6,503 lines without the facade of M30, and one file of 1,167** (§9.5). **On 2026-12-15, with the facade: 7,908, and two files over 600** (`Exchange.lua` 1,189, `Facade.lua` 730). The goal of size is missed; the other three hold.
+If M29.6 ends over these numbers, the design failed its own purpose, and that is said openly. **On 2026-12-14: 6,503 lines without the facade of M30, and one file of 1,167** (§9.5). **On 2026-12-15, with the facade: 7,961, the longest file 580.** The goal of 6,500 lines is missed; the one for a file and the other three hold.
 
 ## 8. The data
 
@@ -698,7 +698,7 @@ That run wanted the first page **only**, and the rest afterwards. In the addon a
 - **The goal ENG-N6 is missed**: with three members online the first page is whole after 4 minutes, not 2. The lists of all the authors come first, and they alone take nearly 4. It is the goal of a guild with 90 records for each author; the limit was a PROPOSAL. **Still missed after M30.1** (280 s with three members, in the order of §9.3): only fewer or shorter lists would help.
 - **The first day of a guild** costs twice an ordinary one, and is at the limit. It happens once, at the change-over of M31.4, when everybody is online together.
 - **The busiest client** sent more than with M25 in one run of fifteen: the one that answers the newcomers of a first day.
-- **The size** (§7.2): 6,000 lines in `Engine/` and 503 for the signatures are already at the 6,500 that were the goal, and the facade of M30 is still to come. `Engine/Exchange.lua` has 1,167 lines against the 600 for a file. Today's sync has 8,992 without signatures. **With the facade (M30.1): 7,908 lines, signatures included: the goal is missed by a fifth.**
+- **The size** (§7.2): 6,000 lines in `Engine/` and 503 for the signatures are already at the 6,500 that were the goal, and the facade of M30 is still to come. `Engine/Exchange.lua` has 1,167 lines against the 600 for a file. Today's sync has 8,992 without signatures. **With the facade (M30.1): 7,961 lines, signatures included: the goal is missed by a fifth.** No file is over 600 any more: `Exchange.lua` is three files (what is asked for, `Answers.lua`, `Incoming.lua`), the facade two (`Rules.lua`).
 - **Ordinary records** cost more than the tiny ones of M25's measure; M25 was never measured with them, so nothing is claimed here.
 
 **Not measured:** 1,000 clients that log in together (a long test, not run); M25 again in these same runs (its numbers are those of `v0.25.0`); anything in the real client.
