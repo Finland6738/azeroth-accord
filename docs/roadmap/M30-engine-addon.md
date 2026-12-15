@@ -10,7 +10,7 @@
 - Scope: `Store:Put`, `Get`, `Records`, `Count` and the event `STORE_CHANGED` answered by the new engine, chosen by one switch of development. The event says what changed, and its listeners run in slices.
 - Done when:
   - [x] The facade answers every module with no change in the modules, and their tests run on it (`AZACCORD_ENGINE=1`, 89 files). Every failure that came from the facade is corrected, with a test.
-  - [ ] The same tests are green with both engines. On 2026-12-15 48 of the 89 files are. The others are red for the rule of one set (M30.2, M30.3), for a function that still empties or reads only today's tables (M30.3, M30.5), or because the test looks at today's protocol. This box is closed with those steps.
+  - [ ] The same tests are green with both engines. On 2026-12-15 50 of the 89 files are (in `test_accounts` and `test_bingo` one test each was left out: they simulate six and 45 days), and 39 are not. The others are red for the rule of one set (M30.2, M30.3), for a function that still empties or reads only today's tables (M30.3, M30.5), or because the test looks at today's protocol. This box is closed with those steps.
 - Found for M30.2: today the raid's sets travel inside an instance (`Sync.INSTANCE_SETS`), and the engine is silent there: without a decision a function is lost.
 - Not measured in the game: how long the modules wait for the guild's data at a login, and the memory ([SPEC-29 §6.5, §7.1](../specs/SPEC-29-sync-engine.md)).
 - Tests: `test_store` and the modules' tests with the switch on.
