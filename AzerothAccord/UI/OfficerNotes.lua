@@ -35,7 +35,7 @@ end
 -- "By Name, 3 d ago" (never a GUID).
 function View.ByText(rec)
 	local who = rec.author == me() and L["ONT_BY_YOU"] or ns.Provenance.AuthorName(rec.author)
-	return L["ONT_BY"]:format(escape(who), ns.Provenance.AgeText(ns.Compat.ServerTime() - (rec.time or 0)))
+	return L["ONT_BY"]:format(escape(who), ns.Provenance.AgeText(ns.Compat.ServerTime() - (rec.time or 0))) .. (ns.RecordState and ns.RecordState.Mark("onotes", rec.id) or "")
 end
 
 -- The day a character was seen leaving (the roster snapshot of the timeline, SPEC-12 §2.1), or nil.

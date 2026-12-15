@@ -37,7 +37,7 @@
 --
 -- host: node (Engine/Node.lua), later (a saved table), after(seconds, fn), defs the table Store.SETS, store what `owner` gets as its
 -- second argument, emit(set, id, origin, what, yield) (with `yield` the listeners may be spread over frames), active(set), size(record) as
--- Config.EstimateSize; optional: gone() true when this guild is not the present one any more, failed(error) told of an error in a module's
+-- Config.EstimateSize; optional: told(set, yield) the pages have something else to say of this set (Engine/States.lua), gone() true when this guild is not the present one any more, failed(error) told of an error in a module's
 -- rule, sameAccount(a, b) true, false, or nil when that is not known yet, left the saved book of who left the guild, dropped(set, record)
 -- true when the record went with them, resting(set) true while nothing of this set is worked out (an instance: Engine/Away.lua).
 local ADDON_NAME, ns = ...
@@ -213,7 +213,11 @@ local function show(self, set, id)
 	-- what depends on somebody's key, on another record or on whose characters are whose is looked at again when one of these comes
 	if v.waiting > 0 or v.refused > 0 then into(self.waits, set)[id] = true
 	elseif self.waits[set] then self.waits[set][id] = nil end
-	into(self.states, name)[id] = state
+	local said = into(self.states, name)
+	local last = said[id]
+	if state and not (last and last.conflict == state.conflict and last.others == state.others and last.missing == state.missing and last.waiting == state.waiting)
+		or last and not state then self.stated = true end   -- Engine/States.lua looks again
+	said[id] = state
 	self.stats.shown = self.stats.shown + 1
 	-- the version that was shown is still there beside the new one, which does not know of it: two wrote at the same time
 	local beside = false
@@ -572,4 +576,4 @@ function Facade:Again(set, id, yield)
 end
 
 -- For the files that go on from here: Later.lua, Rules.lua, Left.lua.
-Facade.Part = { copy = copy, dress = dress, into = into, show = show, write = write, better = better, guarded = guarded, TOGETHER = TOGETHER }
+Facade.Part = { copy = copy, dress = dress, into = into, show = show, write = write, better = better, guarded = guarded, TOGETHER = TOGETHER, APART = APART }

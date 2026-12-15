@@ -684,7 +684,7 @@ if ns.MemberCard then ns.MemberCard.AddSection("absence", 7.5, View.CardSection)
 
 if ns.Shell then
 	ns.Shell:RegisterView("officers", { label = L["VIEW_OFFICERS"], order = 80, search = true, visible = View.Allowed,
-		badge = function() return ns.OfficerOps and ns.OfficerOps:OpenCount() or 0 end,
+		badge = function() return (ns.OfficerOps and ns.OfficerOps:OpenCount() or 0) + (ns.ReviewView and ns.ReviewView.Count() or 0) end,
 		onSearch = function(text) View:OnSearch(text) end, build = function(f) View:Build(f) end,
 		-- the pages are tabs of the Officers destination (M13.7); the open manual actions are on Queue
 		pages = function()
@@ -693,7 +693,10 @@ if ns.Shell then
 			return list
 		end,
 		page = function() return View.pageId end, showPage = function(id) View:ShowPage(id) end,
-		pageBadge = function(id) return id == "queue" and ns.OfficerOps and ns.OfficerOps:OpenCount() or 0 end })
+		pageBadge = function(id)
+			if ns.ReviewView and id == ns.ReviewView.PAGE then return ns.ReviewView.Count() end   -- only with the new sync engine (M30.4)
+			return id == "queue" and ns.OfficerOps and ns.OfficerOps:OpenCount() or 0
+		end })
 end
 
 if ns.addon then

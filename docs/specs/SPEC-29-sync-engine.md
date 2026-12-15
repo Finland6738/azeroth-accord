@@ -483,6 +483,17 @@ The 48 sets of `Net/Store.lua`, by policy. [Annex A](SPEC-29-data-sets.md) has o
 | none | `secwatch` is *own*, and each client shows the best three copies of a week, by a common rule ([annex A §4](SPEC-29-data-sets.md#4-study-secwatch)); `groups` and `rally` are short-lived and use Ephemeral | `secwatch`, `groups`, `rally` |
 
 - In a *review* set one revision is shown until the choice is made, the same on every client (newest), **with a mark that there is another**. A change made while somebody else deleted the record is shown, and asks for a choice: a deletion never hides it. The same content written twice is no conflict.
+- **What the pages say** (M30.4, `Engine/States.lua`, `UI/RecordState.lua`): one of four states, for a record and, as a line with the numbers at the foot of the page, for the sets that the page shows.
+
+| State (ENG-F13) | When it is said |
+|---|---|
+| *two versions* | `conflict`: at once |
+| *a newer version is missing* | a list names it and its content is not here; after 5 minutes, and not while contents were coming in during the last minute |
+| *waiting for an officer* | a version waits for a key or a rank (not for another record); after 5 minutes, as above |
+| *only on this computer* | an own version that nobody else is known to have heard of: no beacon and no line of another client said the same own list since (`Node:Held`, saved). After a minute with nobody online, after 25 with somebody |
+
+  What lasts a moment is not said: a newcomer lacks thousands of records in the first minutes, and that is *loading*. So the states are looked at all together, every 30 seconds or a second after a change, in slices, and the pages hear one event for each set that says something else (`RECORD_STATE_CHANGED`). Not inside an instance. What waits in `later` (a ballot and its random pause) is not named.
+- **To review** (M30.4, `UI/Review.lua`): the officers' page with every conflict and every late change of a former officer (§10.4 point 5). Both texts side by side, what differs bright; one click on the row, one on *Keep this one*. The version that is kept is written again by who chose it, and its author is then that officer. *Open its page* is for a third text. Where the module lets only the author write (an announcement from two computers), the page says so.
 - To settle is to write a revision that names all of them. Choosing one, joining them by hand and deleting are the same operation.
 - **What nobody wrote gives way** (M30.4): a default page of the handbook, as the addon makes it, loses to any other version and to a deletion, also when neither names it, and asks nothing. The module of the set says which versions are so (`blank`). Its writer's client then takes it out of its list. Without this a page that the officers had deleted came back when somebody created the default pages late.
 - In the *steps* policy the losing revision is also kept until a later one names it.
@@ -889,7 +900,7 @@ A guild where no officer has the addon has nobody who can confirm: there the fif
    - Whether a change needs a confirmation is asked without the own one, or it would come and go for ever. A confirmation is taken back only on a known answer, never because something is not known for a moment.
    - **Two computers of one key sign the same confirmations.** One may know whose the version that replaced the page is, and take the confirmation back, while the other does not know it. The other then does **not write it again** until it knows: it would go on for ever. A **first** confirmation never waits for such an answer, or anybody could make a former officer's page disappear with a version by an unknown key.
 4. Until the endorsement arrives, every client shows the earlier version. Nobody relies on "I had already accepted it": with that rule 40 histories in 100 ended with clients that disagreed (MODEL).
-5. A change that reaches the officers only after the demotion is endorsed by nobody alone. They see it under *to review*: endorse or delete.
+5. A change that reaches the officers only after the demotion is endorsed by nobody alone. They see it under *to review*: endorse or delete. **Built in M30.4** (`Facade:Review`, `Confirm`, `Refuse`): *Accept the change* is an endorsement by hand; *Leave it out* writes again what is shown now with the late change among its names, or a deletion mark when nothing is shown, so that nobody is asked again.
 6. A former officer cannot spoil their old work: if they leave it out of their list after the demotion, the endorsement holds it.
 7. The endorsement never hides who wrote: "by A, confirmed by B". When A's own seal no longer lists the change, that A wrote it rests on B's word, and the page says so.
 8. If the endorser is demoted as well, the remaining officers' clients endorse again. With a single officer who leaves, the new one's client endorses what it saw as valid as a member.

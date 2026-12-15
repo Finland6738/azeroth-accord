@@ -51,6 +51,8 @@ function View.Rows()
 	local writer = book():CanWrite()
 	local pages, _, over = book():Pages(writer)
 	local function add(rec, mark)
+		local says = ns.RecordState and ns.RecordState.Of("handbook", rec.id)
+		if says and says.kind == "conflict" then mark = "versions" end
 		local row = { id = rec.id, rec = rec, title = rec.title, mark = mark }
 		rows[#rows + 1], byId[rec.id] = row, row
 	end
@@ -172,6 +174,7 @@ local MARKS = {
 	template = { key = "HANDBOOK_TEMPLATE", token = "warn" },
 	over = { key = "HANDBOOK_OVER", token = "err" },
 	deleted = { key = "HANDBOOK_DELETED", token = "err" },
+	versions = { key = "STATE_CONFLICT", token = "warn" },   -- the new sync engine: an officer has to choose (UI/RecordState.lua)
 }
 
 local function listRow(f, i)
@@ -390,6 +393,7 @@ local function drawReader(f, row)
 	f.title:SetText(rec.title)
 	local meta = View.Meta(rec)
 	if rec.tpl then meta = meta .. " · " .. L["HANDBOOK_TEMPLATE_NOTE"] end
+	if ns.RecordState then meta = meta .. ns.RecordState.Mark("handbook", rec.id) end
 	f.meta:SetText(meta)
 	f.fixed = ns.LootPage and ns.LootPage.Attach(f, rec) or 0
 	drawText(f, rec)
@@ -627,6 +631,7 @@ if ns.addon then
 			badges()
 		end)
 		ns.Bus:On("HANDBOOK_READ", function() View:Changed() badges() end)
+		ns.Bus:On("RECORD_STATE_CHANGED", function(set) if set == "handbook" then View:Changed() end end)
 		-- the loot page's fixed part
 		for _, event in ipairs({ "LOOT_CHANGED", "INTEGRATIONS_CHANGED", "FDCP_CHANGED" }) do
 			ns.Bus:On(event, function() View:Changed() end)

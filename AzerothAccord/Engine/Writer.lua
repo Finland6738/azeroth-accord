@@ -205,8 +205,8 @@ end
 function Writer:Write(set, id, body, mark, yield, ends, more)
 	local ledger = self.ledger
 	local shelf = Sets.SHELVES[Sets.Get(set).shelf]
-	local heads = ledger:Heads(set, id)
-	if mark and #heads == 0 then return nil, "nothing" end
+	local heads, bare = ledger:Heads(set, id), more and more.seen   -- a mark for `seen` alone: a late change that the officers leave out
+	if mark and #heads == 0 and not bare then return nil, "nothing" end
 	local count = 0
 	for _ in pairs(ledger:Entries(self.key.writer, shelf)) do count = count + 1 end
 	if count >= Seal.MAX then return nil, "entries" end        -- said now, not when the list is signed
@@ -237,7 +237,7 @@ function Writer:Write(set, id, body, mark, yield, ends, more)
 		for i, h in ipairs(now) do if not heads[i] or heads[i].leaf ~= h.leaf then same = false end end
 		if same then break end
 		heads = now
-		if mark and #heads == 0 then return nil, "nothing" end
+		if mark and #heads == 0 and not bare then return nil, "nothing" end
 	end
 	self.saved.shelves[shelf].fresh[leaf] = true
 	ledger:Put(leaf, Seal.Entry(rev, leaf), self.key.writer, shelf)

@@ -257,6 +257,12 @@ function Gossip:OnBeacon(bytes, sender)
 		theirs[i] = read(bytes, (i - 1) * Gossip.SUM + 2, Gossip.SUM)
 		if theirs[i] ~= mine[i] and (page or i <= HALF) then differ[i] = true end
 	end
+	-- the sum with the own line is the same there: that client has the own lists
+	local own = self.node.writer and self.node.writer.key.writer
+	for _, shelf in ipairs(own and self.shelves or {}) do
+		local line, _, l = self:Line(own, shelf)
+		if line and mine[bucket(l.short, shelf)] == theirs[bucket(l.short, shelf)] then self.node:HeldTo(shelf, line) end
+	end
 	if next(differ) == nil then self.heard[sender] = true return end
 	self.stats.differences = self.stats.differences + 1
 	local new = fresh(self, differ, mine, theirs, login)
@@ -360,7 +366,9 @@ function Gossip:OnLines(bytes, sender)
 			for _, writer in ipairs(self:Find(short)) do
 				local myT, myH = self:Line(writer, shelf)
 				if myT and myT > t then have = true exchange:Tell(writer, shelf, t)
-				elseif myT == t and myH == h then have = true
+				elseif myT == t and myH == h then
+					have = true
+					if self.node.writer and writer == self.node.writer.key.writer then self.node:HeldTo(shelf, t) end
 				elseif myT == t then exchange:Tell(writer, shelf, 0) end   -- one moment, other lists: both sides give theirs
 			end
 			if not have then exchange:Need(short, shelf, t, sender) end

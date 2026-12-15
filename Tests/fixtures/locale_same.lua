@@ -3,6 +3,7 @@
 -- unchanged. One block per table, KEY = true, in the order of SPEC-27 §2.
 return {
 itIT = {
+	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true, REVF_NO = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
 	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
 	BK_WHY_TITLE = true,   -- "Build: %s", "Talent: %s", "Item: %s": the same word (#421)
@@ -75,6 +76,7 @@ itIT = {
 	GOLDT_DATE = true, GOLDT_TIP_LINE = true, GOLDT_TIP_CHANGE = true,   -- M19.11: "1 dic", "name: gold": placeholders only
 },
 frFR = {
+	REVF_NOTE = true, REVF_RAID = true, REVF_CODE = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	GSK_PAGES = true,   -- #486: "Pages" is the French word too
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
 	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
@@ -139,6 +141,7 @@ frFR = {
 	VIEW_KUDOS = true, VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 deDE = {
+	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true, REVF_CODE = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
 	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
 	BK_WHY_TALENT = true, BK_WHY_TITLE = true,   -- "Build: %s", "Talent: %s", "Item: %s": the same word (#421)
@@ -207,6 +210,7 @@ deDE = {
 	VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 esES = {
+	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true, REVF_NO = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
 	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
 	BK_WHY_TITLE = true,   -- "Build: %s", "Talent: %s", "Item: %s": the same word (#421)
@@ -249,6 +253,7 @@ esES = {
 	VIEW_BINGO = true, VIEW_BK_BUILDS = true, VIEW_BUILDS = true, VIEW_KUDOS = true, WINDOW_TITLE = true,
 },
 ptBR = {
+	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true, REVF_ITEM = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
 	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
 	BK_WHY_ITEM = true, BK_WHY_TITLE = true,   -- "Build: %s", "Talent: %s", "Item: %s": the same word (#421)
@@ -295,6 +300,7 @@ ptBR = {
 	VIEW_BINGO = true, VIEW_BK_BUILDS = true, VIEW_BUILDS = true, VIEW_KUDOS = true, VIEW_QUIZ = true, WINDOW_TITLE = true,
 },
 ruRU = {
+	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
 	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
 	GPAGE_KIND_PVE = true, GPAGE_KIND_PVP = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
@@ -327,6 +333,7 @@ ruRU = {
 	THEME_NEBULA = true, TL_LINE = true, TRI_NOTE_LINE = true, WINDOW_TITLE = true,
 },
 koKR = {
+	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
 	DATE_FORMAT = true,   -- #489: year-month-day, the order of the language too
 	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder

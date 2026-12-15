@@ -90,6 +90,17 @@ function Node:IsOfficer() return self.host.roster:Member(self.host.me()) == "off
 -- false while an officer has only a key that the game made: what they write as an officer waits for the other one (ENG-X8, ENG-X13).
 function Node:SignsAsOfficer() return not self.host.officerKey or self.host.officerKey() == true or not self:IsOfficer() end
 
+-- The moment up to which somebody else is known to have heard of the own lists: a beacon or a line said the same (Engine/Gossip.lua); what a
+-- member has for the officers, when one of them took it (Engine/Services.lua).
+function Node:HeldTo(shelf, t)
+	self.g.held = self.g.held or {}
+	if t > (self.g.held[shelf] or 0) then self.g.held[shelf] = t end
+end
+function Node:Held(shelf)
+	if shelf == 3 and not self:IsOfficer() then return self.g.handed or 0 end
+	return self.g.held and self.g.held[shelf] or 0
+end
+
 function Node:SealSoon() self.sealAt = self.sealAt or self.clock() + Node.BATCH end
 function Node:CareSoon() self.careAt = math.min(self.careAt, self.clock() + 1) end
 

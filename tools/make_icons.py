@@ -139,6 +139,8 @@ GLYPHS = [
     "swap_vert", "edit_note",
     # the profession tracker's lock (#419): unlocked, it can be dragged (locked is `lock`, above)
     "lock_open",
+    # the new sync engine (M30.4): two versions of one record
+    "difference",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages
@@ -178,6 +180,8 @@ FILLED = [
     "show_chart",
     # the Security page
     "security",
+    # the officers' page To review (M30.4)
+    "difference",
 ]
 # What the code calls an icon -> the glyph that draws it (mirrored in UI/Assets.lua). A glyph's own name works too.
 NAMES = {

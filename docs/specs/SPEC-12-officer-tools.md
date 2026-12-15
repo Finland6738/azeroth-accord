@@ -287,6 +287,8 @@ Values: `class` the class name in English (`classFile`); `rank` the rank name; `
 
 An `Officers` / `Ufficiali` tab after the other views, visible only when `Role:IsOfficer()` (and in the demo), with three pages in the selector: `Inactive · Queue · Timeline`. The pages follow the style of [`ui-style.md`](ui-style.md) (tables, filters, buttons like the other views). The officer sections in the member card (history, extended notes, absence) appear only for officers. A member sees neither the tab nor the sections; they only see the Absence card in Settings.
 
+**To review** (M30.4, `UI/Review.lua`): a page that is there only while the new sync engine runs, which no published version does ([SPEC-29 §8.5, §10.4](SPEC-29-sync-engine.md#85-concurrent-revisions)). The list at the left has the records with two versions and the late changes of former officers, the right side both texts with who wrote them and when; what the other one does not have is in `text-1`, the rest in `text-3`, so the difference is of lightness and not of colour. *Keep this one* under each; for a late change *Leave it out* and *Accept the change*. One row for each in the Action Center, and their number on the page's tab and on the Officers icon.
+
 ## 9. What remains to verify in the client
 
 - `GetGuildRosterLastOnline` on the Forever servers and its precision (hours, days) for a member offline for months (M8.3); without it, a member without the addon is unknown ([SPEC-10 R11](SPEC-10-risks-open-questions.md#1-risks)).

@@ -70,6 +70,7 @@ Engine\Facade.lua
 Engine\Later.lua
 Engine\Rules.lua
 Engine\Left.lua
+Engine\States.lua
 Engine\Demoted.lua
 Engine\Calls.lua
 Engine\Live.lua
@@ -222,6 +223,7 @@ UI\Widgets\Provenance.lua
 UI\Widgets\Gloss.lua
 UI\Provenance.lua
 UI\Shell.lua
+UI\RecordState.lua
 UI\Minimap.lua
 UI\Window.lua
 UI\GuildSkin.lua
@@ -265,6 +267,7 @@ UI\Events.lua
 UI\Availability.lua
 UI\TimelineCard.lua
 UI\Officers.lua
+UI\Review.lua
 UI\OfficersOps.lua
 UI\OfficerNotes.lua
 UI\Trials.lua

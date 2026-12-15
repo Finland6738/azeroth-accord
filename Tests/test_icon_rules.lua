@@ -51,6 +51,7 @@ local function collect()
 	for id, icon in pairs(a.QuestsView.CHIP_ICONS) do add("questchip", id, icon, L[a.QuestsView.CHIPS[id]]) end
 	each("rares", a.RaresView.ICONS)
 	each("role", Assets.roleIcons)
+	each("state", a.RecordState.ICONS)   -- the new sync engine (M30.4)
 	for id, m in pairs(a.BankView.modes) do add("bankmode", id, m.icon) end
 	for id, m in pairs(a.ReputationView.modes) do add("repmode", id, m.icon) end
 	-- a button's name is its English label: two buttons that say the same word show the same icon

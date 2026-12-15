@@ -92,7 +92,8 @@ Assets.glyphs = {
 	"show_chart",
 	"security", "report", "dangerous", "radio_button_unchecked",
 	"swap_vert", "edit_note",
-	"lock_open" }
+	"lock_open",
+	"difference" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
@@ -114,7 +115,8 @@ Assets.filledGlyphs = {
 	"send_money",
 	"block",
 	"show_chart",
-	"security" }
+	"security",
+	"difference" }
 -- Accord's name of an icon -> the glyph that draws it. A glyph's own name works too ("home", "groups").
 Assets.iconNames = {
 	chevron = "chevron_right", check = "check", cross = "close", dashed = "south_east", skull = "skull",
@@ -284,13 +286,13 @@ Assets.ACTIONS = {
 	{ "event_available", "EVENTS_SIGN_UP RALLY_COMING" },
 	{ "help", "EVENTS_TENTATIVE" },
 	{ "event_busy", "EVENTS_DECLINE RALLY_NOT_COMING" },
-	{ "open_in_new", "EVENTS_OPEN_GAME FDCP_OPEN POP_OUT OPS_OPEN_GUILD TRK_OPEN" },
+	{ "open_in_new", "EVENTS_OPEN_GAME FDCP_OPEN POP_OUT OPS_OPEN_GUILD TRK_OPEN REV_OPEN" },
 	{ "close_fullscreen", "POP_IN" },
 	{ "how_to_vote", "POLL_VOTE" },
 	-- the quick actions of the Action Center (issue #490) say what their page's button says
 	{ "person_check", "GRP_ACCEPT ORD_DO_ACCEPT" },
 	{ "done_all", "ORD_DO_HANDED" },
-	{ "check", "ORD_DO_RECEIVED AUC_DO_CONFIRM" },
+	{ "check", "ORD_DO_RECEIVED AUC_DO_CONFIRM REV_KEEP REV_ACCEPT" },
 	{ "gavel", "AUC_DO_SELL" },
 	{ "ballot", "ACT_OPEN_POLL" },
 	{ "check", "OPS_MARK_DONE SANTA_MARK TRI_PASSED SEASON_SAVE BANKREQ_APPROVE APP_SEND" },
@@ -339,7 +341,7 @@ Assets.ACTIONS = {
 	{ "calendar", "LINEUP_WRITE RH_PUSH" },
 	{ "book", "RAID_LOOT_PAGE CAT_BUTTON RV_CAT_ALL" },
 	{ "shopping_cart", "SHOP_TITLE" },
-	{ "cross", "DEMO_EXIT BANKREQ_REJECT TRI_FAILED" },
+	{ "cross", "DEMO_EXIT BANKREQ_REJECT TRI_FAILED REV_REFUSE" },
 	{ "school", "MEN_OFFER" },
 	{ "star", "SET_MAIN_CHOOSE" },
 	{ "bell", "SET_TOAST_SAMPLE" },

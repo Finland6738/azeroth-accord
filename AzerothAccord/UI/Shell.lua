@@ -118,6 +118,7 @@ Shell.PAGE_HELP = {
 	gear = "PAGEHELP_BK_GEAR", stats = "PAGEHELP_BK_STATS", guides = "PAGEHELP_BK_GUIDES", characters = "PAGEHELP_MYCH", search = "PAGEHELP_ITEMSEARCH", timers = "PAGEHELP_TIMERS", progress = "PAGEHELP_PROGRESS", overtime = "PAGEHELP_OVERTIME", diary = "PAGEHELP_DIARY", todo = "PAGEHELP_TODO", partners = "PAGEHELP_PARTNERS", blacklist = "PAGEHELP_BLACKLIST", ["officers:inactive"] = "PAGEHELP_OFF_INACTIVE",
 	["officers:queue"] = "PAGEHELP_OFF_QUEUE", ["officers:timeline"] = "PAGEHELP_OFF_TIMELINE",
 	["officers:applications"] = "PAGEHELP_OFF_APPLICATIONS", ["officers:trials"] = "PAGEHELP_OFF_TRIALS", ["officers:profile"] = "PAGEHELP_OFF_PROFILE", ["officers:security"] = "PAGEHELP_OFF_SECURITY",
+	["officers:toreview"] = "PAGEHELP_OFF_REVIEW",
 	["settings:settings"] = "PAGEHELP_SET_GENERAL",
 	["settings:share"] = "PAGEHELP_SET_SHARE", ["settings:community"] = "PAGEHELP_SET_COMMUNITY",
 	["settings:info"] = "PAGEHELP_SET_INFO",
@@ -141,7 +142,7 @@ Shell.PAGE_ICONS = {
 	build = "build", talents = "park", gear = "apparel", stats = "analytics", guides = "school",
 	characters = "person", search = "inventory_2", timers = "schedule", progress = "trending_up", overtime = "show_chart", diary = "history", todo = "checklist", partners = "hub", blacklist = "block",
 	["officers:inactive"] = "person_off", ["officers:queue"] = "pending_actions", ["officers:timeline"] = "timeline",
-	["officers:applications"] = "assignment", ["officers:trials"] = "hourglass_top", ["officers:profile"] = "workspace_premium", ["officers:security"] = "security",
+	["officers:applications"] = "assignment", ["officers:trials"] = "hourglass_top", ["officers:profile"] = "workspace_premium", ["officers:security"] = "security", ["officers:toreview"] = "difference",
 	["settings:settings"] = "tune", ["settings:share"] = "share", ["settings:community"] = "celebration",
 	["settings:info"] = "info",
 	discover = "person_search", discovered = "list", profile = "workspace_premium", applications = "assignment",
@@ -772,8 +773,9 @@ local function layout(content, mode)
 	local body = content.body
 	body:ClearAllPoints()
 	body:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -Shell.GAP)
-	if tab then body:SetPoint("BOTTOMRIGHT", content.footer, "TOPRIGHT", 0, 4)
-	else body:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -Shell.PAD, Shell.PAD) end
+	local foot = content.statesHeight or 0   -- the line of UI/RecordState.lua, when there is something to say
+	if tab then body:SetPoint("BOTTOMRIGHT", content.footer, "TOPRIGHT", 0, 4 + foot)
+	else body:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -Shell.PAD, Shell.PAD + foot) end
 	content.mode = tab and "tab" or "window"
 end
 
@@ -864,6 +866,7 @@ function Shell:Refresh()
 	end
 	self:UpdateSearch()
 	self:UpdateStatus()
+	self:UpdateStates()
 end
 
 -- Draws a view for the first time. A view that raises while it is built (a game update changed an API, a bug of ours)
@@ -948,7 +951,7 @@ function Shell:Select(key, retry)
 	if page then self.pageOf[id] = page end
 	-- a click on the tab may put the view back on its start (`onTabClick`: the Professions view shows the guild's recipes)
 	if retry and type(view.onTabClick) == "function" then pcall(view.onTabClick) end
-	if self.content then self:ShowSelected() end
+	if self.content then self:ShowSelected() self:UpdateStates() end
 	if ns.Config then ns.Config:Set("char.ui.lastView", self:KeyOf(id)) end
 	return true
 end
@@ -976,6 +979,7 @@ function Shell:PageShown(id, page)
 	if content then
 		showRow(self, content)
 		self:UpdateBadges()
+		self:UpdateStates()
 	end
 	return true
 end
@@ -1112,6 +1116,16 @@ end
 function Shell:OnSearch(text)
 	local view = self.selected and self.views[self.selected]
 	if view and type(view.onSearch) == "function" then view.onSearch(text) end
+end
+
+-- What the new sync engine has to say of the records of the page (UI/RecordState.lua): a line under it, or nothing.
+function Shell:UpdateStates()
+	local content = self.content
+	if not content or not ns.RecordState then return end
+	local height = ns.RecordState.Strip(content, self.selected and self:KeyOf(self.selected))
+	if (content.statesHeight or 0) == height then return end
+	content.statesHeight = height
+	layout(content, self.host and self.host.mode or "window")
 end
 
 -- The sync state: in the footer line of the guild window, and handed to the host (the window's title bar).
@@ -1269,6 +1283,7 @@ if ns.addon then
 		ns.Bus:On("SYNC_LOADING", function() Shell:UpdateLoading() end)
 		ns.Bus:On("SYNC_RECEIVED", function() Shell:UpdateLoading() end)
 		ns.Bus:On("DEMO_CHANGED", function() Shell:Refresh() end)
+		ns.Bus:On("RECORD_STATE_CHANGED", function() Shell:UpdateStates() end)
 		ns.Bus:On("SETTINGS_CHANGED", function(key) if key == "railLabels" then Shell:Refresh() end end)
 		ns.Bus:On("ROLE_CHANGED", function()   -- a view may be for officers only, the guild window's button for members
 				Shell:Refresh()

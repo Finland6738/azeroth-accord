@@ -51,6 +51,7 @@
 | `role` | `Assets.roleIcons` | the three roles |
 | `bankmode` | `BankView.modes` | the side menu of the Bank |
 | `repmode` | `ReputationView.modes` | the side menu of Reputation |
+| `state` | `RecordState.ICONS` | what the new sync engine knows of a record (M30.4) |
 | `action` | `Assets.ACTIONS` | the buttons, by text key |
 
 ## 3. The atlas icons
@@ -85,20 +86,21 @@ that it is in the atlas without use.
 | `cancel` | Cancel a request (of the bank); withdraw an application, and the *Withdrawn* state (M22.2) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL` |
 | `celebration` | Community; roleplay among the guild's activities (#397) | `activity.roleplay`, `nav.community`, `page.settings:community` |
 | `chat` | Whisper, write to someone; whisper the candidate from the officers' table (M22.3) | `action.APPDESK_REPLY_SEND`, `action.APPDESK_WHISPER`, `action.NEW_WHISPER` |
-| `check` | Done, approve, confirm a choice; tick; Security's *Cleared* light, verified or lawful (M21.5); sends the confirmed application (M22.2) | `action.APP_SEND`, `action.AUC_DO_CONFIRM`, `action.BANKREQ_APPROVE`, `action.OPS_MARK_DONE`, `action.ORD_DO_RECEIVED`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
+| `check` | Done, approve, confirm a choice; tick; Security's *Cleared* light, verified or lawful (M21.5); sends the confirmed application (M22.2); *Keep this one* and *Accept the change* in *To review* (M30.4) | `action.APP_SEND`, `action.AUC_DO_CONFIRM`, `action.BANKREQ_APPROVE`, `action.OPS_MARK_DONE`, `action.ORD_DO_RECEIVED`, `action.REV_ACCEPT`, `action.REV_KEEP`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
 | `check_circle` | Successful outcome (status messages); open recruitment (green badge, #395) | `recruit.recruiting`, `tone.ok` |
 | `checklist` | To-do list, requirements, welcome; Personal's *To-do* (M19.14) | `home.welcome`, `page.actions:inbox`, `page.todo`, `profile.requirements`, `todo.tasks` |
 | `chevron_right` | Open, expand (closed); forward in a list | — |
-| `close` | Close, decline, leave; the error cross in the colour mode; decline an application (M22.3); closed recruitment (red badge, #395) | `action.APPDESK_DECLINE`, `action.BANKREQ_REJECT`, `action.DEMO_EXIT`, `action.TRI_FAILED`, `cue.err`, `recruit.closed` |
+| `close` | Close, decline, leave; the error cross in the colour mode; decline an application (M22.3); closed recruitment (red badge, #395); *Leave it out* in *To review* (M30.4) | `action.APPDESK_DECLINE`, `action.BANKREQ_REJECT`, `action.DEMO_EXIT`, `action.REV_REFUSE`, `action.TRI_FAILED`, `cue.err`, `recruit.closed` |
 | `close_fullscreen` | Put back in the window (opposite of Detach) | `action.POP_IN` |
 | `construction` | Professions, everywhere | `activity.professions`, `card.professions`, `diary.profmax`, `groupkind.prof`, `legacy.prof`, `nav.professions` |
 | `contacts` | The member's contacts | `card.contacts` |
 | `content_copy` | Copy | — |
 | `crown` | Legacy records, rare elite | `community.legacy`, `legacy.ach`, `notice.legacy`, `page.legacy`, `rares.rareelite` |
 | `dangerous` | Security's *Mean* light: octagon with a cross (M21.5) | — |
-| `database` | Saved data (Settings) | — |
+| `database` | Saved data (Settings); a record that is only on this computer (M30.4) | `state.here` |
 | `delete` | Delete a content item (announcements, builds, pages, quizzes…) | `action.BUILDS_REMOVE`, `action.DISC_REMOVE`, `action.GPED_LOGO_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SEC_CLEAR_LABEL`, `action.TODO_REMOVE` |
 | `delete_sweep` | Clear all notices | `action.NOTICE_CLEAR` |
+| `difference` | Two versions of one record, and the officers' page *To review* that chooses between them (new sync engine, M30.4) | `page.officers:toreview`, `state.conflict` |
 | `diamond` | Gem; an epic item in Personal's *Diary* (M19.13); collecting among the guild's activities (#397) | `activity.collecting`, `diary.epic` |
 | `done_all` | Mark everything as read, handed over | `action.BANKREQ_FULFILL`, `action.HANDBOOK_MARK_ALL`, `action.NEWS_MARK_ALL`, `action.NOTICE_MARK_ALL`, `action.ORD_DO_HANDED` |
 | `download` | Update available; *Load full profile*: downloads the whole profile of a catalogue guild, with the logo (M24.5) | `action.DISC_LOAD_FULL`, `notice.update` |
@@ -132,7 +134,7 @@ that it is in the atlas without use.
 | `help` | Help, maybe | `action.EVENTS_TENTATIVE` |
 | `history` | History, revisions, summary; the characters' *Diary* (M19.13) | `action.HANDBOOK_REVISIONS`, `notice.digest`, `page.diary`, `page.motd` |
 | `home` | Home; housing among the guild's activities (#397) | `activity.housing`, `nav.home` |
-| `hourglass_top` | Trials, waiting, loading (the group finder that asks the guild, #556) | `card.trial`, `notice.trials`, `page.officers:trials` |
+| `hourglass_top` | Trials, waiting, loading (the group finder that asks the guild, #556); a newer version that is still to come (M30.4) | `card.trial`, `notice.trials`, `page.officers:trials`, `state.missing` |
 | `how_to_vote` | Vote | `action.POLL_VOTE` |
 | `hub` | Map of the groups; the graph and the *Played with* page | `page.partners`, `partners.graph`, `repmode.groups` |
 | `inbox` | The Bank's inbox; mail about to expire in the reminders | `action.BANKREQ_GO_INBOX`, `bankmode.inbox`, `reminder.mail` |
@@ -153,7 +155,7 @@ that it is in the atlas without use.
 | `money_bag` | Bank rank: bag of coins (BANK-28) | — |
 | `notifications` | Notices; the *To-do* reminders (M19.14) | `action.SET_TOAST_SAMPLE`, `notice.other`, `page.actions:notices`, `todo.reminders` |
 | `notifications_off` | Mute the notices | — |
-| `open_in_new` | Open elsewhere, Detach | `action.EVENTS_OPEN_GAME`, `action.FDCP_OPEN`, `action.OPS_OPEN_GUILD`, `action.POP_OUT`, `action.TRK_OPEN` |
+| `open_in_new` | Open elsewhere, Detach | `action.EVENTS_OPEN_GAME`, `action.FDCP_OPEN`, `action.OPS_OPEN_GUILD`, `action.POP_OUT`, `action.REV_OPEN`, `action.TRK_OPEN` |
 | `paid` | Coins, currencies, FDCP points | `bankmode.money`, `card.fdcp`, `overtime.gold`, `progress.currencies` |
 | `palette` | Colours, theme | — |
 | `park` | Talent trees | `page.talents` |
@@ -185,7 +187,7 @@ that it is in the atlas without use.
 | `settings` | Settings | `nav.settings` |
 | `share` | Share | `action.BINGO_ASK_YES`, `action.RARES_SHARE`, `action.RARES_SHARE_TARGET`, `page.settings:share` |
 | `shield` | Tank role (always filled, like `medical_services`); identity of the profile | `profile.identity`, `role.tank` |
-| `shield_person` | Officers, everywhere | `legacy.officer`, `nav.officers`, `notice.officer` |
+| `shield_person` | Officers, everywhere; what waits for an officer (M30.4) | `legacy.officer`, `nav.officers`, `notice.officer`, `state.officer` |
 | `show_chart` | Trends over time: Personal's *Over time* page (M19.11) | `page.overtime` |
 | `shopping_bag` | Farming in the group types; nearly full bags in the reminders | `groupkind.farm`, `reminder.bags` |
 | `shopping_cart` | Shopping list | `action.SHOP_TITLE`, `page.shopping` |
