@@ -122,4 +122,31 @@ function Own.Stays(writer, days, done)
 	Live.Job("engine revoke", function(yield) done(node:Stays(writer, moment(days), yield)) end)
 end
 
-if ns.addon then ns.addon.OwnKey = Own end
+-- A key by a short name that two people can compare: the first characters of its public fingerprint.
+function Own.Name(writer) return (tostring(writer):sub(1, 6):gsub("[^%w]", "x")):upper() end
+
+-- An unknown key on the player's own character: told once, and in the Action Center until it is dealt with. The notice is one of "New
+-- versions" (Data/Updates.lua): a module of its own would be a new switch in Settings, also with the engine off.
+Own.NOTICE = "update"
+function Own.Check()
+	local N = ns.Notify
+	if not (N and N.Enabled() and Own.State()) then return end
+	local told = N:Seen(Own.NOTICE) or {}
+	for _, k in ipairs(Own.Strange()) do
+		local key = "key#" .. k.writer
+		if not told[key] then
+			told[key] = true
+			N:Post(Own.NOTICE, "key", { key = key, text = "KEY_NOTICE_STRANGER", args = { Own.Name(k.writer) }, char = ns.Compat.Player.GUID() })
+		end
+	end
+end
+-- `open`: what a click on the notice opens (UI/KeyPage.lua).
+function Own.Notices(open) ns.Notify:AddKind(Own.NOTICE, { id = "key", level = "alert", group = "KEY_NOTICE_STRANGERS", open = open }) end
+
+if ns.addon then
+	ns.addon.OwnKey = Own
+	if ns.Bus then
+		ns.Bus:On("KEY_CHANGED", function() Own.Check() end)
+		ns.Bus:On("SYNC_HELLO", function() Own.Check() end)
+	end
+end

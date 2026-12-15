@@ -339,5 +339,6 @@ UI\Settings.lua
 UI\MainPrompt.lua
 UI\ShareModel.lua
 UI\SharePanel.lua
+UI\KeyPage.lua
 UI\CommunitySettings.lua
 UI\About.lua

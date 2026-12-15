@@ -42,7 +42,9 @@
 - Depends on: M30.3
 - Scope: in the pages: *two versions, choose*, *waiting for an officer*, *a newer version is missing*, *only on this computer* (*old and unsigned* is no state any more: the guild starts from zero, owner 2026-12-15); for officers the list *to review*; the notice of an unknown key on one's own character. The page where an officer pastes the key of `tools/officer-key.html`, with the words that say what to paste and where (from M28.3). The **sending of a revocation**, which no code does yet (decided in M29.4, [SPEC-29 §10.3](../specs/SPEC-29-sync-engine.md#103-keys)): the message `REVOKE` from the player's own click, and the record `_revoke` of the officers' clients that heard it. No new switch for the player (ADR 0031).
 - Done when:
-  - [ ] An officer settles a conflict in two clicks and sees both texts; every text in the nine languages; icons from `ui-icons.md`.
+  - [x] An officer settles a conflict in two clicks and sees both texts; every text in the nine languages; icons from `ui-icons.md`. On 2026-12-15 `test_engine_states`, `test_engine_revoke` and `test_engine_keypage` show it between whole clients, and that with the engine off nothing of it is there.
+- Done with it: a default page of the handbook that was deleted does not come back (a function that would have been lost), readable revision numbers, a conflict that came in at the login; the limit of four keys, which locked out who lost the saved file four times; an officer's change needs the officer key, as [SPEC-29 §10.3](../specs/SPEC-29-sync-engine.md#103-keys) asks and nothing enforced.
+- Left to M30.6: `test_builds_overview` and `test_stats`, one test each, red on the new engine (small numbers as `rev`).
 - Docs: wiki pages on conflicts and keys, mockup images.
 - Real client: the look of each state.
 - Suggested: Opus, high.

@@ -64,7 +64,7 @@ that it is in the atlas without use.
 |---|---|---|
 | `account_balance` | Guild economy and bank | `action.SHOP_ASK_BANK`, `nav.economy`, `notice.bank`, `page.bank` |
 | `account_tree` | The guild's talent builds (saved trees) | `action.BUILDS_USE_MINE`, `community.builds`, `notice.builds`, `page.builds` |
-| `add` | New, add (a new item in a list) | `action.BANKREQ_NEW`, `action.BINGO_NEW`, `action.BL_NEW`, `action.BRD_NEW`, `action.GOAL_NEW`, `action.HANDBOOK_NEW`, `action.LEGACY_NEW`, `action.NEWS_NEW`, `action.POLL_ADD_OPTION`, `action.POLL_NEW`, `action.SANTA_NEW`, `action.TODO_NEW`, `action.TRI_START`, `action.WISH_ADD` |
+| `add` | New, add (a new item in a list) | `action.BANKREQ_NEW`, `action.BINGO_NEW`, `action.BL_NEW`, `action.BRD_NEW`, `action.GOAL_NEW`, `action.HANDBOOK_NEW`, `action.KEY_NEW`, `action.LEGACY_NEW`, `action.NEWS_NEW`, `action.POLL_ADD_OPTION`, `action.POLL_NEW`, `action.SANTA_NEW`, `action.TODO_NEW`, `action.TRI_START`, `action.WISH_ADD` |
 | `add_circle` | Add, circled variant (in the atlas, unused today) | — |
 | `add_shopping_cart` | Add to the shopping list | `action.LVL_ADD_ROUTE`, `action.LVL_ADD_STEP`, `action.SHOP_ADD`, `action.SHOP_ADD_TO_LIST` |
 | `analytics` | Statistics (of the builds, of *Played with*); the activity numbers of the public profile (#400) | `page.stats`, `partners.stats`, `profile.numbers` |
@@ -83,10 +83,10 @@ that it is in the atlas without use.
 | `calendar_add_on` | Create an event | `action.EVENTS_CREATE` |
 | `calendar_month` | Calendar, events, dates | `action.LINEUP_WRITE`, `action.RH_PUSH`, `activity.events`, `home.events`, `page.events`, `profile.activity` |
 | `campaign` | Announcements, asking the whole guild, publishing; in *Find a guild* a guild that came from the realm catalogue, with the word *Catalogue* (M24.5) | `action.RECRUIT_BUTTON`, `action.SHOP_ASK_GUILD`, `find.catalog`, `notice.news`, `page.news`, `profile.publish` |
-| `cancel` | Cancel a request (of the bank); withdraw an application, and the *Withdrawn* state (M22.2) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL` |
+| `cancel` | Cancel a request (of the bank); withdraw an application, and the *Withdrawn* state (M22.2); take a key back (M30.4) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL`, `action.KEY_TAKE_BACK` |
 | `celebration` | Community; roleplay among the guild's activities (#397) | `activity.roleplay`, `nav.community`, `page.settings:community` |
 | `chat` | Whisper, write to someone; whisper the candidate from the officers' table (M22.3) | `action.APPDESK_REPLY_SEND`, `action.APPDESK_WHISPER`, `action.NEW_WHISPER` |
-| `check` | Done, approve, confirm a choice; tick; Security's *Cleared* light, verified or lawful (M21.5); sends the confirmed application (M22.2); *Keep this one* and *Accept the change* in *To review* (M30.4) | `action.APP_SEND`, `action.AUC_DO_CONFIRM`, `action.BANKREQ_APPROVE`, `action.OPS_MARK_DONE`, `action.ORD_DO_RECEIVED`, `action.REV_ACCEPT`, `action.REV_KEEP`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
+| `check` | Done, approve, confirm a choice; tick; Security's *Cleared* light, verified or lawful (M21.5); sends the confirmed application (M22.2); *Keep this one* and *Accept the change* in *To review* (M30.4) | `action.APP_SEND`, `action.AUC_DO_CONFIRM`, `action.BANKREQ_APPROVE`, `action.KEY_USE`, `action.OPS_MARK_DONE`, `action.ORD_DO_RECEIVED`, `action.REV_ACCEPT`, `action.REV_KEEP`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
 | `check_circle` | Successful outcome (status messages); open recruitment (green badge, #395) | `recruit.recruiting`, `tone.ok` |
 | `checklist` | To-do list, requirements, welcome; Personal's *To-do* (M19.14) | `home.welcome`, `page.actions:inbox`, `page.todo`, `profile.requirements`, `todo.tasks` |
 | `chevron_right` | Open, expand (closed); forward in a list | — |
@@ -94,7 +94,7 @@ that it is in the atlas without use.
 | `close_fullscreen` | Put back in the window (opposite of Detach) | `action.POP_IN` |
 | `construction` | Professions, everywhere | `activity.professions`, `card.professions`, `diary.profmax`, `groupkind.prof`, `legacy.prof`, `nav.professions` |
 | `contacts` | The member's contacts | `card.contacts` |
-| `content_copy` | Copy | — |
+| `content_copy` | Copy | `action.KEY_ADDRESS` |
 | `crown` | Legacy records, rare elite | `community.legacy`, `legacy.ach`, `notice.legacy`, `page.legacy`, `rares.rareelite` |
 | `dangerous` | Security's *Mean* light: octagon with a cross (M21.5) | — |
 | `database` | Saved data (Settings); a record that is only on this computer (M30.4) | `state.here` |
@@ -140,6 +140,7 @@ that it is in the atlas without use.
 | `inbox` | The Bank's inbox; mail about to expire in the reminders | `action.BANKREQ_GO_INBOX`, `bankmode.inbox`, `reminder.mail` |
 | `info` | Information, details | `card.details`, `groupkind.help`, `page.settings:info`, `profile.about` |
 | `inventory_2` | Archive, also the closed or done ones; search in the items; archive a closed application (M22.3) | `action.APPDESK_ARCHIVE`, `action.APPDESK_UNARCHIVE`, `action.BANKREQ_SHOW_CLOSED`, `action.ORD_SHOW_CLOSED`, `action.TODO_SHOW_DONE`, `page.search` |
+| `key` | The key of this computer, the page *Key* of Settings (new sync engine, M30.4) | `page.settings:key` |
 | `kid_star` | Likes badge | — |
 | `link` | Link | — |
 | `list` | List, roster, discovered guilds | `page.discovered`, `page.roster`, `partners.guildmates` |
@@ -160,7 +161,7 @@ that it is in the atlas without use.
 | `palette` | Colours, theme | — |
 | `park` | Talent trees | `page.talents` |
 | `pending_actions` | The officers' action queue | `page.officers:queue` |
-| `person` | Personal, me, only mine | `action.BANKREQ_ONLY_MINE`, `nav.personal`, `notice.personal`, `page.characters`, `questchip.mine` |
+| `person` | Personal, me, only mine | `action.BANKREQ_ONLY_MINE`, `action.KEY_IS_MINE`, `nav.personal`, `notice.personal`, `page.characters`, `questchip.mine` |
 | `person_add` | Add a friend or a contact | — |
 | `person_cancel` | Decline a group request | — |
 | `person_check` | Invite, accept, fits me | `action.GRP_ACCEPT`, `action.ORD_DO_ACCEPT`, `group.fits`, `questchip.suited` |

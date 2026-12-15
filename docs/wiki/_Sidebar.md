@@ -36,6 +36,10 @@
 - [[Raid and Loot Addons|Raid-and-Loot-Addons]]
 - [[Guild handbook|Guild-Handbook]]
 
+**Coming with the new sync (not active yet)**
+- [[Two versions of the same thing|Two-Versions]]
+- [[Your key|Your-Key]]
+
 **Reference**
 - [[FAQ|FAQ]]
 - [[About and credits|About]]

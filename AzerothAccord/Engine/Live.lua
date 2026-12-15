@@ -328,6 +328,7 @@ local function open()
 		for _, rev in ipairs(again) do state.node:Write(rev.s, rev.i, Eng.Revision.Body(rev), rev.k == 1, yield) end
 		state.node:Start()
 		state.openAt = clock()
+		if ns.Bus then ns.Bus:Emit("KEY_CHANGED") end   -- whose keys are whose can be read now (UI/KeyPage.lua)
 	end, { instance = true, onDrop = function() if state.g == g and not state.node then state.g, state.guild = nil, nil end end })   -- tried again by the tick
 end
 

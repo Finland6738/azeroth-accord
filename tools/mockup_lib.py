@@ -501,6 +501,8 @@ DEST_PAGES = {
     "officers": [("inactive", "OFF_PAGE_INACTIVE"), ("queue", "OFF_PAGE_QUEUE"), ("timeline", "OFF_PAGE_TIMELINE"), ("trials", "OFF_PAGE_TRIALS")],
     "settings": [("settings", "SET_PAGE_GENERAL"), ("share", "SHARE_TAB"), ("info", "ABOUT_TAB")],
 }
+# The pages that are there only with the new sync engine (M30.4): shown in the previews that open one of them.
+ENGINE_PAGES = {"officers": ("toreview", "OFF_PAGE_REVIEW", 0), "settings": ("key", "SET_PAGE_KEY", 2)}
 
 
 def _polygon(points):
@@ -530,6 +532,9 @@ def dest_of(view):
         for pid, _ in pages:
             if pid == page:
                 return d, pid
+    for d, (pid, _, _) in ENGINE_PAGES.items():
+        if pid == page:
+            return d, pid
     return "guild", page
 
 
@@ -559,7 +564,10 @@ def tabbar(view, badge=None, search_text=None, searchable=True, popout=True, pop
     has a search, and Pop out in the guild window."""
     dest, page = dest_of(view)
     tabs = f'<div class="dest">{esc(T(dict(DESTS)[dest]))}</div>'
-    pages = DEST_PAGES[dest]
+    pages = list(DEST_PAGES[dest])
+    extra = ENGINE_PAGES.get(dest)
+    if extra and extra[0] == page:
+        pages.insert(extra[2], extra[:2])
     if len(pages) > 1:
         for pid, key in pages:
             tabs += f'<div class="tab{" on" if pid == page else ""}">{esc(T(key))}</div>'

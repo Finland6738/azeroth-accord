@@ -93,7 +93,7 @@ Assets.glyphs = {
 	"security", "report", "dangerous", "radio_button_unchecked",
 	"swap_vert", "edit_note",
 	"lock_open",
-	"difference" }
+	"difference", "key" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
@@ -116,7 +116,7 @@ Assets.filledGlyphs = {
 	"block",
 	"show_chart",
 	"security",
-	"difference" }
+	"difference", "key" }
 -- Accord's name of an icon -> the glyph that draws it. A glyph's own name works too ("home", "groups").
 Assets.iconNames = {
 	chevron = "chevron_right", check = "check", cross = "close", dashed = "south_east", skull = "skull",
@@ -272,7 +272,8 @@ end
 -- button, by the locale key of its label. A button of a narrow list row keeps its text only. Cancel, Close, Next and
 -- Confirm have none.
 Assets.ACTIONS = {
-	{ "plus", "BANKREQ_NEW NEWS_NEW BRD_NEW BINGO_NEW GOAL_NEW POLL_NEW POLL_ADD_OPTION LEGACY_NEW SANTA_NEW HANDBOOK_NEW TRI_START WISH_ADD BL_NEW TODO_NEW" },
+	{ "copy", "KEY_ADDRESS" },
+	{ "plus", "BANKREQ_NEW NEWS_NEW BRD_NEW BINGO_NEW GOAL_NEW POLL_NEW POLL_ADD_OPTION LEGACY_NEW SANTA_NEW HANDBOOK_NEW TRI_START WISH_ADD BL_NEW TODO_NEW KEY_NEW" },
 	{ "calendar_add_on", "EVENTS_CREATE" },
 	{ "edit", "NEWS_EDIT GOAL_EDIT BUILDS_EDIT LEGACY_EDIT SANTA_EDIT HANDBOOK_EDIT MEN_EDIT TRI_NOTE_WRITE RALLY_CHANGE LOOT_CHANGE BL_EDIT TODO_EDIT" },
 	{ "trash", "NEWS_REMOVE BUILDS_REMOVE KUDOS_DELETE KUDOS_DELETE_ALL QUIZ_DELETE HANDBOOK_DELETE ONT_DELETE MYCH_DELETE DISC_REMOVE TODO_REMOVE SEC_CLEAR_LABEL GPED_LOGO_REMOVE" },
@@ -292,12 +293,12 @@ Assets.ACTIONS = {
 	-- the quick actions of the Action Center (issue #490) say what their page's button says
 	{ "person_check", "GRP_ACCEPT ORD_DO_ACCEPT" },
 	{ "done_all", "ORD_DO_HANDED" },
-	{ "check", "ORD_DO_RECEIVED AUC_DO_CONFIRM REV_KEEP REV_ACCEPT" },
+	{ "check", "ORD_DO_RECEIVED AUC_DO_CONFIRM REV_KEEP REV_ACCEPT KEY_USE" },
 	{ "gavel", "AUC_DO_SELL" },
 	{ "ballot", "ACT_OPEN_POLL" },
 	{ "check", "OPS_MARK_DONE SANTA_MARK TRI_PASSED SEASON_SAVE BANKREQ_APPROVE APP_SEND" },
 	-- the buttons of a bank request's row (owner, 2026-11-30)
-	{ "cancel", "BANKREQ_CANCEL APP_WITHDRAW" },
+	{ "cancel", "BANKREQ_CANCEL APP_WITHDRAW KEY_TAKE_BACK" },
 	{ "chat", "APPDESK_WHISPER APPDESK_REPLY_SEND" },
 	{ "group_add", "APPDESK_INVITE" },
 	{ "forum", "APPDESK_REPLY" },
@@ -318,7 +319,7 @@ Assets.ACTIONS = {
 	{ "sensors", "FILTER_ONLINE CR_ONLINE_ONLY" },
 	{ "search", "CAT_SEARCH_ALL GSK_BUTTON" },
 	{ "switch_account", "FILTER_GROUPED" },
-	{ "person", "BANKREQ_ONLY_MINE" },
+	{ "person", "BANKREQ_ONLY_MINE KEY_IS_MINE" },
 	{ "inventory_2", "BANKREQ_SHOW_CLOSED ORD_SHOW_CLOSED TODO_SHOW_DONE" },
 	{ "location_on", "RALLY_CALL" },
 	{ "campaign", "SHOP_ASK_GUILD RECRUIT_BUTTON" },

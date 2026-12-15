@@ -352,6 +352,8 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 
 **On 2026-12-15, with the officers' sets and the group finder's messages (M30.3): 8,532**, counted as before (`Engine/` 8,029 and `Core/Ed25519.lua` 503), the longest file 555. The rule of §12.5 did not say what is counted, so on 2026-12-15 the owner was asked, and asked to raise the limit.
 
+**After M30.4: 11,846**, with `Engine/` at 8,535 (longest file 579): 154 lines are left for M31. `Data/OwnKey.lua` (152 lines), what the page *Key* asks, is outside the count like the other `Data/` modules.
+
 **The limit since 2026-12-15: 12,000 lines, with everything counted.** The owner's decision is to raise it; the number was chosen by the session that asked. The limits of time per frame, memory and traffic (§5.3) are not raised: more lines are more to read, not more work in a frame.
 
 | What is counted (`wc -l`, at `cf2c0a06`, M30.5) | Lines |
@@ -867,10 +869,13 @@ Officers' clients confirm on their own the keys and the revocations that they he
 
 **The sizes and *What I share*** (M30.5): with the engine on, the guild's line is the saved tables of today's addon without `store` plus the engine's file. The file is shown by data set (the bytes of its versions in the file, and the records shown: for a set that holds nothing the line is not there), the engine's own sets together as `_engine`, then `seals`, `writers`, `writer`, `keep`, `refused`, `waiting`, `half`, `later`, `left`, `heard`, `demoted` when they hold something. *What I share* says too how many records the lists signed by this computer name, with no content. Nothing that is shown today goes.
 
-**In the code** (M28.3, M28.4): `Engine/Keys.lua` makes, reads and announces the key; `Engine/Authority.lua` knows who speaks for whom and what is revoked. The small program for the officers is `tools/officer-key.html`: one page, no network, with the browser's secure random source. The texts for the player and the wiki page on keys come with M30.4, when there is something to see.
+**In the code** (M28.3, M28.4): `Engine/Keys.lua` makes, reads and announces the key; `Engine/Authority.lua` knows who speaks for whom and what is revoked. The small program for the officers is `tools/officer-key.html`: one page, no network, with the browser's secure random source. The texts for the player and the wiki page on keys came with M30.4.
 
 **Who sends a revocation: decided on 2026-12-14, M30.4.** A revocation begins with a choice of the player, who sees an unknown key on their own character and says from when on it is not theirs; nothing of the exit criteria of M29 needs it, and without that page nobody would call it. **Built in M30.4** (`Engine/Revoke.lua`, `Data/OwnKey.lua`), with the page: one more message on `GUILD` (`REVOKE`: the writer, the moment, the names of `Retention:GoodNames`), heard as `Authority:HeardRevocation`, said again to who comes in like the short-lived data while its author is here; and the record `_revoke` that an officer's client writes on its own after it heard one first hand, beside the confirmations of `Node:Care`. Receiving such a record works already (M28.4).
 
+- **The page** is *Key* in Settings (`UI/KeyPage.lua`), there only while the engine runs. *The key of this computer*: what it is for, in plain words, that it is in plain text on the computer (decision 8), and *Make a new key* for a member. *Officer key*, for officers: the five steps with `tools/officer-key.html`, the box, and what never to do with the text. *Other keys of your character*: *unknown* (*It is mine* / *It is not mine*), *your other computer*, *old key of this computer* (*Take it back*), with since when and which officer confirmed it. A key has a short name, six characters of its public fingerprint, so that two people can compare it.
+- **The pasted text** leaves the box before anything else is done with it, whatever the answer, and also when the page closes. It goes to `Keys:Paste` and nowhere else: not in the log, the report, a backup or a message (`engine_revoke`, `engine_keypage`).
+- **An unknown key on one's own character** is told with one notice and stays in the Action Center, with the highest urgency, until the player answers. The notice is one of *New versions*: a module of notices of its own would be a new switch in Settings, also with the engine off (ADR 0031). An officer without the officer key, and who plays with a key that was taken back, have a row too.
 - **What the player says** is a moment before the theft: one of *1, 3, 7, 14 days ago*, or *it was never mine* (moment 0: nothing of the key stays). Not a longer time, because the closed lists are kept for 14 days (§8.7). Before the last click the page says how many records of the key stay (`Node:Stays`).
 - **Never the key that this computer has now**: a new one comes first, or the player would be left without one. The old one goes on speaking for the same characters until it is taken back.
 - **How long it is said:** once at the click, and to who comes in (at most once a minute), from the saved table `revoked`, until enough present officers say it in a record: the Guild Master or two for an officer's key, one for a member's. With no officer who has the addon it is said for ever, when somebody comes in.
@@ -1101,7 +1106,7 @@ So the change-over is the one step with a price, and it needs the owner's word g
 | **T13** | Broken, huge, too deep, unknown messages | dropped with a reason, no error | M28.6, M29.1 | `engine_gate`, `engine_wire` |
 | **T14** | Floods of each type | the others go on; queues inside their limits | M29.5 | `engine_limits` |
 | **T15** | Copied computer with the same key, both online; a session number that the file already knows | both sets of data stay; the number is drawn again | M27.3 | `engine_validity` |
-| **T16** | Key lost, key revoked, unknown key on one's own character | §10.3 | M28.3, M28.4 | `engine_keys` |
+| **T16** | Key lost, key revoked, unknown key on one's own character | §10.3 | M28.3, M28.4, M30.4 | `engine_keys`, `engine_revoke`, `engine_keypage` |
 | **T17** | One refused revision in each position of a group | the others enter; never asked for again in two hours | M29.3 | `engine_transfer` |
 | **T18** | Guild split in two halves, then one common client | all the same | M29.2 | `engine_discovery` |
 | **T19** | Clock of a client wrong by one day | its data wait or keep their order; nothing of others is lost | M28.6 | `engine_gate` |
