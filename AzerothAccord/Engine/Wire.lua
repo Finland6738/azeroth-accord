@@ -275,9 +275,11 @@ function Wire.Room(parts, lane)
 	return floor(base64 and text * 3 / 4 - 1 or text * 0.975 - 1)
 end
 
--- Puts a message in its lane. Returns true, or false and "full" or "long". `key`: a waiting message with the same key is taken
--- out first (the newer one says more).
+-- Puts a message in its lane. Returns true, or false and "full" or "long", or "closed": what the officers wrote stays here until their
+-- channel was seen to work (OFF-07); the beacons, which show it, tell them afterwards what is missing. `key`: a waiting message with the
+-- same key is taken out first (the newer one says more).
 function Wire:Send(kind, bytes, dist, target, lane, key)
+	if kind == "U" and dist == "OFFICER" and self.host.closed and self.host.closed() then return false, "closed" end
 	lane = lane or "control"
 	local packets = self:Packets(kind, bytes, lane)
 	if not packets then return false, "long" end

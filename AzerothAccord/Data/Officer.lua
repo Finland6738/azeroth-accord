@@ -58,11 +58,18 @@ function Officer:Peek()
 	return data and type(data.officer) == "table" and data.officer or nil
 end
 
+-- The new sync engine, when it answers for the modules: their records are in its file (Engine/Demoted.lua).
+local function engine()
+	local facade = ns.Engine and ns.Engine.Live and ns.Engine.Live.Facade()
+	return facade and facade.Demoted and facade or nil
+end
+
 -- true when this computer holds anything of the officer tools for the current guild.
 function Officer:HasData()
 	local data = ns.GuildKey and ns.GuildKey:Data()
 	if not data then return false end
 	if type(data.officer) == "table" and next(data.officer) ~= nil then return true end
+	if engine() and engine():HasOfficers() then return true end
 	local sets = type(data.store) == "table" and data.store.sets   -- read directly: Store:Records would create empty sets
 	for _, set in ipairs(Officer.SETS) do
 		local keep = Officer.KEEP[set]   -- what survives the purge is not officer data (a member's own absence)
@@ -77,7 +84,7 @@ end
 
 -- Deletes the officer data of the current guild from this computer (OFF-10). Returns the number of records removed.
 function Officer:Purge()
-	local removed = 0
+	local removed = engine() and engine():Demoted() or 0
 	local S = ns.Store
 	local data0 = ns.GuildKey and ns.GuildKey:Data()
 	local sets = data0 and type(data0.store) == "table" and data0.store.sets
@@ -109,6 +116,7 @@ function Officer:CheckDemotion()
 	if not (ns.Role and ns.Role:InGuild()) or not self:HasData() then return false end
 	local C, R, A = compat(), ns.Roster, ns.Accounts
 	if not (C and R and A) then return false end
+	if engine() and engine():Rank() ~= "member" then return false end   -- what its own picture of the roster does not know is no "no"
 	-- The role changes on the same GUILD_ROSTER_UPDATE that makes the roster stale, and which of the two is handled first
 	-- is not fixed: read the ranks afresh, or a list built earlier (the Action Center reads it) still shows an officer.
 	-- MarkDirty says the list may be behind; Roster:Member then asks the game (#685).

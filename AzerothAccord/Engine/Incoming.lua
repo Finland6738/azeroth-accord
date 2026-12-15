@@ -258,6 +258,8 @@ local function piece(self, bytes, sender, yield)
 	if #bytes < 20 then return end
 	local w, h, t, n, i = Bytes.ToText(sub(bytes, 2, 10)), byte(bytes, 11), read(bytes, 12, 5), read(bytes, 17, 3), byte(bytes, 20)
 	local node, now = self.node, self.node.host.now()
+	local shelves = node.gossip[self.audience].shelves
+	if h ~= shelves[1] and h ~= shelves[2] then return ignored(self, "shelf") end
 	if not node.gate:Needs(w, h, t, n) then settled(self, w, h, t) return end
 	local about = "|" .. w .. h .. ":" .. t .. ":" .. n
 	local mine = self.half[sender .. about]

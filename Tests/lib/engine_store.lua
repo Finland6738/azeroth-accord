@@ -20,9 +20,10 @@ end
 local function member(guid) return Store:MemberByGUID(guid) end
 local roster = {
 	Member = function(_, guid)
+		-- the player's own rank first: Data/Role says it at once, and in the client the next picture of the roster is made at a change of it
+		if guid ~= nil and guid == ns.Compat.Player.GUID() and ns.Role:InGuild() then return ns.Role:IsOfficer() and "officer" or "member" end
 		local m = guid and member(guid)
 		if m then return m.officer and "officer" or "member" end
-		if guid == ns.Compat.Player.GUID() then return ns.Role:IsOfficer() and "officer" or "member" end
 		return Store:RosterReady() and "gone" or "unknown"
 	end,
 	Rank = function(_, guid) local m = member(guid) return m and (m.rankIndex or m.rank) or 9 end,
@@ -84,6 +85,8 @@ function Store:Accept(set, rec, ctx)
 	if not def or not Store.IsActive(set) then return refuse("set") end
 	-- the game carries on GUILD only what a member says, and a whisper of somebody else is dropped (Node:Got)
 	if ctx.sender and not Store:Member(ctx.sender) then return refuse(Store:RosterReady() and "sender" or "roster") end
+	-- nothing of the officers' shelf is taken from GUILD (Engine/Incoming.lua; Tests/test_engine_officers.lua)
+	if ctx.dist == "GUILD" and Sets.Get(set) and Sets.Get(set).shelf == "officer" and not (def.restricted and not ns.Role:IsOfficer()) then return refuse("authority") end
 	local shape = Store.ValidShape(set, rec)
 	if shape then return refuse(shape) end
 	if self:IsDropped(set, rec) then return refuse("expired") end

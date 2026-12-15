@@ -169,7 +169,8 @@ describe("INA-03, INA-04: tiers", function()
 		local r = { id = "tiers", author = MEMBER, rev = 1, time = GetServerTime(), tiers = { 10, 20, 30, 40 } }
 		local ok, why = S():Accept("ocfg", r, { sender = "Plain", dist = "WHISPER" })
 		eq(ok, false); eq(why, "authority")
-		truthy(S():Accept("ocfg", r, { sender = "Officer", dist = "OFFICER" }))
+		-- on the new engine who carries it proves nothing: a present officer confirms it (Tests/test_engine_officers.lua)
+		eq((S():Accept("ocfg", r, { sender = "Officer", dist = "OFFICER" })), not Mock.engine)
 	end)
 end)
 
@@ -481,9 +482,11 @@ describe("OFF-04..OFF-09: absences and tiers among officers (simulator)", functi
 		local sim = Sim.new{ clients = 5, officers = { 1, 2, 3 }, officerChannel = false, seed = 31 }
 		sim:advance(120)
 		local ok, sent = sim:client(4):addon().Absence:Declare(plus(sim, 4, 5))
-		truthy(ok); eq(sent, 2, "two officers chosen")
+		-- two officers chosen; on the new engine one, and another only when that one did not confirm that it has it
+		local chosen = Mock.engine and 1 or 2
+		truthy(ok); eq(sent, chosen)
 		sim:advance(60)
-		eq(held(sim, 1, "absence") + held(sim, 2, "absence") + held(sim, 3, "absence"), 2)
+		eq(held(sim, 1, "absence") + held(sim, 2, "absence") + held(sim, 3, "absence"), chosen)
 		eq(held(sim, 5, "absence"), 0, "another member never receives it")
 	end)
 

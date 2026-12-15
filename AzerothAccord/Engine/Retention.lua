@@ -220,9 +220,11 @@ function Retention:Sweep(yield)
 	end
 	-- the own gaps: known, and nobody has them
 	local here = {}
-	for shelf in pairs(self.writer and Sets.SHELF or {}) do
+	for shelf, name in pairs(self.writer and Sets.SHELF or {}) do
 		local gaps = {}
-		for leaf in pairs(ledger:Entries(self.writer.key.writer, shelf)) do
+		-- who is no officer any more deleted what they wrote as one (Engine/Demoted.lua), and nobody can give it to them: no gap
+		local asks = name ~= "officer" or ledger.host.officer(self.writer.key.writer, self.writer.host.author()) == true
+		for leaf in pairs(asks and ledger:Entries(self.writer.key.writer, shelf) or {}) do
 			if not ledger.revs[leaf] then gaps[#gaps + 1] = leaf end
 			pause()
 		end

@@ -69,6 +69,7 @@ Engine\Facade.lua
 Engine\Later.lua
 Engine\Rules.lua
 Engine\Left.lua
+Engine\Demoted.lua
 Engine\Calls.lua
 Engine\Live.lua
 Core\Normalize.lua

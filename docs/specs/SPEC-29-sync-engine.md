@@ -847,6 +847,17 @@ Officers' clients confirm on their own the keys and the revocations that they he
 7. The endorsement never hides who wrote: "by A, confirmed by B". When A's own seal no longer lists the change, that A wrote it rests on B's word, and the page says so.
 8. If the endorser is demoted as well, the remaining officers' clients endorse again. With a single officer who leaves, the new one's client endorses what it saw as valid as a member.
 
+**Who is an officer no more keeps nothing of the officers** (OFF-10, [SPEC-12 §1.6](SPEC-12-officer-tools.md), M30.3, `Engine/Demoted.lua`). The data belong to the account, so they go when no character of it in the guild is an officer. Nobody may be able to give them back, so there are two looks at the engine's own picture of the roster, and what is not known is never a *no*:
+
+| Look | When | What happens |
+|---|---|---|
+| first | the guild is confirmed, and **every** character of the account is known to be a member, or gone (two whole pictures, §10.2) | nothing of them is shown any more, and the player is told, as today. Nothing is deleted |
+| second | at least 60 s later, or at a later login | *member*: deleted. *Officer*: everything is shown again. *Not known* (a rank not told, half a roster, a guild lost for a moment): it waits |
+
+Deleted are the contents of the shelf `officer`, the lists of everybody else on it, and all that the saved file holds about them: what waits for a list, lists half here, closed lists, confirmations, names of older versions, changes not written yet, refused fingerprints. The own declared absence stays. **Of the own list the entries stay, without a content** (which set, a fingerprint of the record and of the version, when: about things that this player wrote). A list without them would say to everybody that the writer deleted their notes, and after a promotion that would count. After one, the contents come again from the other officers. Until then they are no gap (§8.7).
+
+**Before the officers' channel was seen to carry messages nothing of them leaves** (OFF-07, as today): a content or a list for `OFFICER` is not even put in the lane, and the beacons, which show that the channel works, tell the others afterwards what they lack. A client takes nothing of that shelf from `GUILD` or a whisper, whoever sends it.
+
 With no officer online, a newcomer cannot judge old changes (ENG-X4, X5). They wait, and the state of the record says so. That holds also for a change that only a confirmation keeps, when the key of who confirms is not known yet, or whether its writer is an officer: it is neither listed nor refused, it **waits**, with its content here or not. It is not counted when a good version names it: then nothing depends on it.
 
 ### 10.5 Algorithms
@@ -1050,7 +1061,7 @@ So the change-over is the one step with a price, and it needs the owner's word g
 | **T24** | Every limit of §6.4 reached and passed | what the table says, and a counter; a test that never reaches its limit fails | M29.5 | `engine_limits` |
 | **T25** | The stolen key signs a revocation of the good one, carried by others | refused; the same words from the character itself are taken | M28.4 | `engine_keys` |
 | **T26** | Forged author, changed content, another's key claimed, a signature used for another purpose, an honest carrier of refused data | refused at the Gate; only the false signature is blamed | M28.6 | `engine_gate` |
-| **T27** | Every byte sent in every run of the simulator | no officers' data, line or leaf on `GUILD` or to a member; a member's absence reaches the officers | M29.4 | `engine_services` |
+| **T27** | Every byte sent in every run of the simulator | no officers' data, line or leaf on `GUILD` or to a member; a member's absence reaches the officers; each officers' set by itself, also in the saved file of a member | M29.4, M30.3 | `engine_services`, `engine_officers` |
 | **T28** | The states of ENG-F13 on a page | the right words for each, in the nine languages | M30.4 | `engine_states` |
 | **T29** | The import (§12.3) | all its checks | M31.1, M31.2 | `engine_import` |
 | **T30** | 50 clients of `test_sync_sim`, both engines, five seeds | limits N2–N5 | M29.6 | `engine_traffic` |

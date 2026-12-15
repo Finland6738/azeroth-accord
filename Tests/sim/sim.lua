@@ -51,8 +51,11 @@
 --   ready     function(client) called right after a client's first login (its addon is running, before any frame)
 --   skip      function(from, to, type) -> true to leave out the delivery of a message of that type (a scenario that
 --             proves the receiver would do nothing with it may spare the simulator the work); counted in sim.skipped
+-- With the new engine (AZACCORD_ENGINE, Mock.useEngine) a message with anything of the officers' shelf for a member is an error in every
+-- scenario, and Client:tap(fn) tells fn(bytes, dist, target, kind) of every message of it before it is compressed.
 -- Time starts at 0 when the clients exist; sim:resetStats() starts a fresh measurement.
 local H, T = ...
+local leak = T.include("engine_leak.lua")
 
 local Sim = {}
 Sim.__index = Sim
@@ -89,6 +92,7 @@ function Sim.guidOf(i) return ("Player-1-%08X"):format(0xA000 + i) end
 function Client:fullName() return self.name .. "-" .. self.realmKey end
 function Client:slash(line) return self.Mock.Slash(line) end
 function Client:output() return self.Mock.PlainOutput() end
+function Client:tap(fn) self.taps = self.taps or {} self.taps[#self.taps + 1] = fn end
 function Client:addon() return self.E.AzerothAccord end
 function Client:guid() return Sim.guidOf(self.index) end
 
@@ -507,6 +511,13 @@ local function bootClient(sim, i, opts)
 		if sim.likes then world.E.AzerothAccordDB = { token = ("SimTokenClient%010d"):format(i) } end
 		Mock.guild.Set{ name = GUILD_NAME, myRank = sim.officer[i] and 1 or 3, officerRanks = 1, members = not sim.lean and rosterFor(sim, i) or nil,
 			rows = sim.lean and sharedRowsFor(sim, i) or nil }
+		Mock.world.onWire = function(kind, bytes, dist, target)
+			local officer, name = false, tostring(target):gsub("%-[^%-]*$", "")
+			for k in pairs(sim.officer) do if name == sim:charName(k) then officer = true end end
+			local why = leak(c:addon().Engine, kind, bytes, dist, officer)
+			if why then error(c.name .. ": " .. why) end
+			for _, fn in ipairs(c.taps or {}) do fn(bytes, dist, target, kind) end
+		end
 		if opts.setup then opts.setup(Mock, i, c) end
 		if sim.lean then shareDecoding(sim, world.E) end
 	end } } end

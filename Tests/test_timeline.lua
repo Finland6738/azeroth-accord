@@ -604,10 +604,15 @@ describe("OFF-10: a demoted officer loses the officer data", function()
 
 	it("also does it at login, from the roster, when the data was left behind", function()
 		registered()
-		guild(6, 3)
 		local t = GetServerTime()
 		local r = record(OFF, dayOf(t), 1, { ev("join", g(1), t - 60, t, { r = 3 }) })
-		S():Records("timeline")[r.id] = r
+		if Mock.engine then truthy(S():Accept("timeline", r, { sender = "Officer", dist = "OFFICER" })) end   -- its data are in its own file
+		local check = A().Officer.CheckDemotion
+		A().Officer.CheckDemotion = function() return false end       -- the change of rank was not seen
+		guild(6, 3)
+		A().Officer.CheckDemotion = check
+		if not Mock.engine then S():Records("timeline")[r.id] = r end
+		eq(S():Count("timeline"), 1)
 		A().Roster:MarkDirty()
 		eq(A().Officer:CheckDemotion(), true)
 		eq(S():Count("timeline"), 0)

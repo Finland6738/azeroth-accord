@@ -139,12 +139,12 @@ function Calls:RequestGuides(cls)
 	return ask("buildkit")
 end
 
--- A member's own records for the officers are on the officers' shelf already, and Engine/Services.lua hands them over. Returns how
--- many officers are here: none means that it happens later.
+-- A member's own records for the officers are on the officers' shelf already, and Engine/Services.lua hands them to one officer, until one
+-- has taken them. Returns how many will get them: none means that it happens later.
 function Calls:SendToOfficers(_, records)
 	if not node() or #records == 0 then return 0 end
 	node().services.handAt = 0
-	return #Calls.Officers()
+	return #Calls.Officers() > 0 and 1 or 0
 end
 
 -- true when a record that is not here is not in the guild either, as far as this client can tell.

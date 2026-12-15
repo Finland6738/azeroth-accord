@@ -321,6 +321,12 @@ describe("ONT-03, ONT-04 on the simulated wire", function()
 				end
 				return original(prio, txt, dist, target, done)
 			end
+			-- on the new engine: every message with anything of the officers for a member is an error already (Tests/sim/sim.lua)
+			c:tap(function(bytes, dist)
+				if not bytes:find(MARK, 1, true) then return end
+				seen.carried, seen.dists[dist] = seen.carried + 1, (seen.dists[dist] or 0) + 1
+				if dist == "GUILD" then seen.leaks = seen.leaks + 1 end
+			end)
 		end
 		return seen
 	end

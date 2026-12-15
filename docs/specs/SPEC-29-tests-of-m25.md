@@ -35,6 +35,16 @@ The rule: what the player gets must be the same on both engines, so a test keeps
 | `HELLO`, the types in the queue | `test_instance_pause` | the beacons, and what the queue holds |
 | a list that reaches the others in 60 or 300 s | `test_handbook`, `test_addons_census` | a page over a message is asked for after its list (180 s); the key of who leaves at once is confirmed up to 15 minutes later |
 
+### The officers' sets (M30.3)
+
+| What the test looked at | Where | On the new engine |
+|---|---|---|
+| the text that leaves in a `REC` | `test_trials`, `test_officer_notes` | every message of the engine, before it is compressed; and in every scenario of the simulator anything of the officers' shelf for a member is an error (`Tests/lib/engine_leak.lua`) |
+| records put by hand into the table of a demoted officer | `test_timeline` | the records came while they were an officer, and the change of rank was not seen |
+| an officer's relay makes a former officer's choice good | `test_inactivity` | refused: a present officer's confirmation does (`test_engine_officers`, *what a former officer chose*) |
+| a declared absence is whispered to two officers | `test_inactivity` | to one, and to another when that one does not confirm that it has it (§9.3); from there it goes to the others |
+| the counter of refused records | `test_security_score` | the gate has its own. **Owed by M30.5** |
+
 ## `test_sync_levels.lua`
 
 | Group | Test | | Reason |

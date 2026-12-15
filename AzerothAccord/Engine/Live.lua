@@ -56,7 +56,7 @@ function Live.Build(opts)
 	local facade
 	local node
 	local function resting(set) return node ~= nil and node:IsAway() and not Eng.Sets.Get(set).raid and not (node.byHand and node.byHand.set == set) end
-	node = Eng.Node.New({ g = opts.g, key = opts.key, guildKey = opts.guildKey, now = opts.now, clock = opts.clock, random = opts.random, me = opts.me,
+	node = Eng.Node.New({ g = opts.g, key = opts.key, closed = opts.closed, guildKey = opts.guildKey, now = opts.now, clock = opts.clock, random = opts.random, me = opts.me,
 		send = opts.send, hold = opts.hold, away = opts.away, may = opts.may, roster = opts.roster, guidOf = opts.guidOf, online = opts.online,
 		wants = opts.wants, paged = opts.paged, first = opts.first, plain = Live.Plain, job = opts.job, event = opts.event, intro = opts.intro, officersHere = opts.officersHere,
 		sameAccount = Live.SameAccount,
@@ -76,7 +76,13 @@ function Live.Build(opts)
 	opts.g.later, opts.g.left = opts.g.later or {}, opts.g.left or {}
 	facade = Eng.Facade.New({ node = node, later = opts.g.later, after = ns.Compat.After, gone = opts.gone, defs = ns.Store.SETS, store = ns.Store, active = function(set) return ns.Store.IsActive(set) end,
 		size = function(rec) return ns.Config.EstimateSize(rec) end, emit = opts.emit, sameAccount = Live.SameAccount, failed = Live.Failed,
-		resting = resting, left = opts.g.left, dropped = function(set, rec) return ns.Store:IsDropped(set, rec) end })
+		resting = resting, left = opts.g.left, dropped = function(set, rec) return ns.Store:IsDropped(set, rec) or facade:Hidden(set, rec) end,
+		keeps = function(set, rec) local keep = ns.Officer and ns.Officer.KEEP[set] return keep ~= nil and keep(rec, rec.id) == true end,
+		own = function()
+			local out = { opts.me() }
+			for _, c in ipairs(ns.Accounts and ns.Accounts:OwnChars() or {}) do out[#out + 1] = c.guid end
+			return out
+		end })
 	return facade, node
 end
 
@@ -153,14 +159,15 @@ end
 local function buildRoster()
 	local t = clock()
 	-- a build that never ended (an error in it) does not stop the next ones
-	if (state.building and t - state.building < 2 * Live.ROSTER) or t < (state.rosterAt or 0) then return end
-	state.building, state.rosterAt = t, t + Live.ROSTER
+	if (state.building and t - state.building < 2 * Live.ROSTER) or t < (state.rosterAt or 0) then state.late = true return end   -- made by the tick
+	state.building, state.rosterAt, state.late = t, t + Live.ROSTER, nil
 	ns.Executor:Run("check", "engine roster", function(yield)
 		local _, changed = state.roster:Build(yield)
 		state.building = nil
 		if not changed then return end   -- the same as before, as nearly always: nothing is worked out again
 		if state.node then state.node:RightsChanged() end
 		if state.facade then state.facade:All() end
+		if state.ready and ns.Officer then ns.Officer:CheckDemotion() end
 	end, { key = "engine roster", instance = true, onDrop = function() state.building = nil end })
 end
 
@@ -237,7 +244,7 @@ end
 -- A job of the engine. When the executor has too many: what came from others is left out, because it comes again; what this client
 -- itself has to do is tried again a second later.
 Live.LATER = { ["engine sign"] = true, ["engine meet"] = true, ["engine sweep"] = true, ["engine show"] = true,
-	["engine write"] = true, ["engine publish"] = true, ["engine leaves"] = true }
+	["engine write"] = true, ["engine publish"] = true, ["engine leaves"] = true, ["engine delete"] = true }
 -- What runs inside an instance too: nothing else is begun there (Engine/Away.lua).
 Live.THERE = { ["engine raid"] = true, ["engine sign"] = true, ["engine write"] = true, ["engine show"] = true, ["engine publish"] = true,
 	["engine answer"] = true, ["engine announcement"] = true, ["engine key"] = true, ["engine direct"] = true, ["engine hand"] = true,
@@ -271,6 +278,7 @@ local function open()
 			end,
 			away = function() return C.InInstance() == true or ns.Sync ~= nil and ns.Sync:Paused() end,
 			may = function(what) return state.session:May(what) end,
+			closed = function() return not ns.Officer.ChannelProven() end,   -- OFF-07
 			guidOf = guidOf,
 			online = function() return here(clock()) end,
 			officersHere = Eng.Calls.Officers,
@@ -328,11 +336,13 @@ local function tick()
 		open()
 	end
 	ready()
+	if state.late then buildRoster() end
 	if state.node then
 		local away = state.node:IsAway()
 		if state.away and not away then state.facade:Soon() end   -- what was not looked at inside an instance
 		state.away = away
 		state.node:Tick()
+		if t >= (state.rankAt or 0) then state.rankAt = t + 5 state.facade:Look() end
 	end
 	if state.got and next(state.got) and ns.Bus and t >= (state.toldAt or 0) then   -- what came, for the window's state line: once a second
 		local got = state.got
@@ -368,6 +378,7 @@ function Live.Start()
 		if demo() and event ~= "PLAYER_LOGOUT" then return end
 		if event == "CHAT_MSG_ADDON" then
 			if prefix ~= Eng.Wire.PREFIX.control and prefix ~= Eng.Wire.PREFIX.data then return end
+			if dist == "OFFICER" and not ns.Officer.ChannelProven() then C:SetFeature("officerAddonChannel", "available", "an OFFICER message arrived") end   -- the own one too
 			sender = Live.Plain(sender)
 			local guid = guidOf(sender)
 			if not state.node or guid == C.Player.GUID() then return end   -- one's own words come back on GUILD

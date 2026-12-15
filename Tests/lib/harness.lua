@@ -277,6 +277,12 @@ function H.boot(opts)
 			E.AzerothAccordVaultDB = { format = 1, run = "on", key = { seed = text(seed), pk = text(ns.Ed25519.PublicKey(seed)), made = "outside" } }
 		end
 		if not H.syncLevels then ns.Engine.Live.state.page = "all" end
+		local Send = ns.Engine.Wire.Send   -- Tests/sim/sim.lua looks at every message
+		function ns.Engine.Wire:Send(kind, bytes, dist, target, ...)
+			local ok, why = Send(self, kind, bytes, dist, target, ...)
+			if ok and Mock.world.onWire then Mock.world.onWire(kind, bytes, dist, target) end
+			return ok, why
+		end
 	elseif engine then
 		loadChunk((cfg.harnessPath:gsub("harness%.lua$", "engine_store.lua")), "Tests/lib/engine_store.lua")(Mock, E, ns)
 	end
@@ -357,6 +363,11 @@ local testEnv = setmetatable({ T = T, Mock = Mock }, {
 	__newindex = function(_, key, value) E[key] = value end,
 })
 
+-- A helper of several test files: Tests/lib/<name>, run in the environment of the tests. Returns what the file returns.
+T.include = function(name)
+	return loadChunk((cfg.harnessPath:gsub("harness%.lua$", name)), "Tests/lib/" .. name, testEnv)()
+end
+
 -- The simulator module (nil in a sub-harness, or while Tests/sim/ does not exist): test files see it as the global `Sim`.
 if cfg.simPath then
 	local simEnv = setmetatable({}, { __index = _G })
@@ -372,11 +383,6 @@ T.log = function(...)
 	local parts = { ... }
 	for i = 1, select("#", ...) do parts[i] = tostring(parts[i]) end
 	cfg.log("    " .. table.concat(parts, " ") .. "\n")
-end
-
--- A helper of several test files: Tests/lib/<name>, run in the environment of the tests. Returns what the file returns.
-T.include = function(name)
-	return loadChunk((cfg.harnessPath:gsub("harness%.lua$", name)), "Tests/lib/" .. name, testEnv)()
 end
 
 -- Boots a fresh client again inside a test (new world), keeping the setups of the enclosing groups.

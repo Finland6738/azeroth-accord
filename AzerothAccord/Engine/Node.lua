@@ -6,7 +6,7 @@
 --
 -- The host: g (the tables of Engine/Vault.lua), key { pk, seed, writer } or nil (then this client only listens), guildKey text,
 -- now() server seconds, clock() seconds, random() in 0..1, me() the own GUID, send(prefix, text, dist, target) -> code, hold()
--- true while nothing may go out, away() optional: true in an instance, on a flight, in a vehicle (Engine/Away.lua), may(what) (Engine/Guild.lua), roster (Engine/Roster.lua), guidOf(sender) the GUID of a
+-- true while nothing may go out, away() optional: true in an instance, on a flight, in a vehicle (Engine/Away.lua), closed() optional: true until OFFICER was seen to carry messages, may(what) (Engine/Guild.lua), roster (Engine/Roster.lua), guidOf(sender) the GUID of a
 -- sender by the roster, online() clients heard lately, wants(set) true when the set is synced now, paged() true while a page that
 -- needs the shelf `page` is open, first(set) optional: true for the sets of the page that is open now, job(label, fn), intro(yield)
 -- the announcement of this key (Engine/Keys.lua), and those of Engine/Authority.lua and Engine/Writer.lua that come from the
@@ -70,16 +70,19 @@ function Node.New(host)
 			if self.writer then self.writer:Judge(leaf, rev) end
 			if host.came then host.came(rev, name) end
 		end }, g.refused, g.waiting)
-	self.wire = Eng.Wire.New({ send = host.send, hold = host.hold, clock = host.clock, random = host.random, got = function(...) self:Got(...) end })
-	for _, audience in ipairs({ "GUILD", "OFFICER" }) do
-		self.gossip[audience] = Eng.Gossip.New(setmetatable({ exchange = false }, { __index = self }), audience)
-		self.exchanges[audience] = Eng.Exchange.New(self, audience)
-		self.gossip[audience].node.exchange = self.exchanges[audience]
-	end
+	self.wire = Eng.Wire.New({ send = host.send, hold = host.hold, closed = host.closed, clock = host.clock, random = host.random, got = function(...) self:Got(...) end })
+	for _, audience in ipairs({ "GUILD", "OFFICER" }) do self:Listen(audience) end
 	self.services = Eng.Services.New(self)
 	self.listed = function(seal) self:Listed(seal) end
 	self.careAt, self.sweptOn = host.clock() + Node.CARE, nil
 	return self
+end
+
+-- A channel of the exchange, from nothing: at the start, and when what came through the officers' is deleted (Engine/Demoted.lua).
+function Node:Listen(audience)
+	self.gossip[audience] = Eng.Gossip.New(setmetatable({ exchange = false }, { __index = self }), audience)
+	self.exchanges[audience] = Eng.Exchange.New(self, audience)
+	self.gossip[audience].node.exchange = self.exchanges[audience]
 end
 
 function Node:IsOfficer() return self.host.roster:Member(self.host.me()) == "officer" end

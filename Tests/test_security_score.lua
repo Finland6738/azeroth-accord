@@ -421,7 +421,7 @@ describe("SPEC-26 §6.1: the records the observer writes, the fold and the trust
 		guild(3)
 		eq(S():Receive("secwatch", { rec }, "Second", "WHISPER"), 0, "a member takes nothing")
 		eq(S():Receive("seclabel", { label }, "Second", "WHISPER"), 0)
-		eq(S().stats.reasons.restricted ~= nil, true)
+		if not Mock.engine then eq(S().stats.reasons.restricted ~= nil, true) end   -- the gate has its own counters (M30.5)
 	end)
 
 	it("a demoted officer keeps nothing: records, labels, own data and memory (Q209)", function()
