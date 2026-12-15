@@ -110,6 +110,16 @@ local function engineFile(key)
 	return (ns.Engine.Vault.Guild(key, false))
 end
 
+-- Clear guild data on the new engine (M30.5): the guild's file loses every table and has its parts again, empty. Its key is not in a
+-- guild's table: it stays (SPEC-29 §10.3).
+local function wipeEngine(key)
+	local V = ns.Engine and ns.Engine.Vault
+	local g = V and V.Guild(key, false)
+	if not g then return end
+	for k in pairs(g) do g[k] = nil end
+	V.Guild(key, true)
+end
+
 local ENGINE_PARTS = { "seals", "writers", "writer", "keep", "refused", "waiting", "half", "later", "left", "heard", "demoted" }
 
 -- Real numbers of the engine's file (M30.5): for each data set the bytes of its versions in the file and the records shown (`records`:
@@ -208,7 +218,7 @@ function GuildKey:Clear(key, keep)
 	end
 	data.lastSeen = now()
 	-- the new sync engine's file of this guild too, and what runs on it (M30.5): the key stays, the data come back from the guild
-	if live and live.Clear then live.Clear(key) end
+	if live and live.Clear then live.Clear(key, function() wipeEngine(key) end) else wipeEngine(key) end
 	if ns.Bus then ns.Bus:Emit("GUILD_CHANGED", key, key) end
 	file = ns.Engine and ns.Engine.Vault and ns.Engine.Vault.Guild(key, false)
 	return before - ns.Config.EstimateSize(data) - (file and ns.Config.EstimateSize(file) or 0)

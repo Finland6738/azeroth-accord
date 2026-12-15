@@ -21,7 +21,7 @@ The rule: what the player gets must be the same on both engines, so a test keeps
 | a version as `1, 2, 3`, given back by an editor (`base`) | `test_handbook`, `test_builds`, `test_buildkit`, `test_guides`, `test_mentors` | the version that was read is given back: a stamp. On both engines |
 | "a client that does not know the set": its summaries, what is pushed to it | `test_news`, `test_board`, `test_auctions`, `test_goals`, `test_mentors`, `test_recipe_catalogue`, `test_buildkit`, `test_addons_census` | it still holds nothing of the set, and who comes later still gets it. The summaries are gone: the guild changes over on one day |
 | an officer's relay makes a former writer's record good | `test_news`, `test_store` | refused: who carries proves nothing, an officer's confirmation does (T7) |
-| counters in `/accord debug` (`stats.bySet`, `reasons`) | `test_store`, `test_orders`, `test_handbook`, `test_legacy` | the gate has its own. **Owed by M30.5**: refusals by set in the report |
+| counters in `/accord debug` (`stats.bySet`, `reasons`) | `test_store`, `test_orders`, `test_handbook`, `test_legacy` | the gate has its own, and the report says them by set (M30.5, `test_engine_debug`) |
 | the count that `Store:Prune` returns | `test_orders`, `test_addons_census` | they went at the change of day, by the end in each record: the test looks at what is left |
 | "older" for a closed record that comes again | `test_news`, `test_guides` | "locked": there is no order of numbers, the state says it |
 | of two entries of the guild message with the same text and day the later one stays | `test_motd_history` | the first one, on every client (*append*, annex A) |
@@ -49,7 +49,7 @@ The rule: what the player gets must be the same on both engines, so a test keeps
 | requests put by hand into the table | `test_bank_requests` | they come from a computer of their author, and each decision is a version |
 | a ballot written twice is *immutable* | `test_polls` | the word is *same*; that nobody replaces it is in `test_engine_officers` |
 | a notary of `v0.13` | `test_polls` | the guild has one version after the change-over: there that officer is away, and the vote waits all the same |
-| the counter of refused records | `test_security_score` | the gate has its own. **Owed by M30.5** |
+| the counter of refused records | `test_security_score` | the gate has its own, and the report says them (M30.5, `test_engine_debug`) |
 
 ## The personal backup, the sizes, the report (M30.5)
 
@@ -60,6 +60,9 @@ Each of these tests is still whole on today's engine. `test_engine_backup` runs 
 | a table of records filled by hand, others' and the account's own | `test_backup` | another player's record comes from that player's computer (`Accept`), the account's own is written (`Put`) |
 | the alt's own `accounts` record put back by the import | `test_backup` | nobody writes it but the alt, which does at its login: the text still carries it, and the alt's recipes and contacts come back |
 | `rev + 1` after a restored record | `test_backup` | the next version of the record (`Mock.NextRev`): a stamp is not a number to add one to |
+| a refusal counted in `stats.reasons` and `stats.bySet` (a record too big, an author that is not a GUID, a time ahead) | `test_hardening`, `test_wishlist` | counted the same, as the refusal that it is: by the harness for what it refuses in place of the wire (`Tests/lib/engine_store.lua`), by the gate for what the engine refuses (`Gate.stats.sets`, `Store:CountRefused`); the report says them (`test_engine_debug`) |
+| a forged author carried through a vouched row (`Vouch`), and its time-out | `test_hardening` | nobody carries a record: a version in Bob's name signed with Mallory's key is not shown, and is counted as *relay*; the carrier is not blamed |
+| **gone:** the greeting of a big guild is a BHELLO of at most 512 B, one peer answers it with a DIGEST | `test_hardening` (block summary, 2 tests) | the engine has no greeting nor summary: its beacon is one size in any guild and a difference is answered once (`test_engine_discovery`, T1 and *is kept for oneself when two different senders said the same*) |
 | a table of bank requests filled by hand for the sizes and the clear | `test_settings` | the record comes from its author's computer (`Accept`), or is written (`Put`); *Clear guild data* empties the file and the harness makes the node again from it (`Tests/lib/engine_store.lua`); the real node is in `test_engine_clear` |
 
 ## `test_sync_levels.lua`

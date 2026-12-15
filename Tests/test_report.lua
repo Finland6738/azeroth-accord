@@ -115,7 +115,12 @@ describe("the report header and size", function()
 		Mock.Advance(60)
 		local D = A().Diagnostics
 		local text, titles = D.Report(), {}
-		for _, s in ipairs(A().debugSections) do titles[#titles + 1] = s.title end
+		local hidden = {}
+		for _, s in ipairs(A().debugSections) do
+			if s.linesFn() == false then hidden[#hidden + 1] = s.title   -- nothing to say: the section of the new sync engine while it is off (M30.5)
+			else titles[#titles + 1] = s.title end
+		end
+		deepEq(hidden, { "New sync engine" })
 		truthy(#titles > 50, #titles .. " sections")
 		for _, title in ipairs(titles) do truthy(text:find("\n== " .. title .. " ==\n", 1, true), "missing: " .. title) end
 		falsy(text:find("report cut at", 1, true))

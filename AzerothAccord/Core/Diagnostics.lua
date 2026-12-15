@@ -195,6 +195,79 @@ function Diag.ErrorLines()
 	return lines
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- The new sync engine (M30.5): the main tool of the checks in the game, and the text that is pasted in an issue
+---------------------------------------------------------------------------------------------------------------------
+-- The state of the guild and of the roster, the key, whether the first data were ready at this login and after how long, the lists, what
+-- waits, what was refused by set and by reason, what the exchange ignored, the slowest steps. Counts and labels only: no name, no key, no
+-- leaf, no content, nothing of who voted or liked, and a member is told nothing of the officers' shelf. `false` while the engine is off:
+-- then the report is as it was.
+local function engineLines()
+	local Live = ns.Engine and ns.Engine.Live
+	local state = Live and Live.state
+	if not (state and state.session and Live.Mode() == "on") then return false end
+	local Sets = ns.Engine.Sets
+	local node, officer = state.node, state.node ~= nil and state.node:IsOfficer()
+	local function mine(set) local def = Sets.Get(set) return officer or not (def and def.shelf == "officer") end   -- not told to a member
+	local lines = { state.session:DebugLine(), state.roster:DebugLine() }
+	local t = ns.Compat.Now()
+	local first = not state.node and "the guild's file is not open yet" or state.ready and ("ready %.0f s after the login"):format(state.readyAfter or 0)
+		or ("not ready yet, waiting for %.0f s"):format(t - (state.openAt or t))
+	lines[#lines + 1] = ("key: %s; first data: %s"):format(state.keys and state.keys:Get() and "here" or "not made yet", first)
+	if not node then return lines end
+	local nLists, nRevs, bytes = ns.Engine.Vault.Size(state.g)
+	local writers = 0
+	for _ in pairs(node.authority.writers) do writers = writers + 1 end
+	lines[#lines + 1] = ("file: %d list(s), %d version(s), %.0f KB; %d key(s) known"):format(nLists, nRevs, bytes / 1024, writers)
+	local kinds = { conflict = 0, missing = 0, waiting = 0 }
+	for set, states in pairs(state.facade.states) do
+		if mine(set) then
+			for _, s in pairs(states) do
+				for kind in pairs(kinds) do
+					local v = s[kind]
+					if v == true or type(v) == "number" and v > 0 then kinds[kind] = kinds[kind] + 1 end
+				end
+			end
+		end
+	end
+	lines[#lines + 1] = ("waits: %d version(s) wait for a list, %d record(s) wait for a right or a key, %d with a version missing, %d with two to choose from"):format(
+		node.gate.nWaiting, kinds.waiting, kinds.missing, kinds.conflict)
+	for _, line in ipairs(node.gate:DebugLines()) do lines[#lines + 1] = line end
+	local refused = {}   -- by set and by reason: no writer, no leaf
+	for set, by in pairs(node.gate.stats.sets) do
+		if mine(set) then
+			local list = {}
+			for why, n in pairs(by) do list[#list + 1] = why .. " " .. n end
+			table.sort(list)
+			refused[#refused + 1] = set .. " (" .. table.concat(list, ", ") .. ")"
+		end
+	end
+	table.sort(refused)
+	lines[#lines + 1] = "  refused by set: " .. (#refused > 0 and table.concat(refused, ", ") or "nothing")
+	for _, audience in ipairs({ "GUILD", "OFFICER" }) do
+		local x = node.exchanges[audience]
+		if x and (audience == "GUILD" or officer) then
+			local list = {}
+			for why, n in pairs(x.stats.ignored) do list[#list + 1] = why .. " " .. n end
+			table.sort(list)
+			lines[#lines + 1] = ("exchange %s: asked %d, heard %d, useless %d; ignored: %s"):format(audience, x.stats.wants, x.stats.heard, x.stats.useless,
+				#list > 0 and table.concat(list, ", ") or "nothing")
+		end
+	end
+	local slow = {}
+	for label, s in pairs(ns.Executor and ns.Executor:Stats().byLabel or {}) do
+		if label:sub(1, 7) == "engine " then slow[#slow + 1] = { label = label, s = s } end
+	end
+	table.sort(slow, function(a, b) if a.s.worst ~= b.s.worst then return a.s.worst > b.s.worst end return a.label < b.label end)
+	local steps = {}
+	for i = 1, math.min(3, #slow) do
+		steps[i] = ("%s %.1f ms (%d job(s), %.0f ms in all)"):format(slow[i].label, slow[i].s.worst, slow[i].s.jobs, slow[i].s.total)
+	end
+	lines[#lines + 1] = "slowest steps: " .. (#steps > 0 and table.concat(steps, ", ") or "none yet")
+	return lines
+end
+Diag.EngineLines = engineLines
+
 -- Collects the header and every /accord debug section (a failing section is reported, never raised).
 function Diag.Collect()
 	local sections = {}
@@ -206,7 +279,7 @@ function Diag.Collect()
 	for _, section in ipairs(list) do
 		local ok, lines = pcall(section.linesFn)
 		if not ok then lines = { "error: " .. Diag.CleanError(lines) } end
-		sections[#sections + 1] = { title = section.title, lines = lines or {} }
+		if lines ~= false then sections[#sections + 1] = { title = section.title, lines = lines or {} } end   -- false: nothing to say (the engine is off)
 	end
 	return { header = Diag.HeaderLines(), sections = sections }
 end
@@ -236,4 +309,7 @@ function Diag.Show()
 	end
 end
 
-if ns.addon then ns.addon.Diagnostics = Diag end
+if ns.addon then
+	ns.addon.Diagnostics = Diag
+	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("New sync engine", function() return Diag.EngineLines() end) end
+end

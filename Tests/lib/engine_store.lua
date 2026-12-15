@@ -77,9 +77,14 @@ local function person(guid, other)
 	return p
 end
 
-local function refuse(why) return false, why end
 
 function Store:Accept(set, rec, ctx)
+	-- counted as today's Accept counts a refusal (stats.reasons, stats.bySet). What the engine's gate refuses is counted by the gate (M30.5)
+	local function refuse(why)
+		if why ~= "same" and why ~= "older" then Store:CountRefused(why, set) end
+		return false, why
+	end
+	local function gated(word, why) if word == "refused" then return false, why end return refuse(why) end
 	if not Live.Facade() or (Store.SETS[set] and Store.SETS[set].volatile) then return old.Accept(self, set, rec, ctx) end
 	local def = Store.SETS[set]
 	if not def or not Store.IsActive(set) then return refuse("set") end
@@ -160,9 +165,9 @@ function Store:Accept(set, rec, ctx)
 		return refuse(def.authority and def.authority(rec) and "authority" or "relay")
 	end
 	local decides = def.authority and def.authority(rec)
-	if word ~= "taken" then return refuse(why == "right" and "authority" or why == "rule" and (decides and "authority" or "owner") or why) end
+	if word ~= "taken" then return gated(word, why == "right" and "authority" or why == "rule" and (decides and "authority" or "owner") or why) end
 	-- an officer's client keeps what has no right now, for the officers to look at, and shows it to nobody
-	if now.node.ledger:Authorised(leaf, rev) == false then return refuse("authority") end
+	if now.node.ledger:Authorised(leaf, rev) == false then return false, "authority" end   -- taken, and shown to nobody: not a refusal of the gate
 	if def.compare and Eng.Policy.View(now.node.ledger, into, rec.id, function(a, b)
 		return def.compare(Eng.Facade.Record(a, Revision.Body(a)), Eng.Facade.Record(b, Revision.Body(b))) > 0 end).leaf ~= leaf then return refuse("older") end
 	if Mock.unseen and Eng.Policy.View(now.node.ledger, into, rec.id).leaf ~= leaf then return refuse("older") end
@@ -175,8 +180,7 @@ end
 
 -- Clear guild data (M30.5): Engine/Live.lua empties the guild's file; the node of this client is made again from it at the next call
 local clear = Live.Clear
-function Live.Clear(key)
-	local freed = clear(key)
+function Live.Clear(key, wipe)
+	clear(key, wipe)
 	if now.key == key then now.key, now.ready = nil, nil end
-	return freed
 end

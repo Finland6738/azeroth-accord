@@ -23,7 +23,7 @@
 - Done when:
   - [x] Each set has its row of M26.2 in the code, its rules and its tests green. On 2026-12-15 the 23 test files of this step are green on both engines. What had to be written again in them, and why, is in [annex B](../specs/SPEC-29-tests-of-m25.md#the-tests-of-the-modules-that-were-written-again-m302).
 - Done with it: the raid's sets inside an instance, as today ([SPEC-29 §6.6](../specs/SPEC-29-sync-engine.md#66-inside-an-instance-m302)).
-- Left to others: the refusals by set in `/accord debug` (M30.5); the numbers of versions that the modules save (M31.1); a conflict of the handbook that came in while the client was still opening the guild's file is in `State`, and nobody is told of it until the page shows it (M30.4).
+- Left to others: the numbers of versions that the modules save (M31.1); a conflict of the handbook that came in while the client was still opening the guild's file is in `State`, and nobody is told of it until the page shows it (M30.4).
 - Suggested: Opus, high. It may be shipped in more than one pull request.
 
 ## M30.3 — Officers' sets, likes and votes
@@ -52,8 +52,9 @@
 - Depends on: M30.3
 - Scope: the personal backup on the new data, without the private key; sizes and *What I share*; `/accord debug` with the state of the guild, lists, waits, refusals by reason and the slowest steps, with no names.
 - Done when:
-  - [ ] A backup of today's addon still opens; one of a year ago brings no deleted record back.
-- Tests: `test_backup`, `test_report`, `test_settings`.
+  - [x] A backup of today's addon still opens; one of a year ago brings no deleted record back and no older version over a newer one; the text never holds the private key nor the officers' data (`Tests/test_engine_backup.lua`, SPEC-29 §10.3). On 2026-12-15 the four red files of M30.3, `test_backup`, `test_settings`, `test_hardening` and `test_wishlist`, are green on both engines; what had to be written again in them, and why, is in [annex B](../specs/SPEC-29-tests-of-m25.md#the-personal-backup-the-sizes-the-report-m305).
+- Done with it: *Clear guild data* empties the engine's file of that guild and starts the node again; **the own key stays** (decided here, SPEC-29 §10.3); the sizes and *What I share* say the file's real numbers; `/accord debug` has a section *New sync engine* (SPEC-29 §12.4), and the refusals by set are counted again.
+- Tests: `test_backup`, `test_report`, `test_settings`, `test_hardening`, `test_wishlist`, `test_engine_backup`, `test_engine_clear`, `test_engine_debug`.
 - Suggested: Sonnet, high.
 
 ## M30.6 — The whole suite and approval

@@ -38,16 +38,24 @@ Gate.REMEMBER = 30           -- days
 
 -- `saved`: the parts `refused` ({ [leaf] = { reason, day, writer } }) and `waiting` ({ [leaf] = { rev, day } }) of the vault.
 function Gate.New(host, refused, waiting)
-	local self = setmetatable({ host = host, refused = refused or {}, waiting = waiting or {}, senders = {}, stats = { taken = {}, wait = {}, refused = {} } }, Gate)
+	local self = setmetatable({ host = host, refused = refused or {}, waiting = waiting or {}, senders = {}, stats = { taken = {}, wait = {}, refused = {}, sets = {} } }, Gate)
 	self.nRefused, self.nWaiting, self.waitBytes = 0, 0, 0
 	for _ in pairs(self.refused) do self.nRefused = self.nRefused + 1 end
 	for _, w in pairs(self.waiting) do self.nWaiting, self.waitBytes = self.nWaiting + 1, self.waitBytes + #(w[1].b or "") + 200 end
 	return self
 end
 
-local function answer(self, what, word, reason)
+-- `rev`, of a refused revision: counted by set and reason for /accord debug, and told to the Store (`host.refused`, M30.5).
+local function answer(self, what, word, reason, rev)
 	local key = what .. (reason and " " .. reason or "")
 	self.stats[word][key] = (self.stats[word][key] or 0) + 1
+	local set = word == "refused" and reason ~= "again" and reason ~= "deaf" and type(rev) == "table" and rev.s
+	if type(set) == "string" then
+		set = set == "bank!" and "bank" or set
+		local by = self.stats.sets[set] or {}
+		self.stats.sets[set], by[reason] = by, (by[reason] or 0) + 1
+		if self.host.refused then self.host.refused(set, reason) end
+	end
 	return word, reason
 end
 
@@ -244,7 +252,7 @@ function Gate:Revision(rev, name, yield, done)
 	if self:Deaf(name) then return answer(self, "revision", "refused", "deaf") end
 	local ok, bad = Revision.Check(rev)
 	if ok then ok, bad = Revision.CheckBody(rev) end
-	if not ok then return answer(self, "revision", "refused", bad) end
+	if not ok then return answer(self, "revision", "refused", bad, rev) end
 	local leaf = done or Revision.Leaf(rev, yield)
 	if not leaf then return answer(self, "revision", "wait", "no bit library") end
 	if host.ledger.revs[leaf] then answer(self, "revision", "taken", "same") return "taken", "same", leaf end
@@ -259,7 +267,7 @@ function Gate:Revision(rev, name, yield, done)
 		return "wait", "rate", leaf
 	end
 	local word, why = judge(self, rev, leaf, name)
-	answer(self, "revision", word, why)
+	answer(self, "revision", word, why, rev)
 	return word, why, leaf
 end
 
@@ -272,7 +280,8 @@ function Gate:Retry(writer, shelf, yield)
 	for _, leaf in ipairs(ready) do
 		local rev = self.waiting[leaf][1]
 		self:Drop(leaf)
-		answer(self, "revision", judge(self, rev, leaf))
+		local word, why = judge(self, rev, leaf)
+		answer(self, "revision", word, why, rev)
 		if yield then yield() end
 	end
 	return #ready

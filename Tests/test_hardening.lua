@@ -242,6 +242,14 @@ describe("malformed messages (SPEC-11 §6.2)", function()
 		local forged = acct(BOB, { BOB, MAL }, { rev = 2, time = GetServerTime() + 5 })
 		arrive("REC", { s = "accounts", r = { forged } }, "Mallory")
 		eq(snapshot(), before)
+		if Mock.engine then
+			-- M30.5: nobody carries a record on the engine: a version in Bob's name signed by Mallory's key is not shown, and is counted
+			-- as the refusal that it is (annex B of SPEC-29: "a forged record on the wire")
+			eq(S().stats.reasons.relay, 1, "refused, and said by set and reason")
+			eq(S().stats.bySet.accounts.relay, 1)
+			falsy(Tr():IsQuarantined("Mallory"), "a refused record is not counted against the carrier")
+			return
+		end
 		eq(A().Vouch:Waiting(), 1, "carried: held aside, never in the store")
 		Mock.Advance(A().Vouch.HOLD_TTL + 1)
 		eq(A().Vouch:Waiting(), 0)
@@ -504,6 +512,7 @@ describe("block summary (SPEC-11 §6.4)", function()
 	end
 
 	it("a client with many authors sends a BHELLO, under the threshold a HELLO", function()
+		if Mock.engine then return end   -- M30.5: no greeting on the engine: its beacon is one size in any guild (test_engine_discovery, T1), annex B of SPEC-29
 		local sim = Sim.new{ clients = 2, sync = false, seed = 3 }
 		fill(sim, 3)
 		local a = sim:client(1)
@@ -540,6 +549,7 @@ describe("block summary (SPEC-11 §6.4)", function()
 	-- sync v2 (SPEC-28 SYN-41): the peer designated by hash among all (members too) answers with the DIGEST; the sender asks
 	-- for what it lacks and checks a member's copy against a vouched row
 	it("only the designated peer answers a BHELLO, and the sender catches up", function()
+		if Mock.engine then return end   -- M30.5: no DIGEST on the engine: a difference is answered once, and a beacon that two others said is kept for oneself (test_engine_discovery), annex B of SPEC-29
 		-- client 1 lacks author 3 and has an older author 4; the officers (2, 3) hold everything
 		local sim = Sim.new{ clients = 4, officers = { 2, 3 }, sync = false, seed = 7 }
 		fill(sim, 12, { [1] = { [3] = true } })

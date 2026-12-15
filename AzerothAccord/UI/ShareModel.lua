@@ -137,9 +137,12 @@ builders.hello = function()
 	if not v and C_AddOns and C_AddOns.GetAddOnMetadata then v = C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version") end
 	local lines = { L["SHARE_HELLO_LINE"]:format(tostring(v or "?")) }
 	-- the new sync engine (M30.5): what its lists say of this computer, as numbers
-	local live = ns.Engine and ns.Engine.Live
-	local n = live and live.OwnLists and live.OwnLists()
-	if n then lines[#lines + 1] = L["SHARE_ENGINE_LISTS"]:format(n) end
+	local node = ns.Engine and ns.Engine.Live and ns.Engine.Live.state.node
+	if node and node.writer then
+		local n = 0
+		for shelf = 1, node:IsOfficer() and 3 or 2 do for _ in pairs(node.ledger:Entries(node.writer.key.writer, shelf)) do n = n + 1 end end
+		lines[#lines + 1] = L["SHARE_ENGINE_LISTS"]:format(n)
+	end
 	return lines, {}
 end
 

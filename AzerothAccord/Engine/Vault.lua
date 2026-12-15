@@ -140,19 +140,6 @@ function Vault.Leaves(g, yield, drop)
 	return damaged
 end
 
--- Clear guild data (M30.5): everything the file holds about one guild goes (lists, revisions, who speaks for whom, what waits, what
--- was refused, the own writer's sessions, who left, what was heard, who was demoted), and the parts are there again, empty. The key is
--- not in a guild's table: it stays (SPEC-29 §10.3). Returns the bytes freed. Nothing else is touched: no other guild, no other file.
-function Vault.Clear(key)
-	local db = Vault.DB(false)
-	local g = db and db.guilds[key]
-	if type(g) ~= "table" then return 0 end
-	local bytes = ns.Config.EstimateSize(g)
-	for k in pairs(g) do g[k] = nil end
-	Vault.Guild(key, true)
-	return bytes
-end
-
 -- How many lists, revisions and bytes (as Config.EstimateSize counts) a guild has.
 function Vault.Size(g)
 	local lists, revs = 0, 0

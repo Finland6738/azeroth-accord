@@ -64,6 +64,7 @@ function Live.Build(opts)
 		standing = function(rev) return facade ~= nil and facade:Standing(rev) end,
 		gone = function(rev) return facade ~= nil and facade:GoneWith(rev) end, allGone = function(writer, set) return facade ~= nil and facade:AllGone(writer, set) end,
 		short = opts.short, writers = writers, within = function(rev) return facade == nil or facade:Within(rev) end,
+		refused = function(set, why) ns.Store:CountRefused(why == "right" and "authority" or why == "rule" and "owner" or why, set) end,   -- today's words
 		-- the sets with a fixed number of days have it in Engine/Sets.lua; the others say it themselves
 		ends = function(set, id, body, day)
 			local days = Eng.Sets.Get(set).days
@@ -189,7 +190,7 @@ local function close()
 end
 local function stop()
 	close()
-	state.node, state.facade, state.g, state.guild, state.ready, state.openAt = nil, nil, nil, nil, nil, nil
+	state.node, state.facade, state.g, state.guild, state.ready, state.openAt, state.readyAfter = nil, nil, nil, nil, nil, nil, nil
 end
 
 -- The short-lived sets (group listings, rallies) stay in the tables of Net/Store.lua with their rules: the engine only carries them.
@@ -245,6 +246,7 @@ local function ready()
 		state.preparing = nil
 		if state.facade ~= facade then return end
 		state.ready = true
+		state.readyAfter, state.readied = clock() - (state.readied and state.openAt or state.startedAt or state.openAt), true   -- for /accord debug
 		ns.Role:Refresh(true)
 		facade:PublishAll()                   -- what waited for its time at the last logout
 		if state.said then said() end
@@ -325,29 +327,13 @@ local function open()
 	end, { instance = true, onDrop = function() if state.g == g and not state.node then state.g, state.guild = nil, nil end end })   -- tried again by the tick
 end
 
--- Clear guild data (M30.5): the guild's file is emptied, in memory and saved, and what runs for it begins again from nothing; the data come
--- back from the guild, as the data of a computer that lost its file do (SPEC-29 §8.3). What waits is written first, so that nothing
--- works on a table that is being emptied. THE KEY STAYS (SPEC-29 §10.3): it is this computer's, the same for every guild, and the
--- guild knows it. A new one would need an officer's confirmation again (and an officer's, the Guild Master's or two officers'), the
--- player would be told of an unknown key on their own character, and what the old key wrote would stay under it. Returns the bytes freed.
-function Live.Clear(key)
+-- Clear guild data (M30.5, Data/GuildKey.lua): what runs for the guild stops after what waits was written, `wipe()` empties its file, and it
+-- begins again from nothing. The key stays (SPEC-29 §10.3).
+function Live.Clear(key, wipe)
 	local running = state.g ~= nil and state.guild == key
 	if running then stop() end
-	local freed = Eng.Vault.Clear(key)
+	wipe()
 	if running then open() end
-	return freed
-end
-
--- How many records the lists signed by this computer name, all shelves it writes: a number for "What I share" (M30.5), never a name or a
--- content. nil while there is no node that writes.
-function Live.OwnLists()
-	local node = state.node
-	if not (node and node.writer) then return nil end
-	local n = 0
-	for shelf = 1, node:IsOfficer() and 3 or 2 do
-		for _ in pairs(node.ledger:Entries(node.writer.key.writer, shelf)) do n = n + 1 end
-	end
-	return n
 end
 
 -- A page that needs the sets of the shelf `page` was opened or closed. `sets`: those that it shows, which come first.
@@ -401,7 +387,7 @@ function Live.Start()
 	local db = Eng.Vault.DB(true)
 	db.key = type(db.key) == "table" and db.key or {}
 	local C = compat()
-	state.here, state.spelled, state.keys = {}, {}, Eng.Keys.New(db.key)
+	state.here, state.spelled, state.keys, state.startedAt = {}, {}, Eng.Keys.New(db.key), clock()
 	state.session = Eng.Guild.New({ read = read, clock = clock, told = function(event, key)
 		if event == "changed" then
 			stop()

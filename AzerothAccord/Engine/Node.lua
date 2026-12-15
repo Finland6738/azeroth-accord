@@ -65,7 +65,7 @@ function Node.New(host)
 	end
 	self.keep = Eng.Retention.New(ledger, g.keep, self.writer)
 	self.gate = Eng.Gate.New({ ledger = ledger, authority = authority, guild = function() return self.guild end, may = host.may, now = host.now,
-		clock = host.clock, officer = function() return self:IsOfficer() end, rule = host.never, within = host.within,
+		clock = host.clock, officer = function() return self:IsOfficer() end, rule = host.never, within = host.within, refused = host.refused,
 		taken = function(rev, leaf, name)
 			if self.writer then self.writer:Judge(leaf, rev) end
 			if host.came then host.came(rev, name) end
