@@ -7,6 +7,7 @@ local function S() return AzerothAccord.Store end
 local function L() return LibStub("AceLocale-3.0"):GetLocale("AzerothAccord", true) end
 
 local ME, ALT = "Player-1-0000A001", "Player-1-0000A002"
+local DAY = 20260101   -- the day of the game's clock in the tests (Tests/mock/10_clock.lua)
 local BOB, BOBALT, MAL = "Player-1-00000B0B", "Player-1-00000B0C", "Player-1-00000BAD"
 
 -- A text that is the same for equal tables whatever the order of the keys.
@@ -25,7 +26,12 @@ local function canon(value, skip)
 	return "{" .. table.concat(parts, ",") .. "}"
 end
 local LAST = { lastSeen = true }
-local function saved() return canon(AzerothAccordDB, LAST) .. canon(AzerothAccordCharDB, LAST) end
+-- everything a refused text must leave as it was: the saved tables and, on the new engine, the records that it shows (M30.5)
+local function saved()
+	local out = canon(AzerothAccordDB, LAST) .. canon(AzerothAccordCharDB, LAST)
+	if Mock.engine then for _, set in ipairs(B().SETS) do out = out .. canon(S():Records(set)) end end
+	return out
+end
 
 local function guild()
 	Mock.guild.Set{ name = "Accord", myRank = 1, members = {
@@ -36,9 +42,17 @@ local function guild()
 	} }
 end
 
+-- A record of the guild. Today a table filled by hand; on the new engine (M30.5) a record of another player comes from that player's
+-- computer, and one of the account's own is written here (annex B of SPEC-29: "a table filled by hand").
+local SENDER = { [BOB] = "Bob", [BOBALT] = "Bobalt", [MAL] = "Mallory", [ALT] = "Altchar" }
 local function rec(set, id, author, fields)
 	local r = { id = id, author = author, rev = 1, time = GetServerTime() }
 	for k, v in pairs(fields or {}) do r[k] = v end
+	if Mock.engine then
+		if author == ME then truthy(S():Put(set, id, fields), set .. " " .. id)
+		else S():Accept(set, r, { sender = SENDER[author], dist = "GUILD" }) end
+		return S():Get(set, id) or r
+	end
 	S():Records(set)[id] = r
 	return r
 end
@@ -60,8 +74,9 @@ local function fill()
 	rec("contacts", BOB, BOB, { account = "BOBTOKENBOBTOKENBOBTOKEN", battleTag = "Bob#1234", discord = "bob_disc" })
 	rec("contacts", MAL, BOB, { account = "x", discord = "mallory_disc" })   -- relayed by an officer: still not mine
 	rec("recipes", BOB .. ":164", BOB, { char = BOB, skillLine = 164, ids = { 1, 2 } })
-	rec("coplay", ME .. ":20261124", ME, { observer = ME, day = 20261124, pairs = { [ME .. "|" .. BOB] = 30 } })
-	rec("bankreq", ME .. ":1", ME, { status = "open", item = 2589, count = 1 })
+	rec("coplay", ME .. ":" .. DAY, ME, { observer = ME, day = DAY, pairs = { [BOB .. ":" .. ME] = 30 } })
+	rec("bankreq", ME .. ":1", ME, { requester = ME, kind = "withdraw", status = "open", itemID = 2589, count = 1, created = GetServerTime(),
+		history = { { s = "open", by = ME, t = GetServerTime() } } })
 	A().Accounts:MarkDirty()
 	Acc:Publish()
 	notNil(S():Get("accounts", ME))
@@ -88,7 +103,7 @@ describe("export (SPEC-11 §4.1-4.2)", function()
 		eq(content.account.settings.effects, false)
 		eq(content.account.settings.discord, "me_on_discord")
 		local all = canon(content)
-		for _, other in ipairs({ BOB, BOBALT, MAL, "Bob", "Mallory", "bob_disc", "mallory_disc", "BOBTOKEN", "20261124", "bankreq", "coplay" }) do
+		for _, other in ipairs({ BOB, BOBALT, MAL, "Bob", "Mallory", "bob_disc", "mallory_disc", "BOBTOKEN", tostring(DAY), "bankreq", "coplay" }) do
 			falsy(all:find(other, 1, true), other .. " is not in the export")
 		end
 		-- every GUID and every name in it is a character of the account
@@ -147,13 +162,17 @@ describe("round trip on a new computer (SPEC-11 §4.4-4.5)", function()
 		local recipe = S():Get("recipes", ME .. ":171")
 		notNil(recipe)
 		eq(canon(recipe.ids), canon({ 2329, 2330 }))
-		truthy(S():Get("accounts", ALT))
+		if Mock.engine then   -- M30.5: nobody writes an alt's own record but the alt, which does at its login (annex B of SPEC-29)
+			isNil(S():Get("accounts", ALT))
+		else
+			truthy(S():Get("accounts", ALT))
+		end
 		eq(S():Get("accounts", ME).token, before.token)
 		eq(S():Get("contacts", ME).discord, "me_on_discord")
-		-- the restored record is the one this account published: nothing new to publish, and a later write goes on from its rev
-		local restoredRev = S():Get("accounts", ME).rev
+		-- the restored record is the one this account published: nothing new to publish, and a later write goes on from its version
+		local next = Mock.NextRev("accounts", ME)
 		truthy(A().Accounts:SetMain(ME))
-		eq(S():Get("accounts", ME).rev, restoredRev + 1)
+		eq(S():Get("accounts", ME).rev, next)
 		eq(summary.settings >= 3, true)
 		-- the outbox was not touched by the import itself
 		eq(#(AzerothAccordCharDB.outbox or {}), 0)

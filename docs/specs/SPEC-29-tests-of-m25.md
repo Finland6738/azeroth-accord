@@ -51,6 +51,16 @@ The rule: what the player gets must be the same on both engines, so a test keeps
 | a notary of `v0.13` | `test_polls` | the guild has one version after the change-over: there that officer is away, and the vote waits all the same |
 | the counter of refused records | `test_security_score` | the gate has its own. **Owed by M30.5** |
 
+## The personal backup, the sizes, the report (M30.5)
+
+Each of these tests is still whole on today's engine. `test_engine_backup` runs on the engine always.
+
+| What the test looked at | Where | On the new engine |
+|---|---|---|
+| a table of records filled by hand, others' and the account's own | `test_backup` | another player's record comes from that player's computer (`Accept`), the account's own is written (`Put`) |
+| the alt's own `accounts` record put back by the import | `test_backup` | nobody writes it but the alt, which does at its login: the text still carries it, and the alt's recipes and contacts come back |
+| `rev + 1` after a restored record | `test_backup` | the next version of the record (`Mock.NextRev`): a stamp is not a number to add one to |
+
 ## `test_sync_levels.lua`
 
 | Group | Test | | Reason |

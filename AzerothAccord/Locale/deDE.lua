@@ -810,6 +810,7 @@ L["BACKUP_UNUSABLE"] = "Diese Sicherung enthält Daten, die Accord nicht nutzen 
 L["BACKUP_OTHER_ACCOUNT"] = "Diese Sicherung gehört zu einem anderen Account. Nichts wurde geändert."
 L["BACKUP_NO_DEMO"] = "Im Demomodus gibt es keine Sicherung: verlasse zuerst die Demo (/accord demo)."
 L["BACKUP_READONLY"] = "Der Import ist aus: die gespeicherten Daten wurden von einer neueren Version von Accord geschrieben und sind schreibgeschützt."
+L["BACKUP_WAIT"] = "Die Gildendaten werden noch gelesen: versuche es gleich noch einmal. Nichts wurde geändert."
 L["BACKUP_FAILED"] = "Die Sicherung konnte nicht erstellt oder importiert werden (%s). Nichts wurde geändert."
 L["BACKUP_PART_ACCOUNT"] = "den Account"
 L["BACKUP_PART_TOKEN"] = "das Account-Token"

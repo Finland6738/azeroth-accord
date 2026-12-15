@@ -809,6 +809,7 @@ L["BACKUP_UNUSABLE"] = "Esta copia contiene datos que Accord no puede usar (%s).
 L["BACKUP_OTHER_ACCOUNT"] = "Esta copia pertenece a otra cuenta. No se cambió nada."
 L["BACKUP_NO_DEMO"] = "No hay copia de seguridad en modo demo: sal primero de la demo (/accord demo)."
 L["BACKUP_READONLY"] = "La importación está desactivada: los datos guardados los escribió una versión más reciente de Accord y son de solo lectura."
+L["BACKUP_WAIT"] = "Los datos de la hermandad aún se están leyendo: inténtalo de nuevo en un momento. No se cambió nada."
 L["BACKUP_FAILED"] = "No se pudo hacer ni importar la copia (%s). No se cambió nada."
 L["BACKUP_PART_ACCOUNT"] = "la cuenta"
 L["BACKUP_PART_TOKEN"] = "el token de la cuenta"

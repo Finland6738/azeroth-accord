@@ -849,6 +849,7 @@ L["BACKUP_UNUSABLE"] = "Questo backup contiene dati che Accord non può usare (%
 L["BACKUP_OTHER_ACCOUNT"] = "Questo backup è di un altro account. Non è cambiato nulla."
 L["BACKUP_NO_DEMO"] = "Nella modalità demo il backup non c'è: esci prima dalla demo (/accord demo)."
 L["BACKUP_READONLY"] = "L'importazione è spenta: i dati salvati sono stati scritti da una versione più nuova di Accord e sono in sola lettura."
+L["BACKUP_WAIT"] = "I dati della gilda si stanno ancora leggendo: riprova tra un momento. Non è cambiato nulla."
 L["BACKUP_FAILED"] = "Non è stato possibile fare o importare il backup (%s). Non è cambiato nulla."
 L["BACKUP_PART_ACCOUNT"] = "l'account"
 L["BACKUP_PART_TOKEN"] = "il token dell'account"

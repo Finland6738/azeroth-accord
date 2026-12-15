@@ -860,6 +860,7 @@ L["BACKUP_UNUSABLE"] = "This backup contains data Accord cannot use (%s). Nothin
 L["BACKUP_OTHER_ACCOUNT"] = "This backup belongs to another account. Nothing was changed."
 L["BACKUP_NO_DEMO"] = "There is no backup in demo mode: leave the demo first (/accord demo)."
 L["BACKUP_READONLY"] = "Import is off: the saved data was written by a newer version of Accord and is read-only."
+L["BACKUP_WAIT"] = "The guild's data is still being read: try again in a moment. Nothing was changed."
 L["BACKUP_FAILED"] = "The backup could not be made or imported (%s). Nothing was changed."
 L["BACKUP_PART_ACCOUNT"] = "the account"
 L["BACKUP_PART_TOKEN"] = "the account token"

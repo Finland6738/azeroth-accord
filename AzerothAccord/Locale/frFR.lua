@@ -810,6 +810,7 @@ L["BACKUP_UNUSABLE"] = "Cette sauvegarde contient des données qu'Accord ne peut
 L["BACKUP_OTHER_ACCOUNT"] = "Cette sauvegarde appartient à un autre compte. Rien n'a été modifié."
 L["BACKUP_NO_DEMO"] = "Il n'y a pas de sauvegarde en mode démo : quittez d'abord la démo (/accord demo)."
 L["BACKUP_READONLY"] = "L'import est désactivé : les données enregistrées ont été écrites par une version plus récente d'Accord et sont en lecture seule."
+L["BACKUP_WAIT"] = "Les données de la guilde sont encore en cours de lecture : réessayez dans un instant. Rien n'a été modifié."
 L["BACKUP_FAILED"] = "La sauvegarde n'a pas pu être faite ou importée (%s). Rien n'a été modifié."
 L["BACKUP_PART_ACCOUNT"] = "le compte"
 L["BACKUP_PART_TOKEN"] = "le jeton de compte"

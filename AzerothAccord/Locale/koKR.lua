@@ -861,6 +861,7 @@ L["BACKUP_UNUSABLE"] = "이 백업에는 Accord가 쓸 수 없는 데이터가 �
 L["BACKUP_OTHER_ACCOUNT"] = "이 백업은 다른 계정의 것입니다. 아무것도 바뀌지 않았습니다."
 L["BACKUP_NO_DEMO"] = "체험 모드에서는 백업이 없습니다. 먼저 체험을 종료하세요 (/accord demo)."
 L["BACKUP_READONLY"] = "가져오기가 꺼져 있습니다. 저장된 데이터를 더 새로운 버전의 Accord가 써서 읽기 전용입니다."
+L["BACKUP_WAIT"] = "길드 데이터를 아직 읽는 중입니다. 잠시 후 다시 시도하세요. 변경된 것은 없습니다."
 L["BACKUP_FAILED"] = "백업을 만들거나 가져올 수 없습니다 (%s). 아무것도 바뀌지 않았습니다."
 L["BACKUP_PART_ACCOUNT"] = "계정"
 L["BACKUP_PART_TOKEN"] = "계정 토큰"

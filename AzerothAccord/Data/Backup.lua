@@ -19,7 +19,7 @@
 -- snapshots, logs and requests, the likes (ledger, queue, memory, salt; the notes received with likes are in it, M14.5),
 -- the guild settings, the character's own settings (AzerothAccordCharDB) and the outbox.
 --
---   Backup:Export()        -> text, stats | nil, reason ("demo", "token", "encode", "size", "hash")
+--   Backup:Export()        -> text, stats | nil, reason ("demo", "token", "encode", "size", "hash", "wait": the engine is still reading)
 --   Backup:Check(text)     -> result: { ok = true, content, preview } | { ok = false, reason, part }; changes nothing.
 --                             reasons, in the order of SPEC-11 §4.4: "foreign", "newer", "damaged", "unusable" (with
 --                             `part`), "account"; plus "demo" and "read-only" when no import is possible at all
@@ -30,6 +30,11 @@
 --   Backup:Import(text)    -> Check then Apply (the tests; the UI shows the preview between the two)
 --   Backup.Message(result) -> the text the box shows for a refusal
 --
+-- The new sync engine (M30.5, SPEC-29 §7.1, §10.3): while it answers for the modules the own records of the present guild are read from
+-- it (Store:Records), and written back as new versions of this computer (Store:Put), only where the engine holds nothing as late as
+-- the backup's: a version or the mark of a deletion that is as late or later stays, so that an old text brings back no deleted record
+-- and no older version over a newer one. The engine's private key is not in the text and an import never touches it. Of an alt only the
+-- records that this computer may write are put back; the alt's own `accounts` record is published when the alt logs in.
 -- The token: the text holds it, so nothing here prints, logs or sends the text or the token, and /accord debug only counts.
 -- Bus: BACKUP_IMPORTED(summary) after an import.
 local ADDON_NAME, ns = ...
@@ -69,6 +74,11 @@ local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
 local function accountDB() return ns.Config and ns.Config.db and ns.Config.db.account or nil end
 local function inDemo() return ns.Demo ~= nil and ns.Demo:IsActive() end
 local function copy(v) return ns.Config.Copy(v) end
+
+-- The new sync engine answers for the present guild: the own records of that guild are in it, not in the saved tables (M30.5).
+local function engineGuild() return ns.Store ~= nil and ns.Store:OnEngine() and ns.GuildKey and ns.GuildKey:Current() or nil end
+-- true while the engine is still reading its file: what it shows now is not "nothing", it is "not known yet"
+local function engineOpening() local L = ns.Engine and ns.Engine.Live return L ~= nil and L.Opening ~= nil and L.Opening() == true end
 
 local function isGUID(v) return type(v) == "string" and #v <= 40 and find(v, Backup.GUID_PATTERN) ~= nil end
 local function isFinite(v) return type(v) == "number" and v == v and v ~= huge and v ~= -huge end
@@ -126,12 +136,16 @@ local function ownRecords(db, own)
 	local out, count = {}, 0
 	for key, data in pairs(type(db.guilds) == "table" and db.guilds or {}) do
 		local sets = type(data) == "table" and type(data.store) == "table" and data.store.sets
-		if type(key) == "string" and type(sets) == "table" then
+		local engine = key == engineGuild()
+		if type(key) == "string" and (type(sets) == "table" or engine) then
 			local entry
 			for _, set in ipairs(Backup.SETS) do
 				local list = {}
-				for _, rec in pairs(type(sets[set]) == "table" and sets[set] or {}) do
-					if type(rec) == "table" and own[charOf(set, rec)] and own[rec.author] then list[#list + 1] = copy(rec) end
+				for _, rec in pairs(engine and ns.Store:Records(set) or type(sets[set]) == "table" and sets[set] or {}) do
+					if type(rec) == "table" and not (engine and rec.del) and own[charOf(set, rec)] and own[rec.author] then
+						list[#list + 1] = copy(rec)
+						if engine then list[#list].rev = 1 end   -- the engine's `rev` is a stamp of ten digits: today's rule would call it too high
+					end
 				end
 				if #list > 0 then
 					table.sort(list, function(a, b) return tostring(a.id) < tostring(b.id) end)
@@ -250,6 +264,7 @@ end
 
 function Backup:Export()
 	if inDemo() then return nil, "demo" end
+	if engineOpening() then return nil, "wait" end   -- the engine has not read the guild's file yet: its records are not "none"
 	local C = compat()
 	local content, records, todo, blacklist = self:Content()
 	if not content then return nil, records end
@@ -463,6 +478,39 @@ local function otherAccount(content, db)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- The new sync engine (M30.5): what of a backup's record is written back
+---------------------------------------------------------------------------------------------------------------------
+-- true when the record of the backup is later than what the engine holds for it (nothing, a version, or the mark of a deletion). A mark
+-- of the backup deletes only what is alive and earlier. `rev` says nothing here: it is a stamp on the engine and 1, 2, 3 in a text made
+-- by today's addon.
+function Backup.Wanted(set, rec)
+	local held = ns.Store:Get(set, rec.id)
+	if held and (held.time or 0) >= (rec.time or 0) then return false end
+	if rec.del then return held ~= nil and not held.del end
+	local me = compat() and compat().Player.GUID()
+	if set == "accounts" and rec.id ~= me then return false end   -- an alt's own record: the alt publishes it
+	-- written by this character: an alt's recipes need the alt's own `accounts` record, which the guild brings or the alt writes at its login
+	local def, own = ns.Store.SETS[set], copy(rec)
+	own.author = me
+	return not (def and def.owner) or def.owner(own, ns.Store) == true
+end
+
+-- Writes the wanted records of one guild's part of a backup as new versions. Returns how many.
+local function engineRestore(sets)
+	local n = 0
+	for _, set in ipairs(Backup.SETS) do
+		for _, rec in ipairs(sets[set] or {}) do
+			if Backup.Wanted(set, rec) then
+				local fields = copy(rec)
+				fields.id, fields.author, fields.rev, fields.time = nil, nil, nil, nil
+				if ns.Store:Put(set, rec.id, fields) then n = n + 1 end
+			end
+		end
+	end
+	return n
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- Preview (SPEC-11 §4.5)
 ---------------------------------------------------------------------------------------------------------------------
 local function findChar(chars, guid)
@@ -530,7 +578,9 @@ function Backup:Preview(content)
 		for _, set in ipairs(Backup.SETS) do
 			for _, rec in ipairs(content.guilds[key][set] or {}) do
 				local mine = type(held[set]) == "table" and held[set][rec.id] or nil
-				if ns.Store.Compare(rec, mine) > 0 then restore = restore + 1 else keep = keep + 1 end
+				local better
+				if key == engineGuild() then better = Backup.Wanted(set, rec) else better = ns.Store.Compare(rec, mine) > 0 end
+				if better then restore = restore + 1 else keep = keep + 1 end
 			end
 		end
 		local book = type(data) == "table" and type(data.bulletin) == "table" and type(data.bulletin.kudos) == "table"
@@ -577,6 +627,7 @@ function Backup:ImportBlocked()
 	if inDemo() then return "demo" end
 	if ns.Config:IsReadOnly("account") then return "read-only" end
 	if type(accountDB()) ~= "table" then return "db" end
+	if engineOpening() then return "wait" end
 	return nil
 end
 
@@ -635,13 +686,14 @@ function Backup:Apply(content)
 	-- the own records: never replaced by an older version (Store.Compare); written straight into the guild's table, so
 	-- nothing goes to the outbox (origin "backup": the sync does not send them)
 	local restored = {}
+	local engine = engineGuild()
 	if type(db.guilds) ~= "table" then db.guilds = {} end
 	for key, sets in pairs(content.guilds) do
 		local data = db.guilds[key]
 		if type(data) ~= "table" then data = { firstSeen = t, lastSeen = t } db.guilds[key] = data end
 		if type(data.store) ~= "table" then data.store = { sets = {} } end
 		if type(data.store.sets) ~= "table" then data.store.sets = {} end
-		for _, set in ipairs(Backup.SETS) do
+		for _, set in ipairs(key == engine and {} or Backup.SETS) do   -- the engine's records come below, once the accounts are made again
 			for _, rec in ipairs(sets[set] or {}) do
 				local records = data.store.sets[set]
 				if type(records) ~= "table" then records = {} data.store.sets[set] = records end
@@ -719,6 +771,8 @@ function Backup:Apply(content)
 		if current then ns.Accounts:Publish() end
 	end
 	if ns.Contacts and current then ns.Contacts:Publish() end
+	-- on the new engine the records come after them: a recipe of an alt is accepted only once this account knows the alt (M30.5)
+	if engine and content.guilds[engine] then summary.records = summary.records + engineRestore(content.guilds[engine]) end
 	if summary.kudos > 0 then emit("KUDOS_CHANGED") end
 	emit("BACKUP_IMPORTED", summary)
 	emit("SETTINGS_CHANGED", "backup")
@@ -735,7 +789,7 @@ end
 -- Texts
 ---------------------------------------------------------------------------------------------------------------------
 local MESSAGES = { foreign = "BACKUP_FOREIGN", newer = "BACKUP_NEWER", damaged = "BACKUP_DAMAGED", unusable = "BACKUP_UNUSABLE",
-	account = "BACKUP_OTHER_ACCOUNT", demo = "BACKUP_NO_DEMO", ["read-only"] = "BACKUP_READONLY" }
+	account = "BACKUP_OTHER_ACCOUNT", demo = "BACKUP_NO_DEMO", ["read-only"] = "BACKUP_READONLY", wait = "BACKUP_WAIT" }
 local PARTS = { account = "BACKUP_PART_ACCOUNT", token = "BACKUP_PART_TOKEN", characters = "BACKUP_PART_CHARACTERS",
 	main = "BACKUP_PART_MAIN", settings = "BACKUP_PART_SETTINGS", records = "BACKUP_PART_RECORDS",
 	todo = "BACKUP_PART_TODO", blacklist = "BACKUP_PART_BLACKLIST" }

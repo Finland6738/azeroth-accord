@@ -861,6 +861,7 @@ L["BACKUP_UNUSABLE"] = "此备份包含 Accord 无法使用的数据（%s）。�
 L["BACKUP_OTHER_ACCOUNT"] = "此备份属于另一个账号。未做任何更改。"
 L["BACKUP_NO_DEMO"] = "演示模式下没有备份：请先退出演示（/accord demo）。"
 L["BACKUP_READONLY"] = "导入已关闭：保存的数据由更新版本的 Accord 写入，为只读。"
+L["BACKUP_WAIT"] = "公会数据仍在读取：请稍后再试。未做任何更改。"
 L["BACKUP_FAILED"] = "无法创建或导入备份（%s）。未做任何更改。"
 L["BACKUP_PART_ACCOUNT"] = "账号"
 L["BACKUP_PART_TOKEN"] = "账号令牌"
