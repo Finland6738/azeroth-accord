@@ -111,6 +111,16 @@ describe("the policies", function()
 		concurrent("onotes", "x", { "delete", "delete" }, function(v) isNil(v.body) eq(v.conflict, false) end, { text = "0" })
 	end)
 
+	it("review: what nobody wrote gives way to a text and to a deletion, and two of them ask nothing", function()
+		local plain = view
+		view = function(pc, set, id) return P().View(pc.ledger, set, id, nil, nil, function(rev) return (E().Revision.Body(rev) or {}).tpl == true end) end
+		concurrent("handbook", "P:x", { "delete", { text = "default", tpl = true } }, function(v) isNil(v.body) notNil(v.mark) eq(v.conflict, false) eq(#v.others, 0) eq(#v.beaten, 1) end, { text = "0" })
+		concurrent("handbook", "P:x", { { text = "mine" }, { text = "default", tpl = true } }, function(v) eq(v.body.text, "mine") eq(v.conflict, false) end)
+		concurrent("handbook", "P:x", { { text = "a", tpl = true }, { text = "b", tpl = true } }, function(v) eq(v.body.text, "b") eq(v.conflict, false) eq(#v.others, 0) end)
+		concurrent("handbook", "P:x", { { text = "a" }, { text = "b" }, { text = "c", tpl = true } }, function(v) eq(v.body.text, "b") eq(v.conflict, true) eq(#v.others, 1) end)
+		view = plain
+	end)
+
 	it("review: the same text written twice is no conflict", function()
 		concurrent("handbook", "P:x", { { text = "a" }, { text = "a" } }, function(v) eq(v.conflict, false) eq(#v.others, 1) end)
 	end)

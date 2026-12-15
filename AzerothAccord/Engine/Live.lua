@@ -249,6 +249,7 @@ local function ready()
 		state.readyAfter, state.readied = clock() - (state.readied and state.openAt or state.startedAt or state.openAt), true   -- for /accord debug
 		ns.Role:Refresh(true)
 		facade:PublishAll()                   -- what waited for its time at the last logout
+		facade:TellBeside()
 		if state.said then said() end
 		local node = state.node
 		Live.Job("engine leaves", function(pause)

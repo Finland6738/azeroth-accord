@@ -429,6 +429,7 @@ Store.SETS = {
 		writer = function(rec, member) return ns.Handbook ~= nil and ns.Handbook.IsWriter(member) end,   -- HBK-01
 		rate = function(rec) return ns.Handbook ~= nil and ns.Handbook.Within(rec) end,                  -- HBK-05
 		replaced = function(held, rec, origin, beside) if ns.Handbook then ns.Handbook.Replaced(held, rec, origin, beside) end end,
+		blank = function(rec) return ns.Handbook ~= nil and ns.Handbook.IsBlank(rec) end,                -- the new sync engine: nobody's text
 		-- never refuses: remembers another account's version of the same revision that lost here (RAID-04)
 		transition = function(held, rec) if ns.Handbook then return ns.Handbook.Rival(held, rec) end return true end,
 		owner = function(rec) if not ns.Handbook then return false end return ns.Handbook.ValidRecord(rec) end,   -- HBK-02

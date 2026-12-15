@@ -9,6 +9,8 @@
 -- Once       offered only while this client holds no record of the handbook at all (no "seeded", no page, live or
 --            deleted), and SEED_WAIT seconds after login or after joining the guild, so the first sync has come. A late
 --            seeding writes revision 1, which loses to every later revision and deletion: a deleted page never comes back.
+--            On the new sync engine a first version has no such number, and Handbook.IsBlank says it; and there the offer waits until
+--            the others' lists are here, because a newcomer's first page takes some minutes.
 -- Switch     Core/Features.lua "raid", with the handbook (Data/Handbook.lua).
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -19,6 +21,7 @@ ns.modules.HandbookDefaults = Defaults
 local ipairs, concat, next = ipairs, table.concat, next
 
 Defaults.SEED_WAIT = 120      -- seconds after login before the seeding is offered (SPEC-15 §7.3)
+Defaults.LOOK_AGAIN = 10      -- seconds, on the new sync engine, while what the others have is still to come
 Defaults.VERSION_MAX = 20     -- bytes of the `by` of the seeded record
 
 local SEASON = "[[season]]"
@@ -76,8 +79,16 @@ end
 -- true when this character may create the default pages now.
 function Defaults:CanSeed()
 	if not (book() and book():CanWrite()) then return false end
-	if not self.waited then return false end
-	return next(ns.Store:Records(book().SET)) == nil
+	if not self.waited or next(ns.Store:Records(book().SET)) ~= nil then return false end
+	if not (ns.Store:OnEngine() and ns.Sync and ns.Sync.Lacks and ns.Sync:Lacks(book().SET)) then return true end
+	if not self.looking then   -- the new sync engine: what the others have is still to come
+		self.looking = true
+		ns.Compat.After(Defaults.LOOK_AGAIN, function()
+			Defaults.looking = nil
+			if ns.Bus then ns.Bus:Emit("HANDBOOK_CHANGED") end
+		end)
+	end
+	return false
 end
 
 local function version()

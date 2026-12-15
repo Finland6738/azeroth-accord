@@ -51,6 +51,10 @@ The rule: what the player gets must be the same on both engines, so a test keeps
 | a notary of `v0.13` | `test_polls` | the guild has one version after the change-over: there that officer is away, and the vote waits all the same |
 | the counter of refused records | `test_security_score` | the gate has its own, and the report says them (M30.5, `test_engine_debug`) |
 
+## The handbook (M30.4)
+
+`test_handbook_defaults` and `test_handbook_editor` were not written again: they are green on both engines as they are. What the engine needs besides is in `test_engine_members` (*the handbook on the engine*) and `test_engine_policies` (*what nobody wrote gives way*).
+
 ## The personal backup, the sizes, the report (M30.5)
 
 Each of these tests is still whole on today's engine. `test_engine_backup` runs on the engine always.

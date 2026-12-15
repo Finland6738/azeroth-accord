@@ -191,6 +191,88 @@ describe("the handbook: two writers at once (HBK-04)", function()
 	end)
 end)
 
+describe("the handbook on the engine (M30.4)", function()
+	local function book(sim, i) return sim:client(i):addon().Handbook end
+	local function raid(M) M.features = { raid = true } end
+	local function state(sim, i) return sim:client(i):addon().Engine.Live.state end
+
+	it("a default page made too late leaves the list of who made it, so that it does not come back when the mark of the deletion goes", function()
+		local sim = guild{ clients = 3, officers = { 1, 2 }, offline = { 2 }, seed = 61, setup = raid }
+		sim:advance(100)
+		truthy(sim:client(1):addon().HandbookDefaults:Seed())
+		sim:advance(10)
+		truthy(book(sim, 1):Delete("P:faq", store(sim, 1):Get("handbook", "P:faq").rev))
+		sim:advance(10)
+		sim:client(2):login()
+		sim:client(2).Mock.FastCrypto()
+		sim:advanceUntil(function() return state(sim, 2).ready end, 120)
+		local two = sim:client(2):addon()
+		two.HandbookDefaults.waited = true
+		eq(two.HandbookDefaults:Seed(), 6)
+		local function listed(id)
+			local node = state(sim, 2).node
+			for _, e in pairs(node.ledger:Entries(node.writer.key.writer, 2)) do if e.s == "handbook" and e.g == two.Engine.Revision.Tag("handbook", id) then return true end end
+			return false
+		end
+		truthy(listed("P:faq"))
+		sim:advance(900)
+		falsy(listed("P:faq"), "the deleted one")
+		truthy(listed("P:rules"), "of two that nobody wrote the newest is shown")
+		for i = 1, 3 do truthy(store(sim, i):Get("handbook", "P:faq").del, "client " .. i) eq(#book(sim, i):Conflicts(), 0) isNil(state(sim, i).facade:State("handbook", "P:rules")) end
+	end)
+
+	it("the default pages are not offered while what the others have is still to come", function()
+		local sim = guild{ clients = 2, officers = { 1, 2 }, seed = 62, setup = raid }
+		sim:advance(100)
+		local D = sim:client(2):addon().HandbookDefaults
+		truthy(D.waited)
+		state(sim, 2).pageAt = sim:client(2):addon().Compat.Now()
+		falsy(D:CanSeed(), "the page has just opened")
+		sim:advance(61)
+		truthy(D:CanSeed())
+		local need = state(sim, 2).node.exchanges.GUILD.need
+		need.test = { short = "abc", shelf = 2, t = 1, at = 1e9, wait = 1, tries = 0 }
+		falsy(D:CanSeed(), "a list of somebody is still to come")
+		need.test.shelf = 1
+		truthy(D:CanSeed(), "of other pages")
+		need.test = nil
+	end)
+
+	it("a text that lost while its writer was not in the game is told at the login, once", function()
+		local sim = guild{ clients = 2, officers = { 1, 2 }, seed = 63, setup = raid }
+		truthy(book(sim, 1):Save("P:rules", { title = "Rules", body = "Base.", order = 20 }))
+		sim:advance(90)
+		local base = store(sim, 1):Get("handbook", "P:rules").rev
+		truthy(book(sim, 1):Save("P:rules", { title = "Rules", body = "One." }, { base = base }))
+		sim:advance(1)
+		truthy(book(sim, 2):Save("P:rules", { title = "Rules", body = "Two." }, { base = store(sim, 2):Get("handbook", "P:rules").rev }))
+		sim:advance(60)
+		eq(#book(sim, 1):Conflicts(), 1)
+		-- as if it had come in while the guild's file was still being opened: nobody was told
+		local hb = book(sim, 1).LocalData()
+		hb.revs["P:rules"] = nil
+		local function again()
+			sim:client(1):logout()
+			sim:advance(5)
+			sim:client(1):login()
+			sim:client(1).Mock.FastCrypto()
+			sim:advanceUntil(function() return state(sim, 1).ready end, 120)
+			sim:advance(5)
+		end
+		again()
+		eq(#book(sim, 1):Conflicts(), 1, "told at the login")
+		eq(book(sim, 1):Conflicts()[1].title, "Rules")
+		book(sim, 1):Dismiss("P:rules")
+		again()
+		eq(#book(sim, 1):Conflicts(), 0, "dismissed: not told again")
+		eq(state(sim, 1).facade:State("handbook", "P:rules").conflict, true, "the two versions are still there")
+		-- the numbers of the revisions are to be read
+		local list = book(sim, 1):Revisions("P:rules")
+		eq(book(sim, 1).Number(list[1]), #list)
+		for _, r in ipairs(list) do truthy(book(sim, 1).Number(r) < 10) end
+	end)
+end)
+
 describe("who left the guild (#473)", function()
 	local function contact(guid) return { id = guid, author = guid, account = "T" .. guid:sub(-3), battleTag = "X#1" } end
 	local function share(guid) truthy(accept("accounts", account(guid))) truthy(accept("contacts", contact(guid))) end

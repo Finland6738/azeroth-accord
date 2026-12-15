@@ -153,6 +153,19 @@ function Calls:Settled()
 	return node() ~= nil and at ~= nil and clock() - at >= Calls.SETTLE
 end
 
+-- true while a page that shows the set has just opened, or a list of its shelf or a record of the set itself is still to come from the
+-- others: what is not here may be theirs.
+function Calls:Lacks(set)
+	if live.state.pageAt and not Calls:Settled() then return true end
+	local n, shelf = node(), Eng.Sets.SHELVES[Eng.Sets.Get(set).shelf]
+	local e = n and n.exchanges[shelf == 3 and "OFFICER" or "GUILD"]
+	for _, q in pairs(e and e.need or {}) do if q.shelf == shelf then return true end end
+	for _, q in pairs(e and e.gaps or {}) do
+		for _, entry in ipairs(q.shelf == shelf and n.ledger:Missing(q.writer, shelf) or {}) do if entry.s == set then return true end end
+	end
+	return false
+end
+
 -- The refresh button.
 function Calls:SendHello()
 	if node() then node():Want() end

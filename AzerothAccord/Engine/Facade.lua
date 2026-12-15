@@ -24,6 +24,7 @@
 --   compare       the module's order of two versions (the steps of a request; who was first): Policy.View asks it
 --   revision      a set that counts its versions itself (the lifetime totals of the guild security)
 --   admit         a set that keeps only the best of many copies: the others are not shown
+--   blank         a record that nobody wrote (a default page of the handbook): it gives way to any other version, a deletion too
 --   wait          a record that its module can judge only when another one is here is shown as soon as that one comes
 --
 -- A write is shown at once, and a long content is written into the engine a moment later: its fingerprint costs 5 ms for each KB, and
@@ -47,7 +48,7 @@ Facade.__index = Facade
 ns.Engine.Facade, ns.modules = Facade, ns.modules or {}
 ns.modules.EngineFacade = Facade
 
-local pairs, type, next, setmetatable = pairs, type, next, setmetatable
+local pairs, ipairs, type, next, setmetatable = pairs, ipairs, type, next, setmetatable
 local Sets, Revision, Policy = ns.Engine.Sets, ns.Engine.Revision, ns.Engine.Policy
 
 Facade.AT_ONCE = 600           -- bytes of a content that is written in the frame of the click: about 3 ms
@@ -130,6 +131,12 @@ local function better(self, name)
 	end
 end
 
+-- The module's word on a version that nobody wrote, for Policy.View.
+local function blank(self, name)
+	local def = self.host.defs[name]
+	return def and def.blank and function(rev) return guarded(self, def.blank, Facade.Record(rev, Revision.Body(rev))) == true end or nil
+end
+
 local function later(self, set, id)
 	local of = self.host.later and self.host.later[set]
 	return of and of[id]
@@ -153,7 +160,8 @@ local function show(self, set, id)
 	local was = leaves[id]
 	local old = before
 	if parts then old = parts[id] end
-	local v = Policy.View(self.host.node.ledger, set, id, better(self, name), old and leaves[id])
+	local v = Policy.View(self.host.node.ledger, set, id, better(self, name), old and leaves[id], blank(self, name))
+	for _, h in ipairs(v.beaten or {}) do self.host.node:Withdraw(h.leaf, h.rev) end
 	local rec, leaf = nil, nil
 	local mine, writing = later(self, set, id), long(self, set, id)
 	local unsure = self.unsure[set] and self.unsure[set][id]
@@ -304,6 +312,28 @@ function Facade:Prune()
 		for _, id in ipairs(over) do if view[id] == nil then n = n + 1 end end
 	end
 	return n
+end
+
+-- The other versions of a record that are current beside the one shown, each as its record, the newest first.
+function Facade:Others(set, id)
+	local out = {}
+	for _, name in pairs({ set, APART[set] }) do
+		local v = Sets.Get(name) and Policy.View(self.host.node.ledger, name, id, better(self, set), nil, blank(self, set))
+		for _, h in ipairs(v and v.others or {}) do out[#out + 1] = dress(self, Facade.Record(h.rev, Revision.Body(h.rev)), set) end
+	end
+	return out
+end
+
+-- The modules know their guild only when everything was read: what came before that, beside a version shown here, is told now, so that
+-- who wrote a text that lost hears of it. The module knows what it was told at an earlier login.
+function Facade:TellBeside()
+	for set, states in pairs(self.states) do
+		local def = self.host.defs[set]
+		for id, state in pairs(def and def.replaced and states or {}) do
+			local rec = state.conflict and self.views[set] and self.views[set][id]
+			for _, other in ipairs(rec and self:Others(set, id) or {}) do guarded(self, def.replaced, other, rec, "remote", true) end
+		end
+	end
 end
 
 function Facade:Get(set, id) return self:Records(set)[id] end

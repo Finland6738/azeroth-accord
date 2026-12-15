@@ -396,10 +396,17 @@ local function localData()
 end
 Handbook.LocalData = localData
 
+-- true for a version that nobody wrote: a default page as the addon makes it, and the record that says that they were made. On the new
+-- sync engine it gives way to any other version, a deletion too (Store.SETS `blank`): a late seeding brings no deleted page back.
+function Handbook.IsBlank(rec)
+	return type(rec) == "table" and not rec.del and (rec.tpl == true or rec.id == Handbook.SEEDED_ID)
+end
+
+-- Keeps a version among the past ones. Returns false when it is there already, as lost as it is now said to be.
 local function remember(rec, lost, open)
-	if not live(rec) then return end
+	if not live(rec) then return false end
 	local hb = localData()
-	if not hb then return end
+	if not hb then return false end
 	local list = hb.revs[rec.id]
 	if type(list) ~= "table" then
 		list = {}
@@ -407,28 +414,40 @@ local function remember(rec, lost, open)
 	end
 	for _, r in ipairs(list) do
 		if r.rev == rec.rev and r.author == rec.author and r.time == rec.time then
-			if lost then r.lost, r.open = true, open or nil end
-			return
+			if not lost or r.lost then return false end
+			r.lost, r.open = true, open or nil
+			return true
 		end
 	end
 	sort(list, function(a, b) return (a.rev or 0) > (b.rev or 0) end)
-	table.insert(list, 1, { rev = rec.rev, author = rec.author, time = rec.time, title = rec.title, body = rec.body,
+	table.insert(list, 1, { no = Handbook.Count(list) + 1, rev = rec.rev, author = rec.author, time = rec.time, title = rec.title, body = rec.body,
 		order = rec.order, lost = lost or nil, open = (lost and open) or nil })
 	while #list > Handbook.KEEP_REVISIONS do remove(list) end
+	return true
 end
+
+-- The versions of a page are numbered 1, 2, 3 as this computer saw them: on the new sync engine `rev` is a moment, not a number to read.
+-- `list`: hb.revs[id]. Returns the highest number in it (a version kept before there were numbers counts as one).
+function Handbook.Count(list)
+	local n = 0
+	for _, r in ipairs(list or {}) do n = math.max(n + 1, r.no or 0) end
+	return n
+end
+
+-- What the list of the revisions shows for one: today's number, or on the new sync engine the one of this computer.
+function Handbook.Number(r) return ns.Store:OnEngine() and r.no or r.rev end
 
 -- The page's revisions as this client saw them: the current one first (when the page is live), then the past ones, the
 -- newest first, each { rev, author, time, title, body, order, lost, open, current }.
 function Handbook:Revisions(id)
 	local out = {}
 	if not ready() then return out end
-	local held = store():Get(Handbook.SET, id)
+	local held, hb = store():Get(Handbook.SET, id), localData()
+	local list = hb and hb.revs[id]
 	if live(held) then
-		out[1] = { rev = held.rev, author = held.author, time = held.time, title = held.title, body = held.body,
+		out[1] = { no = Handbook.Count(list) + 1, rev = held.rev, author = held.author, time = held.time, title = held.title, body = held.body,
 			order = held.order, current = true }
 	end
-	local hb = localData()
-	local list = hb and hb.revs[id]
 	if type(list) == "table" then
 		local past = {}
 		for _, r in ipairs(list) do past[#past + 1] = r end
@@ -478,8 +497,8 @@ function Handbook.Replaced(held, rec, origin, beside)
 		and (rec.title ~= held.title or rec.body ~= held.body) then
 		lost = true
 	end
-	remember(held, lost, lost)
-	if lost then Handbook:Conflict(held, rec) end
+	local news = remember(held, lost, lost)
+	if lost and news then Handbook:Conflict(held, rec) end   -- once: the new engine tells it again at a login, while nobody has chosen
 end
 
 ---------------------------------------------------------------------------------------------------------------------

@@ -132,6 +132,14 @@ end
 
 function Node:View(set, id) return Eng.Policy.View(self.ledger, set, id) end
 
+-- Takes an own version that nobody wrote (Policy.View, `blank`) out of the next list, once a real one or a deletion is here: the mark of
+-- that deletion does not name it, and goes one day.
+function Node:Withdraw(leaf, rev)
+	if not self.writer or rev.w ~= self.writer.key.writer or not self.host.may("own") or not self.ledger:Entry(leaf, rev) then return end
+	self.writer:LeaveOut(leaf, Sets.SHELVES[Sets.Get(rev.s).shelf])
+	self.sealAt = self.sealAt or self.clock() + Node.BATCH
+end
+
 -- Signs what is new and tells the others, from the list before.
 local function seal(self, shelf, force, yield)
 	local writer = self.writer

@@ -370,7 +370,7 @@ local function revisionColumns()
 	local function token(r) return r.lost and "warn" or "text-1" end
 	return {
 		{ id = "rev", title = L["HANDBOOK_COL_REV"], width = 90, mono = true, value = function(r) return r.rev end,
-			text = function(r) return tostring(r.rev) end, token = token },
+			text = function(r) return tostring(book().Number(r)) end, token = token },
 		{ id = "author", title = L["HANDBOOK_COL_AUTHOR"], flex = 1, text = function(r) return book().NameOf(r.author) end,
 			token = token },
 		{ id = "date", title = L["HANDBOOK_COL_DATE"], tip = ns.Dates.ColumnTip(), width = 140, mono = true, value = function(r) return r.time or 0 end,

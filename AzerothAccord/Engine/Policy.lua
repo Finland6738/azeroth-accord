@@ -80,12 +80,23 @@ end
 --   others    the other current revisions, newest first ("review" and "steps": they stay until somebody names them)
 --   conflict  true when a person has to choose ("review" with different contents, or a change beside a deletion)
 --   missing, waiting, refused   as Ledger:Heads counts them
+--   beaten    the versions that hold no text of anybody, when a real one is here
 -- `better(revA, revB)`: the module's order. `known`: the leaf (or `joined`) that the caller shows already: its body is not opened again.
-function Policy.View(ledger, set, id, better, known)
+-- `blank(rev)`, for "review": true for a version that nobody wrote (a default page of the handbook, as the addon makes it). It gives way
+-- to any other one, a deletion too, and of two of them the newest is shown: there is nothing to choose.
+function Policy.View(ledger, set, id, better, known, blank)
 	local heads, info = ledger:Heads(set, id)
 	local policy = Sets.Policy(set, id)
 	local out = { missing = info.missing, waiting = info.waiting, refused = info.refused, others = {}, conflict = false }
 	if #heads == 0 then return out end
+	if blank and policy == "review" and #heads > 1 then
+		local real, empty = {}, {}
+		for _, h in ipairs(heads) do
+			local into = h.rev.k ~= 1 and blank(h.rev) and empty or real
+			into[#into + 1] = h
+		end
+		if #real == 0 then heads = { heads[1] } elseif #empty > 0 then heads, out.beaten = real, empty end
+	end
 	local live, best = values(heads), nil
 	if policy == "append" then
 		-- also one that a later one names: the first is never replaced, only removed by a mark
