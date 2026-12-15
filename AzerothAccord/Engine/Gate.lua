@@ -215,6 +215,8 @@ local function judge(self, rev, leaf, name)
 	return "taken", right == nil and "right not known" or did == "same" and "same" or nil
 end
 
+Gate.Part = { judge = judge }   -- for Engine/Away.lua
+
 local function hold(self, rev, leaf)
 	if self.waiting[leaf] then return end
 	local size = #(rev.b or "") + 200

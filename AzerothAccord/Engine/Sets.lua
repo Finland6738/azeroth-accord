@@ -15,6 +15,8 @@
 --             module says whose it is: its `owner`, and `authority` for what only an officer may write in it, as the decision
 --             on a bank request or the removal of a mentor's offer). `whoOf`: the kinds that differ, by the start of the id.
 --             The module of the set may say no to what this allows (the ranks that write announcements, the steps of an order)
+--   raid      it travels also inside an instance, first hand (Engine/Away.lua): what a raid needs while it plays. The same sets as
+--             Sync.INSTANCE_SETS today (SPEC-02 §4.8)
 --   ephemeral short-lived, first hand only: never a revision (SPEC-29 §6.1)
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -32,7 +34,7 @@ Sets.LIST = {
 	likes = { code = 6, max = 512, shelf = "page", policy = "append", who = "officers" },
 	bank = { code = 7, max = 12288, shelf = "page", policy = "own", days = 90, who = "member" },
 	bankreq = { code = 8, max = 1536, shelf = "now", policy = "steps", days = 90, who = "member" },
-	guildcfg = { code = 9, max = 768, shelf = "now", policy = "review", who = "officers" },
+	guildcfg = { code = 9, max = 768, shelf = "now", policy = "review", who = "officers", raid = true },
 	timeline = { code = 10, max = 8192, shelf = "officer", policy = "own", who = "officers" },
 	absence = { code = 11, max = 256, shelf = "officer", policy = "own", kinds = { { ":self$", "own" }, { "", "review" } }, who = "account", whoOf = { { ":off$", "officers" }, { ":self$", "account" } } },
 	onotes = { code = 12, max = 1280, shelf = "officer", policy = "review", who = "officers" },
@@ -40,8 +42,8 @@ Sets.LIST = {
 	groups = { code = 14, max = 384, ephemeral = true },
 	addons = { code = 15, max = 6144, shelf = "page", policy = "own", days = 60, who = "account" },
 	addonpins = { code = 16, max = 3072, shelf = "page", policy = "review", who = "officers" },
-	season = { code = 17, max = 512, shelf = "page", policy = "review", kinds = { { "^E:", "own" }, { "", "review" } }, days = 730, who = "officers", whoOf = { { "^E:", "account" } } },
-	raidev = { code = 18, max = 12288, shelf = "now", policy = "review", kinds = { { "^F:", "review" }, { "^H:", "review" }, { "^C:", "review" }, { "", "own" } }, who = "account", whoOf = { { "^F:", "officers" }, { "^H:", "officers" }, { "^C:", "officers" } } },
+	season = { code = 17, max = 512, shelf = "page", policy = "review", kinds = { { "^E:", "own" }, { "", "review" } }, days = 730, who = "officers", whoOf = { { "^E:", "account" } }, raid = true },
+	raidev = { code = 18, max = 12288, shelf = "now", policy = "review", kinds = { { "^F:", "review" }, { "^H:", "review" }, { "^C:", "review" }, { "", "own" } }, who = "account", whoOf = { { "^F:", "officers" }, { "^H:", "officers" }, { "^C:", "officers" } }, raid = true },
 	avail = { code = 19, max = 256, shelf = "page", policy = "own", days = 30, who = "account" },
 	rally = { code = 20, max = 384, ephemeral = true },
 	handbook = { code = 21, max = 6144, shelf = "page", policy = "review", who = "writers" },
@@ -57,7 +59,7 @@ Sets.LIST = {
 	polls = { code = 31, max = 768, shelf = "page", policy = "review", who = "officers" },
 	ballots = { code = 32, max = 256, shelf = "page", policy = "append", who = "officers" },
 	community = { code = 33, max = 256, shelf = "now", policy = "review", who = "officers" },
-	legacy = { code = 34, max = 3072, shelf = "page", policy = "append", kinds = { { "^L:", "append" }, { "", "review" } }, who = "officers", whoOf = { { "^L:", "member" } } },
+	legacy = { code = 34, max = 3072, shelf = "page", policy = "append", kinds = { { "^L:", "append" }, { "", "review" } }, who = "officers", whoOf = { { "^L:", "member" } }, raid = true },
 	bingo = { code = 35, max = 768, shelf = "page", policy = "own", kinds = { { "^P:", "own" }, { "^C:", "own" }, { "", "review" } }, who = "officers", whoOf = { { "^P:", "account" }, { "^C:", "account" } } },
 	quiz = { code = 36, max = 768, shelf = "page", policy = "append", days = 90, who = "officers" },
 	santa = { code = 37, max = 768, shelf = "page", policy = "own", kinds = { { "^J:", "own" }, { "^P:", "append" }, { "^D:", "append" }, { "", "review" } }, who = "officers", whoOf = { { "^J:", "account" } } },

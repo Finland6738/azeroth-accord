@@ -496,7 +496,6 @@ describe("the guild legacy between clients", function()
 				M.Fire("PLAYER_ENTERING_WORLD", false, false)
 			end
 		end
-		if Mock.engine then leave() end   -- what is left to settle goes on outside as well
 		sim:advance(1300)
 		local first = sim:client(1):addon()
 		for boss = 1, BOSSES do

@@ -6,7 +6,7 @@
 --
 -- The host: g (the tables of Engine/Vault.lua), key { pk, seed, writer } or nil (then this client only listens), guildKey text,
 -- now() server seconds, clock() seconds, random() in 0..1, me() the own GUID, send(prefix, text, dist, target) -> code, hold()
--- true while nothing may go out, may(what) (Engine/Guild.lua), roster (Engine/Roster.lua), guidOf(sender) the GUID of a
+-- true while nothing may go out, away() optional: true in an instance, on a flight, in a vehicle (Engine/Away.lua), may(what) (Engine/Guild.lua), roster (Engine/Roster.lua), guidOf(sender) the GUID of a
 -- sender by the roster, online() clients heard lately, wants(set) true when the set is synced now, paged() true while a page that
 -- needs the shelf `page` is open, first(set) optional: true for the sets of the page that is open now, job(label, fn), intro(yield)
 -- the announcement of this key (Engine/Keys.lua), and those of Engine/Authority.lua and Engine/Writer.lua that come from the
@@ -35,9 +35,10 @@ Node.AUDIENCE = { [1] = "GUILD", [2] = "GUILD", [3] = "OFFICER" }
 
 function Node.New(host)
 	local g = host.g
-	local self = setmetatable({ host = host, g = g, clock = host.clock, random = host.random, online = host.online, wants = host.wants, paged = host.paged, first = host.first, event = host.event,
+	local self = setmetatable({ host = host, g = g, clock = host.clock, random = host.random, online = host.online, paged = host.paged, first = host.first, event = host.event,
 		gossip = {}, exchanges = {}, whoAsked = {}, confirmAt = {} }, Node)
 	self.job = function(label, fn) return host.job("engine " .. label, fn) end
+	self.wants = function(set) return host.wants(set) or self.byHand ~= nil and self.byHand.set == set end
 	self.guild = Seal.Guild(host.guildKey)
 	local authority = Eng.Authority.New({ roster = host.roster, today = function() return Revision.Day(host.now()) end, sameAccount = host.sameAccount,
 		rule = host.rule, writers = host.writers, standing = host.standing }, g.writers)
@@ -91,14 +92,15 @@ function Node:Start()
 		self.writer:JudgeAll()
 		for shelf in pairs(Sets.SHELF) do   -- written a moment before the last logout, and not signed yet
 			if self.writer:Pending(shelf) then self.sealAt = self.clock() + Node.BATCH end
+			if self:RaidPending(shelf) then self.raidAt = self.clock() + Node.BATCH end
 		end
 	end
 	self.introAt = self.clock() + 5 + self.random() * 10
 	for _, e in pairs(self.exchanges) do e:LookAgain() end
 end
 
-local function announceKey(self)
-	self.introAt = nil
+function Node:AnnounceKey()
+	self.introAt, self.introIf = nil, nil
 	if not self.host.intro then return end
 	self.introSent = self.clock()
 	self.job("announcement", function(yield)
@@ -118,7 +120,10 @@ function Node:Write(set, id, body, mark, yield, more)
 	if not self.writer then return nil, "key" end
 	if not self.host.may("own") then return nil, "guild" end
 	local leaf, rev = self.writer:Write(set, id, body, mark, yield, nil, more)
-	if leaf then self.sealAt = self.sealAt or self.clock() + Node.BATCH end
+	if leaf then
+		self.sealAt = self.sealAt or self.clock() + Node.BATCH
+		if Sets.Get(set).raid or Sets.Get(set).shelf == "officer" then self.raidAt = self.raidAt or self.clock() + Node.BATCH end
+	end
 	return leaf, rev
 end
 
@@ -138,18 +143,22 @@ local function seal(self, shelf, force, yield)
 	return new
 end
 
-function Node:SignNow()
-	self.sealAt = nil
+-- `only(shelf)`: inside an instance, the shelves that are signed there; the others wait for its end.
+function Node:SignNow(only)
+	self.raidAt = nil
+	if not only then self.sealAt = nil end
+	local function pending(shelf) return self.writer ~= nil and self.writer:Pending(shelf) and (not only or only(shelf)) end
 	local todo
-	for shelf in pairs(Sets.SHELF) do if self.writer and self.writer:Pending(shelf) then todo = true end end
+	for shelf in pairs(Sets.SHELF) do if pending(shelf) then todo = true end end
 	if not todo then return end
 	self.job("sign", function(yield)
-		for shelf in pairs(Sets.SHELF) do if self.writer:Pending(shelf) then seal(self, shelf, false, yield) end end
+		for shelf in pairs(Sets.SHELF) do if pending(shelf) then seal(self, shelf, false, yield) end end
 	end)
 end
 
 -- A list of somebody was taken. One of the own key means a crash or a second computer.
 function Node:Listed(s)
+	self:HandList(s)
 	if self.writer and s.w == self.writer.key.writer then self.job("meet", function(yield) seal(self, s.h, true, yield) end) end
 end
 
@@ -164,6 +173,8 @@ end
 
 function Node:Got(kind, bytes, dist, sender)
 	if self.gate:Deaf(sender) then return end
+	if dist == "WHISPER" and kind ~= "D" and not self.host.guidOf(sender) then return end   -- somebody outside the guild (SPEC-29 §10.6)
+	if self:IsAway() and self:GotAway(kind, bytes, dist, sender) then return end
 	-- a whisper carries contents of pages, which are the members', and what two players say to each other (what a member has for the
 	-- officers comes so: Services). Everything else is said to the whole audience, and counts only so
 	if dist == "WHISPER" and kind == "D" then self.job("direct", function(yield) self.services:OnDirect(bytes, sender, yield) end) return end
@@ -288,20 +299,26 @@ function Node:Care()
 	end)
 end
 
+-- In a fight or an instance nothing is prepared, and what was planned is dropped: it would go out old. Who still lacks it asks again
+-- (SPEC-29 §9.1).
+function Node:Quiet()
+	for _, audience in ipairs({ "GUILD", "OFFICER" }) do
+		self.exchanges[audience]:Drop()
+		self.gossip[audience].plan = nil
+	end
+end
+
 -- Called a few times a second while the guild is confirmed or uncertain.
 function Node:Tick()
 	local t, may = self.clock(), self.host.may
-	if may("send") and self.host.hold() then   -- in a fight or an instance nothing is prepared, and what was planned is dropped: it would go
-		for _, audience in ipairs({ "GUILD", "OFFICER" }) do   -- out old. Who still lacks it asks again (SPEC-29 §9.1)
-			self.exchanges[audience]:Drop()
-			self.gossip[audience].plan = nil
-		end
+	local resting = may("send") and self:Resting(t)
+	if may("send") and self.host.hold() then self:Quiet()
+	elseif resting then self:TickAway(t)
 	elseif may("send") then
 		if self.introAt and t >= self.introAt then
 			local heard = 0
 			for _, at in pairs(self.officersHeard or {}) do if t - at < 60 then heard = heard + 1 end end
-			if self.introIf and heard >= Node.ANSWERS then self.introAt = nil else announceKey(self) end
-			self.introIf = nil
+			if self.introIf and heard >= Node.ANSWERS then self.introAt, self.introIf = nil, nil else self:AnnounceKey() end
 		end
 		if self.sealAt and t >= self.sealAt then self:SignNow() end
 		if t >= (self.secondAt or 0) then

@@ -21,16 +21,17 @@ function Facade:Publish(set, login)
 	local wait = delay[1] + (delay[2] - delay[1]) * host.node.random()
 	if def and def.publishEvery and not login then wait = math.max(1, (self.out[set] or -1e9) + def.publishEvery - host.node.host.clock()) end   -- the first one goes at once
 	self.publishing[set] = host.node.host.clock() + wait + Facade.STUCK
+	local function quiet() return host.node.host.hold() or host.resting ~= nil and host.resting(set) end
 	host.after(wait, function()
 		if host.gone and host.gone() or self.closed then return end   -- another guild, or a logout: at the next login
-		-- in a fight or an instance nobody hears and nothing was heard: another pause. Asked before the job too: it would wait in the
-		-- executor for the end of the instance, and a whole raid would write the same thing at the same moment
-		if host.node.host.hold() then
+		-- in a fight, or in an instance for what does not travel there, nobody hears and nothing was heard: another pause. Asked before
+		-- the job too: it would wait in the executor for the end of it, and a whole raid would write the same thing at the same moment
+		if quiet() then
 			self.publishing[set] = nil
 			return self:Publish(set, true)
 		end
 		host.node.job("publish", function(yield)
-			if def and not host.node.host.hold() then self:Out(set, def, records, yield) end
+			if def and not quiet() then self:Out(set, def, records, yield) end
 			if next(records) == nil and host.later[set] == records then host.later[set] = nil end
 			self.publishing[set] = nil
 			self:Publish(set)                                    -- what could not be written, and what came meanwhile

@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- **In the new sync engine, which is switched off: what a raid needs travels inside an instance, as today** (`Engine/Away.lua`, [SPEC-29 §6.6](docs/specs/SPEC-29-sync-engine.md), [SPEC-10 Q265](docs/specs/SPEC-10-risks-open-questions.md)). Raid events and sign-ups, the season, the officers' choices, the guild's firsts, group listings and rallies go on, and so do the answers to what the player asks for by hand. Everything else is silent and costs nothing there, and during a boss nothing is sent at all. A raid that leaves together goes on at different moments.
+- **In the new sync engine: a whisper from somebody outside the guild is not looked at** (`Engine/Node.lua`), but for the messages that may come from there, as an application.
 - **In the new sync engine, which is switched off: the rules of the sets that every member sees are as today** ([M30.2](docs/roadmap/M30-engine-addon.md), [SPEC-29 §6.5, §8.7](docs/specs/SPEC-29-sync-engine.md)). Found when the pages' tests ran on it:
   - an officer can take a mentor's offer off the list again, and the pairs of the Secret Santa reach the givers (`Engine/Sets.lua`);
   - of two entries of the guild's legacy for the same event the earlier one counts, whoever publishes first; an achievement or a level that only one player saw is not lost when that player logs out at once (`Data/Legacy.lua`, `Engine/Facade.lua`, `Engine/Writer.lua`);

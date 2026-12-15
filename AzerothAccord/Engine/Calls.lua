@@ -113,6 +113,19 @@ local function ask(set, author)
 	if author and (author == me or ns.Store:SameAccount(me, author)) then return "own" end
 	local name = next(Calls:Peers())
 	if not name then return "nobody" end
+	local n = node()
+	if n:IsAway() then   -- in an instance only this is asked for (Engine/Away.lua); for the guides, what the officers wrote
+		local asked, key, t = live.state.asked or {}, set .. "|" .. (author or ""), clock()
+		live.state.asked = asked
+		if t - (asked[key] or -1e9) < sync.ASK_COOLDOWN then return "recent" end
+		local S, roster = ns.Store, n.host.roster
+		if not n:ByHand(set, function(guid)
+			if author then return guid == author or S:SameAccount(guid, author) end
+			return roster:Member(guid) == "officer"
+		end) then return "nobody" end
+		asked[key] = t
+		return "sent", name
+	end
 	if not Calls:Want({ set }) then return "recent" end
 	return "sent", name
 end

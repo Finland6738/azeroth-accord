@@ -198,13 +198,14 @@ function Exchange:Confirmed()
 	return out
 end
 
--- The contents that are missing and that this client syncs.
-local function missing(self, writer, shelf, confirmed)
+-- The contents that are missing and that this client syncs. `only`: of this one set, whether it is synced or not.
+local function missing(self, writer, shelf, confirmed, only)
 	local node, out, seen = self.node, {}, {}
 	local function refused(leaf) return node.gate:IsRefused(leaf) end
 	for _, e in ipairs(node.ledger:Missing(writer, shelf, nil, refused)) do
-		if node.wants(e.s) then out[#out + 1], seen[e.l] = e, true end
+		if e.s == only or not only and node.wants(e.s) then out[#out + 1], seen[e.l] = e, true end
 	end
+	if only then return out end
 	for _, c in ipairs(confirmed or self:Confirmed()) do
 		if c.w == writer and c.shelf == shelf and not seen[c.l] and not node.ledger.revs[c.l] and node.wants(c.s) and not refused(c.l)
 			and node.ledger:EndorsedNow(c.l) then out[#out + 1] = c end
@@ -377,8 +378,11 @@ function Exchange:Sweep()
 	for key, c in pairs(self.claimed) do if not self.senders[c.by] then self.claimed[key] = nil end end
 end
 
--- Forgets the answers that were planned.
-function Exchange:Drop() self.offers, self.toClaim = {}, {} end
+-- Forgets the answers that were planned; not the rest of what this client announces itself (Exchange:Announce).
+function Exchange:Drop()
+	self.toClaim = {}
+	for key, offer in pairs(self.offers) do if not offer.own then self.offers[key] = nil end end
+end
 
 -- Called once a second or so.
 function Exchange:Tick()
@@ -392,6 +396,11 @@ function Exchange:Tick()
 		local claims = concat(self.toClaim, "", 1, min(#self.toClaim, 40))
 		if self.node.wire:Send("C", claims, self.audience, nil, "control") or #self.toClaim > 200 then self.toClaim = {} end
 	end
+	self:Answers(t)
+end
+
+-- The next message of each answer whose moment has come.
+function Exchange:Answers(t)
 	local ready, active = nil, 0
 	for key, offer in pairs(self.offers) do
 		if offer.begun then active = active + 1 end

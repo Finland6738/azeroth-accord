@@ -362,6 +362,11 @@ function Wire:Pump()
 	return went
 end
 
+-- Takes out the waiting messages that `gone(message)` says yes to.
+function Wire:Drop(gone)
+	for _, l in pairs(self.lanes) do for i = #l.queue, 1, -1 do if gone(l.queue[i]) then tremove(l.queue, i) end end end
+end
+
 -- Drops what waits (another guild; the guild lost).
 function Wire:Clear()
 	for _, l in pairs(self.lanes) do l.queue = {} end

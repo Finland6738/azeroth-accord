@@ -226,7 +226,7 @@ Two small services share Wire and Gate: **Ephemeral** (short-lived data sent fir
 ### 6.3 The four main paths, and the rules of all
 
 - **A player writes.** Revision created and shown at once → after 5 s one seal for all the changes of that shelf → sent together with the new revisions.
-- **A revision arrives.** Shape and size → is it in a seal already checked? → right → policy → Vault → event. If it came first hand, it is shown while its seal waits to be checked, and it is not passed on before that.
+- **A revision arrives.** Shape and size → is it in a seal already checked? → right → policy → Vault → event. If it came first hand and this client is inside an instance (§6.6), it is shown while its seal is still to come; nobody else believes it before that.
 - **A client comes back.** One beacon → the others say which lines differ → seals of the changed lines → list of the missing revisions → asked for, the most useful first.
 - **The guild is uncertain.** The Wire holds, the Exchange pauses, writes go on locally. At the return: one beacon.
 
@@ -289,11 +289,35 @@ Rules of the facade, each with a test (`engine_facade`, `engine_live`); what the
 - **An error in the rule of a module** costs the record that it was about; the others are shown.
 - **Records that wait for each other** (a sold auction for the bid that won it, and that bid for its auction): a module that asks for a record that is here and waits for another one gets it. Who comes later sees both.
 - **A set is judged whole.** When its table is made, what waits for another record of the set is looked at again, and the ends that depend on another record (an order and the crafter's part of it) are judged when all of them are there. `Store:Prune` asks the facade every hour, as today.
-- **The events of today's sync that the modules wait for:** `SYNC_HELLO` once the guild was told what is here (a beacon) and the modules know the guild; `SYNC_RECEIVED` once a second for the sets that brought something; `SYNC_LOADING` from the pages. The rules of silence are today's: a fight and the pause after it, an instance, a flight, a vehicle, a boss encounter.
+- **The events of today's sync that the modules wait for:** `SYNC_HELLO` once the guild was told what is here (a beacon) and the modules know the guild; `SYNC_RECEIVED` once a second for the sets that brought something; `SYNC_LOADING` from the pages. The rules of silence are today's: a fight and the pause after it, a boss encounter; an instance, a flight and a vehicle but for the raid's sets (§6.6).
 - **What many see at the same moment** (the first kill of a boss) waits 1 to 5 minutes on each computer, and goes out only if nobody else's came. "The same" is an entry that is earlier, or at most 5 s later: an entry that is really earlier is always written, so the first stays the first (LEG-01). What only one character can write (its level, its profession) does not wait. At a logout what still waits is written at once, or who logs out after the kill and comes back days later would have lost it.
 - **Two who change a page at the same time:** the module is told, with the event of the change, whether the version it replaces is still there *beside* the new one. With that the handbook tells the writer whose text lost, and nobody else (HBK-04). Today it compares numbers.
 - **What a greeting says today** (`HELLO`) and the modules need is in a record: who takes rare sightings is the field `rs` of each one's own `accounts` record, written only while the engine runs. It costs one change when the player chooses, and nothing afterwards.
 - **"The one I opened".** `rev` is 1 only for a first version that is alone: two first versions written at the same time show the stamp, so that a page that keeps the number it opened sees that the record changed. A write names the version that the player had before them, also when the right to it is not known here at that moment.
+
+### 6.6 Inside an instance (M30.2)
+
+**The same as today** ([SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation) point 8): in a dungeon, a raid, a battleground, on a flight and in a vehicle the exchange rests, and the sets that a raid needs while it plays go on: `raidev`, `season`, `guildcfg`, `legacy` (`raid` in `Engine/Sets.lua`, the same list as `Sync.INSTANCE_SETS`; a test compares them) and the short-lived ones. In a fight, in the pause after it, during a boss and while the client holds messages back, everything waits.
+
+| Inside | What happens (`Engine/Away.lua`) |
+|---|---|
+| beacons, lines, questions, claims, `WHO` of others | dropped at their type, not decoded |
+| own beacons, questions, answers to others | none; what was planned or waiting in the lanes when the instance began is dropped |
+| a list of somebody (`UNIT`) | the client looks only where its contents begin. Without a content of the raid's sets: dropped, with no hash and no signature checked |
+| a content of the raid's sets | taken **first hand**, only from the player who wrote it (the server says who sends, the key is known as that player's); right, module and pace are asked as always. It is shown without its list |
+| an own change in the raid's sets | signed and told as always, after 5 s. Its list names every change of that shelf, so those go along. The changes of the other shelf wait |
+| what the player asks for by hand (the recipes of a member, the guides) | one question, again every 35 s while nothing comes; for 2 minutes the answers about those writers are taken. With a new list, one question more |
+| a member's absence, messages between players | go on |
+| what the modules are told | the raid's sets only; the rest is worked out after the instance |
+
+- **First hand is today's trust**, and it lasts until the list comes: from then on the list alone decides (§8.3). A content whose writer has a newer list here that leaves it out is refused. What was heard is saved, so a `/reload` in the raid keeps it.
+- **Why not the lists.** A list is told as the differences from the one before. Who looked only at the lists that bring something of the raid would miss the ones in between, and would have to ask; and in a raid of everybody who is online nobody could answer. Looking at all of them costs a signature (15 ms) for each change of anybody.
+- **A content that does not fit in a message** (a line-up of 3 KB) follows its list in slices, without being asked for: who is inside cannot ask. Outside this costs nothing more, because the question is spared.
+- **Afterwards** each client goes on at a moment of its own, 5 to 60 s later, like today.
+- **What gets lost inside** (1 packet in 100) comes with the lists after the instance, like today.
+- **Different from today:** a question by hand made in the middle of a fight goes out after it, not at once.
+
+**Cost**, measured in `Tests/test_engine_instance.lua`: while the others write 60 records of other sets in 20 minutes and one comes in and asks for them, the client inside sends nothing and starts no job; each record of the raid's sets is one job (a fingerprint, about 5 ms for each KB, in slices).
 
 ## 7. Cost and size
 
@@ -526,7 +550,7 @@ vault = { format = 1,
 - **The unit of cost is the packet of 255 bytes**, not the message. Everything that repeats fits in one packet. No message is over 6 packets: losing one packet loses the message.
 - Header in clear: the version `3`, one letter for the type, the number of the message and of the part: an unknown type or version is dropped before decoding.
 - Everything in a fixed binary form; a content is its canonical text (§8.1), so it needs no CBOR. The whole message is deflated when that is shorter, and then written as text with nearly every byte as it is: every byte is moved by 97 first, and only four of the 256 take two characters, never the zero, which numbers are full of. Which bytes the client really carries is measured in M26.6; the way back is Base64.
-- In a fight or an instance, as today: control and data wait, nothing is prepared, and the answers that were planned are dropped. (The first code went on preparing them: they went out minutes later, when somebody else had said the same.)
+- In a fight, as today: control and data wait, nothing is prepared, and the answers that were planned are dropped. In an instance the same, but for what a raid needs (§6.6). (The first code went on preparing them: they went out minutes later, when somebody else had said the same.)
 - **What can be worked out is not sent.** A content that travels with its list has no entry in the message: the receiver makes it from the content, and the signature says whether it is right. The same for the names of what it replaces, for the GUID in the id of what a player writes about themselves, for the writer, and for every count that is zero. That is about a quarter less for a change.
 
 **In the code** (`Engine/Wire.lua`, M29.1): the text is **23.6% shorter than Base64** on 3,000 random bytes (the goal of B-C was 15%; the bytes that the client carries are still to be measured in the game). Each prefix rests by itself for 2 s when the client refuses a packet, and control goes first, so a transfer that the client slows down never stops a question. What waits for a player who went offline is dropped at the first refusal. The numbers of the messages begin anywhere at each login: with numbers that begin at zero, the half message of before a `/reload` and the first one of after it could be put together.

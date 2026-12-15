@@ -11,7 +11,7 @@ local function guild(n, officers, opts)
 	opts = opts or {}
 	opts.clients, opts.officers, opts.seed = n, officers, opts.seed or 5
 	opts.latency, opts.loss = { 0.05, 0.5 }, opts.loss or 0
-	opts.setup = function(M, _, c) M.features = { groups = true, groupfinder = false } M.player.level = 20 if not c.sim.off then c.E.AzerothAccordVaultDB = { format = 1, run = "on" } end end
+	opts.setup = function(M, _, c) M.features = opts.features or { groups = true, groupfinder = false } M.player.level = 20 if not c.sim.off then c.E.AzerothAccordVaultDB = { format = 1, run = "on" } end end
 	local sim = Sim.new(opts)
 	sim:setStep(0.5)
 	on(sim)
@@ -223,6 +223,31 @@ describe("the engine in whole addons", function()
 		truthy(sim:advanceUntil(function() return a:addon().GuildKey:Current() ~= nil end, 90))
 		eq((a:addon().Store:Get("contacts", a:guid()) or {}).battleTag, "X#1")
 		eq(#a.Mock.chat.sent, from)
+	end)
+
+	it("inside a raid the officers' choices arrive, the rest waits, and a first seen by many is written by few of them", function()
+		local sim = guild(6, { 1 }, { seed = 25, features = { groups = true, groupfinder = false, raid = true, season = true, community = true } })
+		sim:advance(240)
+		for i = 1, 5 do
+			local M = sim:client(i).Mock
+			M.world.inInstance, M.world.instanceType = true, "raid"
+			M.Fire("PLAYER_ENTERING_WORLD", false, false)
+		end
+		sim:advance(5)
+		truthy(sim:client(1):addon().Loot:Set({ system = "rolls", addon = "none" }))
+		truthy(contacts(sim:client(6), 5))
+		local t = sim:client(1):addon().Compat.ServerTime()
+		for i = 1, 5 do
+			local ad = sim:client(i):addon()
+			truthy(ad.Store:Put("legacy", "L:boss:672", { t = "Ragnaros", who = { ad.Compat.Player.FullName() }, at = t }))
+		end
+		sim:advance(400)
+		for i = 2, 6 do eq((sim:client(i):addon().Store:Get("guildcfg", "loot") or {}).system, "rolls", "client " .. i) end
+		for i = 1, 5 do isNil(sim:client(i):addon().Store:Get("contacts", sim:client(6):guid()), "client " .. i) end
+		local n = 0
+		for _, rev in pairs(state(sim:client(1)).node.ledger.revs) do if rev.s == "legacy" then n = n + 1 end end
+		truthy(n >= 1 and n <= 3, n .. " versions of one boss")
+		for i = 1, 5 do falsy(sim:client(i):addon().Store:IsWaiting("legacy", "L:boss:672"), "client " .. i) end
 	end)
 
 	it("a full queue of the executor loses no update and no list", function()

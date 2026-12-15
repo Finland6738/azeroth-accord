@@ -52,8 +52,9 @@ local NONE = {}
 -- `saved`: { seals = { [writer] = { [shelf] = { seal, ... } } }, revs = { [leaf] = revision } }, kept up to date here.
 function Ledger.New(host, saved)
 	saved = saved or {}
-	saved.seals, saved.revs = saved.seals or {}, saved.revs or {}
+	saved.seals, saved.revs, saved.heard = saved.seals or {}, saved.revs or {}, type(saved.heard) == "table" and saved.heard or {}
 	return setmetatable({ host = host, saved = saved, seals = saved.seals, revs = saved.revs,
+		heard = saved.heard,   -- writer and shelf -> { [leaf] = true }: said by the writer inside an instance, the list is to come (Engine/Away.lua)
 		by = {},          -- writer -> shelf -> { [leaf] = entry }: what the open lists of each say (rule 2, first half)
 		claims = {},      -- leaf -> the number of lists that name it
 		at = {},          -- set -> tag -> { [leaf] = number of claims and endorsements }: where to look for a record
@@ -171,8 +172,8 @@ end
 -- knows that moment leaves it out: signed by this key in a session that was lost, after the same file.
 function Ledger:Relist(writer, shelf, before, yield)
 	local open = self:OpenSeals(writer, shelf)
-	local fresh = self.fresh and self.fresh.writer == writer and self.fresh[shelf] or NONE
-	if before and #open == 1 and next(fresh) == nil then   -- the usual case: one list after another, only the pages that differ are opened
+	local fresh, heard = self.fresh and self.fresh.writer == writer and self.fresh[shelf] or NONE, self.heard[writer .. shelf]
+	if before and #open == 1 and next(fresh) == nil and not heard then   -- the usual case: one list after another, only the pages that differ are opened
 		local add, remove = Seal.Differences(before.L, open[1].L, yield)
 		local put = {}   -- the new ones first: a record whose version changes is never without any in between
 		for _, e in ipairs(add) do put[e.l] = true self:Put(e.l, e, writer, shelf) end
@@ -182,18 +183,27 @@ function Ledger:Relist(writer, shelf, before, yield)
 	local now, n = together(open, yield), 0
 	for leaf, e in pairs(now) do
 		if not self:Entries(writer, shelf)[leaf] then self:Put(leaf, e, writer, shelf) end
+		if heard then heard[leaf] = nil end
 		n = n + 1
 		if yield and n % 50 == 0 then yield() end
 	end
 	local gone = {}
 	for leaf, e in pairs(self:Entries(writer, shelf)) do
 		if not now[leaf] then
-			local stays = fresh[leaf]
-			for _, seal in ipairs(stays and open or NONE) do if Seal.Knows(seal, e.n, e.t) then stays, fresh[leaf] = nil, nil end end
+			local own, said = fresh[leaf], heard and heard[leaf]
+			local stays = own or said
+			for _, seal in ipairs(stays and open or NONE) do
+				if Seal.Knows(seal, e.n, e.t) then
+					stays = nil
+					if own then fresh[leaf] = nil end
+					if said then heard[leaf] = nil end
+				end
+			end
 			if not stays then gone[#gone + 1] = leaf end
 		end
 	end
 	for _, leaf in ipairs(gone) do self:Take(leaf, writer, shelf) end
+	if heard and next(heard) == nil then self.heard[writer .. shelf] = nil end
 end
 
 -- false when the key of the list was revoked and the list is not one of the good ones that the revocation names. The moment alone
@@ -261,6 +271,10 @@ function Ledger:Load(yield)
 			if yield then yield() end
 		end
 	end
+	local said = {}
+	for _, heard in pairs(self.heard) do for leaf in pairs(heard) do said[#said + 1] = leaf end end
+	for key in pairs(self.heard) do self.heard[key] = nil end
+	for _, leaf in ipairs(said) do if self.revs[leaf] then self:Hear(leaf, self.revs[leaf]) end end
 	local leaves = {}
 	for leaf in pairs(self.revs) do leaves[#leaves + 1] = leaf end
 	for n, leaf in ipairs(leaves) do

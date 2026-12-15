@@ -54,8 +54,10 @@ end
 -- yield). Returns the facade and the node.
 function Live.Build(opts)
 	local facade
-	local node = Eng.Node.New({ g = opts.g, key = opts.key, guildKey = opts.guildKey, now = opts.now, clock = opts.clock, random = opts.random, me = opts.me,
-		send = opts.send, hold = opts.hold, may = opts.may, roster = opts.roster, guidOf = opts.guidOf, online = opts.online,
+	local node
+	local function resting(set) return node ~= nil and node:IsAway() and not Eng.Sets.Get(set).raid and not (node.byHand and node.byHand.set == set) end
+	node = Eng.Node.New({ g = opts.g, key = opts.key, guildKey = opts.guildKey, now = opts.now, clock = opts.clock, random = opts.random, me = opts.me,
+		send = opts.send, hold = opts.hold, away = opts.away, may = opts.may, roster = opts.roster, guidOf = opts.guidOf, online = opts.online,
 		wants = opts.wants, paged = opts.paged, first = opts.first, plain = Live.Plain, job = opts.job, event = opts.event, intro = opts.intro, officersHere = opts.officersHere,
 		sameAccount = Live.SameAccount,
 		rule = function(rev) if facade then return facade:Rule(rev) end end, never = function(rev) if facade then return facade:Rule(rev, true) end end,
@@ -74,7 +76,7 @@ function Live.Build(opts)
 	opts.g.later, opts.g.left = opts.g.later or {}, opts.g.left or {}
 	facade = Eng.Facade.New({ node = node, later = opts.g.later, after = ns.Compat.After, gone = opts.gone, defs = ns.Store.SETS, store = ns.Store, active = ns.Store.IsActive,
 		size = function(rec) return ns.Config.EstimateSize(rec) end, emit = opts.emit, sameAccount = Live.SameAccount, failed = Live.Failed,
-		left = opts.g.left, dropped = function(set, rec) return ns.Store:IsDropped(set, rec) end })
+		resting = resting, left = opts.g.left, dropped = function(set, rec) return ns.Store:IsDropped(set, rec) end })
 	return facade, node
 end
 
@@ -236,9 +238,13 @@ end
 -- itself has to do is tried again a second later.
 Live.LATER = { ["engine sign"] = true, ["engine meet"] = true, ["engine sweep"] = true, ["engine show"] = true,
 	["engine write"] = true, ["engine publish"] = true, ["engine leaves"] = true }
+-- What runs inside an instance too: nothing else is begun there (Engine/Away.lua).
+Live.THERE = { ["engine raid"] = true, ["engine sign"] = true, ["engine write"] = true, ["engine show"] = true, ["engine publish"] = true,
+	["engine answer"] = true, ["engine announcement"] = true, ["engine key"] = true, ["engine direct"] = true, ["engine hand"] = true,
+	["engine receive"] = true }
 function Live.Job(label, fn)
 	local onDrop = Live.LATER[label] and function() compat().After(1, function() Live.Job(label, fn) end) end or nil
-	return ns.Executor:Run("receive", label, fn, { onDrop = onDrop })
+	return ns.Executor:Run("receive", label, fn, { onDrop = onDrop, instance = Live.THERE[label] })
 end
 
 -- The node of the known guild. Called when the guild is certain, and again when the key is made.
@@ -258,11 +264,12 @@ local function open()
 		if state.g ~= g or state.node then return end
 		state.facade, state.node = Live.Build({ g = g, guildKey = key, key = state.keys:Get(), roster = state.roster,
 			gone = function() return state.g ~= g end, me = function() return me end, now = C.ServerTime, clock = clock, random = math.random, send = send,
-			-- today's rules of silence: a fight and the pause after it, an instance, a flight, a vehicle, a boss encounter (SPEC-02 §4.8)
+			-- today's rules of silence (SPEC-02 §4.8): in a fight, the pause after it and a boss encounter everything waits; in an instance,
+			-- on a flight and in a vehicle the raid's sets go on (Engine/Away.lua)
 			hold = function()
-				return ns.Transport.Blocked() or ns.Transport.BossSilence() or C.InCombat() or C.InInstance() == true
-					or (ns.Sync ~= nil and (ns.Sync:Paused() or ns.Sync:Holding()))
+				return ns.Transport.Blocked() or ns.Transport.BossSilence() or C.InCombat() or (ns.Sync ~= nil and ns.Sync:Holding())
 			end,
+			away = function() return C.InInstance() == true or ns.Sync ~= nil and ns.Sync:Paused() end,
 			may = function(what) return state.session:May(what) end,
 			guidOf = guidOf,
 			online = function() return here(clock()) end,
@@ -321,7 +328,12 @@ local function tick()
 		open()
 	end
 	ready()
-	if state.node then state.node:Tick() end
+	if state.node then
+		local away = state.node:IsAway()
+		if state.away and not away then state.facade:Soon() end   -- what was not looked at inside an instance
+		state.away = away
+		state.node:Tick()
+	end
 	if state.got and next(state.got) and ns.Bus and t >= (state.toldAt or 0) then   -- what came, for the window's state line: once a second
 		local got = state.got
 		state.got, state.toldAt = {}, t + 1

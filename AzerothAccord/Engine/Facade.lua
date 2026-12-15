@@ -38,7 +38,7 @@
 -- second argument, emit(set, id, origin, what, yield) (with `yield` the listeners may be spread over frames), active(set), size(record) as
 -- Config.EstimateSize; optional: gone() true when this guild is not the present one any more, failed(error) told of an error in a module's
 -- rule, sameAccount(a, b) true, false, or nil when that is not known yet, left the saved book of who left the guild, dropped(set, record)
--- true when the record went with them.
+-- true when the record went with them, resting(set) true while nothing of this set is worked out (an instance: Engine/Away.lua).
 local ADDON_NAME, ns = ...
 ns = ns or {}
 ns.Engine = ns.Engine or {}
@@ -489,17 +489,22 @@ function Facade:All()
 	self:Soon()
 end
 
+-- A set that has something to be looked at, and what. Inside an instance only those that travel there: the others wait for its end.
+local function waiting(self)
+	for set, dirty in pairs(self.dirty) do if not (self.host.resting and self.host.resting(set)) then return set, dirty end end
+end
+
 function Facade:Soon()
 	if self.running and clock(self) - self.running < Facade.STUCK then return end
 	self.running = clock(self)
 	self.host.node.job("show", function(yield)
 		local news = false
 		while true do
-			local set, dirty = next(self.dirty)
+			local set, dirty = waiting(self)
 			if not set and news then   -- something new is here: perhaps what another record waits for
 				news = false
 				self:Waited()
-				set, dirty = next(self.dirty)
+				set, dirty = waiting(self)
 			end
 			if not set then break end
 			self.dirty[set] = nil

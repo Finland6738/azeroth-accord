@@ -107,6 +107,23 @@ local function ignored(self, why)
 	n[why] = (n[why] or 0) + 1
 end
 
+-- Where the contents begin in the differences of a list, and their writer. Nothing else is read.
+function Exchange.ContentsAt(bytes)
+	local flags = byte(bytes, 2)
+	if not flags or flags > 7 then return nil end
+	local head, at = Wire.ReadHead(bytes, flags % 2 == 1 and 35 or 3)
+	if not head then return nil end
+	if floor(flags / 2) % 2 == 1 then at = at + 8 end
+	local sessions, n
+	sessions, at = readSessions(bytes, at, { f = {} })
+	if not sessions then return nil end
+	n, at = Wire.ReadCount(bytes, at)
+	if not n then return nil end
+	n, at = Wire.ReadCount(bytes, at + n * 9)
+	if not n then return nil end
+	return at + n * Seal.ENTRY, head.w
+end
+
 local function differences(self, bytes, sender, yield, alone)
 	local node, at, pk = self.node, 3, nil
 	local flags = byte(bytes, 2)
@@ -172,35 +189,47 @@ local function differences(self, bytes, sender, yield, alone)
 	return contentsOf(self, bytes, at, sender, yield, alone, head.w, leaves)
 end
 
--- A slice of a content that is missing here. What is put together is read like any other content: the gate works out its leaf.
-local function slice(self, bytes, sender, yield, alone)
-	local short, shelf, name = sub(bytes, 2, 5), byte(bytes, 6), sub(bytes, 7, 15)
-	local total, i = byte(bytes, 16), byte(bytes, 17)
-	if not i or i < 1 or i > total or total > Exchange.SLICES or #bytes < 18 then return end
-	local node, t, key = self.node, self.node.clock(), sender .. "|" .. name
-	local cut, writer = self.cuts[key], nil
+-- Puts a slice beside the others of the same sender. `writer`: whose content it is. Returns all of them when none is missing.
+function Exchange:PutSlice(bytes, sender, writer)
+	local name, total, i = sub(bytes, 7, 15), byte(bytes, 16), byte(bytes, 17)
+	if not i or i < 1 or i > total or total > Exchange.SLICES or #bytes < 18 then return nil end
+	local t, key = self.node.clock(), sender .. "|" .. name
+	local cut = self.cuts[key]
 	if not cut then
-		local text = Bytes.ToText(name)
-		for _, w in ipairs(node.gossip[self.audience]:Find(short)) do
-			for _, e in ipairs(missing(self, w, shelf)) do if Revision.Name(e.l) == text then writer = w end end
-		end
-		if not writer then return end
 		local all, his = 0, 0
 		for k, c in pairs(self.cuts) do
 			if t - c.at > Exchange.CUT_TIME then self.cuts[k] = nil
 			else all = all + 1 if c.by == sender then his = his + 1 end end
 		end
-		if all >= Exchange.CUTS or his >= 2 then return end
+		if all >= Exchange.CUTS or his >= 2 then return nil end
 		cut = { by = sender, name = name, total = total, parts = {}, got = 0, writer = writer }
 		self.cuts[key] = cut
 	end
-	if cut.total ~= total then self.cuts[key] = nil return end
+	if cut.total ~= total then self.cuts[key] = nil return nil end
 	cut.at = t
 	if not cut.parts[i] then cut.parts[i], cut.got = sub(bytes, 18), cut.got + 1 end
-	local gap = self.gaps[cut.writer .. char(shelf)]      -- the rest is on its way
-	if gap then gap.at = max(gap.at, t + Exchange.AGAIN[1]) end
-	if cut.got < total then return end
+	if cut.got < total then return nil end
 	for k, c in pairs(self.cuts) do if c.name == name then self.cuts[k] = nil end end   -- and what another one was sending
+	return cut
+end
+
+-- A slice of a content that is missing here. What is put together is read like any other content: the gate works out its leaf.
+local function slice(self, bytes, sender, yield, alone)
+	if #bytes < 18 then return end
+	local node, shelf, name = self.node, byte(bytes, 6), sub(bytes, 7, 15)
+	local open = self.cuts[sender .. "|" .. name]
+	local writer = open and open.writer
+	if not open then
+		local text = Bytes.ToText(name)
+		for _, w in ipairs(node.gossip[self.audience]:Find(sub(bytes, 2, 5))) do
+			for _, e in ipairs(missing(self, w, shelf)) do if Revision.Name(e.l) == text then writer = w end end
+		end
+		if not writer then return end
+	end
+	local cut = self:PutSlice(bytes, sender, writer)
+	local gap = self.gaps[writer .. char(shelf)]          -- the rest is on its way
+	if gap then gap.at = max(gap.at, node.clock() + Exchange.AGAIN[1]) end
+	if not cut then return end
 	local raw = Wire.Loosen(concat(cut.parts))
 	if raw then contentsOf(self, raw, 1, sender, yield, alone) end
 end

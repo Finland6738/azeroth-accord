@@ -127,7 +127,7 @@ function Client:Login(g)
 			net:deliver(self, prefix, text, dist, target)
 			return 0
 		end,
-		hold = function() return self.held == true end, may = function(what) return self.doubt ~= true or what == "own" end,
+		hold = function() return self.held == true end, away = function() return self.inside == true end, may = function(what) return self.doubt ~= true or what == "own" end,
 		roster = net.roster, guidOf = function(sender) local i = tonumber(sender:match("%d+")) return guidOf(i) end,
 		online = function() return net:Online() end,
 		wants = function(set)

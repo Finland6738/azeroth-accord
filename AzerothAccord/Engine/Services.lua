@@ -318,7 +318,7 @@ function Services:Hand(yield)
 	local target = here[(self.turn - 1) % #here + 1]
 	if not self.known[target] then   -- an officer who came in later never heard whose key this is: said first, then handed
 		self.known[target], self.turn = true, self.turn - 1
-		node.introAt, node.introIf = node.introAt or node.clock(), nil
+		if node.resting then node:AnnounceKey() else node.introAt, node.introIf = node.introAt or node.clock(), nil end
 		self.handAt, self.handWait = node.clock() + 5, nil
 		return
 	end

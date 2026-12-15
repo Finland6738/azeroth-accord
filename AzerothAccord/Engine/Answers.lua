@@ -232,7 +232,7 @@ end
 -- A list as bytes, or nil when it is too long for one message. `from`: the list it is told from, or nil: from nothing. `contents`: whether new contents go with it.
 -- `known`: who asked has the key already. A short list is told from nothing: as small as its differences, and it serves everybody.
 -- `hand` (Engine/Services.lua): { room = bytes, skip = { [leaf] = true } not again }; it gets sent = { the leaves that go } and
--- rest = true when something that is here did not fit.
+-- rest = true when something that is here did not fit. The fourth answer: the contents that go along, { [leaf] = true }.
 function Exchange:PackList(seal, yield, from, contents, known, since, hand)
 	local node = self.node
 	local pk = node.authority:PublicKey(seal.w)
@@ -246,14 +246,15 @@ function Exchange:PackList(seal, yield, from, contents, known, since, hand)
 		sort(add, function(a, b) return Bytes.Less(a.l, b.l) end)
 	else add, remove = Seal.Differences(from and from.L or Seal.EmptyList(), seal.L, yield) end
 	sort(add, function(a, b) if a.t ~= b.t then return a.t > b.t end return Bytes.Less(a.l, b.l) end)   -- the newest contents first
-	local room = hand and hand.room or Wire.Room(Wire.PARTS, "data")
+	local room, went = hand and hand.room or Wire.Room(Wire.PARTS, "data"), {}
 	local function build(limit)
 		local entries, more, size, all, named = {}, {}, 0, true, {}
+		went = {}
 		for _, e in ipairs(add) do
 			local rev = contents ~= false and not (hand and hand.skip[e.l]) and node.ledger.revs[e.l]
 			local raw = rev and Wire.PackRevision(rev, seal.w)
 			if raw and size + #raw <= limit then
-				more[#more + 1], size = raw, size + #raw
+				more[#more + 1], size, went[e.l] = raw, size + #raw, true
 				for _, name in ipairs(rev.r or {}) do named[name] = true end
 				if hand then hand.sent[#hand.sent + 1] = e.l end
 			else
@@ -283,7 +284,7 @@ function Exchange:PackList(seal, yield, from, contents, known, since, hand)
 	while #bytes > room and limit > 100 do limit = limit * 0.7 bytes = attempt(limit) end   -- fewer contents, more entries
 	if #bytes > room then bytes = attempt(0) end
 	if #bytes > room then return nil, pk, "long" end
-	return bytes, pk, from and from.t or since or 0
+	return bytes, pk, from and from.t or since or 0, went
 end
 
 -- The writer, the shelf and the stamp of a list that came as bytes.
@@ -296,15 +297,16 @@ end
 local function sorted(names) local out = keysOf(names) sort(out) return out end
 
 -- Sends a list: from the one that the others have, whole, or in pieces that go one at a time (Exchange:NextPiece). `offer`: the answer
--- that it belongs to. One or two who asked get the pieces by whisper, four times as fast as on the channel.
+-- that it belongs to. One or two who asked get the pieces by whisper, four times as fast as on the channel. The second answer: the
+-- contents that went along, or nil.
 function Exchange:SendList(seal, from, contents, yield, known, since, offer)
-	local bytes, pk, stamp = self:PackList(seal, yield, from, contents, known, since)
+	local bytes, pk, stamp, went = self:PackList(seal, yield, from, contents, known, since)
 	if not pk then return false end
 	local ok, why = nil, "long"
 	if bytes then
 		told(self, seal.w, seal.h, seal.t, stamp)
 		ok, why = self.node.wire:Send("U", bytes, self.audience, nil, "data")
-		if ok then self.stats.units = self.stats.units + 1 return true end
+		if ok then self.stats.units = self.stats.units + 1 return true, went end
 	end
 	if why ~= "long" then return false end
 	local targets
@@ -394,10 +396,25 @@ function Exchange:Claim(offer, list, contents)
 	self.stats.claims = self.stats.claims + 1
 end
 
--- A change of this computer: told at once, from the list before it.
+-- A change of this computer: told at once, from the list before it. What was just written in the raid's sets goes along whatever its size, and
+-- what does not fit follows without being asked for: who is in an instance cannot ask (Engine/Away.lua).
+Exchange.JUST_WRITTEN = 3600   -- seconds
 function Exchange:Announce(seal, before, yield)
-	self:SendList(seal, before, seal.h == 2 and "small" or true, yield)
-	self.node.gossip[self.audience]:Wake()
+	local raid, node, t = {}, self.node, self.node.clock()
+	for _, e in ipairs(self.audience == "GUILD" and (Seal.Differences(before and before.L or Seal.EmptyList(), seal.L, yield)) or {}) do
+		if Sets.Get(e.s).raid and node.ledger.revs[e.l] and node.host.now() - Revision.Time(e.t) < Exchange.JUST_WRITTEN then raid[e.l] = true end
+	end
+	local _, went = self:SendList(seal, before, (seal.h ~= 2 or next(raid) ~= nil) and true or "small", yield)
+	for leaf in pairs(raid) do
+		if not (went and went[leaf]) then
+			local key = seal.w .. char(seal.h)
+			local offer = self.offers[key] or { writer = seal.w, shelf = seal.h, at = t, askers = {}, n = 0, lack = {}, nLack = 0 }
+			self.offers[key] = offer
+			offer.own, offer.begun, offer.leaves = true, offer.begun or t, offer.leaves or {}
+			offer.leaves[Revision.Name(leaf)] = true
+		end
+	end
+	node.gossip[self.audience]:Wake()
 end
 
 -- Sends the next message of an answer. Returns true when something is left to say.
@@ -432,7 +449,7 @@ function Exchange:Answer(offer, yield)
 	end
 	if #list == 0 then return false end
 	sort(list, function(a, b) if a.rev.t ~= b.rev.t then return a.rev.t > b.rev.t end return a.leaf < b.leaf end)   -- the newest first
-	local whisper = offer.n <= Exchange.FEW and offer.shelf == 2
+	local whisper = offer.n <= Exchange.FEW and offer.shelf == 2 and not offer.own
 	if not offer.begun and (whisper or size > Exchange.LONG) then
 		self:Claim(offer, false, true)
 		offer.begun, offer.soon = self.node.clock(), true
