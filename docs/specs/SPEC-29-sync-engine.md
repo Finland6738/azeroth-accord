@@ -261,7 +261,7 @@ As they are in the code since M29.5. "Full" says what goes; the last column is t
 | Open seals of one writer and shelf | 16 | the others wait, reported, until the writer joins them; none is dropped | `engine_validity` |
 | Sessions known by a writer | 500 | the oldest are taken as known (§8.4) | `engine_review` |
 | Names in a revision | 200 | the change is refused with a reason; **never cut** | `engine_revision` |
-| Active keys per character | 4 | an officer has to confirm a fifth | `engine_keys` |
+| Active keys per character | 4 heard in the last 30 days | an officer has to confirm a fifth; only the last one that asks is kept, and an officer's client confirms one a day (§10.3) | `engine_keys`, `engine_revoke` |
 | Refused revisions remembered | 1,000 per guild | oldest: one more request | `engine_gate` |
 | Unsolved differences remembered | 500 | oldest: one more exchange | `engine_discovery` |
 | Short-lived data and direct messages from one sender | 30 a minute; 200 senders counted | the new one is not taken | `engine_services` |
@@ -585,8 +585,9 @@ vault = { format = 1,
 | `CLAIM` | `GUILD`, `OFFICER` | "I answer this request": before every answer by whisper and every long one. The later one counts; at the same moment the lower GUID goes on | 1 packet |
 | `EPHEM` | `GUILD`, whisper | short-lived data; by whisper to who asked | 1–2 packets |
 | `DIRECT` | whisper | messages between two players; one that does not fit goes in parts, at most 8, about 8 KB deflated | 1–48 packets |
+| `REVOKE` | `GUILD` | "this key of mine is not good any more" (M30.4): the writer, the moment, the names of its last good lists. Only after a click of the player, and again to who comes in, until enough officers wrote it down | 1 packet, normally |
 
-Nine types, in place of the summaries and requests inside `HELLO`, `BHELLO`, `DIGEST`, `REQ`, `REC`, `NACK`, `MANIFEST` and `OHELLO`.
+Ten types, in place of the summaries and requests inside `HELLO`, `BHELLO`, `DIGEST`, `REQ`, `REC`, `NACK`, `MANIFEST` and `OHELLO`.
 
 ### 9.2 Finding who lacks what
 
@@ -857,7 +858,27 @@ Officers' clients confirm on their own the keys and the revocations that they he
 
 **In the code** (M28.3, M28.4): `Engine/Keys.lua` makes, reads and announces the key; `Engine/Authority.lua` knows who speaks for whom and what is revoked. The small program for the officers is `tools/officer-key.html`: one page, no network, with the browser's secure random source. The texts for the player and the wiki page on keys come with M30.4, when there is something to see.
 
-**Who sends a revocation: decided on 2026-12-14, M30.4.** A revocation begins with a choice of the player, who sees an unknown key on their own character and says from when on it is not theirs; nothing of the exit criteria of M29 needs it, and without that page nobody would call it. M30.4 therefore adds, together with the page: one more message on `GUILD` (`REVOKE`: the writer, the moment, the names of `Retention:GoodNames`), heard as `Authority:HeardRevocation`, said again to who comes in like the short-lived data while its author is here; and the record `_revoke` that an officer's client writes on its own after it heard one first hand, beside the confirmations of `Node:Care`. Receiving such a record works already (M28.4).
+**Who sends a revocation: decided on 2026-12-14, M30.4.** A revocation begins with a choice of the player, who sees an unknown key on their own character and says from when on it is not theirs; nothing of the exit criteria of M29 needs it, and without that page nobody would call it. **Built in M30.4** (`Engine/Revoke.lua`, `Data/OwnKey.lua`), with the page: one more message on `GUILD` (`REVOKE`: the writer, the moment, the names of `Retention:GoodNames`), heard as `Authority:HeardRevocation`, said again to who comes in like the short-lived data while its author is here; and the record `_revoke` that an officer's client writes on its own after it heard one first hand, beside the confirmations of `Node:Care`. Receiving such a record works already (M28.4).
+
+- **What the player says** is a moment before the theft: one of *1, 3, 7, 14 days ago*, or *it was never mine* (moment 0: nothing of the key stays). Not a longer time, because the closed lists are kept for 14 days (§8.7). Before the last click the page says how many records of the key stay (`Node:Stays`).
+- **Never the key that this computer has now**: a new one comes first, or the player would be left without one. The old one goes on speaking for the same characters until it is taken back.
+- **How long it is said:** once at the click, and to who comes in (at most once a minute), from the saved table `revoked`, until enough present officers say it in a record: the Guild Master or two for an officer's key, one for a member's. With no officer who has the addon it is said for ever, when somebody comes in.
+- **The officers' records** name the character that was heard. Each client waits 30 s to 15 minutes, as for a key, and writes only while fewer than two officers did. An earlier moment heard later is written again.
+
+**A new key in the place of the old one** (M30.4, `Data/OwnKey.lua`): for a member made in the game from new readings while the old one goes on; for an officer pasted. The private part of the old one is deleted. What the old key had written and not signed yet is written again with the new one; its sessions mean nothing to the new one and are forgotten. The file keeps the names of the keys that this computer had (`old`) and of those that the player said are theirs (`mine`), so that they are not shown as strange.
+
+**An officer's change needs the officer's key** (M30.4; ENG-X8, ENG-X13): with a key that the game made, this client refuses at once what its player writes as an officer (*officer key*), and its automatic confirmations wait too. What an officer writes as a member is written as always.
+
+**Who loses the saved file again and again** (M30.4). A character had at most four keys, old ones never ended and a fifth was not even remembered, so nobody could confirm it: after four lost files the player was locked out for good (shown by a test on the code of M30.3). Now:
+
+| Case | What happens |
+|---|---|
+| the four keys were not all heard in the last 30 days | the new one counts at once. An old key keeps what it wrote and takes no place |
+| a fifth in the same 30 days | it speaks for nobody yet. The clients that heard it remember it, only the last one for each character, and an officer's client confirms it by itself like any other key |
+| a flood of announced keys | none that counts is pushed out, each character has one place for the asking ones, and an officer's client confirms one a day for each character |
+| the key of this computer | always speaks for its player on this computer |
+
+A guild where no officer has the addon has nobody who can confirm: there the fifth key of a month waits until the oldest of the four has been silent for 30 days.
 
 ### 10.4 Officers' changes
 

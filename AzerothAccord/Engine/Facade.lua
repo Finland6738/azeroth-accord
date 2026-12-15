@@ -367,6 +367,7 @@ function Facade:Put(set, id, fields)
 	if mark and old and old.restricted and APART[set] then body.restricted = true end   -- what is shown is deleted, wherever it is
 	local at = setOf(set, body)
 	if not at then return nil, "set" end
+	if Sets.Standing(at, id) and not node:SignsAsOfficer() then return nil, "officer key" end
 	if old and not old.del and not mark and Sets.Policy(at, id) == "append" then return nil, "owner" end   -- written once, whoever did
 	if TOGETHER[at] then body.restricted = nil end
 	local text, size = nil, nil

@@ -46,7 +46,7 @@ Wire.TRIES = 3               -- of a packet that the client refuses for another 
 Wire.ASSEMBLE = 30           -- seconds for the parts of a message
 Wire.OPEN = 100              -- messages half here, of everybody
 Wire.OPEN_SENDER = 8
-Wire.TYPES = { I = "INTRO", B = "BEACON", L = "LINES", W = "WANT", U = "UNIT", C = "CLAIM", E = "EPHEM", D = "DIRECT", Q = "WHO" }
+Wire.TYPES = { I = "INTRO", B = "BEACON", L = "LINES", W = "WANT", U = "UNIT", C = "CLAIM", E = "EPHEM", D = "DIRECT", Q = "WHO", R = "REVOKE" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- The text

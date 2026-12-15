@@ -147,3 +147,22 @@ function Vault.Size(g)
 	for _ in pairs(g.revs) do revs = revs + 1 end
 	return lists, revs, ns.Config.EstimateSize(g)
 end
+
+-- The tables of a guild may have been written with another key (Data/OwnKey.lua): that one's sessions mean nothing to `writer`. Returns what
+-- it had written and never signed, the oldest first, to be written again.
+function Vault.Rekey(g, writer)
+	local w, out = g.writer, {}
+	if w.of and w.of ~= writer then
+		for _, s in pairs(w.shelves or {}) do
+			for leaf in pairs(s.fresh or {}) do
+				out[#out + 1] = g.revs[leaf]
+				g.revs[leaf] = nil
+			end
+		end
+		table.sort(out, function(a, b) return a.t < b.t end)
+		w = { last = w.last, past = w.past }
+		g.writer, g.held, g.handed = w, nil, nil
+	end
+	w.of = writer
+	return out
+end

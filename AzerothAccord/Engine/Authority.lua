@@ -32,13 +32,16 @@ local min, sub = math.min, string.sub
 local Bytes, Sets, Revision, Seal = ns.Engine.Bytes, ns.Engine.Sets, ns.Engine.Revision, ns.Engine.Seal
 local NONE = {}
 
-Authority.KEYS = 4            -- keys of one character that count; a fifth needs an officer
+Authority.KEYS = 4            -- keys of one character that count because it said so; a fifth needs an officer ...
+Authority.RECENT = 30         -- ... while the others were heard in these days: an old key, of a file that was lost, keeps what it wrote and no place
+Authority.ASKED = 1           -- days between two such keys of one character that an officer's client confirms: a flood of them gets one a day
 Authority.ENOUGH = 2          -- an officer's client adds its confirmation while fewer present officers gave one
 Authority.NAMES = 200         -- names of good lists kept for one revoked key: a character that goes on revoking adds no more
 Authority.UNCONFIRMED = 30    -- days a writer nobody speaks for is remembered
 
--- `writers`: the saved { [writer] = { pk = text, chars = { [guid] = day heard }, till = stamp or nil (revoked), good = { [name of a
--- list] = true } with it, seen = day } }.
+-- `writers`: the saved { [writer] = { pk = text, chars = { [guid] = day heard }, asks = { [guid] = day } (one key too many: it speaks for
+-- nobody until an officer confirms it), till = stamp or nil (revoked), good = { [name of a list] = true } and by = the character that said so,
+-- seen = day } }.
 function Authority.New(host, writers)
 	return setmetatable({ host = host, writers = writers or {}, said = { _bind = {}, _revoke = {} }, ledger = nil,
 		count = 0 }, Authority)   -- count: grows when the known writers change
@@ -67,17 +70,32 @@ function Authority:PublicKey(writer)
 end
 
 -- A character announced its key itself (Keys.CheckIntro said so). Returns true when it is new; false when known; nil and
--- "keys" when the character has too many already.
-function Authority:Heard(writer, pk, guid)
-	local w = self.writers[writer]
-	if w and w.chars[guid] then w.chars[guid] = self.host.today() return false end
+-- "keys" when the character has too many already: then only the last one that it announced is kept beside them, and an officer's client
+-- confirms it (ToConfirm). Nothing of this pushes out a key that counts. `own`: the key of this computer always speaks for its player here.
+function Authority:Heard(writer, pk, guid, own)
+	local w, today = self.writers[writer], self.host.today()
+	if w and w.chars[guid] then w.chars[guid] = today return false end
 	local n = 0
 	for id, other in pairs(self.writers) do
-		if id ~= writer and other.chars[guid] and not self:RevokedAt(id) then n = n + 1 end
+		if id ~= writer and other.chars[guid] and today - other.chars[guid] < Authority.RECENT and not self:RevokedAt(id) then n = n + 1 end
 	end
-	if n >= Authority.KEYS and not self:Confirmed(writer, guid) then return nil, "keys" end
+	if n >= Authority.KEYS and not own and not self:Confirmed(writer, guid) then
+		for id, other in pairs(self.writers) do
+			if id ~= writer and other.asks and other.asks[guid] then
+				other.asks[guid] = nil
+				if next(other.asks) == nil then other.asks = nil end
+				if next(other.chars) == nil and not other.asks and not (self.ledger and self.ledger.seals[id]) then self.writers[id] = nil self.count = self.count + 1 end
+			end
+		end
+		w = self:Know(writer, pk)
+		w.asks = w.asks or {}
+		w.asks[guid] = today
+		return nil, "keys"
+	end
 	w = self:Know(writer, pk)
-	w.chars[guid] = self.host.today()
+	w.chars[guid] = today
+	if w.asks then w.asks[guid] = nil end
+	if w.asks and next(w.asks) == nil then w.asks = nil end
 	return true
 end
 
@@ -154,13 +172,27 @@ function Authority:Speaks(writer, guid)
 	return self:Confirmed(writer, guid) or nil
 end
 
+-- true when this officer's client confirmed another key of the character in the last days: a key too many has to wait.
+local function lately(self, me, guid)
+	for _, leaves in pairs(self.said._bind) do
+		for leaf, about in pairs(leaves) do
+			local rev = about == guid and self.ledger.revs[leaf]
+			if rev and rev.w == me and self.host.today() - Revision.Day(Revision.Time(rev.t)) < Authority.ASKED then return true end
+		end
+	end
+	return false
+end
+
 -- What this officer's client should confirm: { { writer, guid }, ... } heard first hand, of characters in the guild, that
 -- fewer than ENOUGH present officers confirmed and not this one.
 function Authority:ToConfirm(me)
 	local out = {}
 	for writer, w in pairs(self.writers) do
 		if writer ~= me and not self:RevokedAt(writer) then
-			for guid in pairs(w.chars) do
+			local guids = {}
+			for guid in pairs(w.chars) do guids[guid] = true end
+			for guid in pairs(w.asks or {}) do if not lately(self, me, guid) then guids[guid] = true end end
+			for guid in pairs(guids) do
 				local rank = self.host.roster:Member(guid)
 				if rank == "officer" or rank == "member" then
 					local mine = self.ledger:Heads("_bind", writer .. ":" .. guid .. ":" .. me)[1]
@@ -189,18 +221,22 @@ end
 -- Revocation
 ---------------------------------------------------------------------------------------------------------------------
 -- The character `guid` (from the game's server) revokes a key that speaks for it, from the stamp `t` on: 0 = all of it. `good`:
--- the names of its last good lists (Retention:GoodNames). Returns true when it counts. Of two revocations the earlier moment
+-- the names of its last good lists (Retention:GoodNames). Returns true when it counts, and true again when it says something new. Of two revocations the earlier moment
 -- counts; a list that only the later one named is then too young.
 function Authority:HeardRevocation(writer, guid, t, good)
 	if type(t) ~= "number" or not (t >= 0) or not self:Speaks(writer, guid) then return false end
 	local w = self.writers[writer]
 	if not w then return false end
-	if not w.till or t < w.till then w.till = t end
-	local all, n = w.good or {}, 0
+	local all, n, news = w.good or {}, 0, not w.till or t < w.till
+	if news then w.till, w.by = t, guid end
 	for _ in pairs(all) do n = n + 1 end
-	if n < Authority.NAMES then names(all, good) end
+	if n < Authority.NAMES then
+		names(all, good)
+		for _ in pairs(all) do n = n - 1 end
+		news = news or n < 0
+	end
 	w.good = all
-	return true
+	return true, news
 end
 
 -- The stamp after which the key is worth nothing and the names of the lists that stay good, or nil when the key is good.
@@ -268,6 +304,8 @@ end
 function Authority:Standing(rev)
 	return Sets.Standing(rev.s, rev.i) or (self.host.standing ~= nil and self.host.standing(rev) == true)
 end
+
+Authority.Voices, Authority.Enough = voices, enough   -- for Engine/Revoke.lua
 
 -- Forgets the keys that speak for nobody and that no list here needs. Returns how many.
 function Authority:Sweep()

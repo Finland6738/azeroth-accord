@@ -59,7 +59,7 @@ function Live.Build(opts)
 	node = Eng.Node.New({ g = opts.g, key = opts.key, closed = opts.closed, guildKey = opts.guildKey, now = opts.now, clock = opts.clock, random = opts.random, me = opts.me,
 		send = opts.send, hold = opts.hold, away = opts.away, may = opts.may, roster = opts.roster, guidOf = opts.guidOf, online = opts.online,
 		wants = opts.wants, paged = opts.paged, first = opts.first, plain = Live.Plain, job = opts.job, event = opts.event, intro = opts.intro, officersHere = opts.officersHere,
-		sameAccount = Live.SameAccount,
+		sameAccount = Live.SameAccount, officerKey = opts.officerKey,
 		rule = function(rev) if facade then return facade:Rule(rev) end end, never = function(rev) if facade then return facade:Rule(rev, true) end end,
 		standing = function(rev) return facade ~= nil and facade:Standing(rev) end,
 		gone = function(rev) return facade ~= nil and facade:GoneWith(rev) end, allGone = function(writer, set) return facade ~= nil and facade:AllGone(writer, set) end,
@@ -266,7 +266,7 @@ end
 -- A job of the engine. When the executor has too many: what came from others is left out, because it comes again; what this client
 -- itself has to do is tried again a second later.
 Live.LATER = { ["engine sign"] = true, ["engine meet"] = true, ["engine sweep"] = true, ["engine show"] = true,
-	["engine write"] = true, ["engine publish"] = true, ["engine leaves"] = true, ["engine delete"] = true }
+	["engine paste"] = true, ["engine revoke"] = true, ["engine write"] = true, ["engine publish"] = true, ["engine leaves"] = true, ["engine delete"] = true }
 -- What runs inside an instance too: nothing else is begun there (Engine/Away.lua).
 Live.THERE = { ["engine raid"] = true, ["engine sign"] = true, ["engine write"] = true, ["engine show"] = true, ["engine publish"] = true,
 	["engine answer"] = true, ["engine announcement"] = true, ["engine key"] = true, ["engine direct"] = true, ["engine hand"] = true,
@@ -291,7 +291,9 @@ local function open()
 	ns.Executor:Run("check", "engine file", function(yield)   -- the file first: what is damaged must not be read
 		local checked = Eng.Vault.Check(g, yield, true)
 		if state.g ~= g or state.node then return end
-		state.facade, state.node = Live.Build({ g = g, guildKey = key, key = state.keys:Get(), roster = state.roster,
+		local own = state.keys:Get()
+		local again = own and Eng.Vault.Rekey(g, own.writer) or {}
+		state.facade, state.node = Live.Build({ g = g, guildKey = key, key = own, roster = state.roster, officerKey = function() return state.keys:ForOfficers() end,
 			gone = function() return state.g ~= g end, me = function() return me end, now = C.ServerTime, clock = clock, random = math.random, send = send,
 			-- today's rules of silence (SPEC-02 §4.8): in a fight, the pause after it and a boss encounter everything waits; in an instance,
 			-- on a flight and in a vehicle the raid's sets go on (Engine/Away.lua)
@@ -321,8 +323,8 @@ local function open()
 				end
 				if ns.Bus then ns.Bus:EmitPaced(yield, "STORE_CHANGED", set, id, origin, what) end
 			end })
-		local own = state.node.writer and checked.hurt[state.node.writer.key.writer]
-		for shelf in pairs(own or {}) do state.node.writer:Forget(shelf) end
+		for shelf in pairs(state.node.writer and checked.hurt[own.writer] or {}) do state.node.writer:Forget(shelf) end
+		for _, rev in ipairs(again) do state.node:Write(rev.s, rev.i, Eng.Revision.Body(rev), rev.k == 1, yield) end
 		state.node:Start()
 		state.openAt = clock()
 	end, { instance = true, onDrop = function() if state.g == g and not state.node then state.g, state.guild = nil, nil end end })   -- tried again by the tick
@@ -355,11 +357,17 @@ local function tick()
 		state.lookAt = t + 1
 		state.session:Look()
 	end
-	if not state.keys:Get() then
-		state.keys:Stir(("%.6f %s"):format(compat().Millis(), tostring(GetCursorPosition and GetCursorPosition() or "")))
-		if state.keys:Ready() and not state.making then
+	local making = state.fresh or not state.keys:Get() and state.keys
+	if making then
+		making:Stir(("%.6f %s"):format(compat().Millis(), tostring(GetCursorPosition and GetCursorPosition() or "")))
+		if making:Ready() and not state.making then
 			state.making = true
-			ns.Executor:Run("check", "engine key", function(yield) state.keys:Make(yield) state.making = nil open() end, { onDrop = function() state.making = nil end })
+			ns.Executor:Run("check", "engine key", function(yield)
+				making:Make(yield)
+				state.making = nil
+				if making == state.fresh then Live.Part.swap(making) elseif making == state.keys then open() end
+				if ns.Bus then ns.Bus:Emit("KEY_CHANGED") end
+			end, { onDrop = function() state.making = nil end })
 		end
 	end
 	if not state.g and state.session:State() == "confirmed" and t >= (state.tryAt or 0) then   -- the executor was full
@@ -448,6 +456,7 @@ function Live.DebugLines()
 	if state.node then for _, line in ipairs(state.node.gate:DebugLines()) do out[#out + 1] = line end end
 	return out
 end
-Live.state = state   -- for the tests
+Live.state = state   -- for Data/OwnKey.lua and the tests
+Live.Part = { open = open, stop = stop }
 
 if ns.OnEnable then ns.OnEnable(function() Live.Start() end) end

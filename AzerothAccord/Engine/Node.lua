@@ -11,7 +11,7 @@
 -- needs the shelf `page` is open, first(set) optional: true for the sets of the page that is open now, job(label, fn), intro(yield)
 -- the announcement of this key (Engine/Keys.lua), and those of Engine/Authority.lua and Engine/Writer.lua that come from the
 -- modules: sameAccount, rule, writers, standing, ends; gone(rev) and allGone(writer, set) of who left (Engine/Left.lua). changed(set, tag), known() (a new key), came(rev, sender) and event(name, ...) are
--- told what happens.
+-- told what happens. officerKey() optional: false while this computer's key was not made outside the game (SPEC-29 §10.3).
 local ADDON_NAME, ns = ...
 ns = ns or {}
 ns.Engine = ns.Engine or {}
@@ -61,7 +61,7 @@ function Node.New(host)
 	if host.key then
 		self.writer = Eng.Writer.New(ledger, host.key, g.writer, lhost)
 		authority:Know(host.key.writer, host.key.pk)
-		authority:Heard(host.key.writer, host.key.pk, host.me())
+		authority:Heard(host.key.writer, host.key.pk, host.me(), true)
 	end
 	self.keep = Eng.Retention.New(ledger, g.keep, self.writer)
 	self.gate = Eng.Gate.New({ ledger = ledger, authority = authority, guild = function() return self.guild end, may = host.may, now = host.now,
@@ -87,6 +87,12 @@ end
 
 function Node:IsOfficer() return self.host.roster:Member(self.host.me()) == "officer" end
 
+-- false while an officer has only a key that the game made: what they write as an officer waits for the other one (ENG-X8, ENG-X13).
+function Node:SignsAsOfficer() return not self.host.officerKey or self.host.officerKey() == true or not self:IsOfficer() end
+
+function Node:SealSoon() self.sealAt = self.sealAt or self.clock() + Node.BATCH end
+function Node:CareSoon() self.careAt = math.min(self.careAt, self.clock() + 1) end
+
 -- A login, or the return of the guild: the beacons begin, and the key is announced.
 function Node:Start()
 	self.gossip.GUILD:Start()
@@ -99,6 +105,7 @@ function Node:Start()
 		end
 	end
 	self.introAt = self.clock() + 5 + self.random() * 10
+	self:RevokeAgain()
 	for _, e in pairs(self.exchanges) do e:LookAgain() end
 end
 
@@ -122,9 +129,10 @@ end
 function Node:Write(set, id, body, mark, yield, more)
 	if not self.writer then return nil, "key" end
 	if not self.host.may("own") then return nil, "guild" end
+	if Sets.Standing(set, id) and not self:SignsAsOfficer() then return nil, "officer key" end
 	local leaf, rev = self.writer:Write(set, id, body, mark, yield, nil, more)
 	if leaf then
-		self.sealAt = self.sealAt or self.clock() + Node.BATCH
+		self:SealSoon()
 		if Sets.Get(set).raid or Sets.Get(set).shelf == "officer" then self.raidAt = self.raidAt or self.clock() + Node.BATCH end
 	end
 	return leaf, rev
@@ -137,7 +145,7 @@ function Node:View(set, id) return Eng.Policy.View(self.ledger, set, id) end
 function Node:Withdraw(leaf, rev)
 	if not self.writer or rev.w ~= self.writer.key.writer or not self.host.may("own") or not self.ledger:Entry(leaf, rev) then return end
 	self.writer:LeaveOut(leaf, Sets.SHELVES[Sets.Get(rev.s).shelf])
-	self.sealAt = self.sealAt or self.clock() + Node.BATCH
+	self:SealSoon()
 end
 
 -- Signs what is new and tells the others, from the list before.
@@ -198,6 +206,7 @@ function Node:Got(kind, bytes, dist, sender)
 	elseif kind == "U" then self.job("receive", function(yield) self.exchanges[audience]:OnUnit(bytes, sender, yield, dist == "WHISPER") end)
 	elseif kind == "I" then self:OnIntro(bytes, sender)
 	elseif kind == "Q" then self:OnWho(bytes)
+	elseif kind == "R" then self:OnRevoke(bytes, sender)
 	elseif kind == "E" then self.services:OnShort(bytes, sender) end
 end
 
@@ -216,6 +225,7 @@ function Node:OnIntro(bytes, sender)
 			self.officersHeard[from] = self.clock()
 		end
 		self.services:Newcomer()
+		self:RevokeAgain()
 		if why == nil then                          -- a new key here: its confirmations, its contents
 			self.careAt = math.min(self.careAt, self.clock() + 10 + self.random() * 20)
 			if self:IsOfficer() and not self.introAt then self.introAt = self.clock() + Eng.Gossip.Jitter(self, 20) self.introIf = true end
@@ -294,9 +304,10 @@ function Node:Care()
 				end, yield)
 			end
 		end
-		if not self.writer or not self:IsOfficer() then return end
+		if not self.writer or not self:IsOfficer() or not self:SignsAsOfficer() then return end
 		-- every officer hears a new key at the same moment: each waits a time of its own, then looks again whether it is needed
-		local t, due = self.clock(), {}
+		local t = self.clock()
+		local due = self:WriteRevocations(t)
 		for _, c in ipairs(authority:ToConfirm(self.writer.key.writer)) do
 			local key = c.writer .. c.guid
 			local at = self.confirmAt[key] or t + Node.CONFIRM[1] + self.random() * (Node.CONFIRM[2] - Node.CONFIRM[1])
@@ -306,7 +317,7 @@ function Node:Care()
 			end
 		end
 		self.confirmAt = due
-		if self.writer:Endorse(yield) then self.sealAt = self.sealAt or self.clock() + Node.BATCH end
+		if self.writer:Endorse(yield) then self:SealSoon() end
 	end)
 end
 
@@ -337,6 +348,7 @@ function Node:Tick()
 			self.gossip.GUILD:Tick()
 			self.exchanges.GUILD:Tick()
 			self.services:Tick()
+			self:TickRevoke(t)
 			if self:IsOfficer() then
 				if not self.gossip.OFFICER.turnAt then self.gossip.OFFICER:Start() end
 				self.gossip.OFFICER:Tick()
