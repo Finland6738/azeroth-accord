@@ -182,6 +182,7 @@ local function show(self, set, id)
 	end
 	if rec then
 		if old and leaf == leaves[id] then rec = old                      -- the same version: the same table
+			if rec.rev == 1 and v.rev and #v.others > 0 then rec.rev = v.rev.t end   -- the other first version came after it
 		elseif rec == v.rev then
 			rec = dress(self, Facade.Record(v.rev, v.body), name)
 			if rec and rec.rev == 1 and #v.others > 0 then rec.rev = v.rev.t end   -- two first versions: a page that keeps "the one I opened" sees them apart
@@ -467,8 +468,9 @@ function Facade:Close()
 end
 
 -- Who a version came from, when it was just written: the auctions ask (`arrived`), because a bid may claim an earlier time than the
--- one it was heard at. One that its author tells again, to somebody who came in later, is not such a case.
-Facade.LIVE = 120   -- seconds
+-- one it was heard at. One that its author tells again, or that got lost and was asked for, is not such a case: under the 30 s that
+-- the auctions allow (Auction.SKEW), or a bid made in time would turn into one made after the end on some computers only.
+Facade.LIVE = 25   -- seconds
 function Facade:Came(rev, sender)
 	local def = self.host.defs[TOGETHER[rev.s] or rev.s]
 	if def and def.arrived and sender and self.host.node.host.now() - Revision.Time(rev.t) <= Facade.LIVE then self.came[rev.s .. "|" .. rev.i] = sender end

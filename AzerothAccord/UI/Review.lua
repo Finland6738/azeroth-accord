@@ -3,7 +3,7 @@
 --
 -- Left   what waits for an officer: two versions of one record, and the changes of somebody who is an officer no more
 -- Right  the two texts side by side, each with who wrote it and when; what the other one does not have is bright, the rest dim. Under
---        each one its button: a choice is one click on the row and one on the button
+--        each one its button: a choice is one click on the row and one on the button. The two weigh the same: neither choice is recommended
 -- More than two versions: the arrows over the right text go from one to the next.
 -- The choice itself is Engine/States.lua (Settle, Confirm, Refuse).
 local ADDON_NAME, ns = ...
@@ -96,7 +96,7 @@ local function pane(f, side)
 		local v = (self:GetVerticalScroll() or 0) - delta * View.WHEEL
 		self:SetVerticalScroll(min(max(0, p.height - (self:GetHeight() or 0)), max(0, v)))
 	end)
-	p.keep = Widgets.Button(p, { icon = ns.Assets.ActionIcon("REV_KEEP"), text = L["REV_KEEP"], style = side == 1 and "tonal" or "filled", dense = true,
+	p.keep = Widgets.Button(p, { icon = ns.Assets.ActionIcon("REV_KEEP"), text = L["REV_KEEP"], style = "tonal", dense = true,
 		onClick = function() View:Choose(side) end })
 	p.keep:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 0, 4)
 	Widgets.Tooltip.Attach(p.keep, function() return p.tip and { p.keep:GetLabel(), { text = p.tip, token = "text-2" } } end, "TOP")

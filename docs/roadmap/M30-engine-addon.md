@@ -64,5 +64,5 @@
 - Depends on: M30.4, M30.5
 - Scope: every test with the new engine, one process for each file; the comparison of time, memory, file and traffic.
 - Done when:
-  - [ ] *Must still pass* is green; each rewritten test has its reason; the owner has seen the pages and approves M31.
+  - [ ] *Must still pass* is green; each rewritten test has its reason; the owner has seen the pages and approves M31. On 2026-12-16 every test file ran on the engine, five defects were corrected and each rewritten test has its reason ([annex C](../specs/SPEC-29-m30-report.md)). Open: two limits of traffic (and so two tests that are not green), and the owner's word. What to look at in the game is one list, [`docs/checklists/M30.md`](../checklists/M30.md).
 - Suggested: Sonnet, high.

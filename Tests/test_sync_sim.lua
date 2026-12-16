@@ -38,6 +38,9 @@ local function all(n) local t = {} for i = 1, n do t[i] = i end return t end
 describe("the sync between a few clients", function()
 	it("a local change reaches the online guildmates after the batch", function()
 		local sim = Sim.new{ clients = 3, seed = 3 }
+		-- on the new engine they have met first: each knows the others' keys and lists (a change in the first seconds after a
+		-- login waits for that)
+		if Mock.engine then sim:advance(120) end
 		write(sim:client(1))
 		sim:advance(3)
 		isNil(sim:client(2):addon().Store:Get("accounts", sim:client(1):guid()), "not before the 5-second batch")
@@ -55,7 +58,9 @@ describe("the sync between a few clients", function()
 		write(sim:client(4))
 		local ok, took = sim:advanceUntil(function() return converged(sim, all(4)) end, 120)
 		truthy(ok, "the late joiner converged")
-		truthy(took <= 60, "within a minute of logging in, took " .. took)
+		-- the new engine: two minutes for what a newcomer opens first (ENG-N6)
+		truthy(took <= (Mock.engine and 120 or 60), "within a minute of logging in (two on the new engine), took " .. took)
+		if Mock.engine then T.log(("a late joiner on the new engine: in step after %.0f s"):format(took)) end
 		eq(#fingerprint(sim:client(4)) > 0, true)
 	end)
 
@@ -141,11 +146,19 @@ describe("the sync between a few clients", function()
 		sim:advance(400)   -- everybody has said hello
 		local dropped = false
 		sim:setLoss(function(from, to, entry)
-			if dropped or from.index ~= 1 or to.index ~= 2 or not entry.message:find("|REC|", 1, true) then return false end
+			-- on the new engine there is no REC: the first packet of its data is the one that gets lost
+			local data = Mock.engine and entry.prefix == "AzAccord3d" or not Mock.engine and entry.message:find("|REC|", 1, true)
+			if dropped or from.index ~= 1 or to.index ~= 2 or not data then return false end
 			dropped = true
 			return true
 		end)
 		write(sim:client(1))   -- two records, one time, two RECs
+		if Mock.engine then
+			-- the lists say what client 2 lacks, and it asks for it (SPEC-29 §9.2, ENG-F7)
+			truthy(sim:advanceUntil(function() return converged(sim, all(3)) end, 180), "client 2 asked for what it lacked")   -- ENG-N5
+			truthy(dropped)
+			return
+		end
 		sim:advance(10)
 		truthy(dropped)
 		local S, guid = sim:client(2):addon().Store, sim:client(1):guid()
@@ -222,8 +235,9 @@ describe("the sync between a few clients", function()
 		truthy(ok, "the guild took the new write and every client agrees")
 		local mine = c:addon().Store:Get("accounts", c:guid())
 		eq(mine.n, 9, "its own new content stayed")
-		truthy(mine.rev > 3, "past the guild's revisions: " .. mine.rev)
 		eq(c:addon().Store:Get("contacts", c:guid()).n, 9)
+		if Mock.engine then return end   -- a version has no number to pass, and nothing is sent back: the two are settled by their moment
+		truthy(mine.rev > 3, "past the guild's revisions: " .. mine.rev)
 		for i = 1, 3 do eq(sim:client(i):addon().Sync.state.stats.refused, 0, "client " .. i) end
 		truthy(sim:client(1):addon().Sync.state.stats.sentBack >= 1, "the officer sent the records back")
 	end)

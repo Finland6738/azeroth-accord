@@ -64,7 +64,7 @@ local function contentsOf(self, bytes, at, sender, yield, alone, writer, leaves)
 		if not rev then break end
 		at, i = nextAt, i + 1
 		local leaf = leaves and leaves[i]
-		if self.node.wants(rev.s) then
+		if self.node.wants(rev.s) or self.node.fresh(rev.s, rev.t) then
 			local word, why
 			word, why, leaf = self.node.gate:Revision(rev, sender, yield, leaf)
 			if word == "taken" then

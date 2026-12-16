@@ -39,6 +39,9 @@ function Node.New(host)
 		gossip = {}, exchanges = {}, whoAsked = {}, confirmAt = {} }, Node)
 	self.job = function(label, fn) return host.job("engine " .. label, fn) end
 	self.wants = function(set) return host.wants(set) or self.byHand ~= nil and self.byHand.set == set end
+	-- a change made while one is here arrives at once in any case (SPEC-29 §9.2), in the pages' sets too: their notices need it
+	local since = host.now()
+	self.fresh = function(set, stamp) local def = Sets.Get(set) return def ~= nil and def.shelf == "page" and Revision.Time(stamp) >= since end
 	self.guild = Seal.Guild(host.guildKey)
 	local authority = Eng.Authority.New({ roster = host.roster, today = function() return Revision.Day(host.now()) end, sameAccount = host.sameAccount,
 		rule = host.rule, writers = host.writers, standing = host.standing }, g.writers)
@@ -61,7 +64,7 @@ function Node.New(host)
 	if host.key then
 		self.writer = Eng.Writer.New(ledger, host.key, g.writer, lhost)
 		authority:Know(host.key.writer, host.key.pk)
-		authority:Heard(host.key.writer, host.key.pk, host.me(), true)
+		if host.me() then authority:Heard(host.key.writer, host.key.pk, host.me(), true) end   -- a client without GUIDs
 	end
 	self.keep = Eng.Retention.New(ledger, g.keep, self.writer)
 	self.gate = Eng.Gate.New({ ledger = ledger, authority = authority, guild = function() return self.guild end, may = host.may, now = host.now,

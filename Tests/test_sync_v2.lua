@@ -131,7 +131,8 @@ describe("who vouches (SYN-11, SYN-16)", function()
 		isNil(S():Get("contacts", BOB))
 		Mock.Advance(V().HOLD_TTL + 1)
 		eq(V():Waiting(), 0)
-		eq(S().stats.reasons.timeout, 1, "no vouched row: dropped and counted as timeout")
+		-- the new engine holds nothing back to wait for a row: what a carrier signs in another's name is never shown
+		if not Mock.engine then eq(S().stats.reasons.timeout, 1, "no vouched row: dropped and counted as timeout") end
 		isNil(S():Get("contacts", BOB))
 	end)
 end)
@@ -838,7 +839,10 @@ describe("in the simulator", function()
 			blocking = true
 			local sim = Sim.new{ clients = 4, officers = { 2 }, seed = seed, manifest = true, latency = { 0.05, 0.3 },
 				-- the newcomer (4) misses every record while the others are online, never the rows
-				loss = function(from, to, entry) return blocking and to.index == 4 and entry.message:find("^%d|REC|") ~= nil end }
+				-- on the new engine there is no REC and no row: it misses everything of the data lane, lists and contents
+				loss = function(from, to, entry)
+					return blocking and to.index == 4 and (Mock.engine and entry.prefix == "AzAccord3d" or entry.message:find("^%d|REC|") ~= nil)
+				end }
 			sim:advance(5)
 			local author, member, newcomer = sim:client(1), sim:client(3), sim:client(4)
 			local guid1 = Sim.guidOf(1)
@@ -846,18 +850,21 @@ describe("in the simulator", function()
 			sim:advance(360)   -- the rows are announced no sooner than ANNOUNCE_AFTER_LOGIN after the login
 			notNil(member:addon().Store:Get("contacts", guid1), "seed " .. seed .. ": the member got it first hand")
 			isNil(newcomer:addon().Store:Get("contacts", guid1), "seed " .. seed .. ": the newcomer missed it")
-			notNil(newcomer:addon().Vouch:Valid(guid1, "contacts"), "seed " .. seed .. ": the row announced by its author")
+			if not Mock.engine then notNil(newcomer:addon().Vouch:Valid(guid1, "contacts"), "seed " .. seed .. ": the row announced by its author") end
 			author:logout()
 			sim:client(2):logout()
 			sim:advance(30)
 			blocking = false
-			local result = newcomer:addon().Sync:RequestSet("contacts", guid1)
-			eq(result, "sent", "seed " .. seed .. ": asked of a member (SYN-15: a row vouched earlier)")
-			sim:advance(60)
+			if Mock.engine then sim:advance(600)                    -- the beacons say what it lacks, and it asks whoever is here
+			else
+				local result = newcomer:addon().Sync:RequestSet("contacts", guid1)
+				eq(result, "sent", "seed " .. seed .. ": asked of a member (SYN-15: a row vouched earlier)")
+				sim:advance(60)
+			end
 			local got = newcomer:addon().Store:Get("contacts", guid1)
 			notNil(got, "seed " .. seed .. ": carried by the member and accepted")
 			eq(got.battleTag, "Author#1")
-			eq(newcomer:addon().Vouch:Stats().carried, 1)
+			if not Mock.engine then eq(newcomer:addon().Vouch:Stats().carried, 1) end
 		end
 	end)
 end)

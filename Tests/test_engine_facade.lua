@@ -115,6 +115,21 @@ describe("the facade", function()
 		for _, x in ipairs({ a, b, c }) do eq(x.facade:Get("news", "N:2").text, "chosen") isNil(x.facade:State("news", "N:2")) end
 	end)
 
+	it("two first versions have the same number on every computer, whichever came first (ENG-F10)", function()
+		local net = guild(3, { 1, 2 })
+		local a, b, c = net.clients[1], net.clients[2], net.clients[3]
+		for _, x in ipairs({ a, b, c }) do x.facade:Records("news") end
+		a.facade:Put("news", "N:1", { text = "of the first" })
+		b.facade:Put("news", "N:1", { text = "of the second" })          -- before either has heard of the other
+		net:advance(120)
+		local shown = c.facade:Get("news", "N:1")
+		truthy(shown.rev > 1, "a page that keeps the number it opened sees that there is another one")
+		for _, x in ipairs({ a, b }) do
+			eq(x.facade:Get("news", "N:1").text, shown.text, x.name)
+			eq(x.facade:Get("news", "N:1").rev, shown.rev, x.name)
+		end
+	end)
+
 	it("after a /reload the same records are there, with no event", function()
 		local net = guild(2, { 1 })
 		local a = net.clients[2]

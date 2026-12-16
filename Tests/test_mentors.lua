@@ -691,7 +691,9 @@ describe("the mentor offers between clients", function()
 					for h = 0, 167 do levels[h] = (h + i) % 5 == 0 and 3 or 0 end
 					truthy(c:addon().Store:Put("avail", c:guid(), { p = AV_.Encode(levels), w = 4 }))
 				end
-				if with and i % 10 == 3 and c.online then
+				-- On the new engine the modules know their guild some seconds after a login (SPEC-29 §6.5): until then nothing can be
+				-- written, and the mentor joins or leaves a step later.
+				if with and i % 10 == 3 and c.online and not (Mock.engine and c:addon().Engine.Live.Opening()) then
 					if not joinedAt[i] and step >= i then
 						joinedAt[i] = step
 						joins = joins + 1

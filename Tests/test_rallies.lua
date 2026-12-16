@@ -411,7 +411,11 @@ describe("the traffic of the rallies (SPEC-09 §7)", function()
 		for half = 0, 89 do
 			if with and half % 10 == 0 then
 				local c = sim:client(1 + half / 10 * 5)
-				if not c.online then c:login() end
+				if not c.online then
+					c:login()
+					-- on the new engine the modules know their guild some seconds after a login (SPEC-29 §6.5): the call waits for that
+					if Mock.engine then sim:advanceUntil(function() return not c:addon().Engine.Live.Opening() end, 30) end
+				end
 				local rec = c:addon().Rallies:Call({ kind = "pvp", text = "the crossroads, north road", ahead = 600, duration = 1800 })
 				if rec then current, calls = rec.id, calls + 1 end
 			end

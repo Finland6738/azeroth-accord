@@ -139,6 +139,7 @@ describe("an Italian client on screen", function()
 		for _, rec in pairs(S():Records("bankreq")) do if rec.reason then list[#list + 1] = rec.reason end end
 		for _, set in ipairs(A().Store.SET_ORDER) do list[#list + 1] = set end
 		for key in pairs(A().GuildKey:Data() or {}) do list[#list + 1] = tostring(key) end
+		for _, part in ipairs(A().GuildKey:SizeParts() or {}) do list[#list + 1] = part.name end   -- the new engine's file too
 		table.sort(list, function(a, b) return #a > #b end)
 		return list
 	end

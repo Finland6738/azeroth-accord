@@ -203,11 +203,11 @@ local function missing(self, writer, shelf, confirmed, only)
 	local node, out, seen = self.node, {}, {}
 	local function refused(leaf) return node.gate:IsRefused(leaf) end
 	for _, e in ipairs(node.ledger:Missing(writer, shelf, nil, refused)) do
-		if e.s == only or not only and node.wants(e.s) then out[#out + 1], seen[e.l] = e, true end
+		if e.s == only or not only and (node.wants(e.s) or node.fresh(e.s, e.t)) then out[#out + 1], seen[e.l] = e, true end
 	end
 	if only then return out end
 	for _, c in ipairs(confirmed or self:Confirmed()) do
-		if c.w == writer and c.shelf == shelf and not seen[c.l] and not node.ledger.revs[c.l] and node.wants(c.s) and not refused(c.l)
+		if c.w == writer and c.shelf == shelf and not seen[c.l] and not node.ledger.revs[c.l] and (node.wants(c.s) or node.fresh(c.s, c.t)) and not refused(c.l)
 			and node.ledger:EndorsedNow(c.l) then out[#out + 1] = c end
 	end
 	return out

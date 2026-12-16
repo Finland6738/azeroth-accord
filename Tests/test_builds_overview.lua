@@ -255,6 +255,7 @@ describe("the notices (SPEC-24 §11)", function()
 		eq(A().Config:Get("account.settings.notify.buildkit.toast"), true, "a toast by default")
 		eq(A().Config:Get("account.settings.notify.buildkit.chat"), true)
 		Mock.Advance(N().LOGIN_MAX + 5)   -- past the login window, where notices of a kind come out as one (NTF-05)
+		accept("builds", build({ edited = now() - 20 }))          -- the version that is changed: on the new engine a lone one is new
 		accept("builds", build({ rev = 2, edited = now() - 10 }))
 		accept("buildkit", gear())
 		accept("buildkit", prio())

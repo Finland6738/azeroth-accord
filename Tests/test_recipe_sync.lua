@@ -293,7 +293,7 @@ describe("a recipe list reaches the whole guild inside the traffic budget (M3.3)
 				if not sim:client(i):addon().Store:Get("recipes", sim:client(1):guid() .. ":171") then return false end
 			end
 			return true
-		end, 60)
+		end, Mock.engine and 180 or 60)
 		truthy(ok, "all 20 clients hold the list")
 		local st = sim:stats()
 		for i = 2, 20 do
@@ -303,7 +303,8 @@ describe("a recipe list reaches the whole guild inside the traffic budget (M3.3)
 			eq(sim:client(i):addon().Store.stats.rejected, 0)
 		end
 		T.log(("list of 400 recipes: %.1f s to reach 20 clients, %d message(s), %d bytes sent in all"):format(took, st.sent.msgs, st.sent.bytes))
-		truthy(took <= 15, "took " .. took)
+		-- on the new engine a content of this size is not sent unasked: who lacks it asks (SPEC-29 §9.3); ENG-N5: 3 minutes
+		truthy(took <= (Mock.engine and 180 or 15), "took " .. took)
 		truthy(st.perClient[1].sent.bytes <= 2500, "the author sent " .. st.perClient[1].sent.bytes .. " bytes")
 		truthy(st.sent.bytes <= 4000, "the whole guild sent " .. st.sent.bytes .. " bytes")
 	end)
@@ -329,28 +330,38 @@ describe("a recipe list reaches the whole guild inside the traffic budget (M3.3)
 		sim:advance(30)
 		local st = sim:stats()
 		T.log(("late login with a 400-recipe list in the guild: %.0f s, %.1f KB for the whole guild"):format(took, st.sent.bytes / 1024))
-		truthy(st.sent.bytes <= 8 * 1024, "within the 8 KB cost of a login (SPEC-02 §4): " .. st.sent.bytes)
+		-- the new engine's limit for one login is that of its own specification, ENG-N4: 10 KB
+		truthy(st.sent.bytes <= (Mock.engine and 10 or 8) * 1024, "within the cost of a login (SPEC-02 §4, ENG-N4): " .. st.sent.bytes)
 	end)
 
 	it("a list that did not change adds no traffic at all", function()
 		local ids = bigList()
-		local sim = Sim.new{ clients = 10, officers = { 1 }, seed = 51, setup = function(M, i)
-			if i == 1 then
-				M.tradeskill.AddAllRecipeIDs()
-				M.tradeskill.own = { { name = "Alchemy", skillLine = ALCHEMY, rank = 285, maxRank = 300, recipes = ids } }
+		local function run(events)
+			local sim = Sim.new{ clients = 10, officers = { 1 }, seed = 51, setup = function(M, i)
+				if i == 1 then
+					M.tradeskill.AddAllRecipeIDs()
+					M.tradeskill.own = { { name = "Alchemy", skillLine = ALCHEMY, rank = 285, maxRank = 300, recipes = ids } }
+				end
+			end }
+			sim:advance(60)
+			sim:client(1).Mock.tradeskill.open = 1
+			sim:client(1).Mock.Fire("TRADE_SKILL_SHOW")
+			sim:advance(60)
+			sim:resetStats()
+			for _ = 1, 5 do
+				if events then sim:client(1).Mock.Fire("TRADE_SKILL_LIST_UPDATE") end
+				sim:advance(30)
 			end
-		end }
-		sim:advance(60)
-		sim:client(1).Mock.tradeskill.open = 1
-		sim:client(1).Mock.Fire("TRADE_SKILL_SHOW")
-		sim:advance(60)
-		sim:resetStats()
-		for _ = 1, 5 do
-			sim:client(1).Mock.Fire("TRADE_SKILL_LIST_UPDATE")
-			sim:advance(30)
+			eq(sim:client(1):addon().Store:Get("recipes", sim:client(1):guid() .. ":171").rev, 1)
+			return sim:stats()
 		end
-		eq(sim:client(1):addon().Store:Get("recipes", sim:client(1):guid() .. ":171").rev, 1)
-		local st = sim:stats()
+		local st = run(true)
+		-- on the new engine there is no HELLO, and the beacons of ten clients are more than that: the same guild without the
+		-- events has to send the very same bytes
+		if Mock.engine then
+			eq(st.sent.bytes, run(false).sent.bytes, "the events added traffic")
+			return
+		end
 		truthy(st.sent.bytes < 1500, "only the regular HELLOs: " .. st.sent.bytes)
 	end)
 end)

@@ -756,11 +756,26 @@ describe("the traffic of the kit", function()
 		end
 		local total, guides = 0, 0
 		if how then
+			-- on the new engine the moment of a version is signed and cannot be changed afterwards: the writer says nothing
+			-- while it writes, every clock goes two days on, and it comes in again with nothing waiting to be sent
+			if Mock.engine then sim:client(1):restrict({ lockdown = true }) end
 			total, guides = sets(sim:client(1), how)
 			-- held by its writer only, written over the days before (30 revisions an hour at most): nothing of it waits
 			-- for the batch, and the others learn it from the summaries
 			local A1 = sim:client(1):addon()
-			for _, rec in pairs(A1.Store:Records("buildkit")) do
+			if Mock.engine then
+				sim:advance(300)                            -- a long content is written a moment later, one after the other
+				sim.epoch = sim.epoch + 2 * 86400
+				for _, c in ipairs(sim.clients) do
+					if c.online then c.Mock.SetServerTime(sim.epoch + math.floor(sim.time)) end
+				end
+				sim:client(1):logout()                       -- what waited to be sent goes with the session
+				sim:client(1):restrict({ lockdown = false })
+				sim:client(1):login()
+				watch(sim:client(1))
+				sim:resetStats()                             -- the time of the writing is not part of the exchange
+			end
+			for _, rec in pairs(not Mock.engine and A1.Store:Records("buildkit") or {}) do
 				rec.time = rec.time - 2 * 86400
 				if rec.created then rec.created = rec.created - 2 * 86400 end
 			end
@@ -768,9 +783,11 @@ describe("the traffic of the kit", function()
 			A1.Sync:Invalidate()
 			-- a guide saved goes once on GUILD (SPEC-24 §7.7): the other officers online then hold it, so a reader may
 			-- ask any of them (the gear sets and priorities stay with their writer only, as in M18.10 and M18.11)
+			-- On the new engine nothing is put into them: no record of today's protocol enters it (SPEC-29 annex B), and the
+			-- guides travel with the shelf of the pages.
 			for _, o in ipairs(OFFICERS) do
 				local co = sim:client(o)
-				if o ~= 1 and co.online then
+				if o ~= 1 and co.online and not Mock.engine then
 					for id, rec in pairs(A1.Store:Records("buildkit")) do
 						if A1.BuildKit.Parse(id) == "guide" then
 							truthy(co:addon().Store:Accept("buildkit", rec, { sender = sim:client(1).name, dist = "GUILD" }))

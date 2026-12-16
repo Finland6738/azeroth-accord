@@ -181,6 +181,7 @@ describe("To review, the officers' page", function()
 		eq(#A().ReviewView.Items(), 1)
 		f.rows[1]:Click()
 		local one, two = f.panes[1], f.panes[2]
+		eq(one.keep.kind, "tonal") eq(two.keep.kind, "tonal")          -- two equal choices: none is drawn as the recommended one
 		local function text(p) local out = {} for _, l in ipairs(p.lines) do if l:IsShown() then out[#out + 1] = l:GetText() end end return table.concat(out, "|") end
 		matches(text(one), "Theirs") matches(text(two), "Mine")
 		matches(one.who:GetText(), "Officer")

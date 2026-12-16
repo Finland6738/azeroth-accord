@@ -130,11 +130,11 @@ describe("an officer writes a stat priority (BKT-12, BKT-13, BKT-14)", function(
 		eq(K():GearCount(), 0, "a priority is not a gear set")
 		local again = K():SavePrio("WARRIOR", "FURY", "raid", { rows = rows({ { "STR" } }) }, rec.rev)
 		eq(again.rev, 2)
-		local removed = K():RemovePrio("WARRIOR", "FURY", "raid", 2)
+		local removed = K():RemovePrio("WARRIOR", "FURY", "raid", again.rev)   -- the version that was read is given back
 		eq(removed.del, true); isNil(removed.s); isNil(removed.note)
 		isNil(K():Prio("WARRIOR", "FURY", "raid"))
 		eq(select(2, K():RemovePrio("WARRIOR", "FURY", "raid")), "missing")
-		eq(K():SavePrio("WARRIOR", "FURY", "raid", { rows = rows({ { "AGI" } }) }, 3).rev, 4)
+		eq(K():SavePrio("WARRIOR", "FURY", "raid", { rows = rows({ { "AGI" } }) }, removed.rev).rev, 4)
 	end)
 
 	it("refuses bad fields before they leave", function()

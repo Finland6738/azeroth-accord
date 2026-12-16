@@ -71,6 +71,28 @@ Each of these tests is still whole on today's engine. `test_engine_backup` runs 
 | **gone:** the greeting of a big guild is a BHELLO of at most 512 B, one peer answers it with a DIGEST | `test_hardening` (block summary, 2 tests) | the engine has no greeting nor summary: its beacon is one size in any guild and a difference is answered once (`test_engine_discovery`, T1 and *is kept for oneself when two different senders said the same*) |
 | a table of bank requests filled by hand for the sizes and the clear | `test_settings` | the record comes from its author's computer (`Accept`), or is written (`Put`); *Clear guild data* empties the file and the harness makes the node again from it (`Tests/lib/engine_store.lua`); the real node is in `test_engine_clear` |
 
+## The whole suite (M30.6)
+
+The simulations of a whole guild (50 clients) had been left out of the runs of M30.1 to M30.5, and ran on the engine for the first time here. Each test is still whole on today's engine.
+
+| What the test looked at | Where | On the new engine |
+|---|---|---|
+| guides put into the other officers by `Store:Accept`, as if their one message had reached them | `test_buildkit` (the traffic of the kit) | nothing is put into them: no record of today's protocol enters the engine, and the guides travel with the shelf of the pages; the checks and the caps are the same |
+| a list of 400 recipes reaches 20 clients within 15 s | `test_recipe_sync` (*one scan of one member*) | within 3 minutes (ENG-N5): a content of this size follows when it is asked for. The bytes are checked as before. **Slower than today** |
+| a login with a 400-recipe list to bring costs under 8 KB | `test_recipe_sync` (*a client that logs in later*) | under 10 KB (ENG-N4). **Exceeded: 11.3 KB** ([annex C §5](SPEC-29-m30-report.md)) |
+| an unchanged list costs under 1,500 bytes, the `HELLO`s of ten clients | `test_recipe_sync` (*a list that did not change*) | the same guild with and without the events sends the very same bytes |
+| a changed build given as one record of `rev` 2 | `test_builds_overview` (the notices) | the version that it changes comes first: a lone version is a new one, whatever its number |
+| the version read given back as the number 2, the removed one as 3 | `test_stats` | the number of the record that was read is given back |
+| the names of the engine's tables in *Saved data* taken for foreign words | `test_ui_texts` | they are names of saved data, like the sets and tables of today |
+| a client with no page open does not get a record written while it is there | `test_engine_members` (*a view that needs one member's records*) | it does (SPEC-29 §9.2, a defect corrected in M30.6): the client that asks comes in after the record was written |
+| a mentor joins or leaves at the very step of the login | `test_mentors` (the three simulations of 50 clients) | the modules know their guild some seconds after a login (SPEC-29 §6.5): the mentor acts a step later; the joins, leaves and caps are checked as before |
+| a rally called at the very step of the caller's login | `test_rallies` (the traffic of the rallies) | the caller waits some seconds for the guild's data; the nine calls and the caps are checked as before |
+| gear sets dated two days back by changing the record after it was written | `test_buildkit` (the traffic of the kit) | the moment of a version is signed: the writer is silent while it writes, every clock then goes two days on and the writer comes in again; the statistics start after that. **The caps are exceeded on the new engine** ([annex C §5](SPEC-29-m30-report.md)) |
+| a change is everywhere right after the 5 s batch, written at once after the start | `test_sync_sim` (*a local change reaches the online guildmates*) | the same limit, once the clients have met (two minutes): in the first seconds after a login they do not know each other's keys yet, and the change waits for that |
+| a late joiner is in step within 60 s | `test_sync_sim` | within 120 s (ENG-N6): no `HELLO` is answered at once. **Slower than today** |
+| the second of two `REC` is lost and asked for at the next `HELLO` | `test_sync_sim` (*a lost record written in the same second*) | the first packet of the engine's data is lost, and the lists bring it back (ENG-F7) |
+| after NET-01 the own version has a higher number than the guild's, and the officer sent the records back | `test_sync_sim` | only the content is asked for: versions have no number to pass, and nothing is sent back |
+
 ## `test_sync_levels.lua`
 
 | Group | Test | | Reason |

@@ -286,6 +286,7 @@ Rules of the facade, each with a test (`engine_facade`, `engine_live`); what the
 - **"Not known yet" is never a no.** Many rules ask whether two characters are one player's. While the list of characters that could say so is not here, the record waits. A *no* for that reason is kept like one about a right, and looked at again when such a list changes; before, it was remembered for 30 days.
 - **A deletion mark has no content.** Where a module judges a deletion by the fields of the record, it gets those of what the mark deletes.
 - **The modules learn the guild when its data can be read:** the lists checked, every record ready, the first picture of the roster there and a key to write with. Without one of the last two it goes on after 60 seconds. This work is also done inside an instance, so that a `/reload` in a raid does not leave the player without the guild's data. Nothing is written into today's tables meanwhile. ESTIMATE for 5,379 records: 3 to 4 seconds of work, about half a minute at 2 ms per frame. Today there is no such wait. **To be measured in M26.6 and judged in M30.6.**
+- **A bid is heard live only if it comes at once** (M30.6). The auctions count a bid heard from its own bidder more than 30 s after the click at its arrival (AUC-05). A version counts as heard live only if it comes within 25 s of its writing (`Facade.LIVE`): a packet that got lost and was asked for comes later, and must not turn a bid made in time into one made after the end. Until M30.6 the limit was 120 s, and such a bid was lost for the seller. **Today's engine can lose it too:** there a lost packet is recovered after some minutes, past the settling of the auction.
 - **An error in the rule of a module** costs the record that it was about; the others are shown.
 - **Records that wait for each other** (a sold auction for the bid that won it, and that bid for its auction): a module that asks for a record that is here and waits for another one gets it. Who comes later sees both.
 - **A set is judged whole.** When its table is made, what waits for another record of the set is looked at again, and the ends that depend on another record (an order and the crafter's part of it) are judged when all of them are there. `Store:Prune` asks the facade every hour, as today.
@@ -337,7 +338,7 @@ ESTIMATE from ENG-V5, for a guild of 60 authors with 5,379 records. 2 ms per fra
 
 Memory and disk, ESTIMATE: 31 bytes per record in the lists, about 90 bytes per seal and up to 1.5 KB of known sessions per writer, about 100 bytes per record for its version. The saved file does not grow (0.89 times today's, measured offline in M27.6), plus at most 1 MB of grace. During the safety period the old data stay beside it.
 
-**The facade adds the records as tables** (§6.5), which is what today's whole store is: for 5,374 records about 12 MB in memory beside the 10 MB of the engine, so nearly twice today's (ESTIMATE from the two measures of M27.6, not measured together). That misses the goal of M30, *memory not worse than today's*. M30.6 measures it. A way out that was not tried: a content that is shown as a table needs no text, because the text can be made again from it.
+**The facade adds the records as tables** (§6.5), which is what today's whole store is: for 5,374 records about 12 MB in memory beside the 10 MB of the engine, so nearly twice today's (ESTIMATE from the two measures of M27.6, not measured together). That misses the goal of M30, *memory not worse than today's*. **M30.6 measured it: about four times** (35.5 MB against 8.9 for 5,336 records, offline; [annex C §5.1](SPEC-29-m30-report.md#51-time-memory-file-login)). A way out that was not tried: a content that is shown as a table needs no text, because the text can be made again from it.
 
 ### 7.2 Simpler, measured
 
@@ -353,6 +354,8 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 **On 2026-12-15, with the officers' sets and the group finder's messages (M30.3): 8,532**, counted as before (`Engine/` 8,029 and `Core/Ed25519.lua` 503), the longest file 555. The rule of §12.5 did not say what is counted, so on 2026-12-15 the owner was asked, and asked to raise the limit.
 
 **After M30.4: 11,846**, with `Engine/` at 8,535 (longest file 579): 154 lines are left for M31. `Data/OwnKey.lua` (152 lines), what the page *Key* asks, is outside the count like the other `Data/` modules.
+
+**After M30.6: 11,851**, with `Engine/` at 8,540: 149 lines are left.
 
 **The limit since 2026-12-15: 12,000 lines, with everything counted.** The owner's decision is to raise it; the number was chosen by the session that asked. The limits of time per frame, memory and traffic (§5.3) are not raised: more lines are more to read, not more work in a frame.
 
@@ -765,6 +768,8 @@ That run wanted the first page **only**, and the rest afterwards. In the addon a
 - **Ordinary records** cost more than the tiny ones of M25's measure; M25 was never measured with them, so nothing is claimed here.
 
 **Not measured:** 1,000 clients that log in together (a long test, not run); M25 again in these same runs (its numbers are those of `v0.25.0`); anything in the real client.
+
+**M30.6, the whole addon on the engine** ([annex C](SPEC-29-m30-report.md)): the ordinary traffic holds (402 B/min, one seed of 50 clients); **a large publication of one officer and one login with a long recipe list exceed their limits**, and no round of tuning was spent on them. The long test on five seeds was not run again.
 
 ### 9.6 Failure and attack on the discovery
 

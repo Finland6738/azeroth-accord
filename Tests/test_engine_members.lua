@@ -374,11 +374,15 @@ describe("a view that needs one member's records", function()
 		local function list(c) return { char = c:guid(), skillLine = 171, name = "Alchemy", rank = 250, maxRank = 300, ids = c:addon().Recipes.Encode({ 2003, 2006 }), n = 2 } end
 		for i = 1, 4 do if i ~= 3 then sim:client(i):addon().Sync:Want({ "recipes" }) end end
 		sim:advance(60)
-		local author, viewer = sim:client(1), sim:client(3):addon()
+		local author = sim:client(1)
 		local id = author:guid() .. ":171"
+		sim:client(3):logout()                                       -- what is written while one is here would arrive by itself
 		truthy(author:addon().Store:Put("recipes", id, list(author)))
 		sim:advance(120)
-		isNil(viewer.Store:Get("recipes", id), "no page is open there")
+		sim:client(3):login()
+		sim:advance(60)
+		local viewer = sim:client(3):addon()
+		isNil(viewer.Store:Get("recipes", id), "no page is open there, and it was written before")
 		eq(viewer.Sync:RequestSet("nonsense", author:guid()), "invalid") eq(viewer.Sync:RequestSet("recipes", nil), "invalid")
 		eq(viewer.Sync:RequestSet("recipes", sim:client(3):guid()), "own")
 		author:logout()

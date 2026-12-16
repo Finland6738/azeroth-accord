@@ -363,6 +363,63 @@ describe("the engine in whole addons", function()
 		eq(got.accounts, 1)
 	end)
 
+	-- AUC-05: a bid heard from its own bidder more than 30 seconds after the click counts at its arrival, against a clock set
+	-- back. A packet of the bid that gets lost is asked for and comes later from the bidder: that is no live broadcast, and a
+	-- bid made in time must not turn into one made after the end.
+	it("a bid made in the last minute of an auction wins although its first packets got lost (AUC-05)", function()
+		local LINEN = 2589
+		local function setup(M, _, c)
+			M.features = { econ = true, auctions = true }
+			M.player.level = 20
+			M.items.info[LINEN] = { name = "Linen Cloth" }
+			M.items.cached[LINEN] = true
+			M.containers.Set(0, { { LINEN, 20 } })
+			if not c.sim.off then c.E.AzerothAccordVaultDB = { format = 1, run = "on" } end
+		end
+		local sim = Sim.new{ clients = 2, officers = { 1 }, seed = 5, latency = { 0.05, 0.5 }, loss = 0, setup = setup }
+		sim:setStep(0.5)
+		on(sim)
+		sim:advance(240)
+		local seller, bidder = sim:client(1), sim:client(2)
+		local posted, why = seller:addon().Auction:Post({ item = LINEN, count = 20, start = 10, step = 1, hours = 1 })
+		truthy(posted, tostring(why))
+		sim:advance(600)
+		truthy(bidder:addon().Auction:Get(posted.id), "the bidder sees the auction")
+		sim:advance(posted.ends - bidder:addon().Compat.ServerTime() - 20)
+		local clicked, from = bidder:addon().Compat.ServerTime(), sim.time
+		truthy(bidder:addon().Auction:Bid(posted.id, 15))
+		sim:setLoss(function(a, _, entry) return a.index == 2 and entry.prefix == "AzAccord3d" and sim.time - from < 25 end)
+		local heard = sim:advanceUntil(function() local r = seller:addon().Auction:Get(posted.id) return r.bidCount > 0 end, 600)
+		truthy(heard, "the bid never arrived")
+		local late = sim.time - from
+		-- after the end of the auction, and soon enough for the engine to have taken it for the bidder's own live word (Facade.LIVE)
+		truthy(late > 30 and late > posted.ends - clicked and late < 120, "the case is not the one meant: " .. late)
+		log(("the bid made %d s before the end arrived after %.0f s"):format(posted.ends - clicked, late))
+		sim:advance(900)                                             -- past the end and the settling
+		for i = 1, 2 do
+			local row = sim:client(i):addon().Auction:Get(posted.id)
+			eq(row and row.state, "ended", "client " .. i)
+			eq(row.winner, bidder:guid(), ("client %d: a bid made %d s before the end that arrived %d s later"):format(i, posted.ends - clicked, late))
+			eq(row.price, 15, "client " .. i)
+		end
+	end)
+
+	-- SPEC-29 §9.2: "a change made while one is here arrives at once in any case". The notices of the handbook, the polls, the
+	-- likes or the gear sets come from records of the pages' sets, also for who has not opened any page.
+	it("a change of a page's set made while one is here arrives with no page open, a short content and a long one", function()
+		local sim = guild(3, { 1 })
+		sim:advance(240)
+		local a, b = sim:client(2), sim:client(3)
+		truthy(contacts(a, 7))
+		local ids = {}
+		for k = 1, 300 do ids[k] = 1000 + k * 37 end
+		truthy(a:addon().Store:Put("recipes", a:guid() .. ":171", { char = a:guid(), skillLine = 171, name = "Alchemy", rank = 1, maxRank = 300,
+			ids = a:addon().Recipes.Encode(ids), n = #ids }))
+		sim:advance(180)                                             -- ENG-N5
+		eq((b:addon().Store:Get("contacts", a:guid()) or {}).battleTag, "X#7")
+		eq((b:addon().Store:Get("recipes", a:guid() .. ":171") or {}).n, 300)
+	end)
+
 	it("without the switch nothing starts and no table is made", function()
 		eq(AzerothAccord.Engine.Live.Mode(), nil)
 		isNil(AzerothAccord.Engine.Live.Facade())

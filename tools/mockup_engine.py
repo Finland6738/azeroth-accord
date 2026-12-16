@@ -60,7 +60,7 @@ def s_review():
         ("Raids start at 21:00. Be at the stone ten minutes before.", True), ("The bank is for everybody: ask in Requests, and an officer answers within a day.", False),
         ("Questions? Whisper any officer.", True)], T("REV_KEEP"), "tonal", btn(T("REV_OPEN"), "text", dense=True))
     right = version(T("REV_OTHER"), T("REV_BY", "Fenwick", "2026-12-14 21:40"), [(T("REV_FIELD", T("REVF_TITLE"), "Rules"), False)] + same + [
-        ("Raids start at 20:30. Bring your own potions.", True), ("The bank is for everybody: ask in Requests, and an officer answers within a day.", False)], T("REV_KEEP"), "filled")
+        ("Raids start at 20:30. Bring your own potions.", True), ("The bank is for everybody: ask in Requests, and an officer answers within a day.", False)], T("REV_KEEP"), "tonal")
     body = (f'<div class="rel" style="height:100%"><div class="small" style="color:var(--text-2)">{esc(T("REV_HELP"))}</div>'
             f'<div style="position:absolute;left:0;top:44px;width:230px">{rows}</div>'
             f'<div style="position:absolute;left:246px;right:0;top:44px;bottom:30px;display:flex;gap:20px">{left}{right}</div>'
