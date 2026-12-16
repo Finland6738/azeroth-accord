@@ -93,7 +93,9 @@ Assets.glyphs = {
 	"security", "report", "dangerous", "radio_button_unchecked",
 	"swap_vert", "edit_note",
 	"lock_open",
-	"difference", "key" }
+	"difference", "key",
+	-- what a member plays with, in the Roster's Addon column
+	"sports_esports", "mouse" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
@@ -116,7 +118,8 @@ Assets.filledGlyphs = {
 	"block",
 	"show_chart",
 	"security",
-	"difference", "key" }
+	"difference", "key",
+	"sports_esports", "mouse" }
 -- Accord's name of an icon -> the glyph that draws it. A glyph's own name works too ("home", "groups").
 Assets.iconNames = {
 	chevron = "chevron_right", check = "check", cross = "close", dashed = "south_east", skull = "skull",

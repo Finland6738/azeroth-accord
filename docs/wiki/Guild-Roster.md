@@ -32,6 +32,8 @@ The column is headed by a puzzle-piece icon (hover it to read what it shows); th
 
 Hover the dot for the words, the version and, when it is behind, the newest version known.
 
+**Controller or mouse.** For somebody whose Accord is running now, a **gamepad** (plays with a controller) or a **mouse** (mouse and keyboard) takes the place of the dot, in the same colour. It stays a dot when Accord does not know: the player is not running it, runs an older version, or the game does not say. The information travels with the usual greetings, so a change shows up to 20 minutes later. You send yours too; *What I share* shows what it says.
+
 - **Running now** means that your Accord has heard from that character's Accord in the last 25 minutes and the roster does not show them offline (your own character always counts). Being online in the game is not enough: inside an instance an addon is silent, and right after you log in not everyone has been heard yet. The tooltip says when a member is online but has not been heard.
 - **Up to date** is measured against the newest release your Accord knows: your own, or a higher one that two other players of the guild run. A development build counts as up to date.
 - The dot belongs to the character of the row: a player online on an alt shows the main's dot as not running.

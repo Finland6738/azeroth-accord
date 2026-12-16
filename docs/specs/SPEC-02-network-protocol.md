@@ -34,7 +34,7 @@ Rules (`Net/Transport.lua`, a single function for all modules, `Transport.Whispe
 
 | Type | Content | Distribution |
 |---|---|---|
-| `HELLO` | addon version, summary per author (§4); from M9.9 `c` = the separate summary of the addon census | `GUILD` |
+| `HELLO` | addon version, summary per author (§4); from M9.9 `c` = the separate summary of the addon census; `inp` (also in `BHELLO` and the presence answer) = 1 controller, 2 mouse and keyboard, absent when unknown ([SPEC-05 §1.1](SPEC-05-roster-alts-contacts.md#11-the-dot-of-the-addon-column)) | `GUILD` |
 | `DIGEST` | reserved: not used by the current synchronisation (the answer to `HELLO` is the direct sending of records, §4) | `WHISPER` |
 | `REQ` | request for the records of one or more authors (summary keys); with `s` = a set (not `*`) asks **only for the records of that set**, for a view that needs them at once (§4, point 7) | `WHISPER` |
 | `REC` | one or more records of a set | `GUILD` or `WHISPER` |

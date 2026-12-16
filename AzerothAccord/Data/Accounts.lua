@@ -76,6 +76,7 @@ Accounts.PROFS_MIN = 300        -- seconds between two publications caused by a 
 Accounts.PROF_NAME_MAX = 32     -- characters of a profession's name in the record
 Accounts.PROF_RANK_MAX = 1000   -- a skill level above this is not one
 Accounts.IL_MIN = 600           -- seconds between two publications caused by a change of the item level (SPEC-23 §6.1)
+Accounts.INPUT_MIN = 600        -- and caused by a change between controller and mouse (SPEC-05 §1.1)
 Accounts.IL_MAX = 1000          -- an item level above this is not one
 
 local function compat() return ns.Compat end
@@ -518,9 +519,11 @@ function Accounts:BuildRecord()
 	local listed = false
 	for _, c in ipairs(chars) do if c.guid == main then listed = true end end
 	local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version") or nil
+	local engine = ns.Store:OnEngine()   -- there is no HELLO: what it would say goes in the record
 	return { token = token, chars = chars, main = listed and main or me, addonVersion = type(version) == "string" and version or nil,
 		profs = profs, il = il,
-		rs = ns.Store:OnEngine() and ns.Rares and ns.Rares.Flag() or nil }   -- it takes rare sightings: there is no HELLO to say it in
+		rs = engine and ns.Rares and ns.Rares.Flag() or nil,   -- it takes rare sightings
+		inp = engine and ns.InputDevice and ns.InputDevice.Read() or nil }
 end
 
 local function sameChars(a, b)
@@ -555,7 +558,8 @@ function Accounts:Publish()
 	if not fields then return false, "record" end
 	local old = S:Get("accounts", me)
 	if old and old.token == fields.token and old.main == fields.main and old.addonVersion == fields.addonVersion
-		and sameChars(old.chars, fields.chars) and sameProfs(old.profs, fields.profs) and old.il == fields.il and old.rs == fields.rs then
+		and sameChars(old.chars, fields.chars) and sameProfs(old.profs, fields.profs) and old.il == fields.il and old.rs == fields.rs
+		and old.inp == fields.inp then
 		state.stats.skipped = state.stats.skipped + 1
 		return false, "unchanged"
 	end
@@ -584,6 +588,21 @@ function Accounts:ItemLevelChanged()
 		if ns.GuildKey and ns.GuildKey:Current() then Accounts:Publish() end
 	end)
 	if not ok then state.ilTimer = false end
+	return ok and true or false
+end
+
+-- GAME_PAD_ACTIVE_CHANGED on the new engine: the record says what the player plays with, INPUT_MIN seconds after the
+-- last publication at the latest. One timer at a time.
+function Accounts:InputChanged()
+	if not (self.AUTO and state.publishedOnce and ns.Store:OnEngine()) or state.inputTimer then return false end
+	local wait = math.max(2, Accounts.INPUT_MIN - (now() - (state.lastPublish or 0)))
+	state.inputTimer = true
+	local C = compat()
+	local ok = C and C.After(wait, function()
+		state.inputTimer = false
+		if ns.GuildKey and ns.GuildKey:Current() then Accounts:Publish() end
+	end)
+	if not ok then state.inputTimer = false end
 	return ok and true or false
 end
 
@@ -1073,6 +1092,7 @@ if ns.addon then
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Accounts", function() return Accounts:DebugLines() end) end
 	ns.EmbedEvents(Accounts)
 	Accounts:RegisterEvent("SKILL_LINES_CHANGED", function() Accounts:SkillsChanged() end)
+	pcall(Accounts.RegisterEvent, Accounts, "GAME_PAD_ACTIVE_CHANGED", function() Accounts:InputChanged() end)
 	Accounts:RegisterEvent("PLAYER_LEVEL_UP", function()
 		if Accounts.AUTO and ns.GuildKey and ns.GuildKey:Current() then
 			Accounts:RegisterSelf()

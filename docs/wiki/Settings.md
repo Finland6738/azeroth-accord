@@ -153,7 +153,7 @@ Every card says **who receives** the data, **when it goes out** and **what it co
 | Guild bank snapshots | the tabs you read (name, number of items), the money and the logs |
 | Your bank requests | your latest 5 requests and their status |
 | Likes | how many likes your account has given (kept only on this computer) |
-| Sync summary | the addon version and a fingerprint of the records you hold, never their content |
+| Sync summary | the addon version, a fingerprint of the records you hold (never their content) and whether you play with a controller or with mouse and keyboard |
 | Absence | the return date you declared; to the officers only, no switch (*Clear* removes it) |
 | Officer data | officers only: the like-ledger entries and guild settings you wrote |
 | Craft orders, Wishlist, Buy and sell posts *(from `v0.13.0`)* | your [orders and crafter steps, wishlist entries, posts and answers](Professions-and-Recipes); to the whole guild |

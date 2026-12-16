@@ -171,6 +171,11 @@ Model.ADDON_STATES = {
 	none    = { glyph = "fiber_manual_record", filled = true, tone = "text-1", label = "ADDON_STATE_NONE" },
 }
 Model.ADDON_DOT = 14   -- points
+-- What a member who runs Accord plays with (Data/InputDevice.lua): the icon takes the place of the dot, in its colour.
+Model.ADDON_INPUTS = {
+	[1] = { glyph = "sports_esports", label = "ADDON_TIP_PAD" },
+	[2] = { glyph = "mouse", label = "ADDON_TIP_MOUSE" },
+}
 
 -- What every cell of the column is compared with, asked once per drawing: `latest` = the newest release this client
 -- knows (Data/Updates.lua), `running` = the GUIDs whose Accord the sync heard lately (the guildmates the top bar counts).
@@ -179,8 +184,14 @@ function Model.NewAddonContext()
 	local running = {}
 	local peers = ns.Sync and ns.Sync.Peers and ns.Sync:Peers() or {}
 	for _, p in pairs(peers) do if p.guid then running[p.guid] = true end end
-	return { latest = Model.VersionNumber(latest), latestText = latest, running = running,
-		demo = ns.Demo ~= nil and ns.Demo:IsActive() or false }
+	local demo = ns.Demo ~= nil and ns.Demo:IsActive() or false
+	local inputOf
+	if demo then   -- invented, one in three on a controller
+		inputOf = function(e) return e.guid and (e.guid:byte(-1) % 3 == 0 and 1 or 2) or nil end
+	elseif ns.InputDevice then
+		inputOf = function(e) return ns.InputDevice:Of(e.guid) end
+	end
+	return { latest = Model.VersionNumber(latest), latestText = latest, running = running, demo = demo, inputOf = inputOf }
 end
 
 -- true while the member's Accord is running: this client's own character, else one the sync heard and the roster does
@@ -214,13 +225,22 @@ function Model.AddonState(e, ctx)
 	return running and "liveOld" or "old"
 end
 
--- The dot as an inline picture; in a colour-vision mode the shape of the state (check, triangle, cross) follows it.
-function Model.AddonDot(state)
+-- What the member plays with (a key of ADDON_INPUTS), only for one whose Accord runs now; else nil.
+function Model.AddonInput(e, ctx, state)
+	if (state ~= "live" and state ~= "liveOld") or not ctx.inputOf then return nil end
+	local v = ctx.inputOf(e)
+	return Model.ADDON_INPUTS[v] and v or nil
+end
+
+-- The dot, or the icon of the input, as an inline picture; in a colour-vision mode the shape of the state (check,
+-- triangle, cross) follows it.
+function Model.AddonDot(state, input)
 	local s = Model.ADDON_STATES[state]
 	if not s then return "" end
 	local r, g, b = 1, 1, 1
 	if ns.Theme then r, g, b = ns.Theme.Color(s.tone) end
-	local dot = ns.Assets.IconText(s.glyph, Model.ADDON_DOT, s.filled, r, g, b)
+	local i = Model.ADDON_INPUTS[input]
+	local dot = ns.Assets.IconText(i and i.glyph or s.glyph, Model.ADDON_DOT, i ~= nil or s.filled, r, g, b)
 	local cue = ns.Theme and s.cue and ns.Theme.Cue(s.cue, 12) or ""
 	if cue ~= "" then return dot .. " " .. cue end
 	return dot
@@ -232,7 +252,10 @@ function Model.AddonTip(e, ctx)
 	local state = Model.AddonState(e, ctx)
 	if not state then return nil end
 	-- locale-key: ADDON_STATE_LIVE ADDON_STATE_IDLE ADDON_STATE_LIVE_OLD ADDON_STATE_OLD ADDON_STATE_NONE
+	-- locale-key: ADDON_TIP_PAD ADDON_TIP_MOUSE
 	local lines = { L[Model.ADDON_STATES[state].label] }
+	local input = Model.AddonInput(e, ctx, state)
+	if input then lines[#lines + 1] = L[Model.ADDON_INPUTS[input].label] end
 	if state ~= "none" then
 		local v = e.addonVersion
 		local text = Model.VersionText(v)
@@ -274,9 +297,10 @@ function Model.Cell(id, e, season, addon)
 		if not p then return "", "muted" end
 		return Model.ProfessionText(p), p.source == "shared" and "muted" or nil
 	elseif id == "addon" then
+		addon = addon or Model.NewAddonContext()
 		local state = Model.AddonState(e, addon)
 		if not state then return "", "muted" end
-		return Model.AddonDot(state)   -- the colour is inside the picture
+		return Model.AddonDot(state, Model.AddonInput(e, addon, state))   -- the colour is inside the picture
 	elseif id == "security" then
 		-- the light and the score of an officer's view (M21.5); nothing for anyone else
 		if ns.SecurityModel then return ns.SecurityModel.Cell(e) end

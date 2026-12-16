@@ -136,6 +136,9 @@ builders.hello = function()
 	local v = ns.Compat and ns.Compat.AddonVersion and ns.Compat.AddonVersion() or nil
 	if not v and C_AddOns and C_AddOns.GetAddOnMetadata then v = C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version") end
 	local lines = { L["SHARE_HELLO_LINE"]:format(tostring(v or "?")) }
+	local input = ns.InputDevice and ns.InputDevice.Read()
+	lines[#lines + 1] = L["SHARE_INPUT_LINE"]:format(input == 1 and L["SHARE_INPUT_PAD"] or input == 2 and L["SHARE_INPUT_MOUSE"]
+		or L["SHARE_INPUT_UNKNOWN"])
 	-- the new sync engine (M30.5): what its lists say of this computer, as numbers
 	local node = ns.Engine and ns.Engine.Live and ns.Engine.Live.state.node
 	if node and node.writer then

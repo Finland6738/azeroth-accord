@@ -102,6 +102,7 @@ Data\Todo.lua
 Data\Progress.lua
 Data\ItemLevel.lua
 Data\Updates.lua
+Data\InputDevice.lua
 Data\Contacts.lua
 Data\Reach.lua
 Data\CoPlay.lua

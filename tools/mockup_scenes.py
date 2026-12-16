@@ -105,6 +105,11 @@ def addon_dot(name, on, ver):
     else:
         color = "var(--warn)" if name == "Dunstan" else "var(--err)" if name == "Nyx" else "var(--ok)"
         filled = on or name == "Nyx"
+    if ver and on and name != "Nyx":   # running now: what they play with takes the place of the dot (one member did not say)
+        from mockup_scenes2 import symbol   # it imports this module, so only here
+        if len(name) != 5:
+            glyph = "sports_esports" if len(name) % 3 == 0 else "mouse"
+            return f'<span style="display:inline-flex;vertical-align:middle;color:{color}">{symbol(glyph, True, 16)}</span>'
     fill = color if filled else "transparent"
     return f'<span style="display:inline-block;width:8px;height:8px;border-radius:50%;border:2px solid {color};background:{fill}"></span>'
 

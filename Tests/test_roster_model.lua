@@ -119,6 +119,21 @@ describe("columns", function()
 		return e
 	end
 
+	it("puts the icon of the input in place of the dot, only for one whose Accord runs now", function()
+		local c = ctx()
+		c.inputOf = function(e) return e.guid == "on" and e.input or nil end
+		local function input(e) return M().AddonInput(e, c, M().AddonState(e, c)) end
+		eq(input(member("v0.29.0", true, { input = 1 })), 1)
+		eq(input(member("v0.28.0", true, { input = 2 })), 2, "behind but running")
+		isNil(input(member("v0.29.0", false, { input = 1, guid = "on", online = false })), "not running")
+		isNil(input(member("v0.29.0", true)), "nothing heard: the dot stays")
+		isNil(input(member("v0.29.0", true, { input = 7 })), "a value this release does not know")
+		ne(M().AddonDot("live", 1), M().AddonDot("live"))
+		ne(M().AddonDot("live", 1), M().AddonDot("live", 2))
+		local e = member("v0.29.0", true, { input = 1 })
+		truthy(table.concat(M().AddonTip(e, c), "\n"):find("controller", 1, true))
+	end)
+
 	it("gives each member one of five states: the version and whether it runs now", function()
 		local S = M().AddonState
 		eq(S(member("v0.29.0", true), ctx()), "live")

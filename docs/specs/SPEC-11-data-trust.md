@@ -255,7 +255,7 @@ A sub-page of Settings (`SettingsView.AddPage("share", ...)`, selector *Settings
 | Bank snapshots (`bank`) | the whole guild; the tabs only officers see, only to officers | the tabs read (name, number of items), the money, the logs, with the age | no: they are written only by opening the bank |
 | Bank requests (`bankreq`) | the whole guild | own open and closed requests (number, the last 5, with the tip) | no |
 | Likes | only to the notary, in whisper | how many likes this account has given (kept only on this computer); the guild sees only anonymous totals | no |
-| Synchronisation summary (`HELLO`) | the whole guild | the addon version and a fingerprint of which records one has, never the content | no |
+| Synchronisation summary (`HELLO`) | the whole guild | the addon version, a fingerprint of which records one has (never the content), and whether one plays with a controller or with mouse and keyboard ([SPEC-05 §1.1](SPEC-05-roster-alts-contacts.md#11-the-dot-of-the-addon-column)) | no |
 | Officers only: like-book entries written as notary, guild settings (`guildcfg`), the like salt | officers (the book entries, which are pseudonymous, to the whole guild) | counts and the choice of sources | no |
 
 - The rows for the characters of the account's **other** characters are not shown as published by this one: a row says `Your other characters publish their own records when they log in.`

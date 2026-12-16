@@ -1455,6 +1455,7 @@ function Sync:SendHello(click)
 	local authors, extra, hb, rc = authorCount(groups), speaksExtra(), speaksHandbook(), speaksCatalogue()
 	local ec, mn, bt, au = speaksEcon(), speaksMentor(), speaksBulletin(), speaksAuction()
 	local ok
+	local inp = ns.InputDevice and ns.InputDevice.Read() or nil   -- controller, or mouse and keyboard (SPEC-05 §1.1)
 	local j = (not state.joined) and 1 or nil   -- the first of the session: those who hear it say they are here
 	local rs = ns.Rares and ns.Rares.Flag() or nil   -- this client takes rare sightings (SPEC-19 §3.3)
 	if authors > Sync.BLOCK_OVER and self:BlocksAllowed() then
@@ -1462,7 +1463,7 @@ function Sync:SendHello(click)
 			hbb = hb and self:EncodeBlocks(groups, HB) or nil, rcb = rc and self:EncodeBlocks(groups, RC) or nil,
 			ecb = ec and self:EncodeBlocks(groups, EC) or nil, mnb = mn and self:EncodeBlocks(groups, MN) or nil,
 			btb = bt and self:EncodeBlocks(groups, BT) or nil, aub = au and self:EncodeBlocks(groups, AU) or nil,
-			n = authors, av = av, j = j, rs = rs }
+			n = authors, av = av, j = j, rs = rs, inp = inp }
 		for _, k in ipairs(Sync.OWN) do
 			if speaks(k.kind) then msg[k.bfield] = self:EncodeBlocks(groups, k.field) end
 		end
@@ -1477,7 +1478,7 @@ function Sync:SendHello(click)
 			c = extra and self:EncodeSummary(groups, true) or nil, hb = pages ~= "" and pages or nil,
 			rc = rc and self:EncodeSummary(groups, RC) or nil, ec = ec and self:EncodeSummary(groups, EC) or nil,
 			mn = mn and self:EncodeSummary(groups, MN) or nil, bt = bt and self:EncodeSummary(groups, BT) or nil,
-			au = au and self:EncodeSummary(groups, AU) or nil, av = av, j = j, rs = rs }
+			au = au and self:EncodeSummary(groups, AU) or nil, av = av, j = j, rs = rs, inp = inp }
 		for _, k in ipairs(Sync.OWN) do
 			if speaks(k.kind) then
 				local s = self:EncodeSummary(groups, k.field)
@@ -2302,7 +2303,8 @@ local function greet(msg, sender, ahead, member)
 	local d = #list > 0 and encodeEntries(list) or nil
 	after(between(d and Sync.PUSH_DELAY or Sync.HI_DELAY), function()
 		if state.paused then return end
-		if send("WHISPER", { t = "REC", s = Sync.HI_SET, r = {}, rs = ns.Rares and ns.Rares.Flag() or nil, d = d },
+		if send("WHISPER", { t = "REC", s = Sync.HI_SET, r = {}, rs = ns.Rares and ns.Rares.Flag() or nil, d = d,
+			inp = ns.InputDevice and ns.InputDevice.Read() or nil },
 			{ target = sender, key = "HI|" .. key }) then
 			state.stats.hiSent = state.stats.hiSent + 1
 		end

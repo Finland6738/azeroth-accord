@@ -141,6 +141,8 @@ GLYPHS = [
     "lock_open",
     # the new sync engine (M30.4): two versions of one record, the key of this computer
     "difference", "key",
+    # what a member plays with, in the Roster's Addon column
+    "sports_esports", "mouse",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages
@@ -182,6 +184,8 @@ FILLED = [
     "security",
     # the officers' page To review and the page Key of Settings (M30.4)
     "difference", "key",
+    # what a member plays with, in the Roster's Addon column
+    "sports_esports", "mouse",
 ]
 # What the code calls an icon -> the glyph that draws it (mirrored in UI/Assets.lua). A glyph's own name works too.
 NAMES = {

@@ -807,6 +807,16 @@ function Player.GroupRole()
 	return ASSIGNED[str(v) or ""]
 end
 
+-- What the player plays with now: "pad" (IsUsingGamepad) or "mouse" (IsUsingMouse), nil when the client says neither
+-- (both in the dump, neither tried on Forever [verify]). The Roster's Addon column shows it (SPEC-05 §1.1).
+function Player.Input()
+	local pad = first("IsUsingGamepad")
+	if pad == true or pad == 1 then return "pad" end
+	local mouse = first("IsUsingMouse")
+	if mouse == true or mouse == 1 then return "mouse" end
+	return nil
+end
+
 -- The player's own BattleTag ("Name#1234") [verify S8]: BNet_GetBattleTagSelf, else the second result of BNGetInfo.
 function Player.BattleTag()
 	local tag = first("BNet_GetBattleTagSelf")

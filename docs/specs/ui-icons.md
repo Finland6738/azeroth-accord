@@ -152,6 +152,7 @@ that it is in the atlas without use.
 | `manage_search` | Scan the prices | `action.SHOP_SCAN` |
 | `medical_services` | Healer role (always filled; outlined only for a free slot in the colour-vision modes, ui-style §9.10) | `role.healer` |
 | `menu_book` | Handbook, catalogue, pages to read | `action.CAT_BUTTON`, `action.RAID_LOOT_PAGE`, `action.RV_CAT_ALL`, `card.onotes`, `groupkind.quest`, `home.recipes`, `notice.handbook`, `page.handbook` |
+| `mouse` | A member who plays with mouse and keyboard, in the Roster's *Addon* column in place of the dot ([SPEC-05 §1.1](SPEC-05-roster-alts-contacts.md)) | — |
 | `military_tech` | Progress reputations and Exalted in the *Diary*; badge | `diary.exalted`, `progress.reps` |
 | `money_bag` | Bank rank: bag of coins (BANK-28) | — |
 | `notifications` | Notices; the *To-do* reminders (M19.14) | `action.SET_TOAST_SAMPLE`, `notice.other`, `page.actions:notices`, `todo.reminders` |
@@ -195,6 +196,7 @@ that it is in the atlas without use.
 | `shopping_cart_off` | Empty the shopping list | `action.SHOP_CLEAR` |
 | `skull` | Dungeons, world bosses | `activity.dungeons`, `buildctx.dungeon`, `groupkind.dungeon`, `rares.worldboss` |
 | `south_east` | Resize handle | — |
+| `sports_esports` | A member who plays with a controller, in the Roster's *Addon* column in place of the dot ([SPEC-05 §1.1](SPEC-05-roster-alts-contacts.md)) | — |
 | `star` | Elite, everywhere; favourite, main | `action.SET_MAIN_CHOOSE`, `groupkind.elite`, `legacy.max`, `questchip.group`, `quests.elite`, `rares.elite` |
 | `storefront` | Market, board; trading among the guild's activities (#397) | `activity.trading`, `card.market`, `notice.board`, `page.market` |
 | `switch_account` | Filter: by account | `action.FILTER_GROUPED` |
