@@ -388,7 +388,13 @@ function Widgets.DataTable(parent, columns, opts)
 		b.col = c
 		-- a column that says sortable = false has no click at all
 		b:SetScript("OnClick", c.sortable ~= false and function() t:Click(c.id) end or nil)
-		b.label:SetText(ns.Normalize.Upper(c.title or ""))   -- accents and Cyrillic too (L10N-03)
+		-- `headIcon`: an icon in place of the title, which stays the first line of the tooltip
+		b.label:SetText(c.headIcon and "" or ns.Normalize.Upper(c.title or ""))   -- accents and Cyrillic too (L10N-03)
+		if c.headIcon then
+			b.icon = b.icon or Widgets.Icon(b, c.headIcon, 16, "text-3", "OVERLAY")
+			Assets.SetIcon(b.icon, c.headIcon)
+		end
+		if b.icon then b.icon:SetShown(c.headIcon ~= nil) end
 		b:Show()
 	end
 	for i, c in ipairs(columns) do setHead(makeHead(i), c) end
@@ -404,7 +410,11 @@ function Widgets.DataTable(parent, columns, opts)
 		b.label:SetWidth(0)   -- unbounded while it is measured
 		b.label:SetWidth(min(room, (b.label:GetStringWidth() or 0) + 1))
 		local align = col.align or "LEFT"
-		if align == "RIGHT" then
+		if col.headIcon then   -- at the left, over the cells' pictures, the arrow after it
+			b.icon:ClearAllPoints()
+			b.icon:SetPoint("LEFT", b, "LEFT", 0, 0)
+			b.arrow:SetPoint("LEFT", b.icon, "RIGHT", 3, 0)
+		elseif align == "RIGHT" then
 			b.label:SetPoint("RIGHT", b, "RIGHT", -4, 0)
 			b.arrow:SetPoint("RIGHT", b.label, "LEFT", -3, 0)
 		elseif align == "CENTER" then
@@ -569,6 +579,7 @@ function Widgets.DataTable(parent, columns, opts)
 		for i, b in ipairs(t.heads) do
 			local active = columns[i] ~= nil and columns[i].id == id
 			Theme.Text(b.label, active and "accent-text" or "text-3")
+			if b.icon then Theme.Tint(b.icon, active and "accent-text" or "text-3") end
 			b.arrow:SetShown(active)
 			if active then b.arrow:SetTexCoord(Assets.IconCoords(descending and "arrow_down" or "arrow_up")) end
 		end

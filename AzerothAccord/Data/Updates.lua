@@ -12,6 +12,7 @@
 --   Updates.Number(text)   the release number as one comparable number, or nil
 --   Updates.Text(number)   "X.Y.Z"
 --   Updates:Newer()        the newest release NEEDED accounts of the guild run, when higher than the own one, or nil
+--   Updates:Latest()       the newest release this client knows, its own included, or nil
 --   Updates:Check()        posts the notices not given yet. Returns how many.
 --   Updates:WhatsNew()     posts "what is new" once after the player updated (issue #451). True when it did.
 --   Updates:MarkSeen()     the news of the running release are known (account.seenVersion)
@@ -81,9 +82,10 @@ function Updates:WhatsNew()
 	return true
 end
 
-function Updates:Newer()
-	local mine, S = own(), ns.Store
-	if not (mine and S and ns.Config) then return nil end
+-- The newest release NEEDED accounts of the guild, not the own one, run, when higher than `mine`; else nil.
+local function newerThan(mine)
+	local S = ns.Store
+	if not (S and ns.Config) then return nil end
 	local token, best = ns.Config:Token(), {}
 	for guid, rec in pairs(S:Records("accounts")) do
 		local number = type(rec) == "table" and Updates.Number(rec.addonVersion) or nil
@@ -95,7 +97,20 @@ function Updates:Newer()
 	local list = {}
 	for _, number in pairs(best) do list[#list + 1] = number end
 	sort(list, function(a, b) return a > b end)
-	local number = list[Updates.NEEDED]
+	return list[Updates.NEEDED]
+end
+
+function Updates:Newer()
+	local mine = own()
+	local number = mine and newerThan(mine)
+	return number and Updates.Text(number) or nil
+end
+
+-- The newest release this client knows: the running one (also that of a build from a checkout, "+dev") or a higher one
+-- the guild runs; nil when neither is known. The dots of the Roster's Addon column compare with it.
+function Updates:Latest()
+	local mine = newsRelease()
+	local number = newerThan(mine or 0) or mine
 	return number and Updates.Text(number) or nil
 end
 

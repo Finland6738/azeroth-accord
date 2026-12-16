@@ -76,6 +76,7 @@ itIT = {
 	GOLDT_DATE = true, GOLDT_TIP_LINE = true, GOLDT_TIP_CHANGE = true,   -- M19.11: "1 dic", "name: gold": placeholders only
 },
 frFR = {
+	ADDON_TIP_VERSION = true,   -- "Version %s": the same word
 	REVF_NOTE = true, REVF_RAID = true, REVF_CODE = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	GSK_PAGES = true,   -- #486: "Pages" is the French word too
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
@@ -141,6 +142,7 @@ frFR = {
 	VIEW_KUDOS = true, VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 deDE = {
+	ADDON_TIP_VERSION = true,   -- "Version %s": the same word
 	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true, REVF_CODE = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
 	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder

@@ -88,15 +88,31 @@ def prof(p, muted=False):
 
 
 
+# the `extension` puzzle piece that heads the Addon column (SPEC-05 §1.1)
+PUZZLE = ('<svg viewBox="0 0 24 24" width="14" height="14" style="vertical-align:middle"><path d="M10 4a2 2 0 014 0v2h4v4h2a2 2 0 010 4h-2v5h-5v-2a2 2 0 00-4 0v2H4v-5h2a2 2 0 000-4H4V6h6z" '
+          'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>')
+
+
 def roster_cols():
     return [(T("COL_NAME"), 116), (T("COL_LEVEL"), 40), (T("COL_CLASS"), 86), (T("COL_RANK"), 112), (T("COL_ZONE"), 118), (T("COL_LAST_ONLINE"), 96),
             (T("COL_PROF1"), 164), (T("COL_PROF2"), 164), (T("COL_ADDON"), 56)]
 
 
-def roster_row(m, i=0, prefix=""):
+def addon_dot(name, on, ver):
+    """The dot of the Addon column (SPEC-05 §1.1). The data has no old versions: two members stand for them."""
+    if not ver:
+        color, filled = "var(--text-1)", True
+    else:
+        color = "var(--warn)" if name == "Dunstan" else "var(--err)" if name == "Nyx" else "var(--ok)"
+        filled = on or name == "Nyx"
+    fill = color if filled else "transparent"
+    return f'<span style="display:inline-block;width:8px;height:8px;border-radius:50%;border:2px solid {color};background:{fill}"></span>'
+
+
+def roster_row(m, i=0, prefix="", dots=False):
     n, lv, c, rk, z, on, h, p1, p2, _, ver = m   # the likes are the Reputation view's
     return [prefix + badge(c) + name(n, c), str(lv), f'<span class="cn" style="color:{color_of(c)}">{esc(class_name(c))}</span>', esc(ranks()[rk]), esc(zone_of(z)),
-            last_online(on, h), prof(p1, i % 3 == 2), prof(p2, i % 3 == 2), f'<span class="green">{esc(ver)}</span>' if ver else ""]
+            last_online(on, h), prof(p1, i % 3 == 2), prof(p2, i % 3 == 2), addon_dot(n, on, ver) if dots else f'<span class="green">{esc(ver)}</span>' if ver else ""]
 
 
 def roster_toolbar(online=False, grouped=True, count=None, shown=None, compact=False):
@@ -108,8 +124,10 @@ def roster_toolbar(online=False, grouped=True, count=None, shown=None, compact=F
                  right="" if compact else f'<span class="muted small">{esc(count)}</span>')
 
 
-def roster_body(rows, **kw):
+def roster_body(rows, dots=False, **kw):
     cols = roster_cols()
+    if dots:
+        cols[-1] = (PUZZLE, cols[-1][1])
     return (f'<div class="rel">{roster_toolbar(**kw.pop("toolbar", {}))}'
             f'<div style="position:relative">{table(cols, rows, **kw)}{scrollbar(4, 110)}</div></div>')
 
@@ -123,8 +141,8 @@ def s_accord_tab():
 @scene("roster-table", "Roster: sortable columns, filters, class squares, professions and who runs the addon")
 def s_roster_sorted():
     ms = sorted(MEMBERS, key=lambda m: -m[1])
-    rows = [roster_row(m, i) for i, m in enumerate(ms)]
-    return full("roster", roster_body(rows, sort=1, desc=True, hover=(5,)), peers=9, ago=1)
+    rows = [roster_row(m, i, dots=True) for i, m in enumerate(ms)]
+    return full("roster", roster_body(rows, dots=True, sort=1, desc=True, hover=(5,)), peers=9, ago=1)
 
 
 @scene("roster-aurora", "The Roster in the light theme Aurora (the third of the Appearance card is Accord)", theme="aurora")

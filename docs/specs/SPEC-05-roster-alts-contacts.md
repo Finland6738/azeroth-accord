@@ -9,7 +9,7 @@
 | Last online | `GetGuildRosterLastOnline` | "online" highlighted |
 | Main spec (optional, off) | MS1 of the character's declaration for the open season (#492) | only with an open Accord-roster season (not with FDCP as the source); empty without a declaration; sorts by spec name; takes space from the Name, which does not go below 140 |
 | Profession 1, Profession 2 | `C_Club.GetMemberInfo` → `profession1Name/Rank`, `profession2Name/Rank` **[to verify]** S2; otherwise the shared data (the level from the `profs` field of the `accounts` record or from the `recipes` record, the most recent) | clickable cell → recipes ([SPEC-06](SPEC-06-professions-recipes.md)) |
-| Addon | the member's Accord version (`addonVersion` of the `accounts` record, without the `v`: "0.16.0"); "yes" if they have Accord but the version is not known (development build `@project-version@`, or one's own character before its record); empty without Accord. Sorts by version: without a known version before the versions, without Accord always last (correction of 2026-11-29) | green text |
+| Addon | the `addonVersion` of the `accounts` record and what the sync hears now | a **dot**, not the version (owner, 2026-12-16): see §1.1 |
 
 The **Like** and **BattleTag** columns are gone (owner, 2026-11-30): likes are read in the Reputation view, in the member's card and in the row's tooltip (like given or pending); the BattleTag in the card and in the Reputation view. The space went to **Name** and to the two **Professions**: the widths add up to what the table of a default-size window holds (Name 250, professions 212); in a wider window these three columns share the extra space (`grow` of the `DataTable`), in a narrower one all shrink in the same proportion. A column choice or a sort saved on a column that no longer exists is ignored (the sort goes back to the name).
 
@@ -39,6 +39,28 @@ Table (`UI/RosterModel.lua`, `UI/Roster.lua`, M2.3):
 - **Virtual rows**: a pool of frames (24, growing only if the window gets taller) refilled at every scroll (wheel); 1000 members do not create 1000 frames.
 - **Look (M6.13, [`ui-style.md`](ui-style.md) §3).** The table is a `Widgets.DataTable` with the sort in the **model** (`onSort`: the table only draws the arrow, because the view by account sorts whole accounts); the columns change with `SetColumns`. Toolbar: two **chips** (*Online*, *By account*, the latter saved in `char.ui.byAccount`), four `Widgets.Select` (class, role, rank, profession, with "all" as the first entry), the column selector (`Widgets.Menu`, with the checkboxes that stay open) and the count; the controls sit **on a single row** (owner, 2026-12-03, #568). If room is lacking, in order: the four lists shrink down to their minimum; the count moves to a second row; the two chips become **round icons** (the name is in the tooltip); the lists shrink down to 64 (a cut label has its own tooltip). Only below that threshold do the controls wrap. The bar also lays itself out again at every opening and redraw of the view. The name has a small square with the class colour (`Widgets.ClassMark`) and the text in the game's class colour (on the light theme `text-1`), the selected row has the `accent` fill and bar, the `+` / `-` of the view by account leaves its place on every row. No colour is written in the file: every colour is a theme token (the class ones come from the game).
 - Choices saved per character in `char.ui` (`columns`, `sort`, `grouped`); the view observes the roster while it is visible (`Roster:Watch`). The left click on a row selects the member and emits `ROSTER_SELECT(guid, entry)` on the Bus (the M2.4 card); the right click opens the row's menu (card, Whisper, Invite; [ui-style §9.17](ui-style.md#917-clicks-on-table-rows-issue-487-review-u-06-2026-12-03)).
+
+### 1.1 The dot of the Addon column
+
+The header of the column is the `extension` icon, not the word (owner, 2026-12-16); the word and what the column shows are in its tooltip, and the column chooser still says *Addon*.
+
+Green, yellow, red and white are the owner's choice (2026-12-16); the empty green ring is a fifth state added while building it, for "up to date but not running", which the choice did not cover.
+
+| Dot | Words of the tooltip | When |
+|---|---|---|
+| green (`ok`) | Up to date, running now | up to date and running now |
+| green ring (`radio_button_unchecked`) | Up to date, not running now | up to date and not running now |
+| yellow (`warn`) | Not up to date, running now | behind the newest release and running now |
+| red (`err`) | Not up to date, not running now | behind the newest release and not running now |
+| white (`text-1`: dark on the light theme) | No data from Accord for this character | no `accounts` record of the character, and nothing heard from it |
+
+- **Up to date**: the version is at least the newest release this client knows (`Updates:Latest()`: its own, or a higher one that `Updates.NEEDED` other accounts of the guild run, SPEC-13 §3.8). A development build (`@project-version@`) counts as up to date; a record with no version at all (an old build) does not. A client that knows no release counts every version as up to date.
+- **Running now**: this client's own character, or a character the sync heard lately that the roster does not show offline (`Sync:Peers()`, the guildmates the top bar counts: heard in the last 25 minutes; the new engine, which is off, answers with its own list, [SPEC-29 §6.1](SPEC-29-sync-engine.md)). **Online in the game is not enough.** A client that is silent (inside an instance, or not heard yet after this one logged in) shows as not running, and the tooltip says so for a member online in the game. A character outside the guild cannot be heard: its tooltip says it cannot be known, and without a record its cell is empty.
+- The state is per character, like the rest of the row: a player online on an alt shows the main's dot as not running.
+- **Colour vision**: the normal mode shows the dot alone; in the red-green and blue-yellow modes the shape of the state (check, triangle, cross) follows it ([`ui-style.md`](ui-style.md) §10). White has none.
+- **Sort**: green, ring, yellow, red (the reverse when descending), then by version; a character never seen with Accord is always last.
+- The dots are those of the last drawing of the table. The tooltip of the dot gives the version and, when behind, the newest release known. The demo mode, which has no sync, counts the online members with Accord as running.
+
 
 ## 2. Member card
 

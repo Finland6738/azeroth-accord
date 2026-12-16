@@ -469,8 +469,9 @@ describe("one account per player, each character once (fix of 2026-11-29)", func
 			if id then rows[id] = (rows[id] or 0) + 1 end
 		end
 		eq(rows[HUNTER], 1); eq(rows[SHAMAN], 1); eq(rows[ME], 1)
-		-- the Addon column shows the version
-		eq((Model.Cell("addon", AzerothAccord.Roster:ByGUID(HUNTER))), "0.16.0")
+		-- the Addon column: a dot; the version is in its tooltip
+		local tip = Model.AddonTip(AzerothAccord.Roster:ByGUID(HUNTER))
+		eq(tip[2], LibStub("AceLocale-3.0"):GetLocale("AzerothAccord", true)["ADDON_TIP_VERSION"]:format("0.16.0"))
 	end)
 
 	it("another member's client: the shaman is in one group only, and a one-sided listing still merges nothing", function()

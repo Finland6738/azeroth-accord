@@ -609,7 +609,7 @@ _X = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="curren
 # ---- tables -------------------------------------------------------------------------------------------------------------------------------
 def table(cols, rows, sort=None, desc=False, sel=(), alt=(), hover=()):
     """cols: [(label, width)]; rows: [[cell html, ...]]; sort: the index of the sorted column."""
-    head = "".join(f'<th class="{"sorted" if i == sort else ""}{" asc" if (i == sort and not desc) else ""}" style="width:{w}px">{esc(l)}</th>' for i, (l, w) in enumerate(cols))
+    head = "".join(f'<th class="{"sorted" if i == sort else ""}{" asc" if (i == sort and not desc) else ""}" style="width:{w}px">{l if l.startswith("<svg") else esc(l)}</th>' for i, (l, w) in enumerate(cols))
     body = ""
     for r, cells in enumerate(rows):
         cls = ("sel " if r in sel else "") + ("alt " if r in alt else "") + ("hover " if r in hover else "")

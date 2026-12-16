@@ -259,6 +259,28 @@ describe("the clicks of a row (review U-06)", function()
 	end)
 end)
 
+describe("the Addon dot", function()
+	it("draws a dot with its own tooltip: the state in words", function()
+		open(10)
+		local L = LibStub("AceLocale-3.0"):GetLocale("AzerothAccord", true)
+		local row = V().frame.table.rows[3]
+		local at
+		for i, col in ipairs(V().frame.table.columns) do if col.id == "addon" then at = i end end
+		truthy(row.cells[at]:GetText():find("^|T"), row.cells[at]:GetText())
+		truthy(row.addonButton and row.addonButton:IsShown())
+		local head = V().frame.table.heads[at]   -- an icon in place of the word, the word in its tooltip
+		eq(head.label:GetText(), "")
+		truthy(head.icon and head.icon:IsShown())
+		Mock.RunScript(head, "OnEnter")
+		deepEq(AzerothAccord.Widgets.Tooltip.Lines(), { L["COL_ADDON"], L["COL_ADDON_TIP"] })
+		Mock.RunScript(head, "OnLeave")
+		Mock.RunScript(row.addonButton, "OnEnter")
+		eq(AzerothAccord.Widgets.Tooltip.Lines()[1], L["ADDON_STATE_NONE"])
+		row.addonButton:Click()
+		eq(V().selected, row.data.entry.guid)
+	end)
+end)
+
 describe("the grouped view", function()
 	local BOB, BOBALT = "Player-1-00000B0B", "Player-1-00000B0C"
 

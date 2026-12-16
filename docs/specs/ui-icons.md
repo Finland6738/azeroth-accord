@@ -114,9 +114,9 @@ that it is in the atlas without use.
 | `event_busy` | I won't be there, absence; a character that has not logged in for a while | `action.EVENTS_DECLINE`, `action.RALLY_NOT_COMING`, `card.absence`, `reminder.idle` |
 | `expand_more` | Open, collapse (expanded) | — |
 | `explore` | Guild quests; the Questing content of the Builds | `activity.questing`, `buildctx.level`, `page.quests` |
-| `extension` | The guild's addons | `notice.addons`, `page.addons` |
+| `extension` | The guild's addons; the header of the Roster's *Addon* column, in place of the word | `notice.addons`, `page.addons` |
 | `favorite` | Like, heart, reputation | `action.KUDOS_LIKE`, `card.likes`, `notice.likes`, `page.reputation`, `repmode.likes` |
-| `fiber_manual_record` | Dot, status indicator; Security's green light, usual activity: filled circle (M21.5) | — |
+| `fiber_manual_record` | Dot, status indicator; Security's green light, usual activity: filled circle (M21.5); the Roster's Addon dot, green, yellow, red or white ([SPEC-05 §1.1](SPEC-05-roster-alts-contacts.md)) | — |
 | `file_export` | Export | `action.EXPORT_BUTTON`, `action.SET_BACKUP_EXPORT` |
 | `filter_alt` | Filters; recruitment open only to some classes or roles (yellow badge, #395) | `questchip.hideGray`, `recruit.selected` |
 | `flag` | Goals, milestones; the "other" group type | `action.GOAL_CREATE`, `groupkind.other`, `notice.goals`, `page.goals` |
@@ -169,7 +169,7 @@ that it is in the atlas without use.
 | `person_search` | Search for a person: suggest, discover a player's guild (Discover) | `action.APP_ASK_NOW`, `action.DISC_ASK_TARGET`, `page.discover`, `repmode.new` |
 | `push_pin` | Pin to the top | — |
 | `quiz` | Quiz | `community.quiz`, `notice.quiz`, `page.quiz` |
-| `radio_button_unchecked` | Security's grey light, not enough data: empty circle (M21.5) | — |
+| `radio_button_unchecked` | Security's grey light, not enough data: empty circle (M21.5); the Roster's green ring, Accord up to date and not running | — |
 | `receipt_long` | The Bank's log | `bankmode.log` |
 | `redeem` | Secret Santa, gifts | `community.santa`, `notice.santa`, `page.santa` |
 | `refresh` | Refresh, restore, daily; sends an application again through another member (review M-12) | `action.APP_SEND_AGAIN`, `action.COLUMNS_RESET`, `action.DISC_F_RESET`, `action.GRP_UPDATE`, `action.PAGE_REFRESH`, `action.ROSTER_CLEAR`, `action.SET_RESTORE`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |

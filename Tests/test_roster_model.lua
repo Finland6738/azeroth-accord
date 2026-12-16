@@ -109,26 +109,76 @@ describe("columns", function()
 		end
 	end)
 
-	it("the Addon column says yes for a development build (@project-version@)", function()
-		eq((M().Cell("addon", { hasAddon = true, addonVersion = "@project-version@" })), "yes")
-		eq((M().Cell("addon", { hasAddon = true, addonVersion = "v0.11.1" })), "0.11.1")
+	-- the five states of the Addon dot (owner, 2026-12-16), with a context of its own: 0.29.0 is the newest release
+	local function ctx()
+		return { latest = M().VersionNumber("0.29.0"), latestText = "0.29.0", running = { on = true } }
+	end
+	local function member(version, running, extra)
+		local e = { hasAddon = true, addonVersion = version, guid = running and "on" or "off", online = running or false }
+		for k, v in pairs(extra or {}) do e[k] = v end
+		return e
+	end
+
+	it("gives each member one of five states: the version and whether it runs now", function()
+		local S = M().AddonState
+		eq(S(member("v0.29.0", true), ctx()), "live")
+		eq(S(member("v0.30.0+dev", false), ctx()), "idle", "a higher version is up to date")
+		eq(S(member("v0.28.0", true), ctx()), "liveOld")
+		eq(S(member("v0.28.0", false), ctx()), "old")
+		eq(S({ hasAddon = false, guid = "off" }, ctx()), "none")
+		eq(S(member("@project-version@", true), ctx()), "live", "a development build is up to date")
+		eq(S(member(nil, true), ctx()), "liveOld", "no version at all is from an old build")
+		eq(S(member("v0.29.0", false, { guid = "on", online = false }), ctx()), "idle", "offline in the roster is not running")
+		eq(S(member("v0.29.0", false, { online = true }), ctx()), "idle", "online in the game is not enough")
+		eq(S(member("v0.29.0", false, { isSelf = true }), ctx()), "live", "this client's own character")
+		eq(S({ hasAddon = false, guid = "on", online = true }, ctx()), "liveOld", "heard before its record arrived")
+		isNil(S({ notInGuild = true, guid = "off" }, ctx()), "outside the guild: nothing to say")
+		eq(S(member("v0.29.0", false, { notInGuild = true }), ctx()), "idle")
 	end)
 
-	it("the Addon column shows the version, 'yes' without one, nothing without Accord, and sorts by version (2026-11-29)", function()
-		eq((M().Cell("addon", { hasAddon = true, addonVersion = "v0.16.0" })), "0.16.0")
-		eq((M().Cell("addon", { hasAddon = true, addonVersion = "v0.16.0+dev" })), "0.16.0+dev")
-		eq((M().Cell("addon", { hasAddon = true })), "yes")
-		eq((M().Cell("addon", { hasAddon = false })), "")
-		eq((M().Cell("addon", { hasAddon = true, addonVersion = "|cffff0000v1\n" })), "||cffff0000v1", "text of others is cleaned")
+	it("draws a dot, not the version; the tooltip says the state, the version and what is not known", function()
+		local L = LibStub("AceLocale-3.0"):GetLocale("AzerothAccord", true)
+		local text = M().Cell("addon", member("v0.29.0", true), nil, ctx())
+		truthy(text:find("^|T") and not text:find("0.29", 1, true), text)
+		local seen = {}
+		for _, e in ipairs({ member("v0.29.0", true), member("v0.29.0", false), member("v0.28.0", true), member("v0.28.0", false),
+			{ hasAddon = false, guid = "off" } }) do
+			local dot = M().Cell("addon", e, nil, ctx())
+			falsy(seen[dot], "every state looks different")
+			seen[dot] = true
+		end
+		eq((M().Cell("addon", { notInGuild = true }, nil, ctx())), "")
+		deepEq(M().AddonTip(member("v0.29.0", true), ctx()), { L["ADDON_STATE_LIVE"], L["ADDON_TIP_VERSION"]:format("0.29.0") })
+		deepEq(M().AddonTip(member("v0.28.0", false, { online = true }), ctx()), { L["ADDON_STATE_OLD"],
+			L["ADDON_TIP_VERSION"]:format("0.28.0"), L["ADDON_TIP_LATEST"]:format("0.29.0"), L["ADDON_TIP_UNHEARD"] })
+		deepEq(M().AddonTip(member("@project-version@", false), ctx()), { L["ADDON_STATE_IDLE"], L["ADDON_TIP_DEV"] })
+		deepEq(M().AddonTip({ hasAddon = false, guid = "off" }, ctx()), { L["ADDON_STATE_NONE"] })
+		eq(M().AddonTip(member("|cffff0000v1\n", false), ctx())[2], L["ADDON_TIP_VERSION"]:format("||cffff0000v1"), "text of others is cleaned")
 		eq(M().VersionNumber("v0.16.0"), 16000); eq(M().VersionNumber("0.9.2"), 9002); isNil(M().VersionNumber("@project-version@"))
+	end)
+
+	it("adds the shape of the state in a colour-vision mode, and nothing in the normal one", function()
+		local plain = M().AddonDot("live")
+		truthy(A().Theme.ApplyVision("rg"))
+		local cued = M().AddonDot("live")
+		truthy(#cued > #plain and cued:find(" |T", 1, true), cued)
+		falsy(M().AddonDot("none"):find(" |T", 1, true), "white means no state colour")
+		A().Theme.ApplyVision("normal")
+		eq(M().AddonDot("live"), plain)
+	end)
+
+	it("sorts the Addon column by state, then by version; never seen with Accord always last", function()
 		local recs = A().Store:Records("accounts")
 		recs[BOB].addonVersion, recs[BOBALT].addonVersion = "v0.16.0", "v0.9.2"
 		recs[ANN] = { id = ANN, author = ANN, rev = 1, time = GetServerTime(), token = "A", chars = { { guid = ANN, name = "Ann" } },
 			addonVersion = "@project-version@" }
 		A().Roster:MarkDirty()
-		-- Ann (a development build) and Testchar (this client, before its record is out) have Accord but no known version
-		deepEq(sorted("addon"), { "Ann", "Testchar", "Bobalt", "Bob", "Cid", "Dee" }, "no known version, then 0.9.2, then 0.16.0")
-		deepEq(sorted("addon", true), { "Bob", "Bobalt", "Ann", "Testchar", "Cid", "Dee" }, "without Accord always last")
+		-- Testchar (running) and Ann (a development build) are up to date; Bobalt and Bob are offline and behind
+		A().Updates.Latest = function() return "0.29.0" end
+		local up = sorted("addon")
+		eq(up[1], "Testchar"); eq(up[2], "Ann")
+		deepEq(up, { "Testchar", "Ann", "Bobalt", "Bob", "Cid", "Dee" })
+		deepEq(sorted("addon", true), { "Bob", "Bobalt", "Ann", "Testchar", "Cid", "Dee" })
 	end)
 
 	it("ignores damaged saved choices", function()
@@ -427,11 +477,9 @@ describe("cell texts", function()
 		eq((M().Cell("level", ann)), "60")
 	end)
 
-	it("marks shared professions as muted and shows the addon version", function()
+	it("marks shared professions as muted", function()
 		local e = { professions = { { name = "Mining", rank = 10, source = "shared" } }, hasAddon = true, addonVersion = "0.2.0" }
 		deepEq({ M().Cell("prof1", e) }, { "Mining 10", "muted" })
-		deepEq({ M().Cell("addon", e) }, { "0.2.0", "green" })
-		eq((M().Cell("addon", {})), "")
 	end)
 end)
 

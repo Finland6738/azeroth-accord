@@ -91,7 +91,8 @@ Model.COLUMNS = {
 	{ id = "lastOnline", label = "COL_LAST_ONLINE", width = 95 },
 	{ id = "prof1", label = "COL_PROF1", width = 212, grow = 1 },
 	{ id = "prof2", label = "COL_PROF2", width = 212, grow = 1 },
-	{ id = "addon", label = "COL_ADDON", width = 70 },
+	-- the header is an icon, its words are in the tooltip (owner, 2026-12-16)
+	{ id = "addon", label = "COL_ADDON", width = 70, headIcon = "extension", tipKey = "COL_ADDON_TIP" },
 	-- the light and the score of the guild security (M21.5, SPEC-26 §8.2): only for an officer, only while the switch
 	-- `security` is on; shown, it takes its room from the names, like the item level
 	{ id = "security", label = "COL_SECURITY", width = 74, feature = "security", officer = true, fromName = true },
@@ -157,8 +158,98 @@ function Model.VersionNumber(v)
 	return (a * 1000 + b) * 1000 + c
 end
 
--- The text of a cell and a colour hint ("class", "muted", "green", "red" or nil).
-function Model.Cell(id, e, season)
+---------------------------------------------------------------------------------------------------------------------
+-- The Addon column: a dot, not the version (owner, 2026-12-16; SPEC-05 §1)
+---------------------------------------------------------------------------------------------------------------------
+-- "live" up to date and running now, "idle" up to date and not running, "liveOld" not up to date and running, "old" not
+-- up to date and not running, "none" never seen with Accord. `rank` orders the sort; a state without one goes last.
+Model.ADDON_STATES = {
+	live    = { rank = 1, glyph = "fiber_manual_record", filled = true, tone = "ok", cue = "ok", label = "ADDON_STATE_LIVE" },
+	idle    = { rank = 2, glyph = "radio_button_unchecked", filled = false, tone = "ok", cue = "ok", label = "ADDON_STATE_IDLE" },
+	liveOld = { rank = 3, glyph = "fiber_manual_record", filled = true, tone = "warn", cue = "warn", label = "ADDON_STATE_LIVE_OLD" },
+	old     = { rank = 4, glyph = "fiber_manual_record", filled = true, tone = "err", cue = "err", label = "ADDON_STATE_OLD" },
+	none    = { glyph = "fiber_manual_record", filled = true, tone = "text-1", label = "ADDON_STATE_NONE" },
+}
+Model.ADDON_DOT = 14   -- points
+
+-- What every cell of the column is compared with, asked once per drawing: `latest` = the newest release this client
+-- knows (Data/Updates.lua), `running` = the GUIDs whose Accord the sync heard lately (the guildmates the top bar counts).
+function Model.NewAddonContext()
+	local latest = ns.Updates and ns.Updates:Latest()
+	local running = {}
+	local peers = ns.Sync and ns.Sync.Peers and ns.Sync:Peers() or {}
+	for _, p in pairs(peers) do if p.guid then running[p.guid] = true end end
+	return { latest = Model.VersionNumber(latest), latestText = latest, running = running,
+		demo = ns.Demo ~= nil and ns.Demo:IsActive() or false }
+end
+
+-- true while the member's Accord is running: this client's own character, else one the sync heard and the roster does
+-- not show offline. The invented guild of the demo mode has no sync: there, online with Accord.
+local function addonRunning(e, ctx)
+	if e.notInGuild then return false end
+	if e.isSelf then return true end
+	if e.online == false then return false end
+	if ctx.demo then return e.hasAddon == true and e.online == true end
+	return e.guid ~= nil and ctx.running[e.guid] == true
+end
+
+-- A development build (a checkout says "@project-version@") counts as up to date; a record without any version does not.
+local function addonCurrent(e, ctx)
+	local v = e.addonVersion
+	if type(v) ~= "string" then return false end
+	if v:find("@", 1, true) then return true end
+	local n = Model.VersionNumber(v)
+	return n ~= nil and (ctx.latest == nil or n >= ctx.latest)
+end
+
+-- The state of the member's dot (a key of ADDON_STATES), or nil for a character outside the guild without a record.
+function Model.AddonState(e, ctx)
+	ctx = ctx or Model.NewAddonContext()
+	local running = addonRunning(e, ctx)
+	if not (e.hasAddon or running) then
+		if e.notInGuild then return nil end
+		return "none"
+	end
+	if addonCurrent(e, ctx) then return running and "live" or "idle" end
+	return running and "liveOld" or "old"
+end
+
+-- The dot as an inline picture; in a colour-vision mode the shape of the state (check, triangle, cross) follows it.
+function Model.AddonDot(state)
+	local s = Model.ADDON_STATES[state]
+	if not s then return "" end
+	local r, g, b = 1, 1, 1
+	if ns.Theme then r, g, b = ns.Theme.Color(s.tone) end
+	local dot = ns.Assets.IconText(s.glyph, Model.ADDON_DOT, s.filled, r, g, b)
+	local cue = ns.Theme and s.cue and ns.Theme.Cue(s.cue, 12) or ""
+	if cue ~= "" then return dot .. " " .. cue end
+	return dot
+end
+
+-- The tooltip of the dot: the state in words, the version, and what cannot be known.
+function Model.AddonTip(e, ctx)
+	ctx = ctx or Model.NewAddonContext()
+	local state = Model.AddonState(e, ctx)
+	if not state then return nil end
+	-- locale-key: ADDON_STATE_LIVE ADDON_STATE_IDLE ADDON_STATE_LIVE_OLD ADDON_STATE_OLD ADDON_STATE_NONE
+	local lines = { L[Model.ADDON_STATES[state].label] }
+	if state ~= "none" then
+		local v = e.addonVersion
+		local text = Model.VersionText(v)
+		if text then lines[#lines + 1] = L["ADDON_TIP_VERSION"]:format(text)
+		elseif type(v) == "string" and v:find("@", 1, true) then lines[#lines + 1] = L["ADDON_TIP_DEV"]
+		else lines[#lines + 1] = L["ADDON_TIP_NO_VERSION"] end
+		if (state == "liveOld" or state == "old") and ctx.latestText then
+			lines[#lines + 1] = L["ADDON_TIP_LATEST"]:format(ctx.latestText)
+		end
+	end
+	if e.notInGuild then lines[#lines + 1] = L["ADDON_TIP_OUTSIDE"]
+	elseif e.online and not addonRunning(e, ctx) then lines[#lines + 1] = L["ADDON_TIP_UNHEARD"] end
+	return lines
+end
+
+-- The text of a cell and a colour hint ("class", "muted", "green", "red" or nil). `addon` = Model.NewAddonContext().
+function Model.Cell(id, e, season, addon)
 	if id == "ms1" then
 		return Model.MainSpec(e, season or Model.Season()) or ""
 	elseif id == "name" then
@@ -183,9 +274,9 @@ function Model.Cell(id, e, season)
 		if not p then return "", "muted" end
 		return Model.ProfessionText(p), p.source == "shared" and "muted" or nil
 	elseif id == "addon" then
-		-- the version the member runs ("0.16.0"); "yes" when it is not known (a development build says "@project-version@")
-		if e.hasAddon then return Model.VersionText(e.addonVersion) or L["YES"], "green" end
-		return "", "muted"
+		local state = Model.AddonState(e, addon)
+		if not state then return "", "muted" end
+		return Model.AddonDot(state)   -- the colour is inside the picture
 	elseif id == "security" then
 		-- the light and the score of an officer's view (M21.5); nothing for anyone else
 		if ns.SecurityModel then return ns.SecurityModel.Cell(e) end
@@ -203,7 +294,7 @@ function Model.Cell(id, e, season)
 end
 
 -- Sort values: a number or a lower-case string, nil when the member has nothing for this column (nil sorts last).
-local function sortValue(id, e, season)
+local function sortValue(id, e, season, addon)
 	if id == "ms1" then
 		local spec = Model.MainSpec(e, season or Model.Season())
 		return spec and lower(spec) or nil
@@ -223,9 +314,12 @@ local function sortValue(id, e, season)
 		local p = professionOf(e, id == "prof1" and 1 or 2)
 		return p and lower(p.name or "") or nil
 	elseif id == "addon" then
-		-- by version; a member with the addon but no known version before the versions, one without it last
-		if not e.hasAddon then return nil end
-		return Model.VersionNumber(e.addonVersion) or 0
+		-- by the state of the dot, then by version; never seen with Accord always last
+		addon = addon or Model.NewAddonContext()
+		local state = Model.AddonState(e, addon)
+		local rank = state and Model.ADDON_STATES[state].rank
+		if not rank then return nil end
+		return rank * 1e10 + (Model.VersionNumber(e.addonVersion) or 0)
 	elseif id == "security" then
 		return ns.SecurityModel and ns.SecurityModel.Sort(e) or nil
 	elseif id == "social" then
@@ -274,8 +368,15 @@ function Model:CurrentSeason()
 	return self.season or nil
 end
 
+-- The dots' context: asked once until the next Invalidate, so the sort and the cells agree.
+function Model:AddonContext()
+	self.addon = self.addon or Model.NewAddonContext()
+	return self.addon
+end
+
 function Model:Invalidate()
 	self.season = nil
+	self.addon = nil
 	self.rows = nil
 	self.version = self.version + 1
 end
@@ -505,8 +606,9 @@ local function flatRows(self, members)
 		if matches(self, e) then list[#list + 1] = e end
 	end
 	local col = self.sort.key
+	local addon = col == "addon" and self:AddonContext() or nil   -- asked once, not once per member
 	local season = self:CurrentSeason()
-	sortEntries(self, list, function(e) return sortValue(col, e, season) end)
+	sortEntries(self, list, function(e) return sortValue(col, e, season, addon) end)
 	local rows = {}
 	for i, e in ipairs(list) do rows[i] = { kind = "member", entry = e, depth = 0, id = e.guid or e.name } end
 	return rows
@@ -535,6 +637,7 @@ local function groupedRows(self, members)
 	end
 
 	local col = self.sort.key
+	local addon = col == "addon" and self:AddonContext() or nil   -- asked once, not once per member
 	local season = self:CurrentSeason()
 	local shown = {}
 	for _, u in ipairs(units) do
@@ -566,7 +669,7 @@ local function groupedRows(self, members)
 			end
 			if best ~= nil then return best end
 		end
-		return sortValue(col, u.head, season)
+		return sortValue(col, u.head, season, addon)
 	end
 	valueOf = memo(valueOf)
 	table.sort(shown, function(a, b)
@@ -586,7 +689,7 @@ local function groupedRows(self, members)
 			rows[#rows + 1] = { kind = "group", entry = u.head, group = u.group, depth = 0, expanded = open, count = #u.alts,
 				id = "g:" .. u.group.id }
 			if open then
-				sortEntries(self, u.alts, function(e) return sortValue(col, e, season) end)
+				sortEntries(self, u.alts, function(e) return sortValue(col, e, season, addon) end)
 				for _, e in ipairs(u.alts) do
 					rows[#rows + 1] = { kind = "alt", entry = e, group = u.group, depth = 1, id = e.guid or e.name }
 				end

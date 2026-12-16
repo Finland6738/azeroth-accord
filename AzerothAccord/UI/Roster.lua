@@ -398,6 +398,41 @@ local function fillSecurityButton(self, row, data)
 	if not used and row.secButton then row.secButton:Hide() end
 end
 
+-- The invisible button over the Addon cell: the tooltip of the dot (the state in words, the version).
+function View.AddonTip(data)
+	local e = data and data.entry
+	if not e then return nil end
+	return Model.AddonTip(e, View:Model():AddonContext())
+end
+
+local function fillAddonButton(self, row, data)
+	local t, used = self.frame.table, false
+	for i, col in ipairs(t.columns) do
+		if col.id == "addon" and t.pos and data.entry and Model.AddonState(data.entry, self:Model():AddonContext()) then
+			local b = row.addonButton
+			if not b then
+				b = CreateFrame("Button", nil, row)
+				b:SetHeight(View.ROW_HEIGHT)
+				b:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
+				b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+				b:SetScript("OnClick", function(btn, button)
+					if button == "RightButton" then return View.frame.table:ShowRowMenu(btn:GetParent()) end
+					local d = btn:GetParent().data
+					if d then View:Select(d) end
+				end)
+				Widgets.Tooltip.Attach(b, function(btn) return View.AddonTip(btn:GetParent().data) end, "RIGHT")
+				row.addonButton = b
+			end
+			b:ClearAllPoints()
+			b:SetPoint("LEFT", row, "LEFT", t.pos[i].x, 0)
+			b:SetWidth(max(t.pos[i].w - 4, 1))
+			b:Show()
+			used = true
+		end
+	end
+	if not used and row.addonButton then row.addonButton:Hide() end
+end
+
 local function paintRoleIcon(icon, themeId)
 	local r, g, b = roleColor(icon.classFile, themeId)
 	icon:SetVertexColor(r, g, b, 1)
@@ -416,7 +451,7 @@ end
 local function renderCell(self, index, id)
 	return function(cell, data, row)
 		local e = data.entry
-		local text, color = Model.Cell(id, e, self.season)
+		local text, color = Model.Cell(id, e, self.season, id == "addon" and self:Model():AddonContext() or nil)
 		cell:SetText(text or "")
 		paintCell(cell, color, e)
 		-- on the selected row the plain texts are on-secondary-container; the name keeps the class colour
@@ -440,6 +475,7 @@ local function tableColumns(self)
 	local out = {}
 	for i, col in ipairs(self:Model():VisibleColumns()) do
 		out[i] = { id = col.id, title = L[col.label], width = col.width, grow = col.grow,
+			headIcon = col.headIcon, tip = col.tipKey and L[col.tipKey],   -- locale-key: COL_ADDON_TIP
 			mono = NUMERIC[col.id] or nil, render = renderCell(self, i, col.id) }
 	end
 	return out
@@ -505,6 +541,7 @@ local function rowUpdate(row, data)
 	end
 	fillProfessionButtons(self, row, data)
 	fillSecurityButton(self, row, data)
+	fillAddonButton(self, row, data)
 end
 
 function View:Build(f)
@@ -683,6 +720,8 @@ if ns.addon then
 			if View.frame and View.frame:IsVisible() then View:Changed() elseif View.model then View.model:Invalidate() end
 		end
 		ns.Bus:On("ROSTER_UPDATED", refresh)
+		ns.Bus:On("THEME_CHANGED", refresh)    -- the colours of the Addon dots are inside the text
+		ns.Bus:On("VISION_CHANGED", refresh)
 		ns.Bus:On("ACCOUNTS_UPDATED", refresh)
 		ns.Bus:On("SEASON_CHANGED", refresh)   -- the role of a member without one in the note
 		ns.Bus:On("ROLE_CHANGED", function()

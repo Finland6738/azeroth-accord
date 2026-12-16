@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **The Roster's *Addon* column shows a dot, not the version, under an icon instead of the word** ([SPEC-05 §1.1](docs/specs/SPEC-05-roster-alts-contacts.md)). Green: up to date and running now; yellow: not up to date, running; red: not up to date, not running; white: no data from Accord; an empty green ring: up to date, not running. *Running now* means heard by your Accord lately, not just online in the game. The state in words and the version are in the dot's tooltip; sorting groups by state, then version; the colour-blind modes add a shape.
 - **Documents only: two decisions of the owner on the new sync engine** (2026-12-15, [SPEC-29 §7.2, §11](docs/specs/SPEC-29-sync-engine.md)). At the change-over the guild starts from zero, and one officer brings over only the handbook, the guild page and the blocked players: no importer ([M31](docs/roadmap/M31-engine-changeover.md) says what is not brought over and what to close or note down before the day). The engine may have up to 12,000 lines with everything counted; the limits of time, memory and traffic stay. The declined applications are not brought over (2026-12-16, [SPEC-10 Q290](docs/specs/SPEC-10-risks-open-questions.md)).
 
 ### Added
