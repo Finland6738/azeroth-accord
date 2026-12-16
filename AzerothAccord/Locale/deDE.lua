@@ -5281,11 +5281,10 @@ L["WHATSNEW_NOTE"] = "Azeroth Accord wurde aktualisiert: Sieh dir die Neuerungen
 L["WHATSNEW_NOTICE_MANY"] = "%d Hinweise auf Neuerungen in Azeroth Accord"
 L["ABOUT_WHATSNEW"] = "Neuerungen"
 L["TAB_NEW"] = "neu"
-L["WHATSNEW_LINE_SYNC2"] = "Eine leichtere Gildensynchronisation: Nichts wird mehr an alle geschickt, jeder fragt nur nach dem, was ihm fehlt."
-L["WHATSNEW_LINE_TOGETHER"] = "Die ganze Gilde muss gemeinsam aktualisieren: Diese Version und ältere tauschen keine Daten mehr aus."
-L["WHATSNEW_LINE_LOADING"] = "Seiten laden ihre Gildendaten, wenn du sie öffnest, und sagen es, solange sie warten."
-L["WHATSNEW_LINE_PAUSE"] = "Die Synchronisation pausiert in Instanzen und im Kampf und nutzt nur einen kleinen Teil jedes Frames."
-L["WHATSNEW_LINE_OLDCLIENTS"] = "Offiziere: Die Aktionszentrale zeigt, wer noch die alte Version benutzt."
+L["WHATSNEW_LINE_ADDONDOT"] = "Roster: Die Addon-Spalte zeigt einen farbigen Punkt, einen Controller oder eine Maus. Fahre darüber für Stand und Version."
+L["WHATSNEW_LINE_INPUT"] = "Deine Gilde sieht jetzt, ob du mit Controller oder mit Maus und Tastatur spielst."
+L["WHATSNEW_LINE_ENGINE"] = "Die neue Synchronisation ist noch ausgeschaltet: Die Gilde synchronisiert wie bisher."
+L["WHATSNEW_LINE_NEXT"] = "Mit der nächsten Version wechselt die ganze Gilde gemeinsam dorthin, von null: Aktualisiere, wenn deine Offiziere es sagen."
 
 -- the floating notification icon and the applications' Action Center row (issue #529)
 L["FLOAT_LINE"] = "%s · %s"

@@ -107,14 +107,3 @@ describe("a member sees neither", function()
 		eq(#notices(), 0)
 	end)
 end)
-
-describe("what is new in v0.25.0", function()
-	before_boot(function(M) guild(3) end)
-
-	it("the news say that the whole guild must update together", function()
-		local news = A().FirstRun.NEWS
-		truthy(#news >= 3 and #news <= 5)
-		eq(news[1], "WHATSNEW_LINE_TOGETHER")
-		contains(LibStub("AceLocale-3.0"):GetLocale("AzerothAccord")["WHATSNEW_LINE_TOGETHER"], "update together")
-	end)
-end)

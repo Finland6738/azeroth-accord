@@ -10,7 +10,7 @@
 
 The tests of the modules (likes, bank, roster, polls and the others) have no row each: they all are *still*, and run on both engines (`AZACCORD_ENGINE=1`). What had to be written again in them is in the next section.
 
-**289 tests in 15 files: 164 still, 99 rewritten, 26 gone.**
+**288 tests in 15 files: 164 still, 99 rewritten, 25 gone.** (The test of the news of `v0.25.0` went with that news at `v0.30.0`.)
 
 ## The tests of the modules that were written again (M30.2)
 
@@ -116,7 +116,6 @@ The simulations of a whole guild (50 clients) had been left out of the runs of M
 | the officers' notice of members on the old version (SYN-62) | a guildmate heard on protocol 2 leaves the list; /accord sync reset empties it | rewritten | the notices of the change from protocol 2 to 3 |
 | the officers' notice of members on the old version (SYN-62) | past OLD_NAMES the names end with 'and N more' | rewritten | the notices of the change from protocol 2 to 3 |
 | a member sees neither | no row, no notice | rewritten | the notices of the change from protocol 2 to 3 |
-| what is new in v0.25.0 | the news say that the whole guild must update together | gone | the news of one version |
 
 ## `test_sync_providers.lua`
 

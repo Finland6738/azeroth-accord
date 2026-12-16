@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-16
+
+### Read first
+
+- **The new sync engine is still switched off:** the guild syncs as before. This version makes the engine run under the whole addon ([M30](docs/roadmap/M30-engine-addon.md)). What you can see is in the **Roster**: the *Addon* column is now a dot, or a controller or a mouse, and **the guild sees whether you play with a controller or with mouse and keyboard**.
+- **The next version, `v0.31.0`, moves the whole guild to the new engine together, and the guild starts from zero.** Everybody updates on the same day, when the officers say. Only the handbook, the guild page and the blocked players are brought over.
+- **The sync protocol is the same** (protocol 2): it talks to every version from `v0.25.0` on. Versions up to `v0.24` exchange nothing with it. New files were added: **restart the game** after updating.
+- **Not checked in the real client.** Two traffic limits of the new engine are exceeded, accepted by the owner for this version ([the report, §5.2](docs/specs/SPEC-29-m30-report.md)); they are not reached while the engine is off.
+- **The news of the Info page** are those of this version.
+
 ### Changed
 
 - **The Roster's *Addon* column shows who plays with a controller** ([SPEC-05 §1.1](docs/specs/SPEC-05-roster-alts-contacts.md)): for members running Accord now, a gamepad or a mouse takes the place of the dot, in the same colour. Older versions keep the dot.

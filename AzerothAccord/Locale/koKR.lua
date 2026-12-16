@@ -5444,11 +5444,10 @@ L["WHATSNEW_NOTE"] = "Azeroth Accord가 업데이트되었습니다: 새 소식�
 L["WHATSNEW_NOTICE_MANY"] = "Azeroth Accord 새 소식 알림 %d개"
 L["ABOUT_WHATSNEW"] = "새 소식"
 L["TAB_NEW"] = "신규"
-L["WHATSNEW_LINE_SYNC2"] = "더 가벼운 길드 동기화: 더 이상 모두에게 보내지 않고, 각자 빠진 것만 요청합니다."
-L["WHATSNEW_LINE_TOGETHER"] = "길드 전체가 함께 업데이트해야 합니다: 이 버전과 이전 버전은 더 이상 데이터를 주고받지 않습니다."
-L["WHATSNEW_LINE_LOADING"] = "페이지를 열면 길드 데이터를 불러오며, 기다리는 동안 그렇게 표시합니다."
-L["WHATSNEW_LINE_PAUSE"] = "동기화는 인스턴스와 전투 중에 멈추고, 매 프레임의 아주 작은 부분만 씁니다."
-L["WHATSNEW_LINE_OLDCLIENTS"] = "길드 관리자: 할 일 센터에 아직 이전 버전을 쓰는 사람이 표시됩니다."
+L["WHATSNEW_LINE_ADDONDOT"] = "길드원 목록: 애드온 열에 색 점, 게임패드 또는 마우스가 표시됩니다. 마우스를 올리면 상태와 버전이 보입니다."
+L["WHATSNEW_LINE_INPUT"] = "이제 길드는 당신이 게임패드를 쓰는지 마우스와 키보드를 쓰는지 볼 수 있습니다."
+L["WHATSNEW_LINE_ENGINE"] = "새 동기화 엔진은 아직 꺼져 있습니다. 길드는 이전처럼 동기화합니다."
+L["WHATSNEW_LINE_NEXT"] = "다음 버전은 길드 전체를 처음부터 함께 새 엔진으로 옮깁니다. 관리자가 알릴 때 업데이트하세요."
 
 -- the floating notification icon and the applications' Action Center row (issue #529)
 L["FLOAT_LINE"] = "%s · %s"

@@ -5281,11 +5281,10 @@ L["WHATSNEW_NOTE"] = "Azeroth Accord a été mis à jour : voyez les nouveautés
 L["WHATSNEW_NOTICE_MANY"] = "%d avis de nouveautés dans Azeroth Accord"
 L["ABOUT_WHATSNEW"] = "Nouveautés"
 L["TAB_NEW"] = "nouveau"
-L["WHATSNEW_LINE_SYNC2"] = "Une synchronisation de guilde plus légère : plus rien n'est envoyé à tout le monde, chacun demande seulement ce qui lui manque."
-L["WHATSNEW_LINE_TOGETHER"] = "Toute la guilde doit mettre à jour en même temps : cette version et les anciennes n'échangent plus de données."
-L["WHATSNEW_LINE_LOADING"] = "Les pages chargent les données de la guilde quand vous les ouvrez, et l'indiquent pendant l'attente."
-L["WHATSNEW_LINE_PAUSE"] = "La synchronisation fait une pause en instance et en combat, et n'utilise qu'une petite part de chaque image."
-L["WHATSNEW_LINE_OLDCLIENTS"] = "Officiers : le Centre d'actions indique qui utilise encore l'ancienne version."
+L["WHATSNEW_LINE_ADDONDOT"] = "Roster : la colonne Addon montre un point de couleur, ou une manette ou une souris. Survolez-le pour l'état et la version."
+L["WHATSNEW_LINE_INPUT"] = "Votre guilde voit désormais si vous jouez à la manette ou au clavier et à la souris."
+L["WHATSNEW_LINE_ENGINE"] = "Le nouveau moteur de synchronisation est toujours désactivé : la guilde se synchronise comme avant."
+L["WHATSNEW_LINE_NEXT"] = "La prochaine version y fait passer toute la guilde ensemble, en repartant de zéro : mettez à jour quand vos officiers le disent."
 
 -- the floating notification icon and the applications' Action Center row (issue #529)
 L["FLOAT_LINE"] = "%s · %s"

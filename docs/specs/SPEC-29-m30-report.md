@@ -2,7 +2,7 @@
 
 **Status: step [M30.6](../roadmap/M30-engine-addon.md).** What the whole suite, the random histories and the measures showed with the new engine under the whole addon. Everything here is **offline**: nothing of the engine has run in the game. The list of what to look at there is [`docs/checklists/M30.md`](../checklists/M30.md).
 
-**In short.** The modules run on the engine and no history loses data. Five defects were found and corrected. The engine is **worse than today's sync in memory, in the wait at a login, and in the traffic of a large publication**, and three limits that the tests enforce are exceeded (§5.2). No limit was raised and no tuning was done: the choice is the owner's.
+**In short.** The modules run on the engine and no history loses data. Five defects were found and corrected. The engine is **worse than today's sync in memory, in the wait at a login, and in the traffic of a large publication**, and three limits that the tests enforce are exceeded (§5.2). No limit was raised and no tuning was done. **On 2026-12-16 the owner accepted them as they are for `v0.30.0`, which has the engine off; the limits stay.**
 
 ## 1. The whole suite on the new engine
 
@@ -88,6 +88,11 @@ No data lost, no replaced version back, every history ended. The corrections of 
 The sign-up to an event on the game's own calendar does not go through Accord at all.
 
 **Can a feature give a wrong result, not only a late one?** One could, and is corrected: an auction bid (§6). The others decide with the same rules of their modules as today (which state of a request or an order wins), and the engine's tests show that every computer comes to the same one. Two officers who act on the same request before seeing each other can both act, as today.
+
+**Two effects of the correction of the auctions** (from the code, not run):
+
+- A bid clicked in time but **sent late**, held by a fight or a boss encounter, now counts at the moment of the click. Today it counts when it arrives, after the end.
+- A **modified addon** that puts back the signed time of its bid by more than 25 s (before the correction: 120 s) is not counted at its arrival any more, and keeps the earlier time it claims.
 
 **Announcing a change at once.** It is already done: 5 s after it was made, and its cost is inside every number here. The only content that waits to be asked is the long one of the sets of the pages. Sending it with the announcement was not tried. **ESTIMATE:** whoever is here asks for it anyway and it goes once on the guild channel, so the bytes would be about the same, less the question, and it would arrive some tens of seconds sooner. The owner's choice.
 

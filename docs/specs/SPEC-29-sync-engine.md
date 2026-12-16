@@ -769,7 +769,7 @@ That run wanted the first page **only**, and the rest afterwards. In the addon a
 
 **Not measured:** 1,000 clients that log in together (a long test, not run); M25 again in these same runs (its numbers are those of `v0.25.0`); anything in the real client.
 
-**M30.6, the whole addon on the engine** ([annex C](SPEC-29-m30-report.md)): the ordinary traffic holds (402 B/min, one seed of 50 clients); **a large publication of one officer and one login with a long recipe list exceed their limits**, and no round of tuning was spent on them. The long test on five seeds was not run again.
+**M30.6, the whole addon on the engine** ([annex C](SPEC-29-m30-report.md)): the ordinary traffic holds (402 B/min, one seed of 50 clients); **a large publication of one officer and one login with a long recipe list exceed their limits**, and no round of tuning was spent on them. The owner accepted that for `v0.30.0` (2026-12-16); the limits stay. The long test on five seeds was not run again.
 
 ### 9.6 Failure and attack on the discovery
 
