@@ -392,8 +392,11 @@ describe("the engine in whole addons", function()
 		local heard = sim:advanceUntil(function() local r = seller:addon().Auction:Get(posted.id) return r.bidCount > 0 end, 600)
 		truthy(heard, "the bid never arrived")
 		local late = sim.time - from
-		-- after the end of the auction, and soon enough for the engine to have taken it for the bidder's own live word (Facade.LIVE)
-		truthy(late > 30 and late > posted.ends - clicked and late < 120, "the case is not the one meant: " .. late)
+		-- after the end of the auction and before its settling. When it comes back depends on the random waits, so on the machine
+		-- too: what counts as live is pinned by the check of Facade.LIVE below
+		local A = bidder:addon()
+		truthy(late > 30 and late > posted.ends - clicked and late < A.Auction.SETTLE, "the case is not the one meant: " .. late)
+		truthy(A.Engine.Facade.LIVE < A.Auction.SKEW, "a version heard later than the auctions allow is not the bidder's live word")
 		log(("the bid made %d s before the end arrived after %.0f s"):format(posted.ends - clicked, late))
 		sim:advance(900)                                             -- past the end and the settling
 		for i = 1, 2 do
