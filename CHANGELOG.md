@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- **Documents only: two decisions of the owner on the new sync engine** (2026-12-15, [SPEC-29 §7.2, §11](docs/specs/SPEC-29-sync-engine.md)). At the change-over the guild starts from zero, and one officer brings over only the handbook, the guild page and the blocked players: no importer ([M31](docs/roadmap/M31-engine-changeover.md) says what is not brought over and what to close or note down before the day). The engine may have up to 12,000 lines with everything counted; the limits of time, memory and traffic stay. Open: whether declined applications are brought over too ([SPEC-10 Q290](docs/specs/SPEC-10-risks-open-questions.md)).
+- **Documents only: two decisions of the owner on the new sync engine** (2026-12-15, [SPEC-29 §7.2, §11](docs/specs/SPEC-29-sync-engine.md)). At the change-over the guild starts from zero, and one officer brings over only the handbook, the guild page and the blocked players: no importer ([M31](docs/roadmap/M31-engine-changeover.md) says what is not brought over and what to close or note down before the day). The engine may have up to 12,000 lines with everything counted; the limits of time, memory and traffic stay. The declined applications are not brought over (2026-12-16, [SPEC-10 Q290](docs/specs/SPEC-10-risks-open-questions.md)).
 
 ### Added
 

@@ -8,7 +8,7 @@
 
 **What is not brought over** ([SPEC-29 §11.3](../specs/SPEC-29-sync-engine.md#113-what-is-not-brought-over) has the whole list):
 
-- *Lost:* likes received, co-play, the roster's timeline, officers' notes, trials, security weeks and labels, the history of the guild message, the guild's firsts, polls and their results, bingo, quiz, Secret Santa, the older part of the bank's log.
+- *Lost:* likes received, co-play, the applications that were answered, the roster's timeline, officers' notes, trials, security weeks and labels, the history of the guild message, the guild's firsts, polls and their results, bingo, quiz, Secret Santa, the older part of the bank's log.
 - *Set again by the officers:* who writes the handbook and the news, raid and loot sources, pinned addons, the community choices, the switch of the realm catalogue, builds, goals, news, the calendar and the season.
 - *Set again by each member:* wish lists, mentor offers, answers to events, season entries.
 - *Comes back by itself:* characters, contacts, addons, quest logs, statistics, usual hours; recipes when a profession window is opened; the bank's tabs at the next visit.
@@ -17,13 +17,14 @@
 
 - close or finish: bank requests, crafting orders, board posts, **auctions with bids**, polls, applications that wait for an answer;
 - note down: the raid events that are coming and who answered, trials and absences that are running, officers' notes worth keeping, the season's roster, builds;
+- block the declined players who must never apply again: the blocked players are brought over, the declines are not;
 - every active officer has pasted a key made with `tools/officer-key.html`.
 
 ## M31.1 — The copy of the three things
 - Branch: `step/m31-1-copy`
 - Depends on: M30.6
 - Scope: a page for officers: a preview that says what would be written (pages, profile, logo, blocked players), then one click. New versions signed by that officer; what is here already is not written over; the default pages that were deleted stay deleted. The memories of this computer that speak of old data are put back once ([SPEC-29 §11.4](../specs/SPEC-29-sync-engine.md#114-what-this-computer-remembers-of-the-old-data)): likes given, kudos waiting, polls voted, read marks, what was told, the `base` of a draft.
-- **Open, for the owner** ([SPEC-10 Q290](../specs/SPEC-10-risks-open-questions.md)): are the **declined applications** brought over too? Without them who was declined can apply again, while today a decline has no end.
+- **Not the declined applications** (owner, 2026-12-16, [SPEC-10 Q290](../specs/SPEC-10-risks-open-questions.md)): the guild forgets them. The applicant's own computer still refuses a second application.
 - Done when:
   - [ ] The checks of [SPEC-29 §12.3](../specs/SPEC-29-sync-engine.md#123-checks-of-the-change-over) are green. Twice gives the same. A cut at any point goes on at the next start. The old files are identical byte by byte.
   - [ ] False records added by hand to a file never show the name of somebody who did not write them.
