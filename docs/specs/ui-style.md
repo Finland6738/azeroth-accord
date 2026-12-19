@@ -893,8 +893,8 @@ Not tried in the real client.
 |---|---|---|
 | 1 | **Home** (`home`) | Action Centre; welcome list (M12.4); announcement board and MOTD history (M14) |
 | 2 | **Guild** (`groups`) | Roster; Reputation (likes, social index, map of the groups); Mentors; Guild addons |
-| 3 | **Raid** (`dragon`, our drawing, §9.10; owner, 2026-11-30, before `swords`) | Season; Events; Raid and loot (FDCP); Availability |
-| 4 | **Groups** (`group`, owner, 2026-11-30; before `group_eye`, and before that `group_add`) | Group finder (M18 replaces that of M9); Quests (M16, [SPEC-20 §2.3](SPEC-20-guild-quests.md#23-the-view)); Rallies |
+| 3 | **Raid** (`dragon`, our drawing, §9.10; owner, 2026-11-30, before `swords`) | Season; Events; Raid and loot (FDCP) |
+| 4 | **Groups** (`group`, owner, 2026-11-30; before `group_eye`, and before that `group_add`) | Group finder (M18 replaces that of M9); Quests (M16, [SPEC-20 §2.3](SPEC-20-guild-quests.md#23-the-view)); Rallies; Availability (owner, 2026-12-19, #754; before under Raid) |
 | 5 | **Professions** (`construction`) | Recipes and "who crafts"; Orders; Shopping list; Levelling (M17, [SPEC-21 §2.3](SPEC-21-professions-assistant.md#23-the-view)) |
 | 6 | **Economy** (`account_balance`) | Bank (its modes in a side menu since 2026-11-30, before in a "Show" menu; not in tabs); Market (I buy/I sell, wishes, demand); Guild goals |
 | 7 | **Community** (`celebration`) | Handbook; Polls and kudos (M14); guild builds, guild history, bingo, quiz, Secret Santa, sightings (M15, [SPEC-19 §2.4](SPEC-19-community.md#24-the-views)) |
@@ -930,7 +930,7 @@ a view with pages of its own gives them to the shell (`pages`, `showPage`, `page
   (the narrow panel of the Guild window), the last ones still go behind **More** (the rule removes "More" from the rail,
   where all the icons are; without "More" a tab of the row would be unreachable).
 - **The pages of the map** as they are today: Home = Action Centre, Notices; Guild = Roster, Reputation, Mentors, Guild
-  addons; Raid = Season, Events, Raid, Availability; Groups = Group finder, Publish a group, My group, Rallies;
+  addons; Raid = Season, Events, Raid; Groups = Group finder, Publish a group, My group, Rallies, Availability;
   Professions = Recipes, Orders, Shopping list; Economy = Bank, Market, Goals (M13.9); Community = Handbook; Officers = Inactive,
   Queue, Timeline, Trials; Settings = General, What I share, About. *Adaptations*: the three pages of the Groups view of
   M9 are three tabs (the map says "Group finder": M18 replaces it); the Rallies leave the Events view, the Mentors the

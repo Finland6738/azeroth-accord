@@ -493,8 +493,8 @@ DESTS = [("home", "NAV_HOME"), ("guild", "NAV_GUILD"), ("raid", "NAV_RAID"), ("g
 DEST_PAGES = {
     "home": [("actions", "VIEW_ACTIONS"), ("notices", "NOTICE_PAGE")],
     "guild": [("roster", "VIEW_ROSTER"), ("reputation", "VIEW_REPUTATION"), ("mentors", "REP_MODE_MENTORS"), ("addons", "VIEW_ADDONS")],
-    "raid": [("season", "VIEW_SEASON"), ("events", "VIEW_EVENTS"), ("raid", "VIEW_RAID"), ("availability", "VIEW_AVAILABILITY")],
-    "groups": [("groups", "GRP_PAGE_LIST"), ("form", "GRP_PAGE_FORM"), ("mine", "GRP_PAGE_MINE"), ("rallies", "EVENTS_PAGE_RALLIES")],
+    "raid": [("season", "VIEW_SEASON"), ("events", "VIEW_EVENTS"), ("raid", "VIEW_RAID")],
+    "groups": [("groups", "GRP_PAGE_LIST"), ("form", "GRP_PAGE_FORM"), ("mine", "GRP_PAGE_MINE"), ("rallies", "EVENTS_PAGE_RALLIES"), ("availability", "VIEW_AVAILABILITY")],
     "professions": [("professions", "PAGE_RECIPES")],
     "economy": [("bank", "VIEW_BANK")],
     "community": [("handbook", "VIEW_HANDBOOK")],

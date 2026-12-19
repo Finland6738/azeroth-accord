@@ -41,7 +41,7 @@ Since M10.3, M10 has a switch of its own, `season`, in [`Core/Features.lua`](../
 | `Data/Availability.lua`, `UI/Availability.lua` | the availability map (§8) | M10.8 |
 | `Data/Rallies.lua`, `UI/Rallies.lua` | the rallies (§9): a page of the *Events* view, a notice and the Action Center | M10.9 |
 
-The **Raid** view of M11.7 (`UI/Raid.lua`) remains the place for choosing sources and reading FDCP; *Season* and *Events* sit beside it. `Config.VIEWS` adds `season`, `events`, `availability`. Commands: `/accord season`, `/accord events`, `/accord availability` (with the switch off they answer like an unknown command).
+The **Raid** view of M11.7 (`UI/Raid.lua`) remains the place for choosing sources and reading FDCP; *Season* and *Events* sit beside it. The **Availability** page (§8) sits under the **Groups** destination, after Rallies (owner, 2026-12-19, issue #754; before it was under Raid; the label, the `season` switch, the data, the command and the icon are unchanged). `Config.VIEWS` adds `season`, `events`, `availability`. Commands: `/accord season`, `/accord events`, `/accord availability` (with the switch off they answer like an unknown command).
 
 ### 2.3 Bus events
 

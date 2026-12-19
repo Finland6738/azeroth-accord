@@ -67,7 +67,7 @@ An unknown command prints one line that points to `/accord help`.
 | Professions | `professions`, `orders`, `shopping`, `levelling` |
 | Economy | `bank`, `market`, `goals` |
 | Builds | `build`, `talents`, `gear`, `stats`, `guides` |
-| Raid | `season`, `events`, `raid`, `availability` |
+| Raid | `season`, `events`, `raid` |
 | Community | `handbook`, `polls`, `kudos`, `rares`, `legacy`, `bingo`, `quiz`, `santa` |
 | Officers | `officers` (`officers:inactive`, `officers:queue`, `officers:timeline`, `officers:applications`, `officers:trials`, `officers:profile`, `officers:security`) |
 | Settings | `settings` (`settings:share`, `settings:community`, `settings:info`) |

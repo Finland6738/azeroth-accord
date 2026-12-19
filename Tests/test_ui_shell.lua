@@ -794,8 +794,8 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 	local MAP = {
 		home = { "actions:inbox", "actions:notices", "news", "motd" },
 		guild = { "roster", "reputation", "mentors", "addons", "profile" },   -- Public profile (M20.5, on since M20.6)
-		raid = { "season", "events", "raid", "availability" },
-		groups = { "groups:list", "quests", "rallies" },   -- the M18 finder is one page (M18.6)
+		raid = { "season", "events", "raid" },
+		groups = { "groups:list", "quests", "rallies", "availability" },   -- the M18 finder is one page (M18.6)
 		professions = { "professions", "orders", "shopping", "levelling" },
 		economy = { "bank", "market", "goals" },
 		community = { "handbook", "polls", "kudos", "legacy", "bingo", "quiz" },   -- the builds left it (M18.14)
@@ -875,6 +875,30 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		T.boot(function(M) guild() AzerothAccordCharDB = { schemaVersion = 1, ui = { lastView = "officers:queue" } } end)
 		Mock.Slash("/accord")
 		eq(Shell().selected, "actions", "a member cannot see the Officers: the first page of Home")
+	end)
+
+	local function contains_key(list, key) for _, k in ipairs(list) do if k == key then return true end end return false end
+
+	it("an old remembered Availability (it was under Raid until #754) opens it, now under Groups; it follows its own switch", function()
+		T.boot(function(M) guild() AzerothAccordCharDB = { schemaVersion = 1, ui = { lastView = "availability" } } end)
+		Mock.Slash("/accord")
+		eq(Shell().selected, "availability")
+		eq(Shell().content.dest, "groups")
+		Mock.Slash("/accord availability")
+		eq(Shell().selected, "availability")
+		eq(Shell().content.dest, "groups")
+		-- Groups off, Season on: the page stays reachable under Groups
+		A().Features.groups = false
+		local pages = keys(Shell():PageList("groups"))
+		falsy(contains_key(pages, "groups:list"))
+		truthy(contains_key(pages, "availability"), "only its own switch (season) counts")
+		A().Features.groups = true
+		-- Season off: the page leaves, the others of Groups stay
+		A().Features.season = false   -- `raid` implies `season` (Features.IMPLIES), so both go
+		A().Features.raid = false
+		deepEq(keys(Shell():PageList("groups")), { "groups:list", "quests" }, "Rallies follow the same switch")
+		A().Features.season = true
+		A().Features.raid = true
 	end)
 
 	it("the Officers icon only for those allowed", function()
