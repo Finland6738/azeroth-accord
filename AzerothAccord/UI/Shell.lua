@@ -73,7 +73,7 @@ Shell.DESTINATIONS = {   -- in the owner's order (2026-12-01)
 	-- the ninth, the owner's (2026-11-28; SPEC-23 §2, Q105), behind the switch `personal`: this account's characters (M19)
 	{ id = "personal", icon = "person", label = L["NAV_PERSONAL"] },
 	{ id = "guild", icon = "groups", label = L["NAV_GUILD"] },
-	{ id = "groups", icon = "group", label = L["NAV_GROUPS"] },
+	{ id = "groups", icon = "calendar_month", label = L["NAV_GROUPS"] },
 	{ id = "professions", icon = "construction", label = L["NAV_PROFESSIONS"] },
 	{ id = "economy", icon = "account_balance", label = L["NAV_ECONOMY"] },
 	-- the tenth, the owner's (2026-11-30; SPEC-24 §2.2), behind the switch `buildkit`; opens on the Builds overview (M18.13)

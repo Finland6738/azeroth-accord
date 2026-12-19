@@ -518,7 +518,7 @@ _RAIL_SVG = {
              '<path d="M3 19c0-3.3 2.7-5 6-5s6 1.7 6 5M15 14.5c3 0 6 1.3 6 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
     "raid": f'<path d="{_polygon(_DRAGON["shape"])}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
             f'<path d="{_polygon(_DRAGON["holes"][0])}" fill="currentColor"/>',
-    "groups": '<circle cx="10" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 20c0-3.6 3-5.5 7-5.5s7 1.9 7 5.5M19 7v6M16 10h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    "groups": '<rect x="4" y="5" width="16" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 10h16M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
     "professions": '<path d="M14 6l4 4-9 9-4-4zM14 6l2-2 4 4-2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
     "economy": '<path d="M3 9l9-5 9 5zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>',
     "community": '<path d="M12 3l2.6 5.6 6 .6-4.5 4 1.3 6L12 16.2 6.6 19.2l1.3-6-4.5-4 6-.6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',

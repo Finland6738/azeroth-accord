@@ -842,7 +842,7 @@ Not tried in the real client.
   `cancel`, in a compact button (icon 16); when the labels do not fit in the column only the icons remain, with
   the name in the tooltip. A fixed-width button, with or without
   icon, widens if the content does not fit (UI-11).
-- **Group icons** (owner, 2026-11-30): `group` the Groups destination on the rail (owner, 2026-11-30: `group_eye` was the same as the group finder's), `group_eye` the group finder (notices and *Find a group*), `group_add` publish a
+- **Group icons** (owner, 2026-11-30): `calendar_month` the Events destination on the rail (owner, 2026-12-19; it was `group` since 2026-11-30, when `group_eye` was the same as the group finder's; its id stays `groups`), `group_eye` the group finder (notices and *Find a group*), `group_add` publish a
   group, `group` a group in a list (outlined) and a **full** group (filled), `group_remove` close a group and a
   group that left the list, `person_check` invite or accept into a group, `person_cancel` decline a request,
   `person_add` add a friend (and the BattleTag and Discord contacts in the member card).
@@ -894,7 +894,7 @@ Not tried in the real client.
 | 1 | **Home** (`home`) | Action Centre; welcome list (M12.4); announcement board and MOTD history (M14) |
 | 2 | **Guild** (`groups`) | Roster; Reputation (likes, social index, map of the groups); Mentors; Guild addons |
 | 3 | **Raid** (`dragon`, our drawing, §9.10; owner, 2026-11-30, before `swords`) | Season; Events; Raid and loot (FDCP) |
-| 4 | **Groups** (`group`, owner, 2026-11-30; before `group_eye`, and before that `group_add`) | Group finder (M18 replaces that of M9); Quests (M16, [SPEC-20 §2.3](SPEC-20-guild-quests.md#23-the-view)); Rallies; Availability (owner, 2026-12-19, #754; before under Raid) |
+| 4 | **Events** (id `groups`; `calendar_month`, owner, 2026-12-19, name and icon only; `group` from 2026-11-30, before `group_eye`, and before that `group_add`; the name was Groups) | Group finder (M18 replaces that of M9); Quests (M16, [SPEC-20 §2.3](SPEC-20-guild-quests.md#23-the-view)); Rallies; Availability (owner, 2026-12-19, #754; before under Raid) |
 | 5 | **Professions** (`construction`) | Recipes and "who crafts"; Orders; Shopping list; Levelling (M17, [SPEC-21 §2.3](SPEC-21-professions-assistant.md#23-the-view)) |
 | 6 | **Economy** (`account_balance`) | Bank (its modes in a side menu since 2026-11-30, before in a "Show" menu; not in tabs); Market (I buy/I sell, wishes, demand); Guild goals |
 | 7 | **Community** (`celebration`) | Handbook; Polls and kudos (M14); guild builds, guild history, bingo, quiz, Secret Santa, sightings (M15, [SPEC-19 §2.4](SPEC-19-community.md#24-the-views)) |
@@ -917,7 +917,7 @@ a view with pages of its own gives them to the shell (`pages`, `showPage`, `page
   simple tooltip on the right with the name; `err` badge at the top right of the icon with the **sum** of the counts of the views
   of the destination. A destination without visible views has no icon (Officers for a member; Economy stays for the
   Bank). Settings sits at the bottom. A click opens the page of the destination seen last, otherwise the first.
-- **Order of the destinations** (owner, 2026-12-01; `Shell.DESTINATIONS`): Home, Personal, Guild, Groups, Professions,
+- **Order of the destinations** (owner, 2026-12-01; `Shell.DESTINATIONS`): Home, Personal, Guild, Events, Professions,
   Economy, Builds, Raid, Community, Officers; Settings at the bottom.
 - **Divider** (owner, 2026-11-30): above Settings a 1-point line (§9.6) separates the guild destinations.
   It is in `border` (`border-subtle`, at 8 %, is too faint for such a short line), inset 16 from the edges of the rail,
@@ -930,7 +930,7 @@ a view with pages of its own gives them to the shell (`pages`, `showPage`, `page
   (the narrow panel of the Guild window), the last ones still go behind **More** (the rule removes "More" from the rail,
   where all the icons are; without "More" a tab of the row would be unreachable).
 - **The pages of the map** as they are today: Home = Action Centre, Notices; Guild = Roster, Reputation, Mentors, Guild
-  addons; Raid = Season, Events, Raid; Groups = Group finder, Publish a group, My group, Rallies, Availability;
+  addons; Raid = Season, Events, Raid; Events (id `groups`) = Group finder, Publish a group, My group, Rallies, Availability;
   Professions = Recipes, Orders, Shopping list; Economy = Bank, Market, Goals (M13.9); Community = Handbook; Officers = Inactive,
   Queue, Timeline, Trials; Settings = General, What I share, About. *Adaptations*: the three pages of the Groups view of
   M9 are three tabs (the map says "Group finder": M18 replaces it); the Rallies leave the Events view, the Mentors the

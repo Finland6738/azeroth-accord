@@ -246,7 +246,7 @@ describe("the language setting on an English client", function()
 		truthy(labels["Centro azioni"] and labels["Impostazioni"] and labels["Professioni"], "the views' names")
 		local names = {}
 		for i, id in ipairs(A.Shell.content.rail.order) do names[i] = A.Shell.content.rail.items[id].name end
-		contains(table.concat(names, ","), "Personale,Gilda,Gruppi,Professioni,Economia")
+		contains(table.concat(names, ","), "Personale,Gilda,Eventi,Professioni,Economia")
 		eq(A.SettingsView.pages[1].label, "Generali")
 		eq(BINDING_NAME_AZACCORD_TOGGLE, "Apri o chiudi Azeroth Accord")
 		Mock.Slash("/accord help")
@@ -850,7 +850,7 @@ describe("an Italian client", function()
 		-- the rail (M13.7): the destinations' names in Italian
 		local names = {}
 		for i, id in ipairs(A.Shell.content.rail.order) do names[i] = A.Shell.content.rail.items[id].name end
-		deepEq(names, { "Home", "Personale", "Gilda", "Gruppi", "Professioni", "Economia", "Build", "Raid", "Community",
+		deepEq(names, { "Home", "Personale", "Gilda", "Eventi", "Professioni", "Economia", "Build", "Raid", "Community",
 			"Ufficiali", "Impostazioni" })
 		A.Shell:OpenView("settings")
 		eq(A.SettingsView.frame.title:GetText(), "Contatti condivisi con la gilda")

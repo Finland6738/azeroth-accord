@@ -209,7 +209,7 @@ deDE = {
 	SOURCE_ACCORD = true, SOURCE_FDCP = true, SPEC_FROST = true, SPEC_SHOCKADIN = true, SPEC_SMITER = true,
 	TALENT_RANK_SHORT = true, TALENT_TREE_HEAD = true, THEME_ACCORD = true, THEME_AURORA = true, THEME_NEBULA = true,
 	TL_LINE = true, TMR_COL_DETAIL = true, TODO_ACCOUNT = true, TRI_NOTE_LINE = true, VIEW_BANK = true, VIEW_BINGO = true,
-	VIEW_BK_BUILDS = true, VIEW_BUILDS = true, VIEW_EVENTS = true, VIEW_KUDOS = true, VIEW_QUESTS = true,
+	VIEW_BK_BUILDS = true, VIEW_BUILDS = true, NAV_GROUPS = true, VIEW_EVENTS = true, VIEW_KUDOS = true, VIEW_QUESTS = true,
 	VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 esES = {

@@ -81,7 +81,7 @@ that it is in the atlas without use.
 | `language` | Interface language: the globe button of the title bar next to Report a problem (M23.6b) | — |
 | `build` | Builds destination and build kits | `nav.build`, `notice.buildkit`, `page.build` |
 | `calendar_add_on` | Create an event | `action.EVENTS_CREATE` |
-| `calendar_month` | Calendar, events, dates | `action.LINEUP_WRITE`, `action.RH_PUSH`, `activity.events`, `home.events`, `page.events`, `profile.activity` |
+| `calendar_month` | Calendar, events, dates; the Events destination of the rail (id `groups`, owner, 2026-12-19) | `action.LINEUP_WRITE`, `action.RH_PUSH`, `activity.events`, `home.events`, `nav.groups`, `page.events`, `profile.activity` |
 | `campaign` | Announcements, asking the whole guild, publishing; in *Find a guild* a guild that came from the realm catalogue, with the word *Catalogue* (M24.5) | `action.RECRUIT_BUTTON`, `action.SHOP_ASK_GUILD`, `find.catalog`, `notice.news`, `page.news`, `profile.publish` |
 | `cancel` | Cancel a request (of the bank); withdraw an application, and the *Withdrawn* state (M22.2); take a key back (M30.4) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL`, `action.KEY_TAKE_BACK` |
 | `celebration` | Community; roleplay among the guild's activities (#397) | `activity.roleplay`, `nav.community`, `page.settings:community` |
@@ -124,7 +124,7 @@ that it is in the atlas without use.
 | `forum` | Social, contacts, messages; the ready-made reply to the candidate (M22.3) | `action.APPDESK_REPLY`, `activity.social`, `card.social`, `profile.contact`, `repmode.social` |
 | `gavel` | Auctions | `action.AUC_DO_SELL`, `action.AUC_START_BUTTON`, `notice.auctions` |
 | `grid_view` | Bingo | `bankmode.tabs`, `community.bingo`, `notice.bingo`, `page.bingo` |
-| `group` | Groups destination, a group, people | `action.HANDBOOK_WRITERS`, `action.NEWS_WRITERS`, `card.account`, `nav.groups`, `page.groups:mine`, `quests.group` |
+| `group` | A group, people | `action.HANDBOOK_WRITERS`, `action.NEWS_WRITERS`, `card.account`, `page.groups:mine`, `quests.group` |
 | `group_add` | Publish a group, recruit; invite the candidate to the guild (M22.3); joined the guild in the Timeline (#376) | `action.APPDESK_INVITE`, `page.groups:form`, `profile.recruitment`, `timeline.joined` |
 | `group_eye` | Group finder, find a group | `action.QUESTS_FIND_GROUP`, `notice.groups`, `page.groups:list` |
 | `group_remove` | Close a group, a group that has left; left the guild in the Timeline (#376) | `timeline.left` |
@@ -220,7 +220,7 @@ list that has only one again.
 
 ### 4.1 Wanted
 
-- `groups`: the Groups destination is `group`, the group finder's notices are `group_eye` (owner, 2026-11-30, §9.10), the
+- `groups`: the Events destination (id `groups`) is `calendar_month` since 2026-12-19 (it was `group`), the group finder's notices are `group_eye` (owner, 2026-11-30, §9.10), the
   map of the groups in the Reputation menu is `hub`.
 - `inbox`: the to-do list in Home is `checklist`, the Bank's inbox is `inbox`.
 - `ok`: the successful status row has `check_circle`, the colour-mode mark has `check`. A tooltip row `ok`, `warn` or

@@ -1,4 +1,4 @@
--- QuestsView: the "Quests" page of the Groups destination (M16.4; SPEC-20 §2.3, §7, §8; ui-style §9.9, §9.11). Lua 5.1.
+-- QuestsView: the "Quests" page of the Events destination (id `groups`) (M16.4; SPEC-20 §2.3, §7, §8; ui-style §9.9, §9.11). Lua 5.1.
 -- Filter chips with their icons (Group by zone, Online, I have it too, Elite or group, Suited to my level, Hide gray)
 -- and, at the right of their row, the switch Detailed / Table (issue #383) over one table:
 -- Quest (the title, with the marks of elite, suggested group and daily), Level ("Lv 24, ideal 22–26" in the colour of

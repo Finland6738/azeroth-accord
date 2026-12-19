@@ -470,7 +470,7 @@ function View:Scroll(delta)
 	return f ~= nil and f.list:Scroll(delta)
 end
 
--- Opens the Rallies page (the Groups destination since M13.7), with rally `id` chosen (the notice, the row of the
+-- Opens the Rallies page (the Events destination, id `groups`, since M13.7), with rally `id` chosen (the notice, the row of the
 -- Action Center).
 function View:Open(id)
 	if not on() then return false end

@@ -244,7 +244,7 @@ Until `v0.18.0` (M18) whoever did not lead sent the leader with Accord a **propo
 
 ## 7. The view
 
-A single tab, *Groups* in the **Groups** destination ([ui-style §9.11](ui-style.md#911-navigation-two-levels-owner-2026-11-27), row 4): with the switch on the three M9 pages (*Groups*, *Post a group*, *My group*) become **a page split in two**. The style follows the Material 3 rules of [ui-style §9](ui-style.md#9-the-material-3-rules-adr-0027): filter chips, icon toggles for the roles, a dense list with the role icons and the right half as a fixed side panel.
+A single tab, *Groups* in the **Events** destination (id `groups`, renamed on 2026-12-19) ([ui-style §9.11](ui-style.md#911-navigation-two-levels-owner-2026-11-27), row 4): with the switch on the three M9 pages (*Groups*, *Post a group*, *My group*) become **a page split in two**. The style follows the Material 3 rules of [ui-style §9](ui-style.md#9-the-material-3-rules-adr-0027): filter chips, icon toggles for the roles, a dense list with the role icons and the right half as a fixed side panel.
 
 ### 7.1 The split page
 
@@ -388,7 +388,7 @@ The owner chose these icons on 2026-11-30, all from **Material Symbols Rounded**
 
 | Where | Icon | Notes |
 |---|---|---|
-| the group finder (*LFG*): its notices and its toasts | `group_eye` | since 2026-11-30 the Groups destination on the sidebar has `group`, so as not to repeat the group finder icon ([ui-style §9.11](ui-style.md#911-navigation-two-levels-owner-2026-11-27), row 4) |
+| the group finder (*LFG*): its notices and its toasts | `group_eye` | since 2026-11-30 the destination on the sidebar had `group`, so as not to repeat the group finder icon; since 2026-12-19 it is called Events and has `calendar_month` ([ui-style §9.11](ui-style.md#911-navigation-two-levels-owner-2026-11-27), row 4) |
 | *Create group* (§7.6): the title of the right half and the *Create* button | `group_add` | |
 | a list row with a published and open group (§7.4), and the summary of one's own group (§7.7) | `group` **empty** | |
 | a **full** group (`full`), in the list and in the summary | `group` **filled** | |

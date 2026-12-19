@@ -154,7 +154,7 @@ Keep **V** on `v0.18.0` online with **O** and **M** for half an hour.
 8. **Reputation:** a **menu at the left** (Likes, Social, Bonds, Someone new); in *Likes*, hearts, class-colour **badges** by share of the guild, the *BattleTag* and *Discord* columns.
 9. **Groups:** the rail icon is two people; the new **Create group** form (a menu with icons, your role in three round buttons, round size buttons) is all on screen at 720 × 460; in a party you do not lead, *Create* is off and says why (proposing to the leader is gone).
 10. **Guild addons:** officers **pin** an addon with the star; members who lack it read *You don't have it*; *Has it*, *Missing*, *Notify*, *Notify all online*, *Whisper* (only writes in the chat box).
-11. **Availability** (*Raid → Availability → Guild*): green, yellow, orange, red by share, with a legend and the share in the tooltip.
+11. **Availability** (*Events → Availability → Guild*): green, yellow, orange, red by share, with a legend and the share in the tooltip.
 12. **Settings** lay out in up to three columns; the switches are smaller with round ends.
 13. **Member card:** a Battle.net friend has no *Add friend* and the box says so; no *game* label at the right of lines read from the game.
 14. **Side bar:** a line above *Settings*; in the smallest window and the guild window the icons do not overlap *Settings*. **Raid** has a **dragon**; crossed swords mean only damage.

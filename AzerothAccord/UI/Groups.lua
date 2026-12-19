@@ -729,7 +729,7 @@ if ns.Shell then
 		badge = function() return enabled() and model().ApplicantCount() or 0 end,
 		onSearch = function(text) View:Search(text) end, build = function(f) View:Build(f) end,
 		onRefresh = function() View:Ask() end, redraw = function() View:Redraw() end,
-		-- the three pages are tabs of the Groups destination (M13.7); the applicants waiting are on "My groups"
+		-- the three pages are tabs of the Events destination (id `groups`) (M13.7); the applicants waiting are on "My groups"
 		pages = function()
 			local list = {}
 			for i, p in ipairs(pagesNow()) do list[i] = { id = p.id, label = L[p.label] } end

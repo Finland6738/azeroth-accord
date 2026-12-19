@@ -810,7 +810,7 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 			"settings" }, "a member sees 9 icons and Settings")
 		local names = {}
 		for i, id in ipairs(rail().order) do names[i] = item(id).name end
-		deepEq(names, { "Home", "Personal", "Guild", "Groups", "Professions", "Economy", "Builds", "Raid", "Community", "Settings" })
+		deepEq(names, { "Home", "Personal", "Guild", "Events", "Professions", "Economy", "Builds", "Raid", "Community", "Settings" })
 		for _, dest in ipairs(rail().order) do
 			deepEq(keys(Shell():PageList(dest)), MAP[dest], dest)
 			item(dest):Click()

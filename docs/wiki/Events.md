@@ -6,7 +6,7 @@ The game calendar is the guild's shared ground for events. Accord **does not kee
 
 ## The Events view
 
-Open it with its tab or `/accord events`. The [**Rallies**](#pvp-and-world-rallies) are described on this page too; from `v0.13.0` they are a page of the **Groups** icon of the rail.
+Open it with its tab or `/accord events`. The [**Rallies**](#pvp-and-world-rallies) are described on this page too; from `v0.13.0` they are a page of the **Events** icon of the rail (the one with the calendar; this page is under **Raid → Events**).
 
 - **Officer tools**: the officers' rows (a new event, Raid-Helper, the names to match, the line-up) open and close under this button; they are open at first and the choice is remembered for the character.
 - **The event picker**: the guild's events of the game calendar from 7 days ago to 14 days ahead, **whoever created them** (an officer, the game's own window, another addon). Choosing one reads everybody's answers from the calendar.
