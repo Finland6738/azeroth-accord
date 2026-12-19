@@ -170,9 +170,6 @@ function H.boot(opts)
 		ns.Ed25519.Sign = function(text, seed) local h = cfg.sha256(cfg.sha256("public" .. seed) .. text) return h .. h end
 		ns.Ed25519.Verify = function(sig, text, pk) local h = cfg.sha256(pk .. text) if sig == h .. h then return true end return false, "signature does not match" end
 		ns.Ed25519.CheckKey = function(pk) return #pk == 32 end
-		-- the officers of a test have pasted their key (M30.4), unless it says that it looks at that: Mock.strictKeys
-		Mock.world.strictKeys = Mock.world.strictKeys or Mock.strictKeys
-		if not Mock.world.strictKeys and ns.Engine and ns.Engine.Keys then ns.Engine.Keys.ForOfficers = function(self) return self:Get() ~= nil end end
 	end
 	for _, entry in ipairs(cfg.plan) do
 		Mock.loadedFiles[#Mock.loadedFiles + 1] = entry.name

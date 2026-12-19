@@ -121,7 +121,7 @@ Shell.PAGE_HELP = {
 	["officers:toreview"] = "PAGEHELP_OFF_REVIEW",
 	["settings:settings"] = "PAGEHELP_SET_GENERAL",
 	["settings:share"] = "PAGEHELP_SET_SHARE", ["settings:community"] = "PAGEHELP_SET_COMMUNITY",
-	["settings:info"] = "PAGEHELP_SET_INFO", ["settings:key"] = "PAGEHELP_SET_KEY",
+	["settings:info"] = "PAGEHELP_SET_INFO", ["settings:key"] = "PAGEHELP_SET_KEY", ["settings:officerkeys"] = "PAGEHELP_SET_OFFICERKEYS",
 	discover = "PAGEHELP_DISCOVER", discovered = "PAGEHELP_DISCOVERED", profile = "PAGEHELP_GPROFILE",
 	applications = "PAGEHELP_APPLICATIONS",
 }
@@ -144,7 +144,7 @@ Shell.PAGE_ICONS = {
 	["officers:inactive"] = "person_off", ["officers:queue"] = "pending_actions", ["officers:timeline"] = "timeline",
 	["officers:applications"] = "assignment", ["officers:trials"] = "hourglass_top", ["officers:profile"] = "workspace_premium", ["officers:security"] = "security", ["officers:toreview"] = "difference",
 	["settings:settings"] = "tune", ["settings:share"] = "share", ["settings:community"] = "celebration",
-	["settings:info"] = "info", ["settings:key"] = "key",
+	["settings:info"] = "info", ["settings:key"] = "key", ["settings:officerkeys"] = "key",
 	discover = "person_search", discovered = "list", profile = "workspace_premium", applications = "assignment",
 }
 
@@ -1152,6 +1152,11 @@ end
 -- Moves the content into `host` ({ frame, mode, name, onLeave, onStatus }) and shows it. The host it leaves is told
 -- (onLeave): the guild panel unchecks its tab, the window closes.
 function Shell:Attach(host)
+	if ns.CopyWindow and ns.CopyWindow:Holds() then   -- a copied file (Data/OwnKey.lua): no tabs, only its window
+		if host.onLeave then host.onLeave() end
+		ns.CopyWindow:Open()
+		return
+	end
 	local content = self:Content()
 	if self.host and self.host ~= host and self.host.onLeave then self.host.onLeave() end
 	self.host = host

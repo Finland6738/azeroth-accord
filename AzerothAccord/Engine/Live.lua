@@ -6,7 +6,7 @@
 -- the facade in place of the records of Net/Store.lua:
 --
 --   guild session  (Engine/Guild.lua)   looks at the guild's events, and every second while it is not certain
---   key            (Engine/Keys.lua)    made when there are enough readings; an officer's is pasted. Without one: listens only
+--   key            (Engine/Keys.lua)    made when there are enough readings, officers' too; pasting one is optional. Without one: listens only
 --   node           (Engine/Node.lua)    one for the known guild; another guild is another node with data of its own
 --
 -- Live.Build(opts) makes the same on tables and functions that a test gives.
@@ -59,7 +59,7 @@ function Live.Build(opts)
 	node = Eng.Node.New({ g = opts.g, key = opts.key, closed = opts.closed, guildKey = opts.guildKey, now = opts.now, clock = opts.clock, random = opts.random, me = opts.me,
 		send = opts.send, hold = opts.hold, away = opts.away, may = opts.may, roster = opts.roster, guidOf = opts.guidOf, online = opts.online,
 		wants = opts.wants, paged = opts.paged, first = opts.first, plain = Live.Plain, job = opts.job, event = opts.event, intro = opts.intro, officersHere = opts.officersHere,
-		sameAccount = Live.SameAccount, officerKey = opts.officerKey,
+		sameAccount = Live.SameAccount,
 		rule = function(rev) if facade then return facade:Rule(rev) end end, never = function(rev) if facade then return facade:Rule(rev, true) end end,
 		standing = function(rev) return facade ~= nil and facade:Standing(rev) end,
 		gone = function(rev) return facade ~= nil and facade:GoneWith(rev) end, allGone = function(writer, set) return facade ~= nil and facade:AllGone(writer, set) end,
@@ -279,7 +279,7 @@ end
 -- The node of the known guild. Called when the guild is certain, and again when the key is made.
 local function open()
 	local key = state.session:Key()
-	if not key or demo() then return end
+	if not key or demo() or state.foreign then return end   -- foreign: a copied file (Data/OwnKey.lua)
 	if state.node and state.guild == key and state.node.writer then return end
 	local again = state.ready   -- the key came late: the modules learn the guild once more, and write what they could not
 	stop()
@@ -293,7 +293,7 @@ local function open()
 		if state.g ~= g or state.node then return end
 		local own = state.keys:Get()
 		local again = own and Eng.Vault.Rekey(g, own.writer) or {}
-		state.facade, state.node = Live.Build({ g = g, guildKey = key, key = own, roster = state.roster, officerKey = function() return state.keys:ForOfficers() end,
+		state.facade, state.node = Live.Build({ g = g, guildKey = key, key = own, roster = state.roster,
 			gone = function() return state.g ~= g end, me = function() return me end, now = C.ServerTime, clock = clock, random = math.random, send = send,
 			-- today's rules of silence (SPEC-02 §4.8): in a fight, the pause after it and a boss encounter everything waits; in an instance,
 			-- on a flight and in a vehicle the raid's sets go on (Engine/Away.lua)
@@ -359,15 +359,15 @@ local function tick()
 		state.lookAt = t + 1
 		state.session:Look()
 	end
-	local making = state.fresh or not state.keys:Get() and state.keys
+	local making = not state.foreign and (state.fresh or not state.keys:Get() and state.keys)
 	if making then
 		making:Stir(("%.6f %s"):format(compat().Millis(), tostring(GetCursorPosition and GetCursorPosition() or "")))
-		if making:Ready() and not state.making then
+		if making:Ready() and not state.making and (not Live.tag or Live.tag() ~= false) then   -- tag, taken: Data/OwnKey.lua
 			state.making = true
 			ns.Executor:Run("check", "engine key", function(yield)
-				making:Make(yield)
+				local made = making:Make(yield, Live.tag and Live.tag(), Live.taken)
 				state.making = nil
-				if making == state.fresh then Live.Part.swap(making) elseif making == state.keys then open() end
+				if made and making == state.fresh then Live.Part.swap(making) elseif made and making == state.keys then open() end
 				if ns.Bus then ns.Bus:Emit("KEY_CHANGED") end
 			end, { onDrop = function() state.making = nil end })
 		end

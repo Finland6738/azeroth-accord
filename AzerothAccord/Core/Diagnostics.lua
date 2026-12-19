@@ -214,6 +214,12 @@ local function engineLines()
 	local first = not state.node and "the guild's file is not open yet" or state.ready and ("ready %.0f s after the login"):format(state.readyAfter or 0)
 		or ("not ready yet, waiting for %.0f s"):format(t - (state.openAt or t))
 	lines[#lines + 1] = ("key: %s; first data: %s"):format(state.keys and state.keys:Get() and "here" or "not made yet", first)
+	local O = ns.OwnKey
+	if O then   -- for the measure B-K: how many, never which (owner, 2026-12-16)
+		local equal = O.Equal()
+		lines[#lines + 1] = ("keys equal to one known in the guild: %d when made, %d announced later; whose file: %s"):format(equal.made, equal.heard,
+			O.Foreign() and "another player's (copied)" or O.verdict == "ok" and "this player's" or "waiting for the BattleTag")
+	end
 	if not node then return lines end
 	local nLists, nRevs, bytes = ns.Engine.Vault.Size(state.g)
 	local writers = 0

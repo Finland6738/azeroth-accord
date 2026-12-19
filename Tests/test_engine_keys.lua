@@ -17,7 +17,7 @@ describe("the birth of a key", function()
 		k:Stir("one more")
 		local key = k:Make()
 		eq(#key.pk, 32) eq(#key.seed, 32) eq(#key.writer, 12)
-		eq(k:ForOfficers(), false)
+		eq(k.db.made, "game")
 		falsy(k:Ready(), "the readings are used once")
 		local other = K().New({})
 		for i = 1, K().NEED do other:Stir(i * 1.37) end
@@ -34,13 +34,53 @@ describe("the birth of a key", function()
 		eq(K().Text(seed), text)
 		local k = K().New({})
 		local key = k:Paste("  " .. text:sub(1, 20) .. "\n" .. text:sub(21) .. " ")
-		eq(key.seed, seed) eq(k:ForOfficers(), true)
+		eq(key.seed, seed) eq(k.db.made, "outside", "optional since 2026-12-16: the same rights")
 		for _, c in ipairs({ { text:sub(1, -2) .. "y", "checksum" }, { text:gsub("CAw", "CBw"), "checksum" }, { text:sub(1, 30), "shape" }, { "", "shape" }, { nil, "shape" },
 			{ "AZK1-short-Wuxz", "shape" } }) do
 			local fresh = K().New({})
 			local none, why = fresh:Paste(c[1])
 			isNil(none) eq(why, c[2]) isNil(fresh:Get())
 		end
+	end)
+end)
+
+describe("the key made in the game, for officers too (owner, 2026-12-16)", function()
+	local function filled(tag, taken)
+		local k = K().New({})
+		for i = 1, K().NEED do k:Stir(i * 1.37) end
+		return k, k:Make(nil, tag, taken)
+	end
+	it("the BattleTag is mixed into the seed: the same readings give two players two keys", function()
+		local H = AzerothAccord.Hash
+		local random = H.RandomBytes
+		H.RandomBytes = function(n) return ("\0"):rep(n) end   -- the worst case: nothing from the game's random numbers
+		local _, a = filled("Alpha#1111")
+		local _, b = filled("Beta#2222")
+		local _, again = filled("Alpha#1111")
+		local _, none = filled(nil)
+		H.RandomBytes = random
+		truthy(a.pk ~= b.pk, "two players")
+		eq(again.pk, a.pk, "it is the readings that have to differ for one player")
+		truthy(none.pk ~= a.pk, "no BattleTag is a seed of its own")
+	end)
+
+	it("a key that the guild knows already is dropped, the next one waits for NEW readings, and the tries end", function()
+		local asked = {}
+		local k, key = filled("Alpha#1111", function(writer) asked[#asked + 1] = writer return true end)
+		isNil(key) isNil(k:Get()) eq(#asked, 1) eq(#asked[1], 12)
+		eq(k.readings, 0, "the readings were used") falsy(k:Ready())
+		local _, why = k:Make(nil, "Alpha#1111", function() return true end)
+		eq(why, "noise", "no second try from the same readings")
+		for try = 2, K().TRIES do
+			for i = 1, K().NEED do k:Stir(try * 1000 + i) end
+			truthy(k:Ready())
+			local none, no = k:Make(nil, "Alpha#1111", function() return true end)
+			isNil(none) eq(no, "taken")
+		end
+		for i = 1, K().NEED do k:Stir(i) end
+		falsy(k:Ready(), "after TRIES the page says it: never an endless loop")
+		local free, made = filled("Alpha#1111", function() return false end)
+		eq(made.writer, free:Get().writer) eq(free.db.made, "game")
 	end)
 end)
 

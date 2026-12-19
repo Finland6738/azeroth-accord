@@ -204,7 +204,7 @@ describe("the key of this computer in whole addons", function()
 	local TEXT = "AZK1-AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8-Wuxz"
 	local function guild(n, officers, seed)
 		local sim = Sim.new{ clients = n, officers = officers, seed = seed or 5, latency = { 0.05, 0.5 }, accounts = true,
-			setup = function(M, _, c) M.useEngine = true M.strictKeys = true M.features = { raid = true } c.E.AzerothAccordVaultDB = { format = 1, run = "on" } end }
+			setup = function(M, _, c) M.useEngine = true M.features = { raid = true } c.E.AzerothAccordVaultDB = { format = 1, run = "on" } end }
 		sim:setStep(0.5)
 		return sim
 	end
@@ -221,17 +221,15 @@ describe("the key of this computer in whole addons", function()
 		return false
 	end
 
-	it("an officer's changes wait for the officer key; what they wrote as a member stays after it", function()
+	it("an officer's key made in the game counts at once (owner, 2026-12-16); a pasted one takes its place with the same rights", function()
 		local sim = guild(3, { 1 })
 		sim:advance(240)
 		local S, L = store(sim, 1), live(sim, 1)
 		local s = L.State()
-		eq(s.made, "game") eq(s.officer, true) eq(s.needs, true)
-		local rec, why = S:Put("guildcfg", "handbook", { ranks = {} })
-		isNil(rec) eq(why, "officer key")
-		rec, why = S:Put("handbook", "P:long", { title = "Long", body = ("text "):rep(300), order = 10 })
-		isNil(rec) eq(why, "officer key", "a long text is refused at once too, not shown and taken away")
-		truthy(S:Put("contacts", sim:client(1):guid(), { account = "T1", battleTag = "X#1" }), "a member's record needs no such key")
+		eq(s.made, "game") eq(s.officer, true) isNil(s.needs)
+		truthy(S:Put("guildcfg", "handbook", { ranks = {} }), "an officer's record, signed with the key that the game made")
+		truthy(S:Put("handbook", "P:long", { title = "Long", body = ("text "):rep(300), order = 10 }), "a long text too")
+		truthy(S:Put("contacts", sim:client(1):guid(), { account = "T1", battleTag = "X#1" }))
 		local answer
 		L.Paste(TEXT:sub(1, -2) .. "q", function(ok, bad) answer = bad end) sim:advance(1) eq(answer, "checksum")
 		L.Paste("hello", function(ok, bad) answer = bad end) sim:advance(1) eq(answer, "shape")
@@ -240,9 +238,8 @@ describe("the key of this computer in whole addons", function()
 		sim:advance(60)
 		eq(answer, true)
 		s = L.State()
-		eq(s.made, "outside") eq(s.needs, false)
+		eq(s.made, "outside") isNil(s.needs)
 		eq(S:Get("contacts", sim:client(1):guid()).battleTag, "X#2")
-		truthy(S:Put("guildcfg", "handbook", { ranks = {} }))
 		sim:client(2):addon().Engine.Live.Page("roster")
 		sim:advance(400)
 		eq((store(sim, 2):Get("contacts", sim:client(1):guid()) or {}).battleTag, "X#2", "the others have it")

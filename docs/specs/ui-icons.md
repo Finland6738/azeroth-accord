@@ -64,7 +64,7 @@ that it is in the atlas without use.
 |---|---|---|
 | `account_balance` | Guild economy and bank | `action.SHOP_ASK_BANK`, `nav.economy`, `notice.bank`, `page.bank` |
 | `account_tree` | The guild's talent builds (saved trees) | `action.BUILDS_USE_MINE`, `community.builds`, `notice.builds`, `page.builds` |
-| `add` | New, add (a new item in a list) | `action.BANKREQ_NEW`, `action.BINGO_NEW`, `action.BL_NEW`, `action.BRD_NEW`, `action.GOAL_NEW`, `action.HANDBOOK_NEW`, `action.KEY_NEW`, `action.LEGACY_NEW`, `action.NEWS_NEW`, `action.POLL_ADD_OPTION`, `action.POLL_NEW`, `action.SANTA_NEW`, `action.TODO_NEW`, `action.TRI_START`, `action.WISH_ADD` |
+| `add` | New, add (a new item in a list) | `action.BANKREQ_NEW`, `action.BINGO_NEW`, `action.BL_NEW`, `action.BRD_NEW`, `action.GOAL_NEW`, `action.HANDBOOK_NEW`, `action.KEY_MAKE_NOW`, `action.KEY_NEW`, `action.LEGACY_NEW`, `action.NEWS_NEW`, `action.POLL_ADD_OPTION`, `action.POLL_NEW`, `action.SANTA_NEW`, `action.TODO_NEW`, `action.TRI_START`, `action.WISH_ADD` |
 | `add_circle` | Add, circled variant (in the atlas, unused today) | — |
 | `add_shopping_cart` | Add to the shopping list | `action.LVL_ADD_ROUTE`, `action.LVL_ADD_STEP`, `action.SHOP_ADD`, `action.SHOP_ADD_TO_LIST` |
 | `analytics` | Statistics (of the builds, of *Played with*); the activity numbers of the public profile (#400) | `page.stats`, `partners.stats`, `profile.numbers` |
@@ -140,7 +140,7 @@ that it is in the atlas without use.
 | `inbox` | The Bank's inbox; mail about to expire in the reminders | `action.BANKREQ_GO_INBOX`, `bankmode.inbox`, `reminder.mail` |
 | `info` | Information, details | `card.details`, `groupkind.help`, `page.settings:info`, `profile.about` |
 | `inventory_2` | Archive, also the closed or done ones; search in the items; archive a closed application (M22.3) | `action.APPDESK_ARCHIVE`, `action.APPDESK_UNARCHIVE`, `action.BANKREQ_SHOW_CLOSED`, `action.ORD_SHOW_CLOSED`, `action.TODO_SHOW_DONE`, `page.search` |
-| `key` | The key of this computer, the page *Key* of Settings (new sync engine, M30.4) | `page.settings:key` |
+| `key` | The keys of the new sync engine: the page *Key* of Settings (M30.4) and the Guild Master's page *Officers' keys* | `page.settings:key`, `page.settings:officerkeys` |
 | `kid_star` | Likes badge | — |
 | `link` | Link | — |
 | `list` | List, roster, discovered guilds | `page.discovered`, `page.roster`, `partners.guildmates` |
@@ -173,7 +173,7 @@ that it is in the atlas without use.
 | `radio_button_unchecked` | Security's grey light, not enough data: empty circle (M21.5); the Roster's green ring, Accord up to date and not running | — |
 | `receipt_long` | The Bank's log | `bankmode.log` |
 | `redeem` | Secret Santa, gifts | `community.santa`, `notice.santa`, `page.santa` |
-| `refresh` | Refresh, restore, daily; sends an application again through another member (review M-12) | `action.APP_SEND_AGAIN`, `action.COLUMNS_RESET`, `action.DISC_F_RESET`, `action.GRP_UPDATE`, `action.PAGE_REFRESH`, `action.ROSTER_CLEAR`, `action.SET_RESTORE`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
+| `refresh` | Refresh, restore, daily; sends an application again through another member (review M-12); *Start again* in the window of a copied file (new sync engine) | `action.APP_SEND_AGAIN`, `action.COLUMNS_RESET`, `action.DISC_F_RESET`, `action.FOREIGN_AGAIN`, `action.GRP_UPDATE`, `action.PAGE_REFRESH`, `action.ROSTER_CLEAR`, `action.SET_RESTORE`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
 | `remove` | Minus (in the atlas, unused in the tables today) | — |
 | `remove_shopping_cart` | Remove from the shopping list | `action.SHOP_REMOVE` |
 | `report` | Security's red light, unusual activity: octagon (M21.5) | — |

@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- **The new sync engine, switched off: officers make their key in the game too** ([M31.0](docs/roadmap/M31-engine-changeover.md), owner 2026-12-16, [SPEC-29 §10.3](docs/specs/SPEC-29-sync-engine.md#103-keys)). On the page *Key*, *Make it now* and some seconds of mouse movement fill a bar; the key is made on the officer's own computer and its secret part never leaves it. It counts for an officer's changes at once: the refusal of keys made in the game is gone. The confirmation is as before, by the Guild Master's client or two officers' clients. *Make a new key* is there for officers too. `tools/officer-key.html` and pasting stay, as an optional way. How random the game's readings are is still not measured (B-K): if it fails, officers go back to the page outside the game.
+- **A bid backdated by more than 25 s is judged by its signed time** (documents only, [SPEC-29 §6](docs/specs/SPEC-29-sync-engine.md)): the cost of the limit of M30.6, written down.
+
+### Added
+
+- **The new sync engine, switched off: no key twice in the guild** ([M31.0](docs/roadmap/M31-engine-changeover.md)). A new key equal to one that the guild knows on another player's character is made again from new readings, five times at most, then the page says it. When another player's character announces the own key later, a new key is made and a red row asks to take the old one back. The BattleTag is mixed into the making of a key, so that two players never get the same one (it is public in the guild: it protects against nobody). `/accord debug` counts equal keys for the measure B-K, with no key in the text.
+- **The new sync engine, switched off: a copied file is noticed** ([M31.0](docs/roadmap/M31-engine-changeover.md)). A fingerprint of the BattleTag is kept beside the key on this computer. Another BattleTag on a character that the file does not know means that the file was copied from another player: the engine stops, and Accord shows only one window, *This copy of Accord belongs to another player*, with *Start again*. After a confirmation it deletes the other player's data from this copy (the account's saved tables of Accord; the development switch stays) and makes a new key. A BattleTag that comes late never counts as another, and one changed by its own player is taken without a question.
+- **The new sync engine, switched off: the Guild Master's page *Officers' keys*** (Settings, `UI/OfficerKeys.lua`). Which officers have a key, which are confirmed (by the Guild Master or by two officers), who was not heard yet, and *Take it back* with a confirmation. It says that an officer not heard yet may have a key already. Nine languages, no new setting, no new icon (*key*, *refresh* and *add* say what they already said); with the engine off nothing of it is there.
+
 ## [0.30.0] - 2026-12-16
 
 ### Read first

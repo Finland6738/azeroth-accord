@@ -1,7 +1,7 @@
 -- The page Key of Settings on the new sync engine (UI/KeyPage.lua, Data/OwnKey.lua; M30.4, SPEC-29 §10.3). T16. Whole addons, each with the engine.
 local TEXT = "AZK1-AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8-Wuxz"
 local function guild(opts)
-	opts.setup = function(M, _, c) M.useEngine = true M.strictKeys = true c.E.AzerothAccordVaultDB = { format = 1, run = "on" } end
+	opts.setup = function(M, _, c) M.useEngine = true c.E.AzerothAccordVaultDB = { format = 1, run = "on" } end
 	opts.latency, opts.accounts = { 0.05, 0.5 }, true
 	local sim = Sim.new(opts)
 	sim:setStep(0.5)
@@ -10,16 +10,16 @@ local function guild(opts)
 end
 
 describe("the page Key", function()
-	it("the page Key: an officer pastes the key, the box is empty at once, and no text of it is left on the screen", function()
+	it("the page Key: an officer's key made in the game counts; pasting one is optional, and the box is empty at once", function()
 		local sim = guild{ clients = 2, officers = { 1 }, seed = 35 }
 		local c = sim:client(1)
 		local a = c:addon()
 		truthy(a.Shell:OpenView("settings:key"))
 		local info = a.SettingsView.frame.key
-		truthy(info.officer.card:IsShown()) falsy(info.own.new:IsShown())
-		matches(info.officer.state:GetText(), "missing")
-		local found for _, r in ipairs(a.Actions:Refresh()) do if r.provider == "key" then found = r end end
-		eq(found.urgency, 2)
+		truthy(a.OwnKey.State().here, "made in the game")
+		truthy(info.officer.card:IsShown()) truthy(info.own.new:IsShown(), "an officer makes a new key in the game too")
+		matches(info.officer.state:GetText(), "do not need")
+		for _, r in ipairs(a.Actions:Refresh()) do ne(r.provider, "key", "nothing is missing") end
 		info.paste:SetText("no key")
 		info.officer.use:Click()
 		eq(info.paste:GetText(), "") sim:advance(1)
@@ -28,7 +28,7 @@ describe("the page Key", function()
 		info.officer.use:Click()
 		eq(info.paste:GetText(), "")
 		sim:advance(60)
-		matches(info.officer.state:GetText(), "in place")
+		matches(info.officer.state:GetText(), "outside the game")
 		for _, r in ipairs(a.Actions:Refresh()) do ne(r.provider, "key") end
 		eq(info.others[1].key.kind, "old")
 		info.others[1].back:Click()

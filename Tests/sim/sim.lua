@@ -16,6 +16,7 @@
 -- Sim.new options (all optional):
 --   clients   number of clients (default 2); client i is the character Sim.nameOf(i) with GUID Sim.guidOf(i)
 --   officers  list of client indexes that are officers (rank 1); index 1 is also accepted as { 1 } (default: none)
+--   master    the index of the client that is the Guild Master (rank 0, an officer too; default: none)
 --   latency   seconds a message takes: a number, or { min, max } drawn per delivery (default 0.1)
 --   loss      probability that one delivery is lost (0..1), or function(from, to, entry) -> true (default 0)
 --   seed      seed of the simulator and of math.random inside the clients (default 1)
@@ -397,11 +398,13 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Construction
 ---------------------------------------------------------------------------------------------------------------------
+function Sim:rankOf(j) return self.master == j and 0 or self.officer[j] and 1 or 3 end
+
 local function rosterFor(sim, i)
 	local members = {}
 	for j = 1, sim.size do
 		if j ~= i then
-			members[#members + 1] = { name = sim:charName(j), guid = Sim.guidOf(j), rank = sim.officer[j] and 1 or 3 }
+			members[#members + 1] = { name = sim:charName(j), guid = Sim.guidOf(j), rank = sim:rankOf(j) }
 		end
 	end
 	return members
@@ -413,7 +416,7 @@ local function sharedRowsFor(sim, i)
 	if not sim.rows then
 		sim.rows = {}
 		for j = 1, sim.size do
-			sim.rows[j] = { name = sim:charName(j), level = 60, class = "WARRIOR", rank = sim.officer[j] and 1 or 3, online = true,
+			sim.rows[j] = { name = sim:charName(j), level = 60, class = "WARRIOR", rank = sim:rankOf(j), online = true,
 				zone = "Orgrimmar", note = "", officerNote = "", guid = Sim.guidOf(j) }
 		end
 	end
@@ -509,7 +512,7 @@ local function bootClient(sim, i, opts)
 		-- every client would draw the same account token (the same clock, the same seed): real accounts never do, and
 		-- the likes' pseudonyms are made from it, so with `likes` each client starts with its own
 		if sim.likes then world.E.AzerothAccordDB = { token = ("SimTokenClient%010d"):format(i) } end
-		Mock.guild.Set{ name = GUILD_NAME, myRank = sim.officer[i] and 1 or 3, officerRanks = 1, members = not sim.lean and rosterFor(sim, i) or nil,
+		Mock.guild.Set{ name = GUILD_NAME, myRank = sim:rankOf(i), officerRanks = 1, members = not sim.lean and rosterFor(sim, i) or nil,
 			rows = sim.lean and sharedRowsFor(sim, i) or nil }
 		Mock.world.onWire = function(kind, bytes, dist, target)
 			local officer, name = false, tostring(target):gsub("%-[^%-]*$", "")
@@ -555,6 +558,7 @@ function Sim.new(opts)
 		skip = opts.skip, skipped = 0, pieceType = {}, whisperParts = {},
 	}, Sim)
 	for _, i in ipairs(opts.officers or {}) do sim.officer[i] = true end
+	if opts.master then sim.officer[opts.master], sim.master = true, opts.master end
 	sim.realmKey = sim.realm:gsub("[%s%-']", "")
 	local seedRandom = math.randomseed or rawget(_G, "__plainRandomseed")   -- the mock removes math.randomseed (Tests/mock/00_core.lua)
 	seedRandom(opts.seed or 1)

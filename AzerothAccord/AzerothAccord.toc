@@ -341,5 +341,7 @@ UI\MainPrompt.lua
 UI\ShareModel.lua
 UI\SharePanel.lua
 UI\KeyPage.lua
+UI\OfficerKeys.lua
+UI\CopyWindow.lua
 UI\CommunitySettings.lua
 UI\About.lua

@@ -1,5 +1,6 @@
-"""The design previews of what the player sees of the new sync engine (M30.4, SPEC-29 §8.5, §10.3): two versions of a page, the
-officers' page To review, the page Key of Settings and the dialog that takes a key back. Registered after the scenes of the Builds
+"""The design previews of what the player sees of the new sync engine (M30.4, M31.0, SPEC-29 §8.5, §10.3): two versions of a page, the
+officers' page To review, the page Key of Settings and the dialog that takes a key back, the Guild Master's page Officers' keys and the
+window of a copied file. Registered after the scenes of the Builds
 destination. The engine is off in every published version, so none of this is in the addon yet: each caption says so. Texts from
 the addon's locale tables; invented data."""
 from mockup_lib import *  # noqa: F401,F403
@@ -72,31 +73,43 @@ def keycard(inner):
     return card(inner, "margin-bottom:16px")
 
 
-def own_card(officer=False):
-    new = "" if officer else f'<div style="margin-top:10px">{btn(T("KEY_NEW"), "outlined", dense=True)}</div>'   # an officer's key is not made in the game
+def own_card(making=None):
+    """The card of this computer's key: ready (with Make a new key, for members and officers alike since M31.0), or being made, with
+    the bar and the words of the mouse movement after Make it now."""
+    if making is None:
+        state = f'<div style="margin-top:10px">{esc(T("KEY_STATE_HERE", "K7PQ2M"))}</div>'
+        tail = f'<div style="margin-top:10px">{btn(T("KEY_NEW"), "outlined", dense=True)}</div>'
+    else:
+        state = (f'<div style="margin-top:10px">{esc(T("KEY_STATE_MAKING", making))}</div><div class="bar" style="margin-top:8px;width:300px;height:6px;border-radius:3px">'
+                 f'<i style="width:{making}%"></i></div><div class="small" style="margin-top:6px;color:var(--accent)">{esc(T("KEY_MOVE"))}</div>')
+        tail = ""
     return keycard(f'<h2>{esc(T("KEY_TITLE"))}</h2><div style="margin-top:6px;color:var(--text-2)">{esc(T("KEY_WHAT"))}</div>'
-                   f'<div style="margin-top:10px">{esc(T("KEY_STATE_HERE", "K7PQ2M"))}</div><div class="small muted" style="margin-top:10px">{esc(T("KEY_PLAIN"))}</div>{new}')
+                   f'{state}<div class="small muted" style="margin-top:10px">{esc(T("KEY_PLAIN"))}</div>{tail}')
 
 
-@scene("sync-key", f"Settings, Key: the key of this computer, and another one that the player has to say something about ({NOT_YET})")
+def unknown_card():
+    return keycard(f'<h2>{esc(T("KEY_KIND_UNKNOWN", "R4XWB9"))}</h2><div style="margin-top:6px;color:var(--text-2);line-height:1.5">{esc(T("KEY_UNKNOWN_WHAT"))}<br>{esc(T("KEY_SINCE", "2026-12-12"))}<br>'
+                   f'{esc(T("KEY_BY", "Orsola"))}</div><div style="margin-top:12px">{btn(T("KEY_IS_MINE"), "tonal", dense=True)}</div><div style="margin-top:8px">{btn(T("KEY_NOT_MINE"), "outlined", dense=True)}</div>')
+
+
+def key_page(left, right, intro="KEY_OTHER_INTRO", flex=1):
+    return (f'<div class="rel"><div style="color:var(--text-2);margin-bottom:14px">{esc(T(intro))}</div>'
+            f'<div style="display:flex;gap:16px;align-items:flex-start"><div style="flex:1">{left}</div><div style="flex:{flex}">{right}</div></div></div>')
+
+
+@scene("sync-key", f"Settings, Key: a new key is being made while the mouse moves, and an unknown key that the player has to say something about ({NOT_YET})")
 def s_key():
-    other = keycard(f'<h2>{esc(T("KEY_KIND_UNKNOWN", "R4XWB9"))}</h2><div style="margin-top:6px;color:var(--text-2);line-height:1.5">{esc(T("KEY_UNKNOWN_WHAT"))}<br>{esc(T("KEY_SINCE", "2026-12-12"))}<br>'
-                    f'{esc(T("KEY_BY", "Orsola"))}</div><div style="margin-top:12px">{btn(T("KEY_IS_MINE"), "tonal", dense=True)}</div><div style="margin-top:8px">{btn(T("KEY_NOT_MINE"), "outlined", dense=True)}</div>')
-    body = (f'<div class="rel"><div style="color:var(--text-2);margin-bottom:14px">{esc(T("KEY_OTHER_INTRO"))}</div>'
-            f'<div style="display:flex;gap:16px;align-items:flex-start"><div style="flex:1">{own_card()}</div><div style="flex:1">{other}</div></div></div>')
-    return full("settings:key", body, searchable=False)
+    return full("settings:key", key_page(own_card(making=64), unknown_card()), searchable=False)
 
 
-@scene("sync-officer-key", f"Settings, Key, for an officer: how to make the officer key, where to paste it, and what never to do with it ({NOT_YET})")
+@scene("sync-officer-key", f"Settings, Key, for an officer: the key that Accord makes counts for an officer too; one made outside the game is optional ({NOT_YET})")
 def s_officer_key():
     steps = "<br>".join(esc(x) for x in T("KEY_OFFICER_STEPS").split("\n"))
-    officer = keycard(f'<h2>{esc(T("KEY_OFFICER_TITLE"))}</h2><div style="margin-top:6px;color:var(--warn)">{esc(T("KEY_OFFICER_NEED"))}</div>'
+    officer = keycard(f'<h2>{esc(T("KEY_OFFICER_TITLE"))}</h2><div style="margin-top:6px;color:var(--text-2)">{esc(T("KEY_OUTSIDE_OPTIONAL"))}</div>'
                       f'<div style="margin-top:10px;color:var(--text-2);line-height:1.5">{steps}</div><div style="margin-top:6px">{btn(T("KEY_ADDRESS"), "text", dense=True)}</div>'
                       f'<div style="margin-top:10px">{edit(T("KEY_PASTE_HINT"), 300, muted=True)}</div><div style="margin-top:8px">{btn(T("KEY_USE"), "filled", dense=True)}</div>'
                       f'<div class="small" style="margin-top:10px;color:var(--warn)">{esc(T("KEY_OFFICER_NEVER"))}</div>')
-    body = (f'<div class="rel"><div style="color:var(--text-2);margin-bottom:14px">{esc(T("KEY_OTHER_NONE"))}</div>'
-            f'<div style="display:flex;gap:16px;align-items:flex-start"><div style="flex:1">{own_card(True)}</div><div style="flex:1.15">{officer}</div></div></div>')
-    return full("settings:key", body, badge=1, tab_badge=None, searchable=False)
+    return full("settings:key", key_page(own_card(), officer, intro="KEY_OTHER_NONE", flex=1.15), searchable=False)
 
 
 @scene("sync-take-back", f"Taking a key back: the moment has to be before anybody else could have it, and what stays is said first ({NOT_YET})")
@@ -107,4 +120,36 @@ def s_take_back():
               f'box-sizing:border-box"><div style="font-size:20px;font-weight:600">{esc(T("KEY_BACK_TITLE", "K7PQ2M"))}</div><div style="margin:10px 0 14px;color:var(--text-2);line-height:1.45">{esc(T("KEY_BACK_TEXT"))}</div>'
               f'{rows}<div class="small" style="margin:12px 0 18px;color:var(--text-2)">{esc(T("KEY_BACK_STAYS", 41))}</div>'
               f'<div style="display:flex;justify-content:flex-end;gap:8px">{btn(T("COPY_CLOSE"), "text")}{btn(T("KEY_TAKE_BACK"), "filled")}</div></div>')
-    return s_key() + dialog
+    return full("settings:key", key_page(own_card(), unknown_card()), searchable=False) + dialog
+
+
+OFFICERS = [("Orsola", [T("OKEYS_CONFIRMED_TWO", "K7PQ2M", 2)], True, False),
+            ("Bram", [T("OKEYS_CONFIRMED_GM", "B2XN7Q")], False, True),
+            ("Cedric", [T("OKEYS_WAITING", "H4TT9C")], False, True),
+            ("Dagny", [T("OKEYS_NONE")], False, False)]
+
+
+@scene("sync-officer-keys", f"Settings, Officers' keys, for the Guild Master: who has a key, which are confirmed, who was not heard yet, and taking a key back ({NOT_YET})")
+def s_officer_keys():
+    cards = []
+    for who, lines, me, back in OFFICERS:
+        title = T("OKEYS_YOU", who) if me else who
+        key = lines[0].split(":")[0].split(" ")[-1] if back else ""
+        button = f'<div style="margin-top:10px">{btn(T("OKEYS_TAKE_BACK", key), "outlined", dense=True)}</div>' if back else ""
+        cards.append(keycard(f'<h2>{esc(title)}</h2><div style="margin-top:6px;color:var(--text-2);line-height:1.5">{"<br>".join(esc(x) for x in lines)}</div>{button}'))
+    intro = "".join(f'<p style="margin:0 0 10px;color:var(--text-2);line-height:1.45">{esc(x)}</p>' for x in (T("OKEYS_INTRO"), T("OKEYS_HONEST"), T("OKEYS_SUMMARY", 4, 2, 1, 1)))
+    body = (f'<div class="rel">{intro}<div style="display:flex;gap:16px;align-items:flex-start;margin-top:6px"><div style="flex:1">{cards[0]}{cards[2]}</div>'
+            f'<div style="flex:1">{cards[1]}{cards[3]}</div></div></div>')
+    return full("settings:officerkeys", body, searchable=False)
+
+
+@scene("sync-copied-file", f"A copied file: no tabs, only one window that says whose copy it is, and Start again after a confirmation ({NOT_YET})")
+def s_copied():
+    text = "".join(f'<p style="margin:0 0 10px">{esc(p)}</p>' for p in T("FOREIGN_TEXT").split("\n\n"))
+    world = ('<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 30% 40%,#2a3a4a 0%,#141c26 55%,#0b0f15 100%)"></div>'
+             '<div style="position:absolute;inset:0;background:rgba(0,0,0,.5)"></div>')
+    dialog = (f'<div style="position:absolute;left:340px;top:110px;width:520px;background:var(--surface-3);border-radius:28px;padding:24px;box-sizing:border-box">'
+              f'<div style="font-size:20px;font-weight:600">{esc(T("FOREIGN_TITLE"))}</div><div style="margin:12px 0 10px;color:var(--text-2);line-height:1.45">{text}</div>'
+              f'<div class="small" style="margin:4px 0 16px;color:var(--warn)">{esc(T("FOREIGN_SURE"))}</div>'
+              f'<div style="display:flex;justify-content:flex-end;gap:8px">{btn(T("COPY_CLOSE"), "text")}{btn(T("CONFIRM_BUTTON"), "filled")}</div></div>')
+    return f'<div style="position:relative;width:1200px;height:686px;overflow:hidden">{world}{dialog}</div>'

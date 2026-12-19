@@ -49,7 +49,6 @@ end
 
 -- The words of a refusal.
 function View.Reason(why)
-	if why == "officer key" then return L["REV_ERR_KEY"] end
 	if why == "owner" or why == "authority" then return L["REV_ERR_OWNER"] end
 	return L["REV_ERR"]:format(tostring(why))
 end

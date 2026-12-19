@@ -5,12 +5,12 @@
 -- never in the personal backup, never in a report. A lost key is replaced by a new one, because the rights belong to the
 -- character.
 --
---   members    made in the game. The client documents no secure random source, so the key waits for NEED readings of times that
---              the player's hands and the computer make (frames, mouse, messages), each counted as half a bit at most, mixed
---              with everything Hash.RandomBytes gives. The measure B-K (M26.6) says whether that is enough
---   officers   made outside the game by tools/officer-key.html and pasted once (owner, 2026-12-11). The text has a checksum, so
---              that a piece that is missing is seen. Nobody else can check where a key was made (ENG-X13): this client asks for it
---              and does not sign an officer's change without it
+--   made       in the game, for members and officers (owner, 2026-12-16). The client documents no secure random source, so the key
+--              waits for NEED readings of times that the player's hands and the computer make (frames, mouse movement on the page
+--              Key, messages), each counted as half a bit at most, mixed with everything Hash.RandomBytes gives and the BattleTag.
+--              Whether that is enough is the measure B-K (M26.6), not measured yet
+--   pasted     optional: made outside the game by tools/officer-key.html. The text has a checksum, so that a missing piece is seen.
+--              The same rights: nobody else could check where a key was made (ENG-X13)
 --
 -- The announcement is signed, so nobody can claim another's key and pass for their alt. Who hears it also knows from the
 -- game's server which character is speaking: that is the first hand (Engine/Authority.lua).
@@ -28,6 +28,7 @@ local Bytes, Revision, Seal = ns.Engine.Bytes, ns.Engine.Revision, ns.Engine.Sea
 
 Keys.NEED = 512                  -- readings before a member's key is made: 256 bits at half a bit each
 Keys.BATCH = 64                  -- readings hashed together
+Keys.TRIES = 5                   -- keys of one session that the guild knew already: then a plain message, never an endless loop
 Keys.PREFIX = "AZK1"             -- the text of a key made outside the game: AZK1-<43 characters>-<4 characters>
 Keys.PURPOSE = "AzAccord/intro/3"
 
@@ -45,8 +46,9 @@ function Keys:Get()
 	return self.key
 end
 
-local function keep(self, seed, made, yield)
-	local pk, why = ns.Ed25519.PublicKey(seed, yield)
+local function keep(self, seed, made, yield, pk)
+	local why
+	if not pk then pk, why = ns.Ed25519.PublicKey(seed, yield) end
 	if not pk then return nil, why end
 	self.db.seed, self.db.pk, self.db.made = Bytes.ToText(seed), Bytes.ToText(pk), made
 	self.key = nil
@@ -64,16 +66,21 @@ function Keys:Stir(value)
 	end
 end
 
-function Keys:Ready() return self.readings >= Keys.NEED end
+function Keys:Ready() return self.readings >= Keys.NEED and (self.tries or 0) < Keys.TRIES end
 
--- Makes a member's key. Returns it, or nil and "noise" while there are too few readings.
-function Keys:Make(yield)
+-- Makes the key. `tag`: the BattleTag, so that two players never get one seed from poor readings; it is public in the guild, so no
+-- protection against anybody. `taken(writer)`: true when the guild knows that key: it is dropped, and the next waits for NEW readings.
+-- Returns the key, or nil and why: "noise" (too few readings), "taken".
+function Keys:Make(yield, tag, taken)
 	if not self:Ready() then return nil, "noise" end
 	local more = ns.Hash.RandomBytes(32)
 	if not more then return nil, "no bit library" end
-	local seed = ns.Hash.SHA256("AzAccord/seed/3\0" .. self.pool .. concat(self.batch, "|") .. more)
+	local seed = ns.Hash.SHA256("AzAccord/seed/4\0" .. tostring(tag or "") .. "\0" .. self.pool .. concat(self.batch, "|") .. more)
 	self.pool, self.batch, self.readings = "AzAccord key pool", {}, 0
-	return keep(self, seed, "game", yield)
+	local pk, why = ns.Ed25519.PublicKey(seed, yield)
+	if not pk then return nil, why end
+	if taken and taken(Revision.Writer(pk)) then self.tries = (self.tries or 0) + 1 return nil, "taken" end
+	return keep(self, seed, "game", yield, pk)
 end
 
 -- The text of a seed, as the tool writes it.
@@ -89,9 +96,6 @@ function Keys:Paste(text, yield)
 	if Keys.Text(seed) ~= text:gsub("%s+", "") then return nil, "checksum" end
 	return keep(self, seed, "outside", yield)
 end
-
--- true when this client signs officers' changes with the key it has.
-function Keys:ForOfficers() return self:Get() ~= nil and self.db.made == "outside" end
 
 -- The announcement of character `guid` in the guild (the 9 bytes of Seal.Guild).
 local function words(guild, guid, pk) return Keys.PURPOSE .. "\0" .. guild .. pk .. guid end

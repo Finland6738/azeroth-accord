@@ -18,11 +18,22 @@
 - close or finish: bank requests, crafting orders, board posts, **auctions with bids**, polls, applications that wait for an answer;
 - note down: the raid events that are coming and who answered, trials and absences that are running, officers' notes worth keeping, the season's roster, builds;
 - block the declined players who must never apply again: the blocked players are brought over, the declines are not;
-- every active officer has pasted a key made with `tools/officer-key.html`.
+- every active officer has a key that the Guild Master's page *Officers' keys* shows as confirmed (since M31.0 the key is made in the game; `tools/officer-key.html` is optional).
+
+## M31.0 — Keys made in the game, for officers too
+- Branch: `step/m31-0-officer-keys`
+- Depends on: M30.6
+- Decided by the owner on 2026-12-16 ([SPEC-10 Q292](../specs/SPEC-10-risks-open-questions.md)); it replaces the decision of 2026-12-11 (officers' keys made outside the game).
+- Scope ([SPEC-29 §10.3](../specs/SPEC-29-sync-engine.md#103-keys)): an officer's own key made in the addon, on the page *Key*: one button and some seconds of mouse movement while a bar fills; it counts for an officer's changes (the refusal of M30.4 goes); the confirmation stays the Guild Master's client or two officers' clients; `tools/officer-key.html` and pasting stay optional. The BattleTag mixed into the seed (no protection against anybody: it is public). No key twice in the guild, for officers and members: a new key equal to one known on another player's character is made again from new readings, five tries, then a plain message; looked at again when another player's character announces the own key; equal keys counted for B-K in `/accord debug`. The check at login that the file belongs to the player (a fingerprint of the BattleTag), with one window and *Start again* for a copied file, which empties exactly the listed tables after a confirmation. The Guild Master's page *Officers' keys*: who has a key, which are confirmed, who was not heard yet, and *Take it back* with a confirmation. With the engine off nothing of it runs or shows.
+- Done when:
+  - [x] Tests for each point, with the engine on and off (`Tests/test_engine_keymaking.lua`, and the real signatures in `Tests/test_engine_keys.lua`); a late or a changed BattleTag never brings the window and never deletes. `Engine/` grows by no line (8,539, [SPEC-29 §7.2](../specs/SPEC-29-sync-engine.md#72-simpler-measured)).
+  - [ ] In the game: the rows of [the checklist of M30](../checklists/M30.md) marked **[key step]**.
+- Open: how random the game's readings are (B-K, 50 logins, the owner's measure). If B-K fails, officers make their keys outside the game again.
+- Suggested: Opus, high.
 
 ## M31.1 — The copy of the three things
 - Branch: `step/m31-1-copy`
-- Depends on: M30.6
+- Depends on: M30.6, M31.0
 - Scope: a page for officers: a preview that says what would be written (pages, profile, logo, blocked players), then one click. New versions signed by that officer; what is here already is not written over; the default pages that were deleted stay deleted. The memories of this computer that speak of old data are put back once ([SPEC-29 §11.4](../specs/SPEC-29-sync-engine.md#114-what-this-computer-remembers-of-the-old-data)): likes given, kudos waiting, polls voted, read marks, what was told, the `base` of a draft.
 - **Not the declined applications** (owner, 2026-12-16, [SPEC-10 Q290](../specs/SPEC-10-risks-open-questions.md)): the guild forgets them. The applicant's own computer still refuses a second application.
 - Done when:
@@ -46,7 +57,7 @@ It was *Old data of absent authors*: officers confirming old records for 30 days
 ## M31.4 — Change-over, `v0.31.0`
 - Branch: `step/m31-4-changeover`
 - Depends on: M31.3 **and the owner's word, given for this step alone**
-- Scope: the new engine on for everybody; clients of M25 see the notice of a newer version that they already have; checklist, wiki, release notes: *the whole guild updates together, and starts from zero*. The checklist has what to close and what to note down before the day (above), which officers still have no key, and the order of the first evening: officers first, then the copy of M31.1, then everybody. Written way back: the previous version finds its own file as it was on that day; what was written with the new engine is lost going back.
+- Scope: the new engine on for everybody; clients of M25 see the notice of a newer version that they already have; checklist, wiki, release notes: *the whole guild updates together, and starts from zero*. The checklist has what to close and what to note down before the day (above), which officers still have no confirmed key (the Guild Master's page *Officers' keys*), and the order of the first evening: officers first, then the copy of M31.1, then everybody. Written way back: the previous version finds its own file as it was on that day; what was written with the new engine is lost going back.
 - Done when:
   - [ ] The owner has a copy of the `SavedVariables` folders, the day is chosen, the guild is told.
   - [ ] Full tests and CI green; `docs/checklists/M31.md` run on two accounts.

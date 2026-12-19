@@ -177,7 +177,7 @@ end
 function Facade:Confirm(item)
 	local node = self.host.node
 	local rev = node.ledger.revs[item.leaf]
-	if not rev or not node:IsOfficer() or not node:SignsAsOfficer() then return nil, "authority" end
+	if not rev or not node:IsOfficer() then return nil, "authority" end
 	local names = {}
 	for _, name in ipairs(rev.r or {}) do names[name] = true end
 	for _, h in ipairs((node.ledger:Heads(item.at, item.id))) do if not names[Revision.Name(h.leaf)] then return self:Instead(item, item.late) end end

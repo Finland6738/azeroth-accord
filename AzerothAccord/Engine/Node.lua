@@ -11,7 +11,7 @@
 -- needs the shelf `page` is open, first(set) optional: true for the sets of the page that is open now, job(label, fn), intro(yield)
 -- the announcement of this key (Engine/Keys.lua), and those of Engine/Authority.lua and Engine/Writer.lua that come from the
 -- modules: sameAccount, rule, writers, standing, ends; gone(rev) and allGone(writer, set) of who left (Engine/Left.lua). changed(set, tag), known() (a new key), came(rev, sender) and event(name, ...) are
--- told what happens. officerKey() optional: false while this computer's key was not made outside the game (SPEC-29 §10.3).
+-- told what happens.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 ns.Engine = ns.Engine or {}
@@ -90,9 +90,6 @@ end
 
 function Node:IsOfficer() return self.host.roster:Member(self.host.me()) == "officer" end
 
--- false while an officer has only a key that the game made: what they write as an officer waits for the other one (ENG-X8, ENG-X13).
-function Node:SignsAsOfficer() return not self.host.officerKey or self.host.officerKey() == true or not self:IsOfficer() end
-
 -- The moment up to which somebody else is known to have heard of the own lists: a beacon or a line said the same (Engine/Gossip.lua); what a
 -- member has for the officers, when one of them took it (Engine/Services.lua).
 function Node:HeldTo(shelf, t)
@@ -143,7 +140,6 @@ end
 function Node:Write(set, id, body, mark, yield, more)
 	if not self.writer then return nil, "key" end
 	if not self.host.may("own") then return nil, "guild" end
-	if Sets.Standing(set, id) and not self:SignsAsOfficer() then return nil, "officer key" end
 	local leaf, rev = self.writer:Write(set, id, body, mark, yield, nil, more)
 	if leaf then
 		self:SealSoon()
@@ -318,7 +314,7 @@ function Node:Care()
 				end, yield)
 			end
 		end
-		if not self.writer or not self:IsOfficer() or not self:SignsAsOfficer() then return end
+		if not self.writer or not self:IsOfficer() then return end
 		-- every officer hears a new key at the same moment: each waits a time of its own, then looks again whether it is needed
 		local t = self.clock()
 		local due = self:WriteRevocations(t)
