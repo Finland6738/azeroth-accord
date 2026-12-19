@@ -40,7 +40,9 @@ describe("an officer's key made in the game", function()
 		eq(A:Confirmed(writer, guid), true, "a member who never heard the officer knows that the key is theirs")
 		local _, master = A:Voices("_bind", writer, guid)
 		eq(master, true, "the Guild Master's client confirmed it")
-		truthy(sim:client(4):addon().Store:Get("guildcfg", "handbook"), "and their change counts there")
+		local S4 = sim:client(4):addon().Store
+		sim:advanceUntil(function() return S4:Get("guildcfg", "handbook") ~= nil end, 900)   -- the record may come after the confirmation
+		truthy(S4:Get("guildcfg", "handbook"), "and their change counts there")
 		for i = 1, 4 do eq(#sim:client(i).Mock.errors, 0, i) end
 	end)
 
