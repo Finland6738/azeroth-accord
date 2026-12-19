@@ -1,6 +1,7 @@
 # 0022. Integrations with raid and loot addons: one source per datum, read-only, the game calendar shared
 
 - Status: Accepted
+- A proposal would replace points 5, 6 and 15: [ADR 0049](0049-guild-events-in-accord-attendance-and-warnings-by-officers.md) (2026-12-20, issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)). Until the owner approves it, this text stays valid as it is
 - Date: 2026-11-24 ([M10 integration rules](../roadmap/M10-calendar-raids.md#integration-rules-owner-2026-11-24), [SPEC-10 Q10](../specs/SPEC-10-risks-open-questions.md))
 - Updated: 2026-11-25 (M10.1: points 11–15, the game calendar, the season roster and Raid-Helper; [SPEC-14](../specs/SPEC-14-calendar-raids-season.md)); 2026-11-25 (M10.3: point 10, the switch split into `season` and `raid`); 2026-11-27 (M13.1: point 4, a price addon's prices, [ADR 0028](0028-guild-economy-never-moves-gold-or-items-each-side-writes-its-own-record.md)); 2026-11-28 (owner: point 4, only the loot addons the officers choose; the price addon reading replaced by Accord's own prices, [SPEC-10 Q76](../specs/SPEC-10-risks-open-questions.md))
 

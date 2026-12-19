@@ -1,0 +1,332 @@
+"""The design previews of the guild events (SPEC-30, issue #710, milestone M32): a proposal, nothing of it is built. The list of events,
+the card of an event with the sign-ups by role, the form, the line-up, the attendance and the warnings. Registered after the scenes of
+the new sync engine. Unlike the other scenes their texts are written here: the addon has no locale key for them yet, and a key is
+added only with the code. Original layout in Accord's own pieces; invented data."""
+from mockup_lib import *  # noqa: F401,F403
+import mockup_lib as lib
+from mockup_scenes import scene
+from mockup_scenes2 import symbol
+
+NOT_BUILT = "a proposal, not built"
+WIDE = "<style>.win { left: 20px; top: 20px; width: 1160px; height: 680px; }</style>"   # the standalone window, near its default size
+EVENTS_TABS = ["Schedule", "Group finder", "Quests", "Rallies", "Availability"]
+OFFICER_TABS = ["Inactive", "Queue", "Timeline", "Trials", "Attendance", "Warnings"]
+
+CLASS_OF = {"Aldric": "WARRIOR", "Brynn": "MAGE", "Cora": "PRIEST", "Dunstan": "PALADIN", "Elowen": "DRUID", "Fenwick": "ROGUE", "Garrick": "HUNTER", "Hollis": "SHAMAN",
+            "Isolde": "WARLOCK", "Joren": "WARRIOR", "Kestrel": "HUNTER", "Lyra": "MAGE", "Maren": "PRIEST", "Nyx": "ROGUE", "Orrin": "PALADIN", "Perrin": "DRUID", "Quill": "WARLOCK",
+            "Rowan": "SHAMAN", "Sable": "ROGUE", "Tamsin": "MAGE", "Ulric": "WARRIOR", "Vesper": "PRIEST", "Wren": "HUNTER", "Yorick": "WARLOCK", "Zephyr": "DRUID", "Ansel": "PALADIN",
+            "Bram": "WARRIOR", "Cedric": "MAGE"}
+ROLE_ICON = {"tank": "shield", "healer": "medical_services", "melee": "swords", "ranged": "swords"}
+
+
+def ico(glyph, token="text-2", size=16, filled=False):
+    return f'<span style="color:var(--{token});display:inline-flex;vertical-align:-3px">{symbol(glyph, filled, size)}</span>'
+
+
+def who(n, extra=""):
+    c = CLASS_OF[n]
+    return f'<span style="white-space:nowrap">{badge(c)}{name(n, c)}{extra}</span>'
+
+
+def label(text):
+    return f'<div style="font:500 12px/1 var(--body);color:var(--text-2);margin-bottom:6px">{esc(text)}</div>'
+
+
+def head(text):
+    return f'<b style="font:600 16px/1 var(--body)">{esc(text)}</b>'
+
+
+def window(view, dest, tabs, on, body, searchable=True, officer=False, badge_n=None):
+    """The standalone window with the pages this feature proposes (SPEC-30 §9.1, Q298): the row of tabs of today, whose pages would be
+    the entries of the side menu of issue #755."""
+    row = "".join(f'<div class="tab{" on" if t == on else ""}">{esc(t)}</div>' for t in tabs)
+    right = search("", 200) if searchable else ""
+    bar = f'<div class="tabbar"><div class="dest">{esc(dest)}</div>{row}<div class="right">{right}</div></div>'
+    top = (f'<div class="tbar">{logo(30)}<span class="ttl">{esc(T("WINDOW_TITLE"))}</span><span class="sub">{esc(status_text(31, 1))}</span><span class="grow"></span>'
+           f'<span class="xbtn">{lib._X}</span></div>')
+    badges = {"groups": badge_n} if badge_n else None
+    return WIDE + (f'<div class="win">{top}<div class="inner"><div class="pn">{rail(view, badges, officer=officer)}{bar}'
+                   f'<div class="pbody" style="bottom:16px"><div class="rel">{body}</div></div></div></div></div>')
+
+
+def events_window(on, body, **kw):
+    return window("rallies", "Events", EVENTS_TABS, on, body, **kw)
+
+
+def officers_window(on, body, **kw):
+    return window("inactive", "Officers", OFFICER_TABS, on, body, officer=True, **kw)
+
+
+def fill(n, of):
+    part = min(100, round(n * 100 / of)) if of else 0
+    return (f'<span style="display:inline-flex;align-items:center;gap:8px"><span class="mono" style="font-size:12px;min-width:38px">{n}/{of}</span>'
+            f'<span class="bar" style="width:44px;display:inline-block"><i style="width:{part}%"></i></span></span>')
+
+
+def kind(official):
+    if official:
+        return f'{ico("shield_person", "accent-text")} <b style="font-weight:600">Official</b>'
+    return f'{ico("group", "text-3")} <span style="color:var(--text-2)">Member run</span>'
+
+
+MINE = {"yes": ("event_available", "ok", "Coming"), "late": ("schedule", "warn", "Late"), "maybe": ("help", "warn", "Tentative"),
+        "bench": ("hourglass_top", "text-2", "Reserve 2"), "no": ("event_busy", "text-3", "Not coming"), None: (None, "accent-text", "No answer yet")}
+
+
+def mine(k):
+    glyph, token, text = MINE[k]
+    return (ico(glyph, token) + " " if glyph else "") + f'<span style="color:var(--{token})">{esc(text)}</span>'
+
+
+def tall(html):
+    return html.replace('class="tbl"', 'class="tbl tall"')
+
+
+# =====================================================================================================================
+# The list
+# =====================================================================================================================
+EVENTS = [
+    (True, "Molten Core, first half", "Molten Core", "2026-12-24 20:30", "Aldric", 29, 40, "yes", "Open"),
+    (False, "Scholomance, two quick runs", "Scholomance", "2026-12-25 15:00", "Wren", 5, 5, "bench", "Full"),
+    (True, "Zul'Gurub", "Zul'Gurub", "2026-12-26 20:30", "Cora", 18, 20, "late", "Open"),
+    (False, "Warsong Gulch evening", "Warsong Gulch", "2026-12-27 21:00", "Fenwick", 7, 10, None, "Open"),
+    (True, "Molten Core, second half", "Molten Core", "2026-12-28 20:30", "Aldric", 12, 40, None, "Open"),
+    (False, "Alts in Stratholme", "Stratholme", "2026-12-29 18:00", "Hollis", 3, 5, "no", "Open"),
+    (True, "Onyxia", "Onyxia's Lair", "2026-12-30 20:30", "Brynn", 4, 40, None, "Closed"),
+    (False, "Fishing contest", "Stranglethorn Vale", "2027-01-03 14:00", "Zephyr", 9, 0, "maybe", "Open"),
+]
+
+
+@scene("events-list", f"Guild events, the list: official events and runs of members in one table, with the own answer ({NOT_BUILT})")
+def s_list():
+    rows = []
+    for off, title, where, when, by, n, of, me, state in EVENTS:
+        tone = {"Open": "ok", "Full": "warn", "Closed": ""}[state]
+        text = f'<b style="font-weight:600">{esc(title)}</b>' if off else esc(title)
+        count = fill(n, of) if of else f'<span class="mono" style="font-size:12px">{n}</span>'
+        rows.append([kind(off), text, esc(where), f'<span class="mono" style="font-size:12px">{when}</span>', who(by), count, mine(me), pill(state, tone)])
+    cols = [("Type", 122), ("Event", 210), ("Where", 138), ("When", 142), ("Organiser", 104), ("Signed up", 124), ("You", 128), ("State", 80)]
+    nextup = (f'<div class="card sm" style="display:flex;align-items:center;gap:12px;margin-bottom:10px;border-left:3px solid var(--accent)">{ico("event_available", "ok", 20)}'
+              f'<div style="flex:1"><b style="font-weight:600">Your next event: Molten Core, first half</b><div class="small" style="color:var(--text-2);margin-top:3px">'
+              f'2026-12-24 20:30, in 2 days. You come with Dunstan as tank. Sign-ups close 2 hours before the start.</div></div>{btn("Open", "tonal", dense=True)}</div>')
+    bar = tools(seg(["All", "Official", "Member runs"], 0), chip("Upcoming", "sel"), chip("Past"), chip("Only mine"), right=btn("Create event", "filled", dense=True))
+    foot = '<div class="small muted" style="position:absolute;left:0;bottom:4px">8 events. Times are realm time. Officers create official events; members create runs.</div>'
+    return events_window("Schedule", nextup + bar + tall(table(cols, rows, sort=3, hover=(3,))) + foot, badge_n=2)
+
+
+# =====================================================================================================================
+# The card of an event
+# =====================================================================================================================
+SIGNED = {
+    "tank": (4, 0, [("Aldric", "Protection"), ("Dunstan", "Protection"), ("Zephyr", "Feral")]),
+    "healer": (8, 0, [("Cora", "Holy"), ("Maren", "Discipline"), ("Vesper", "Holy"), ("Hollis", "Restoration"), ("Orrin", "Holy"), ("Elowen", "Restoration"), ("Rowan", "Restoration")]),
+    "melee": (14, 2, [("Fenwick", "Combat"), ("Nyx", "Assassination"), ("Sable", "Combat"), ("Joren", "Fury"), ("Ulric", "Arms"), ("Bram", "Fury"), ("Ansel", "Retribution")]),
+    "ranged": (14, 3, [("Brynn", "Frost"), ("Lyra", "Arcane"), ("Cedric", "Frost"), ("Quill", "Destruction"), ("Isolde", "Affliction"), ("Wren", "Marksmanship"), ("Garrick", "late")]),
+}
+
+
+def role_column(role, title):
+    of, more, people = SIGNED[role]
+    rows = ""
+    for n, spec in people:
+        note = f'{ico("schedule", "warn", 14)}' if spec == "late" else f'<span class="small muted" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{esc(spec)}</span>'
+        rows += f'<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;height:24px">{who(n)}{note}</div>'
+    if more:
+        rows += f'<div class="small muted" style="height:20px;margin-top:2px">and {more} more</div>'
+    return (f'<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-weight:600">{ico(ROLE_ICON[role], "text-1", 16, True)}{title}'
+            f'<span class="mono" style="margin-left:auto;font-size:12px;color:var(--text-2)">{len(people) + more}/{of}</span></div>{rows}</div>')
+
+
+def line(glyph, token, title, people):
+    names = "".join(who(p) if isinstance(p, str) else who(p[0], f' <span class="small muted">{esc(p[1])}</span>') for p in people)
+    return (f'<div style="display:flex;align-items:center;gap:8px;height:27px">{ico(glyph, token)}<span style="width:104px;font-weight:500">{title}</span>'
+            f'<span style="display:flex;gap:18px;overflow:hidden">{names}</span></div>')
+
+
+@scene("events-card", f"Guild events, the card of an event: description at the left, the sign-ups by role at the right, the own answer below ({NOT_BUILT})")
+def s_card():
+    def fact(glyph, text):
+        return f'<div style="display:flex;gap:8px;align-items:center;height:24px">{ico(glyph)}<span>{text}</span></div>'
+
+    left = (f'<div class="card" style="position:absolute;left:0;top:0;bottom:92px;width:318px"><div style="font:500 13px/1 var(--body);color:var(--accent-text);display:flex;align-items:center;gap:6px">'
+            f'{ico("arrow_back", "accent-text")} All events</div><div style="font:600 18px/1.25 var(--body);margin:12px 0 8px">Molten Core, first half</div>'
+            f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span>{kind(True)}</span>{pill("Open", "ok")}</div>'
+            + fact("calendar_month", "2026-12-24 20:30 to 23:30") + fact("location_on", "Molten Core, 40 places") + fact("lock", "Sign-ups close in 1 day 22 h")
+            + fact("person", "Organiser: Aldric") + '<div class="sep"></div>'
+            '<div style="color:var(--text-2);line-height:1.5">We start at the entrance and stop before the last boss. Bring fire resistance and two flasks. Be at the stone ten minutes before.</div>'
+            '<div class="sep"></div>' + label("From the guild handbook")
+            + f'<div style="color:var(--accent-text);line-height:1.9">{ico("menu_book", "accent-text")} Raid management<br>{ico("menu_book", "accent-text")} Loot management</div>'
+            '<div class="small muted" style="position:absolute;left:16px;right:16px;bottom:12px">From level 60. One character for each player.</div></div>')
+    roles = "".join(role_column(r, t) for r, t in (("tank", "Tanks"), ("healer", "Healers"), ("melee", "Melee"), ("ranged", "Ranged")))
+    right = (f'<div class="card" style="position:absolute;left:330px;right:0;top:0;bottom:92px"><div style="display:flex;align-items:center;margin-bottom:14px">{seg(["Sign-ups", "Line-up"], 0)}'
+             f'<span style="margin-left:auto">{fill(29, 40)}</span></div><div style="display:flex;gap:22px;height:226px">{roles}</div><div class="sep"></div>'
+             + line("schedule", "warn", "Late (1)", [("Garrick", "21:00, after work")])
+             + line("help", "warn", "Tentative (2)", ["Kestrel", "Perrin"])
+             + line("event_busy", "text-3", "Not coming (2)", ["Yorick", ("Tamsin", "away until 2027-01-02")])
+             + '<div class="small muted" style="margin-top:8px">Over 40 places, the later ones are on the reserve list in the order they signed up, and move up by themselves.</div></div>')
+    choices = "".join(chip(t, "sel" if i == 0 else "") for i, t in enumerate(["Coming", "Late", "Tentative", "Reserve", "Not coming"]))
+    me = (f'<div class="card" style="position:absolute;left:0;right:0;bottom:0;height:80px;display:flex;align-items:center;gap:10px;border-left:3px solid var(--ok)">'
+          f'<div>{label("You come with")}{select("Dunstan, Paladin 60", 164, True)}</div><div>{label("As")}{select("Protection, tank", 142, True)}</div>'
+          f'<div>{label("Note")}{edit("optional", 106, muted=True, extra="height:32px")}</div><span class="grow"></span>'
+          f'<div style="display:flex;gap:6px">{choices}</div>{btn("Save", "filled", dense=True)}</div>')
+    return events_window("Schedule", left + right + me, searchable=False)
+
+
+# =====================================================================================================================
+# The form
+# =====================================================================================================================
+@scene("events-create", f"Guild events, the form: what, when and who on one page, from a template or from nothing ({NOT_BUILT})")
+def s_create():
+    def row(*items):
+        return f'<div style="display:flex;gap:14px;margin-bottom:12px">{"".join(f"<div>{label(a)}{b}</div>" for a, b in items)}</div>'
+
+    what = (f'<div class="card" style="position:absolute;left:0;top:44px;width:506px;height:254px"><h2 style="margin-bottom:10px">What</h2>'
+            + row(("Title", edit("Molten Core, first half", 300, extra="height:32px")), ("Type", select("Official event", 150, True)))
+            + row(("Activity", select("Raid", 120, True)), ("Where", select("Molten Core", 166, True)), ("Handbook pages", select("2 chosen", 150, True)))
+            + label("Description") + '<div style="height:64px;border:1px solid var(--outline);border-radius:4px;background:var(--surface-2);padding:8px 12px;line-height:1.45">'
+            'We start at the entrance and stop before the last boss. Bring fire resistance and two flasks. Be at the stone ten minutes before.</div></div>')
+    when = (f'<div class="card" style="position:absolute;left:0;top:308px;width:506px;bottom:52px"><h2 style="margin-bottom:10px">When</h2>'
+            + row(("Day", edit("2026-12-24", 104, extra="height:32px")), ("Start, realm time", edit("20:30", 104, extra="height:32px")), ("Lasts", select("3 hours", 104, True)),
+                  ("Sign-ups close", select("2 h before", 118, True)))
+            + row(("Repeat", select("Every week", 122, True)), ("Until", edit("2027-06-17", 104, extra="height:32px")), ("Shown ahead", select("14 days", 104, True)))
+            + '<div class="small muted">26 evenings. Each one can be changed or cancelled by itself.</div></div>')
+
+    def limit(role, title, n):
+        return (f'<div style="display:flex;align-items:center;gap:10px;height:38px">{ico(ROLE_ICON[role], "text-1", 18, True)}<span style="flex:1">{title}</span>'
+                f'{edit(str(n), 60, extra="height:32px")}</div>')
+
+    people = (f'<div class="card" style="position:absolute;left:518px;right:0;top:44px;bottom:52px"><h2 style="margin-bottom:12px">Who</h2>'
+              + row(("Places", select("40", 90, True)), ("From level", edit("60", 80, extra="height:32px")), ("Who can sign up", select("Every member", 180, True)))
+              + '<div style="display:flex;gap:28px"><div style="flex:1">' + label("Places for each role")
+              + limit("tank", "Tanks", 4) + limit("healer", "Healers", 8) + limit("melee", "Melee", 14) + limit("ranged", "Ranged", 14)
+              + '</div><div style="flex:1">' + label("When it is full")
+              + f'<div>{chip("Reserve list", "sel")} {chip("Close")}</div><div class="small muted" style="margin:8px 0 16px;line-height:1.45">The reserve list keeps the order of the sign-ups. The first one moves up when a place is free.</div>'
+              + label("What members see") + f'<div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;line-height:1.6">{kind(True)}<br><b style="font-weight:600">Molten Core, first half</b><br>'
+              '<span style="color:var(--text-2)">2026-12-24 20:30, 3 hours<br>40 places, from level 60</span></div></div></div>'
+              '<div class="sep" style="margin:14px 0"></div><div class="small" style="color:var(--text-2);line-height:1.5">Publishing tells the members who are online, and the others when they log in. '
+              'Nothing is written into the game calendar.</div></div>')
+    top = tools(head("New event"), right=select("From template: Molten Core", 220, True))
+    foot = (f'<div style="position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:flex-end;gap:8px">{btn("Save as template", "text", dense=True)}'
+            f'{btn("Cancel", "outlined", dense=True)}{btn("Publish", "filled", dense=True)}</div>')
+    return events_window("Schedule", top + what + when + people + foot, searchable=False)
+
+
+# =====================================================================================================================
+# The line-up
+# =====================================================================================================================
+GROUPS = [["Aldric", "Cora", "Fenwick", "Nyx", "Joren"], ["Dunstan", "Maren", "Ulric", "Bram", "Hollis"], ["Zephyr", "Vesper", "Sable", "Ansel", None],
+          ["Brynn", "Orrin", "Lyra", "Quill", "Isolde"], ["Wren", "Elowen", "Cedric", None, None], ["Rowan", None, None, None, None], [None] * 5, [None] * 5]
+ROLE_OF = {"Aldric": "tank", "Dunstan": "tank", "Zephyr": "tank", "Cora": "healer", "Maren": "healer", "Vesper": "healer", "Orrin": "healer", "Elowen": "healer", "Rowan": "healer", "Hollis": "healer"}
+
+
+@scene("events-lineup", f"Guild events, the line-up for officers: who is not placed, the eight groups, the reserve and the roles that are short ({NOT_BUILT})")
+def s_lineup():
+    free = [("Garrick", "late"), ("Kestrel", "maybe"), ("Perrin", "maybe")]
+    rows = "".join(f'<div style="display:flex;align-items:center;height:30px">{who(n)}<span style="margin-left:auto">{ico(MINE[k][0], MINE[k][1])}</span></div>' for n, k in free)
+    left = (f'<div class="card" style="position:absolute;left:0;top:44px;bottom:52px;width:220px"><h2>Not placed (3)</h2>{rows}<div class="sep"></div><h2>No answer (1)</h2>'
+            f'<div style="line-height:1.9">{who("Yorick")}</div><div class="small muted" style="margin:4px 0 12px">Season members who said nothing.</div><h2>Away that day (1)</h2><div style="line-height:1.9">{who("Tamsin")}</div>'
+            f'<div class="small muted" style="position:absolute;left:16px;right:16px;bottom:62px;line-height:1.45">For a member without Accord, or one who told you by voice.</div>'
+            f'<div style="position:absolute;left:16px;bottom:14px">{btn("Add a member", "outlined", dense=True)}</div></div>')
+    grid = ""
+    for i, group in enumerate(GROUPS):
+        cells = ""
+        for n in group:
+            inner = f'{who(n)}<span style="margin-left:auto">{ico(ROLE_ICON[ROLE_OF.get(n, "ranged")], "text-3", 14, True)}</span>' if n else '<span class="small muted">free</span>'
+            cells += f'<div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:6px;background:var(--surface-2);margin-bottom:4px">{inner}</div>'
+        grid += f'<div><div style="font:500 12px/1 var(--body);color:var(--text-2);margin-bottom:6px">Group {i + 1}</div>{cells}</div>'
+    middle = f'<div class="card" style="position:absolute;left:232px;width:602px;top:44px;bottom:52px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px 12px;align-content:start">{grid}</div>'
+
+    def need(role, title, n, of):
+        return (f'<div style="display:flex;align-items:center;gap:8px;height:30px">{ico(ROLE_ICON[role], "text-1", 16, True)}<span style="flex:1">{title}</span>'
+                f'<span class="mono" style="font-size:12px;color:var(--{"warn" if n < of else "ok"})">{n} of {of}</span></div>')
+
+    right = (f'<div class="card" style="position:absolute;left:846px;right:0;top:44px;bottom:52px"><h2>Roles</h2>{need("tank", "Tanks", 3, 4)}{need("healer", "Healers", 7, 8)}{need("melee", "Melee", 7, 14)}'
+             f'{need("ranged", "Ranged", 6, 14)}<div class="sep"></div><h2>Can also tank</h2><div style="line-height:1.9">{who("Joren")}<br>{who("Ulric")}</div>'
+             f'<div class="small muted" style="margin:4px 0">Their MS2 of this season.</div><div class="sep"></div><h2>Reserve (0)</h2><div class="small muted">Drag a name here, or choose Reserve in its menu.</div></div>')
+    top = tools(head("Molten Core, first half"), seg(["Sign-ups", "Line-up", "Attendance"], 1), right='<span class="small" style="color:var(--warn)">3 changes not saved</span>')
+    foot = (f'<div style="position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px"><span class="small muted" style="flex:1">Last saved by Cora, 2026-12-22 22:10. '
+            f'Everybody sees the line-up after you save it.</span>{btn("Fill by role", "tonal", dense=True)}{btn("Undo", "outlined", dense=True)}{btn("Save line-up", "filled", dense=True)}</div>')
+    return events_window("Schedule", top + left + middle + right + foot, searchable=False)
+
+
+# =====================================================================================================================
+# The attendance and the warnings (officers)
+# =====================================================================================================================
+# icon and colour of each state; "Stood in" has no icon in the atlas yet (SPEC-30 §9.6): drawn here, two arrows of our own
+_SWAP = ('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+         '<path d="M4 8h14M15 4l4 4-4 4M20 16H6M9 12l-4 4 4 4"/></svg>')
+STATUS = [("Present", "check", "ok"), ("Late", "schedule", "warn"), ("Stood in", None, "text-1"), ("Excused", "event_busy", "text-1"), ("Did not come", "close", "err")]
+
+
+def state_icon(i, on=True):
+    _, glyph, token = STATUS[i]
+    drawn = symbol(glyph, size=18) if glyph else _SWAP
+    return f'<span style="display:inline-flex;vertical-align:-4px;color:var(--{token if on else "text-3"})">{drawn}</span>'
+
+
+def states(chosen):
+    """One choice for each row: five icons, the meaning in the tooltip (the owner, 2026-12-20: no row of long buttons)."""
+    cells = "".join(f'<span style="display:grid;place-items:center;width:34px;height:28px;border-radius:14px;{"background:var(--secondary-container)" if i == chosen else ""}">{state_icon(i, i == chosen)}</span>'
+                    for i in range(len(STATUS)))
+    return f'<span style="display:inline-flex;gap:4px;vertical-align:middle">{cells}</span>'
+
+
+ATTEND = [("Aldric", "yes", "Group 1", 0, True), ("Cora", "yes", "Group 1", 0, True), ("Fenwick", "yes", "Group 1", 0, True), ("Garrick", "late", "Reserve", 1, True),
+          ("Joren", "yes", "Group 1", 4, False), ("Kestrel", "maybe", "Reserve", 2, True), ("Maren", "yes", "Group 2", 0, True), ("Nyx", "yes", "Group 1", 3, False),
+          ("Quill", "yes", "Group 4", 0, True), ("Tamsin", "no", "", 3, False)]
+
+
+@scene("events-attendance", f"Officers, Attendance: the list that Accord prepares after a raid, corrected by hand and then confirmed ({NOT_BUILT})")
+def s_attendance():
+    rows = []
+    for n, said, place, st, there in ATTEND:
+        glyph, token, text = MINE[said]
+        group = f'{ico("check", "ok")} <span class="small">yes</span>' if there else '<span class="small muted">no</span>'
+        rows.append([who(n), f'{ico(glyph, token)} {esc(text)}', f'<span style="color:var(--text-2)">{place or "not placed"}</span>', group, states(st)])
+    cols = [("Player", 160), ("Had said", 160), ("Line-up", 140), ("In your raid", 130), ("Attendance", 246)]
+    left = f'<div style="position:absolute;left:0;top:44px;width:836px">{tall(table(cols, rows))}<div class="small muted" style="margin-top:8px">10 of 32 players. Scroll for the others.</div></div>'
+
+    def count(i, n):
+        return (f'<div style="display:flex;height:28px;align-items:center;gap:10px">{state_icon(i)}<span style="flex:1;color:var(--text-2)">{STATUS[i][0]}</span><b class="mono">{n}</b></div>')
+
+    right = (f'<div class="card" style="position:absolute;left:848px;right:0;top:44px;bottom:52px"><h2>This evening</h2>{"".join(count(i, n) for i, n in enumerate((26, 1, 2, 2, 1)))}'
+             f'<div class="sep"></div><div class="small" style="color:var(--text-2);line-height:1.5">Accord looks at who is in your raid only when you press the button. '
+             'Check the list before you confirm. You can change it later.</div><div class="sep"></div>'
+             f'<h2>Did not come</h2>{who("Joren")}<div style="margin-top:10px">{btn("Give a warning", "outlined", dense=True)}</div><div class="small muted" style="margin-top:8px;line-height:1.45">Never by itself: an officer decides.</div></div>')
+    hint = ('<div style="position:absolute;left:760px;top:262px;z-index:5;background:var(--surface-1);border:1px solid var(--border-strong);border-radius:8px;padding:8px 12px;box-shadow:0 12px 30px -8px rgba(0,0,0,.8)">'
+            '<b style="font-weight:600;color:var(--accent-text)">Did not come</b><div class="small" style="color:var(--text-2);margin-top:3px">Had a place and was not in the raid.</div></div>')
+    top = tools(select("2026-12-24 Molten Core, first half", 270, True), pill("Not confirmed yet", "warn"), right=btn("Read my raid", "tonal", dense=True))
+    foot = (f'<div style="position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px"><span class="small muted" style="flex:1">Only officers see this page.</span>'
+            f'{btn("Export", "text", dense=True)}{btn("Confirm the attendance", "filled", dense=True)}</div>')
+    return officers_window("Attendance", top + left + right + hint + foot, searchable=False)
+
+
+WARNINGS = [("Joren", "Did not come", "Molten Core, 2026-12-24", "Cora", "2027-03-24"), ("Joren", "Late without a word", "Zul'Gurub, 2026-12-12", "Aldric", "2027-03-12"),
+            ("Sable", "Behaviour", "Onyxia, 2026-12-09", "Aldric", "2027-03-09"), ("Kestrel", "Did not come", "Molten Core, 2026-12-03", "Brynn", "")]
+
+
+@scene("events-warnings", f"Officers, Warnings: the register that only officers read, and the only thing everybody else sees, a number ({NOT_BUILT})")
+def s_warnings():
+    cells = []
+    for n, what, event, by, until in WARNINGS:
+        state = f'<span class="mono" style="font-size:12px">{until}</span>' if until else pill("Taken back")
+        cells.append([who(n), esc(what), f'<span style="color:var(--text-2)">{esc(event)}</span>', who(by), state])
+    cols = [("Player", 104), ("What", 150), ("Event", 190), ("Officer", 100), ("Counts until", 116)]
+    top = f'<div style="width:660px">{tools(seg(["Counting (3)", "Taken back (1)", "All (4)"], 2), right=btn("Give a warning", "filled", dense=True))}</div>'
+    tbl = f'<div style="position:absolute;left:0;top:44px;width:660px">{tall(table(cols, cells, sel=(0,)))}</div>'
+    detail = (f'<div class="card" style="position:absolute;left:0;top:240px;width:660px;height:176px"><div style="display:flex;align-items:center"><h2 style="margin:0">{who("Joren")} '
+              f'<span style="color:var(--text-2);font-weight:400">did not come, Molten Core</span></h2><span class="grow"></span><span class="small muted">Cora, 2026-12-24 23:52</span></div>'
+              '<div style="margin:12px 0;color:var(--text-2);line-height:1.5">Signed up and placed in group 1, did not come. No whisper, not online all evening. We started forty minutes late.</div>'
+              f'<div style="display:flex;gap:8px;position:absolute;left:16px;bottom:14px">{btn("Take it back", "outlined", dense=True)}{btn("Whisper", "text", dense=True)}</div></div>')
+    note = ('<div class="small" style="position:absolute;left:0;top:430px;width:660px;color:var(--text-2);line-height:1.5">A warning is never deleted by hand: an officer takes it back and writes why. '
+            'It counts for 90 days and stays in this register for 180 (proposed, question Q296).</div>')
+    warrior = color_of("WARRIOR")
+    member = (f'<div class="card" style="position:absolute;left:684px;right:0;top:0;height:230px"><div class="eyebrow" style="margin-bottom:14px;letter-spacing:.12em">What every member sees</div>'
+              f'<div style="display:flex;align-items:center;gap:10px"><span class="sq lg" style="--c:{warrior}"></span><div><b style="font:600 16px/1.2 var(--body);color:{warrior}">Joren</b>'
+              '<div class="small" style="color:var(--text-2)">Warrior 60, Member</div></div></div><div class="sep" style="margin:14px 0"></div>'
+              f'<div style="display:flex;align-items:center;gap:8px">{ico("warning", "warn", 18)}<span style="flex:1">Warnings</span><b style="font:600 18px/1 var(--mono)">2</b></div>'
+              '<div class="small muted" style="margin-top:12px;line-height:1.45">One number for each player, over all their characters. No reason, no event, no officer.</div></div>')
+    own = (f'<div class="card" style="position:absolute;left:684px;right:0;top:242px;height:186px;border:1px dashed var(--outline)"><div class="eyebrow" style="margin-bottom:14px;letter-spacing:.12em">What Joren would also see (Q295)</div>'
+           '<div style="line-height:1.6"><b style="font-weight:600">Did not come</b>, Molten Core, 2026-12-24<br><span style="color:var(--text-2)">Signed up and placed in group 1, did not come. No whisper, not online all evening.</span></div>'
+           '<div class="small muted" style="margin-top:10px">Sent by whisper from an officer\'s computer. Counts until 2027-03-24.</div></div>')
+    return officers_window("Warnings", top + tbl + detail + note + member + own, searchable=False)

@@ -1,0 +1,561 @@
+# SPEC-30: Guild events (sign-ups, line-up, attendance, warnings)
+
+**Status: a proposal of 2026-12-20 for issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710), milestone [M32](../roadmap/M32-guild-events.md). It waits for the owner's approval. No code, data set or text of the addon exists for it, and none is written before the approval.** Until then [SPEC-14](SPEC-14-calendar-raids-season.md) and [ADR 0022](../adr/0022-integrations-with-raid-and-loot-addons.md) stay as they are. What would replace them is in [ADR 0049](../adr/0049-guild-events-in-accord-attendance-and-warnings-by-officers.md), also a proposal. The questions for the owner are in [SPEC-10](SPEC-10-risks-open-questions.md), Q293 to Q299; §15 repeats them.
+
+Guild events inside the game, in the way the Discord bot Raid-Helper works: officers and members create events, members sign up with a character, an organiser makes the line-up, officers record who came and may give a warning. Everything stays in the game: no bot, no Discord, no web service ([ADR 0001](../adr/0001-client-only-addon-guild-only-data.md)).
+
+It is designed on the **new sync engine** ([SPEC-29](SPEC-29-sync-engine.md), [ADR 0048](../adr/0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md)). The code starts only after the guild has moved to it (M31.4).
+
+| Image (a drawing, not a screenshot) | What it shows |
+|---|---|
+| [events-list](mockups/previews/events-list.webp) | the list of events |
+| [events-card](mockups/previews/events-card.webp) | the card of an event, with the sign-ups by role |
+| [events-create](mockups/previews/events-create.webp) | the form |
+| [events-lineup](mockups/previews/events-lineup.webp) | the line-up, for officers |
+| [events-attendance](mockups/previews/events-attendance.webp) | the attendance, for officers |
+| [events-warnings](mockups/previews/events-warnings.webp) | the warnings, and the number that everybody sees |
+
+## 1. Words and principles
+
+| Word | Meaning |
+|---|---|
+| **Official event** | created by an officer, or by a rank that the officers chose, in the name of the guild |
+| **Member run** | created by a member, in their own name |
+| **Organiser** | who created the event |
+| **Sign-up** | what a player said about one event, with one character |
+| **Place** | a seat in the event: given by the order of the sign-ups, or by the line-up once there is one |
+| **Reserve** | who signed up and has no place yet |
+| **Line-up** | the groups and the reserve, as the organiser saved them |
+| **Attendance** | what officers wrote about who came |
+| **Warning** | a decision of an officer about one player |
+
+### 1.1 Already decided by the owner (2026-12-14)
+
+These are requirements. They are not asked again.
+
+| # | Requirement |
+|---|---|
+| **EVT-01** | Officers record the attendance when they confirm the roster, and it stays editable |
+| **EVT-02** | The game calendar is no longer used to sign up. Events live in Accord: planned ones in the schedule of this document, "now" ones in the group finder ([SPEC-22](SPEC-22-group-finder.md)) |
+| **EVT-03** | Only officers give warnings |
+| **EVT-04** | Everybody sees only the number of warnings, one number for each player |
+| **EVT-05** | Characters sign up, not accounts |
+
+### 1.2 Principles
+
+| # | Principle | What it means |
+|---|---|---|
+| **EVT-06** | **Nobody speaks for somebody else** | A sign-up is written only by its player. An organiser decides places, never answers |
+| **EVT-07** | **Nothing is recorded by itself** | Accord never notes on its own who was in a raid. It looks at the officer's raid group when the officer presses the button, and keeps only what the officer confirms |
+| **EVT-08** | **Nothing is decided by itself about a person** | No automatic warning, no automatic ban from sign-ups. A page may propose; an officer's click decides |
+| **EVT-09** | **Official and member events differ in their identity, not in their colour** | The kind is part of the name of the record, so the engine itself refuses an official event from somebody without the right (§6.1) |
+| **EVT-10** | **The same data give the same view on every computer** | Places, states and the order of the reserve are worked out from the records by fixed rules. They are never sent |
+| **EVT-11** | **One event does one thing** | Planned events here, quick calls in the rallies, groups for now in the group finder. No second way to do the same (§9.8) |
+| **EVT-12** | **No loot** | No points, no priority, no penalty in gold or loot ([SPEC-10 Q6](SPEC-10-risks-open-questions.md)) |
+
+## 2. What exists today
+
+Read on `origin/main` at `1e36b45d`. The issue says that its notes were quick and must be verified: this is the result.
+
+### 2.1 The issue's notes against the code
+
+| The issue says | Found |
+|---|---|
+| `raidev` already holds events and sign-ups | **Half true.** Events and answers are in the **game's calendar** (`Data/Calendar.lua`). `raidev` holds what the calendar cannot: the role (`R:`), the line-up (`C:`), an import of Raid-Helper (`H:`), and events of the addon with their answers (`F:`, `A:`) **only on a client without a calendar** |
+| Records up to 12,288 bytes | Only the import. A role, an event and an answer have 512 bytes, a line-up 6,144 (estimated) |
+| Permissions are only "officer or not" | True for raids (`Raid.CanWrite`). A choice of ranks exists for the handbook and the news (`Handbook.IsWriter`, the record `handbook` of `guildcfg`) and can be copied |
+| Sign a home-made signature: no | The engine signs already, for everybody (SPEC-29 §10). Nothing to add |
+| Which client build | Interface 16001, version 1.60.1, build 70170 (the project's API dump of 2026-10-01) |
+| `C_Calendar.AddEvent` is protected | The dump does not say it. Never tried in the game. It does not matter any more with EVT-02 |
+| FDCP charges a credit to who did not sign up in the calendar | **Only half of it is true**, and it changes the question: see §2.2 |
+
+### 2.2 What FDCP really does (its version 1.0.4, read, not run)
+
+Finland Dragon Credit Points is the loot addon of the same author. Accord never changes it.
+
+- Its rule (`Domain/Absence.lua`) proposes **+1 credit for a member of the season's pool who did not play** on an official night. Nobody who played gets it, signed up or not.
+- **The credit is the same** whether the member had signed up (`NO_SHOW`), had not (`NOT_SIGNED_UP`), or the calendar has no event for the day (`ABSENT`). Only the label changes.
+- Who was benched by the officers pays nothing.
+- An officer confirms all of them with one click; a guild may choose to have them written without a click. A single one is cancelled afterwards, like any correction.
+
+So **moving the sign-ups out of the calendar costs nobody a credit.** ADR 0022 says the opposite, from a first reading. What FDCP does lose without a calendar event:
+
+1. the label: every absent player becomes *absent, sign-ups unknown*;
+2. its proposal of who sits on the bench no longer knows who said *no* or *maybe*: the officer leaves them out by hand.
+
+### 2.3 The parts of today
+
+| Part | Lines | What happens to it |
+|---|---:|---|
+| `Data/Calendar.lua` | 760 | **Removed** but for the realm's time (`Stamp`, `RealmNow`), which moves |
+| `UI/Events.lua` (Raid → Events) | 1,045 | **Replaced** by the new pages |
+| `Data/Composition.lua` | 768 | **Reused**: the target for each role, the counts of the season, the MS2 offers, *Fill line-up*, the places. The write into the calendar goes |
+| `Data/RaidHelperText.lua`, the reader of the export | 438 | **Kept**, if the import stays (Q294) |
+| `Data/RaidHelper.lua` | 1,033 | Matching of names kept, the writes into the calendar (about a third) **removed** |
+| `Data/Season.lua`, `UI/Season.lua` | 1,220 | **Unchanged.** MS1 and MS2 choose the role at a sign-up, as today |
+| `Data/Rallies.lua`, `UI/Rallies.lua` | 1,208 | **Unchanged** |
+| `Data/Groups.lua` and its pages (SPEC-22) | 5,973 | **Unchanged**, but for one button (§9.8) |
+| `Data/Absence.lua` (declared absences) | – | **Reused**: officers see who is away that day |
+| `Data/GroupActivities.lua` (dungeons and raids with their size and levels) | 158 | **Reused** in the form |
+| The data set `raidev` | – | **Retired** with the old page. Its number on the wire (18) is never used again |
+
+## 3. Events
+
+### 3.1 Kinds and content
+
+| | Official event | Member run |
+|---|---|---|
+| Who creates it | officers, the Guild Master, the ranks they chose (§8) | every member, or from a rank upwards (Q297) |
+| Who edits and cancels it | the same people, all of them | its creator. An officer may correct or cancel it |
+| Line-up | the same people | its creator |
+| Attendance, warnings | officers | never |
+| Mark in the list | shield and the word *Official* | group and the words *Member run* |
+| Repeat and template | yes | no |
+| How many | at most 60 not yet over | 3 for each player, not yet over |
+
+| Field | Rule |
+|---|---|
+| Title | 1 to 48 characters |
+| Activity | raid, dungeon, PvP, quests, other: the categories of the group finder |
+| Where | an instance from the game's table (its name in the reader's language), or a text of 1 to 40 characters |
+| Day and start | realm time. From 30 minutes to 60 days ahead |
+| Duration | 30 minutes to 8 hours |
+| Sign-ups close | at the start, or 1 to 72 hours before |
+| Places | 2 to 40, or no limit |
+| Places for each role | tank, healer, melee, ranged; optional; their sum at most the places. An official raid begins with the guild's target composition |
+| From level, from rank | optional. Both are checked in the game's roster |
+| When it is full | reserve list (default), or closed |
+| Description | up to 700 characters, plain text |
+| Handbook pages | up to three pages of the guild handbook: the raid rules and the loot rules are written once, there |
+
+- **EVT-13** The description is one text, not the six texts of the issue. Rules that do not change from night to night are in the handbook, and the card opens them with a click. It spares traffic and nobody has to copy them.
+- **EVT-14** Texts carry no game codes (`|`) and no control characters, as everywhere in Accord.
+
+### 3.2 States
+
+Only *closed by hand* and *cancelled* are saved. The others are worked out by each client from the time and the sign-ups.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Open: published
+  Open --> Full: no place left
+  Full --> Open: somebody withdraws
+  Open --> Closed: the time to sign up is over, or by hand
+  Full --> Closed
+  Closed --> Open: opened again before the start
+  Open --> Started: the start
+  Closed --> Started
+  Started --> Over: the end
+  Over --> [*]: 10 days after its first day
+  Open --> Cancelled: by hand
+  Full --> Cancelled
+  Closed --> Cancelled
+  Cancelled --> [*]: 10 days after its first day
+```
+
+| State | A member can |
+|---|---|
+| **Open** | say anything |
+| **Full** | sign up for the reserve, or not at all if the organiser chose *closed* |
+| **Closed** | still say *late* or *not coming*, and withdraw. A new *coming* goes to the end of the reserve, marked *after the closing* |
+| **Started** | as *closed* |
+| **Over** | read |
+| **Cancelled** | read, with the reason if the organiser wrote one |
+
+- **EVT-15** Nobody is ever stopped from saying that they will not come.
+- **EVT-16** Officers also see *attendance to confirm* on an official event that is over. Members do not: the attendance is not theirs to read (§7.1).
+
+### 3.3 Changing, moving, cancelling, deleting
+
+- **EVT-17** An event can be moved to an earlier time, or to **at most 3 days later than its first day**. For another week the organiser duplicates it: the answers were given for another evening. Why 3 days: §6.3.
+- **EVT-18** A sign-up remembers the start it was given for. After a move the player sees *The time changed: is it still good?*, and the organiser sees who has not confirmed it. The sign-up counts until the player changes it.
+- **EVT-19** An event with sign-ups is **cancelled**, not deleted: who signed up must read it. Without sign-ups it can be deleted.
+- **EVT-20** A deleted or cancelled event does not come back from an old computer. This is the engine's rule (SPEC-29 §8.6), not a new one.
+
+### 3.4 Repeats and templates
+
+- **A template** is a form that was saved: everything but the day. At most 20 in the guild, shared among who may create official events.
+- **A repeat** is one record: the content of the form, a weekday, every week or every two, how many days ahead it shows (7 to 21), and a last day, at most 26 weeks away.
+- **EVT-21** The evenings of a repeat are **not written by anybody**. Each client works them out from the one record, and they have the same name on every computer. So there are no doubles when two officers are online, and the next raid shows also if no officer has logged in for a week.
+- **EVT-22** Changing or cancelling one evening writes a record for that evening only. Changing the repeat changes every evening that has none of its own.
+- Two weeks before the last day the Action Center asks an officer whether to go on.
+
+## 4. Sign-ups
+
+### 4.1 What a player can say
+
+| Answer | Meaning | Counts for a place |
+|---|---|---|
+| **Coming** | | yes |
+| **Late** | coming, with the time in the note | yes |
+| **Tentative** | does not know yet | no |
+| **Reserve** | comes only if needed | after all the others |
+| **Not coming** | | no |
+| **Withdrawn** | had said *coming*, *late*, *tentative* or *reserve*, and took it back | no |
+
+*Withdrawn* is not a button: Accord writes it when somebody who had signed up chooses *Not coming*. With the time of that change officers can tell who said it in good time.
+
+Not taken from the issue: **Invited**. It is not something the player says. Officers have the list *No answer*, as today (SPEC-14 §5.6), and a button *Remind*.
+
+### 4.2 Rules
+
+| # | Rule |
+|---|---|
+| **EVT-23** | A sign-up has: the character, the answer, the specialisation, the role, a note of up to 60 characters. It can be changed at any time, in one click, without deleting it |
+| **EVT-24** | **One character for each player in an event.** Who signs up with another one is asked whether to change. If two computers of one player did it at the same time, the later sign-up counts on every client |
+| **EVT-25** | Any character of one's own that is in the guild can be chosen, also one that is not logged in |
+| **EVT-26** | Specialisation and role are proposed as today: MS1 of the season, MS2 if the role of MS1 is full, otherwise the class |
+| **EVT-27** | **Places:** who says *coming* or *late* gets one, in the order of the sign-ups, while there are places in all and for the role. Who finds none is on the reserve |
+| **EVT-28** | **The order** is the time of the sign-up. Changing the note, or *coming* into *late*, keeps it. Another role, or an answer that gave the place up, starts again |
+| **EVT-29** | When a place is free the first of the reserve has it, on every client at the same moment, without a message. That player's client tells them |
+| **EVT-30** | **Once a line-up is saved, the line-up gives the places**, and nobody moves up by themselves: the organiser sees the free seat and who is next |
+| **EVT-31** | A sign-up that does not meet the level or the rank does not count, and the card says why |
+
+**What nobody can guarantee:** the order rests on the time that each computer wrote. A player with a modified addon can claim to have been earlier. The organiser decides with the line-up, so nothing is won for sure. Two players who take the last place in the same second both see *coming* for some seconds; then every client shows the same one on the reserve.
+
+### 4.3 Members without Accord
+
+Today they can answer in the game calendar; with EVT-02 they cannot. In the owner's guild they were 14 of 77 on 2026-12-13. So:
+
+- **EVT-32** The organiser can **add any member of the guild by hand** to the line-up, with a mark *added by hand*. It is the organiser's record, not an answer of the player.
+- Attendance and warnings work for them like for the others.
+
+## 5. Line-up
+
+| # | Rule |
+|---|---|
+| **EVT-33** | Up to 8 groups of 5, the reserve, and for member runs *not taken*. Each place has a character and a role |
+| **EVT-34** | The page works on this computer until **Save line-up**: one save is one message to the guild, however many players were moved. What is not saved stays after a `/reload`, with a mark |
+| **EVT-35** | *Fill by role* proposes the places as today (SPEC-14 §7.4) and moves nobody who is placed |
+| **EVT-36** | Beside the groups: the roles that are short against the event's numbers, and who could fill one with the MS2 of the season |
+| **EVT-37** | Officers also see who of the season has not answered, and who declared an absence for that day |
+| **EVT-38** | Everybody sees the saved line-up, and at the top of the card their own place. Who changes the answer afterwards stays in it, marked *no longer signed up*, until the organiser moves them |
+| **EVT-39** | With FDCP as the guild's source for the raid, the line-up of an official **raid** is FDCP's, as today (RAID-01). Accord shows its night where FDCP gives it, and writes none. Other events have Accord's line-up (Q293) |
+
+**In the game** (last steps, each to be tried first): *Invite the line-up*, one click for who is online (`C_PartyInfo.InviteUnit`, `C_PartyInfo.ConvertToRaid`), and *Set the raid groups* (`SetRaidSubgroup`, `SwapRaidSubgroup`), outside combat, only for the raid's leader or an assistant. All of them are in the dump. Whether the game lets an addon call them is not known.
+
+## 6. The data
+
+### 6.1 Two new sets
+
+Nothing of them exists in the code; their rows enter [SPEC-29 annex A](SPEC-29-data-sets.md) with the step that adds them, because `tools/check_data_sets.py` compares that table with the code.
+
+| Set | Shelf | Inside an instance | What |
+|---|---|---|---|
+| `events` | `now`: always in sync | yes, like `raidev` today (SPEC-29 §6.6) | events, sign-ups, line-ups, repeats, templates, marks of the counter |
+| `eventlog` | `officer`: officers only | no | attendance, warnings |
+
+**Why a new set and not `raidev`.** The issue asks to reuse it if possible. Its ids put the event before the player, and the new engine reads **the first character in the id** as the owner (`Engine/Authority.lua`, `Rights`); and clients that know `raidev` with today's rules would refuse the new kinds and remember the refusal for 30 days.
+
+The name of an event is its key: `<o or m><first day>:<creator>:<number>`, for an evening of a repeat `o<day>:<creator>:r<number>`. The creator makes it unique: two computers never invent the same name.
+
+| Record | Id | Content | Who writes | Two at the same time | Ends |
+|---|---|---|---|---|---|
+| Official event | `E:o…` | §3.1, the state by hand | officers and the chosen ranks | *review*: both stay, the newest is shown, an officer chooses | 10 days after the first day |
+| Member run | `E:m…` | the same | the creator's account; an officer | *review* | the same |
+| Line-up | `L:o…`, `L:m…` | places, reserve, *added by hand* | as the event's | *review* | the same |
+| Sign-up | `S:<character>:<key>` | answer, specialisation, role, note, time of the place, start it was given for | only the account of the character | *own*: the newest | the same |
+| Repeat | `R:<creator>:r<number>` | the form, weekday, first and last day | officers and the chosen ranks | *review* | 10 days after the last day |
+| Template | `T:<creator>:<number>` | the form | the same | *review* | 400 days after the last change |
+| Mark of the counter | `K:<number of the warning>` | the character, nothing else | officers | *review* | with the counting (Q296) |
+| Attendance | `A:<key>` (in `eventlog`) | title, start, one state for each character | officers | *review* | 180 days (Q296) |
+| Warning | `W:<number>` (in `eventlog`) | character, kind, event, text of up to 200 characters; if taken back, by whom, when and why | officers | *review* | 180 days (Q296) |
+
+- **EVT-40** A member **cannot** make an official event: the letter in the name of the record decides who may write it, and every client asks the roster of now. The same for a line-up of an official event.
+- **EVT-41** A change by an officer who is no longer one needs the confirmation of a present officer. The engine does it by itself (SPEC-29 §10.4).
+- **EVT-42** In a *review* record both versions stay until somebody chooses, on the page *To review* that exists (M30.4). An officer cannot overwrite another one's change in silence.
+
+### 6.2 Sizes
+
+ESTIMATE, worked out offline with invented data and the compression of the engine; a change also carries about 110 bytes of signature and list and 30 of heading (SPEC-29 §9.5).
+
+| Record | Text | Compressed | One change on the wire | Largest allowed |
+|---|---:|---:|---:|---:|
+| Sign-up | 96 to 160 | 83 to 135 | 225 to 275; counted as 310 | 256 |
+| Event, 300 to 700 characters of text | 440 to 840 | 267 to 407 | 410 to 550 | 1,536 |
+| Line-up of 25 and 5 / of 40 and 10 | 513 / 823 | 241 / 351 | 380 / 490 | 2,048 |
+| Repeat, template | 855 | 412 | 550 | 1,536 |
+| Attendance of 45 | 743 | 324 | 465, on `OFFICER` | 2,048 |
+| Warning, 200 characters | 312 | 213 | 355, on `OFFICER` | 768 |
+| Mark | 34 | 34 | 175 | 128 |
+
+A sign-up takes one packet of 255 bytes or two, everything else at most three.
+
+### 6.3 Why everything of an event ends on one day
+
+An end may not depend on another record, or two clients would disagree (SPEC-29 annex A §2). So it is worked out from the **first day**, which is in the name of every record of the event. That is why an event cannot be moved by weeks (EVT-17), and why a sign-up never disappears before its event. Ten days leave at least a week to confirm the attendance, also after a move.
+
+### 6.4 Traffic, memory, time
+
+ESTIMATE for a guild of 100 members, 80 with Accord, 40 of them online in the evening; each week 4 official events with 30 sign-ups and 10 member runs with 5; one sign-up in four is changed once.
+
+| | Each week, the whole guild |
+|---|---:|
+| 213 sign-ups and changes, at 310 bytes | 66 KB |
+| 23 events created or changed | 13 KB |
+| 30 line-ups saved | 12 KB |
+| on `OFFICER`: 8 attendances, 2 warnings with their marks | 5 KB |
+| **All** | **about 96 KB**, or 10 bytes a minute for the guild as a whole |
+| with what is told again to who was offline (three times, a guess) | about 290 KB |
+
+| | Value | Limit today |
+|---|---:|---:|
+| **The worst ten minutes**: an event is published and 40 people sign up | 31 B/min for each client | 500 on average (ENG-N3) |
+| Work for each client in those ten minutes (one signature each, 16 to 20 ms, in slices) | 0.8 s of 600 | 2 ms a frame |
+| Records alive at the same time | about 530 | 5,000 planned for a guild (ENG-N7) |
+| Saved file | + 0.13 MB | 4.4 MB measured offline in M30.6 |
+| Memory, at 3 to 6.7 KB for each record as M30.6 measured | + 1.6 to 3.5 MB | 35.5 MB measured, **already over its goal** |
+| Officers, 180 days of register (about 155 records) | + 0.12 MB of file, at most 1 MB of memory | – |
+| **One login after a week away** | 30 to 35 KB for the guild | **10 KB (ENG-N4): over it** |
+
+Two of these are weak points, said openly:
+
+- **The memory** of the new engine is four times today's (SPEC-29 §7.1), and this adds up to a tenth to it.
+- **The login after a week** goes over the limit of one login. It was already missed once, with a long recipe list (annex C §5.2). Step M32.3 measures it before any page is written. If it is confirmed, the way out is one record for each player with all the open sign-ups: a fifth of the records. Its price is that two computers of one player can overwrite each other's sign-up.
+
+**Lines.** The sync may have 12,000, everything counted; 140 are left (SPEC-29 §7.2). The two sets need about 25, the retired `raidev` gives back 9, and reading unknown sets (§6.5) needs about 20: **about 36 lines**. The rest is in `Data/` and `UI/`, outside that count: about 4,400 new lines, about 2,300 removed, and 220 texts in nine languages.
+
+### 6.5 Found while reading: a client that does not know a set throws the whole list away
+
+In the engine as it is, a list that names **one** record of a set unknown to this client is refused **whole** (`Engine/Incoming.lua`, *ignored: set*; `Seal.CheckShape`). So from the first sign-up of a player with the new version, a guildmate with the older one would get **nothing more of that player on that shelf**: no alts, no bank requests, no orders. The guild may update together once, for the change-over; it cannot do it for every new feature.
+
+- **EVT-43** Before these sets are sent, every client in the guild must be able to **keep a list with a set that it does not know**: it checks the signature, keeps the entry, does not ask for its content, and goes on with the rest. This is step M32.1.
+- **It should be in the version of the change-over, `v0.31.0`**, or in a correction before M32 is released: then nobody is left behind. It changes the engine, so not during the seven days of M31.3.
+
+### 6.6 Two people at the same time, and nobody online
+
+| What happens | Result |
+|---|---|
+| Two members sign up in the same second | two records, two owners: nothing to solve |
+| Two take the last place | the same one is on the reserve everywhere (EVT-27, then the lower character id) |
+| One player signs up from two computers | the later one counts |
+| Two officers change the same event, line-up or attendance | both versions stay, the newest shows with a mark, *To review* |
+| Two officers give a warning for the same thing | two warnings, and the counter says 2. The form shows the player's warnings first; one is taken back |
+| An officer cancels while a member signs up | the event is cancelled, the sign-up stays and is not counted |
+| An officer creates an event and nobody is online | it is saved here; the page says *only on this computer* (M30.4) until another client has it |
+| A member signs up and logs out at once | the same. The sign-up leaves with the next login of that player. **The organiser cannot know it before** |
+| A member comes back after a week | the engine brings what is missing; until it is all here the page says that it is loading |
+| The organiser of a member run leaves the guild | the run stays until its end; an officer can cancel it |
+| A client cuts the line during a save | the whole record or the one before, never half (SPEC-29 §8.2) |
+
+## 7. Attendance and warnings
+
+### 7.1 Attendance
+
+1. The officer opens *Attendance*: official events that are over and not confirmed come first.
+2. **Read my raid** looks once at the raid group the officer is in (`GetRaidRosterInfo`) and prepares the list. Without it, the line-up prepares it.
+3. The officer corrects each row and presses **Confirm the attendance**.
+
+| State | Prepared when |
+|---|---|
+| **Present** | in the raid, or placed if the raid was not read |
+| **Late** | in the raid and had said *late* |
+| **Stood in** | in the raid, was not placed |
+| **Excused** | had said *not coming* or had withdrawn before the sign-ups closed, or a declared absence covers the day |
+| **Did not come** | had a place and is not in the raid. It is marked: *check this one* |
+
+- **EVT-44** What Accord prepares is a proposal. Nothing is saved before the click, and the list can be changed afterwards for as long as it is kept, with the name of who changed it last.
+- **EVT-45** Only officers read the attendance: the records travel only among them, as the other officers' data ([SPEC-12](SPEC-12-officer-tools.md)). FDCP has the same rule for its own.
+- **EVT-53** The five states of a row are **five icons, with the meaning in the tooltip**, not five buttons with words (owner, 2026-12-20). The card beside the table has the same icons with their names and the count, so it is also the legend. The rule holds for every choice that is repeated on each row of a table. The keyboard reaches them, and the tooltip shows on the focus too.
+- **EVT-46** The table *for each player* shows over the kept period: evenings present, late, stood in, excused, not come. Numbers, no score and no ranking. It can be exported like the other officers' tables.
+- **EVT-47** An officer who reads the raid from outside it, or after it broke up, gets a wrong list: the button says how many of the placed players it found before it changes anything.
+
+### 7.2 Warnings
+
+| Field | Rule |
+|---|---|
+| Player | one character of theirs; it counts for the whole player |
+| Kind | did not come, late without a word, behaviour, other |
+| Event | optional |
+| What happened | up to 200 characters, required |
+| Officer, date | from the signature |
+
+- **EVT-48** Giving one asks for a second click, and shows first the warnings that the player has.
+- **EVT-49** A warning is not deleted by hand: an officer **takes it back** and writes why. It stops counting at once and stays in the register until its end.
+- **EVT-50** **The counter** is the number of marks (`K:`) of all the characters of one player that have not ended. It is on the member card and, as a column the player can switch on, in the Roster. Each mark ends by itself, so the number goes down on every client on the same day with no message.
+- **EVT-51** Warning and mark are written together, on two shelves. If one of the two is ever missing, the officers' page says *the number and the register do not agree* and puts it right with one click.
+- **Not taken from the issue**, to keep it small and fair: the severity (the counter says one number), the state *contested* (a member cannot write in the officers' register; they talk to an officer), thresholds with automatic measures and a suspension from sign-ups (EVT-08). The guild can write its rule in the handbook.
+
+## 8. Permissions
+
+| Action | Guild Master, officers | Ranks chosen for official events | Members |
+|---|---|---|---|
+| See events, sign-ups, line-ups, the counter | yes | yes | yes |
+| Sign up | yes | yes | yes |
+| Create a member run | yes | yes | all, or from a rank (Q297) |
+| Create, edit, cancel official events, repeats, templates | yes | yes | no |
+| Line-up of an official event | yes | yes | no |
+| Edit or cancel somebody else's run | yes | no | no |
+| Read and confirm the attendance | yes | **no** | no |
+| Give, read and take back warnings | yes | **no** | no |
+| Choose the ranks | yes | no | no |
+
+- **EVT-52** The ranks are chosen in a dialog of the Schedule page, like *Who writes* of the handbook: rank by rank, kept with its name, so that a renamed rank stops counting until it is confirmed. They are one more record (`events`) of `guildcfg`. Without it: official events from officers only.
+- A *raid leader* of the issue is such a rank. It cannot record the attendance: that data is on the officers' channel, and who is no officer for the game can neither hear nor write there. It also matches EVT-01.
+
+## 9. Pages and flows
+
+### 9.1 Where they go (Q298)
+
+The rail has a destination **Events** since 2026-12-19, with Groups, Quests, Rallies and Availability. A page **Events** is in Raid, by the owner's choice of the same day. Nothing is moved by this document.
+
+**Proposed:** the new page is the first of the destination Events and is called **Schedule**; the page Events of Raid goes away with the calendar that it shows. Then the word *Events* is in one place only.
+
+The pages this feature needs, for the side menu of [#755](https://github.com/Finland6738/azeroth-accord/issues/755):
+
+| Destination | Page | Who sees it | When |
+|---|---|---|---|
+| Events | **Schedule**: list or month; a card and the form open inside it | everybody | first release |
+| Events | **Templates and repeats** | who creates official events | second release |
+| Officers | **Attendance** | officers | second release |
+| Officers | **Warnings** | officers | second release |
+| Raid | *Events* goes away | – | first release |
+
+So the menu needs room for three more entries than today in all: two more in Events, two more in Officers, one less in Raid. The card, the form and the line-up are states of Schedule, with their own links, not entries.
+
+### 9.2 Schedule
+
+A table that can be sorted by every column: type, event, where, when, organiser, signed up, you, state. Filters: *All, Official, Member runs*; *Upcoming, Past*; *Only mine*; the search box finds a title, a place or an organiser. A row opens the card. On top, *Your next event*. *Past* shows the ten days that are kept.
+
+*Month* shows the same events in a month, as a second view of the page (second release).
+
+### 9.3 The card
+
+Left: what it is. Right: the sign-ups by role with class colour and specialisation, then late, tentative, reserve, not coming. Below, always in the same place: *You come with, As, Note*, the five answers, *Save*. Officers and the organiser also have *Line-up*, officers *Attendance*.
+
+### 9.4 Three flows
+
+**A member.** A notice says *New event: Molten Core, 2026-12-24 20:30*. A click opens the card. Character and role are already chosen. *Coming*, *Save*. The card says *You have a place* or *Reserve 2*. A day later the line-up is saved: *Your place: group 2*. Half an hour before the start, a reminder. Four clicks in all.
+
+**An organiser (member).** *Create event* → *Member run* → title, place, day → *Publish*. Places and levels come from the instance chosen. At the start, *Make the group* fills the form of the group finder.
+
+**An officer.** *Create event* from a template → day → *Publish*. The evening before, *Line-up* → *Fill by role* → two changes → *Save line-up*. After the raid, *Attendance* → *Read my raid* → check → *Confirm the attendance*.
+
+### 9.5 Notices
+
+All of them are worked out on this computer from the records: no message is sent for a notice. They follow the quiet hours and the silence during a boss, and each kind can be switched off like the others (SPEC-13 §3.2).
+
+| Kind | To whom | By default |
+|---|---|---|
+| `events.new` | everybody, for an official event; a member run only if its level fits | on, one line for several |
+| `events.changed` | who signed up: time changed, cancelled | on |
+| `events.place` | you have a place now; your place in the line-up changed | on |
+| `events.soon` | who has a place: 30 minutes before the start | on |
+| `events.warned` | the player (only with Q295) | on |
+
+In the Action Center: an official event of the next 7 days without an answer of yours; for officers, an attendance to confirm and a repeat that ends.
+
+### 9.6 Icons and look
+
+Everything is in Accord's own style ([ui-style](ui-style.md)); nothing is copied from Raid-Helper or Discord. Icons that already say the right thing ([ui-icons](ui-icons.md)): `event_available` coming, `schedule` late, `help` tentative, `hourglass_top` reserve, `event_busy` not coming, `shield_person` official, `group` member run, `calendar_add_on` create, `warning` warnings. For the attendance: `check` present, `schedule` late, `event_busy` excused, `close` did not come. **Three new ones** are needed, each with its row in `ui-icons.md` in the step that adds it: the page *Attendance*, *Repeats*, and *Stood in* (proposed: `fact_check`, `event_repeat`, `swap_horiz`). No state is said by colour alone.
+
+### 9.7 What is shown when something is missing
+
+| Situation | Text (meaning) |
+|---|---|
+| No event | *Nothing planned.* With the right to create one: the button |
+| The guild's data are still coming after a login | *Loading the guild's events*, not *nothing planned* |
+| An own sign-up that nobody has yet | *only on this computer* (M30.4) |
+| The event of a sign-up has not arrived | the sign-up waits, nothing is shown of it |
+| The organiser's change is missing | *a newer version is missing* (M30.4) |
+
+### 9.8 Schedule, group finder, rallies
+
+| I want to | Use | Why |
+|---|---|---|
+| plan something from tomorrow on | Schedule | it is saved, also when I log out |
+| find people now | Group finder | a listing lives while its leader is online |
+| call the guild in the next two hours | Rallies | quick, gone by itself |
+
+The form refuses a start in less than 30 minutes and offers the group finder. At the start of a member run, *Make the group* opens the group finder's form with activity, size and level filled in.
+
+## 10. FDCP and Raid-Helper
+
+### 10.1 A guild with FDCP (Q293)
+
+Proposed: **sign-ups are in Accord for everybody; FDCP goes on deciding credits from who played**, as it does today.
+
+| Datum | Who has it |
+|---|---|
+| Season's pool, line-up and bench of a raid night, credits | FDCP, when the officers chose it as the source |
+| Events, sign-ups, line-up of other events | Accord |
+| Attendance for the credits | FDCP, its own, for each boss |
+| Attendance of §7.1 and warnings | Accord, by an officer's hand |
+
+- Accord tells the officer, on the card of an official raid: *FDCP does not see these sign-ups. It proposes a credit for who does not play, whether they signed up or not.* And lists who was excused, so that the officer can cancel those.
+- **No event is written into the calendar to please FDCP.** A calendar event without answers would be worse than none: everybody would be labelled *did not sign up*.
+- Later, if the owner wants it: Accord offers a small public interface that reads only (*who signed up for the night of this day*), and FDCP, in its own project, may ask it. It would give FDCP back the label and the bench proposal. Not part of M32.
+
+### 10.2 Raid-Helper (Q294)
+
+Today an officer pastes the export of a Raid-Helper event, and Accord writes it into the game calendar. With EVT-02 that end is gone. Proposed: the paste **makes an official event of Accord**, with title, time and text; the sign-ups of matched members are shown as *From Discord* until the player answers in Accord, and can be placed in the line-up. They are in the line-up record of the officer, because nobody writes another's sign-up (EVT-06). The reader and the matching exist.
+
+## 11. Privacy
+
+- **Every member's computer holds** the events, the sign-ups with their notes, the line-ups and the marks of the counter. It is the guild's data, as today.
+- **Only officers' computers hold** attendance and warnings with their reasons.
+- **The counter, honestly.** The page shows a number. But a mark is a signed record, and the engine keeps who signed it and when. A member who opens the saved file with another program can read *which officer, on which day*; never the reason, the event or the kind. Hiding that as well would need a notary as for the likes. It is not proposed: officers answer for their decisions, and their names are in the roster.
+- A player cannot turn sharing off, and does not need to: a sign-up is sent because they pressed the button ([ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)). *What I share* lists one's own events, sign-ups and warnings received.
+- The note of a sign-up is read by the whole guild; the form says so beside the field.
+- Nothing of it goes into the personal backup. `/accord debug` holds counts only.
+- A demoted officer's computer deletes attendance and warnings (OFF-10). Who leaves the guild: their records stay until their end, a few days for the events, at most 180 for the officers' register.
+
+## 12. Switch, versions, what becomes of the old
+
+- A new switch `schedule` in `Core/Features.lua`, which needs `season`. **Off** in every version until the step that releases it: nothing shown, written, accepted or sent.
+- When it is on, the old page Events, the calendar code and `raidev` are off. They leave the source with the step after the release.
+- Nothing is brought over: what `raidev` holds ends by itself two days after its event.
+- `/accord events` opens Schedule; `/accord schedule` too.
+- Inside an instance the set travels first hand, like `raidev` today, so that a change of the line-up reaches the raid.
+
+## 13. Tests
+
+A test is written before the code it checks, with the number of the requirement in its name. They run on the new engine, with the simulator of SPEC-29.
+
+| File | What it proves |
+|---|---|
+| `test_events_data` | validity and limits of each record; a member's official event, a line-up by somebody without the right, a sign-up for somebody else: refused; the end worked out from the name; an event cannot be moved over 3 days |
+| `test_events_places` | order, role limits, reserve, moving up, after the closing, one character for each player; the same result for 200 random orders of arrival |
+| `test_events_sync` | two sign-ups at once give two records and no double; two officers' changes both stay; a deleted event does not come back from a file of a month ago; a client away for a week ends like the others |
+| `test_events_repeat` | the same evenings with the same names on every client, also over a change of summer time; one evening changed; the end of a repeat |
+| `test_events_lineup` | one write for a save; *Fill by role*; a member without Accord; FDCP as the source: nothing written |
+| `test_events_log` | attendance prepared, confirmed, changed; nothing of it on `GUILD` or on a member's computer; a warning taken back stays; the counter over several characters, its end, the repair |
+| `test_events_unknown_set` | §6.5: an older client keeps the list, gets everything else, and its own lists stay equal to the others' |
+| `test_events_view`, `test_events_form`, `test_events_log_view` | every state, filter and text; keyboard; nothing runs while the pages are closed |
+| `test_events_traffic` | the numbers of §6.4, five seeds, short form |
+
+## 14. Acceptance
+
+In the game, with two accounts and then the guild:
+
+1. An officer publishes an event; a member online sees it within 30 seconds, one who logs in later within a minute.
+2. The member signs up with an alt that is not logged in, changes *coming* into *late*, withdraws, signs up again: one line in the card, at the end of the order.
+3. Two members take the last place at the same time: one has it, the other is *Reserve 1*, the same on both screens.
+4. A member finds no way to create an official event, to change another's run or to open Attendance and Warnings.
+5. Two officers change the same event at the same time: both texts are in *To review*.
+6. An event cancelled while a player was away is still cancelled when that player comes back.
+7. The officer confirms the attendance after a raid and corrects it the day after.
+8. A warning gives 1 on the member card of every character of that player; taken back, 0; a member finds no reason anywhere in the addon.
+9. An evening with 40 sign-ups: no slow frame caused by it, and the traffic of §6.4 in `/accord debug`.
+10. A client with the version before M32 still gets everything else.
+
+## 15. Questions for the owner
+
+The whole text is in [SPEC-10](SPEC-10-risks-open-questions.md).
+
+| # | Question | Recommended |
+|---|---|---|
+| **Q293** | How FDCP and the sign-ups in Accord live together | sign-ups in Accord; FDCP unchanged; nothing written into the calendar |
+| **Q294** | What becomes of the Raid-Helper import | the paste makes an event of Accord, in the second release |
+| **Q295** | What a warned player reads about themselves | the reason, the event and the date of their own warnings |
+| **Q296** | How long attendance and warnings are kept | a warning counts 90 days; the register is kept 180 |
+| **Q297** | Who may create member runs | every member, three at a time |
+| **Q298** | Where the pages go, and the two names *Events* | *Schedule* first in the destination Events; the old page leaves Raid |
+| **Q299** | Before or after `v1.0.0` | written after the change-over, released after `v1.0.0` |
+
+## 16. Not verified
+
+- Nothing of this has run. Sizes and traffic are worked out on paper; the memory comes from a measure of other records.
+- FDCP was read, not run: the two addons were never tried together for this.
+- The calls that change the game's raid group, and whether officers' messages reach only officers (measure B-O of SPEC-29).
+- How Raid-Helper works comes from the owner's text in the issue. No page of it was read again for this document.
