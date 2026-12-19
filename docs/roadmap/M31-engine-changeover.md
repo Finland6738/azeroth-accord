@@ -48,12 +48,15 @@
 It was *Old data of absent authors*: officers confirming old records for 30 days. Dropped on 2026-12-15 with the decision above; the number is not used again.
 
 ## M31.3 — Side by side on the owner's clients
-- Branch: `docs/m31-3-side-by-side`
+- Branch: `step/m31-3-side-by-side` (the code), `docs/m31-3-…` (the result of the seven days)
 - Depends on: M31.1
 - Scope: the development switch runs both engines on the owner's two clients only: M25 decides, the new one listens and computes, a daily report says where they differ. The copy of M31.1 is tried there on a **copy** of the real file. No preview of an import: there is none.
 - Done when:
+  - [x] The code: the mode, the mirror of what this client writes, the comparison and the daily report (`Tests/test_engine_side.lua`, `Tests/test_engine_side_report.lua`, 14 tests).
+  - [ ] In the game: the copy of M31.1 tried on a copy of the real file ([the checklist, §5](../checklists/M31-side-by-side.md#5-try-bring-over-on-a-copy-of-the-real-file-once-about-30-minutes)).
   - [ ] Seven days with every difference explained; the limits of time, memory and file hold in the game.
-- Real client: the whole step.
+- Built (2026-12-19): `AzerothAccordVaultDB.run = "side"` in a development copy, switched by `/accord measure side on | off`; `Data/SideBySide.lua`, outside the count; `Engine/` grows by 10 lines (8,549; 11,860 with everything counted, [SPEC-29 §7.2](../specs/SPEC-29-sync-engine.md#72-simpler-measured)). How it works and what each difference is called: [SPEC-29 §11.5](../specs/SPEC-29-sync-engine.md#115-the-change-over-and-the-way-back). The owner's steps: [the checklist](../checklists/M31-side-by-side.md).
+- Real client: the seven days and the try of the copy.
 - Suggested: Opus, medium.
 
 ## M31.4 — Change-over, `v0.31.0`

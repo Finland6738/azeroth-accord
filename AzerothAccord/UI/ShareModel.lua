@@ -140,7 +140,7 @@ builders.hello = function()
 	lines[#lines + 1] = L["SHARE_INPUT_LINE"]:format(input == 1 and L["SHARE_INPUT_PAD"] or input == 2 and L["SHARE_INPUT_MOUSE"]
 		or L["SHARE_INPUT_UNKNOWN"])
 	-- the new sync engine (M30.5): what its lists say of this computer, as numbers
-	local node = ns.Engine and ns.Engine.Live and ns.Engine.Live.state.node
+	local node = ns.Store:OnEngine() and ns.Engine.Live.state.node
 	if node and node.writer then
 		local n = 0
 		for shelf = 1, node:IsOfficer() and 3 or 2 do for _ in pairs(node.ledger:Entries(node.writer.key.writer, shelf)) do n = n + 1 end end

@@ -1,6 +1,7 @@
 -- Engine/Live: the new sync engine in the real client (M30.1, SPEC-29 §6). Lua 5.1. OFF: it starts only in a development copy
 -- (Config.DEV, which no package has) whose vault file says so: AzerothAccordVaultDB.run = "on". The change-over for everybody is
--- M31.4, and needs the owner's word.
+-- M31.4, and needs the owner's word. With "side" (M31.3, SPEC-29 §11.5) it runs beside today's sync, which decides everything: it tells the
+-- modules nothing and answers nobody but Data/SideBySide.lua, and its data of the guild are in a table of their own.
 --
 -- It gives the engine's parts what they ask of the game (Core/Compat.lua) and of the modules (Store.SETS), and gives the modules
 -- the facade in place of the records of Net/Store.lua:
@@ -43,7 +44,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Are two characters one player's? Nil while a list of characters that could say so is not here.
 function Live.SameAccount(a, b)
-	local S = ns.Store
+	local S = state.store or ns.Store
 	if a == b or S:SameAccount(a, b) then return true end
 	if S:Get("accounts", a) and S:Get("accounts", b) then return false end
 	return nil
@@ -64,7 +65,7 @@ function Live.Build(opts)
 		standing = function(rev) return facade ~= nil and facade:Standing(rev) end,
 		gone = function(rev) return facade ~= nil and facade:GoneWith(rev) end, allGone = function(writer, set) return facade ~= nil and facade:AllGone(writer, set) end,
 		short = opts.short, writers = writers, within = function(rev) return facade == nil or facade:Within(rev) end,
-		refused = function(set, why) ns.Store:CountRefused(why == "right" and "authority" or why == "rule" and "owner" or why, set) end,   -- today's words
+		refused = function(set, why) if state.side then return end ns.Store:CountRefused(why == "right" and "authority" or why == "rule" and "owner" or why, set) end,   -- today's words
 		-- the sets with a fixed number of days have it in Engine/Sets.lua; the others say it themselves
 		ends = function(set, id, body, day)
 			local days = Eng.Sets.Get(set).days
@@ -75,7 +76,7 @@ function Live.Build(opts)
 		came = function(rev, name) if facade then facade:Came(rev, name) end end,
 		changed = function(set, tag) if facade then facade:Changed(set, tag) end end })
 	opts.g.later, opts.g.left = opts.g.later or {}, opts.g.left or {}
-	facade = Eng.Facade.New({ node = node, later = opts.g.later, after = ns.Compat.After, gone = opts.gone, defs = ns.Store.SETS, store = ns.Store, active = function(set) return ns.Store.IsActive(set) end,
+	facade = Eng.Facade.New({ node = node, later = opts.g.later, after = ns.Compat.After, gone = opts.gone, defs = state.defs or ns.Store.SETS, store = state.store or ns.Store, active = function(set) return ns.Store.IsActive(set) end,
 		size = function(rec) return ns.Config.EstimateSize(rec) end, emit = opts.emit, sameAccount = Live.SameAccount, failed = Live.Failed,
 		resting = resting, told = opts.told, left = opts.g.left, dropped = function(set, rec) return ns.Store:IsDropped(set, rec) or facade:Hidden(set, rec) end,
 		keeps = function(set, rec) local keep = ns.Officer and ns.Officer.KEEP[set] return keep ~= nil and keep(rec, rec.id) == true end,
@@ -90,18 +91,23 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The real client
 ---------------------------------------------------------------------------------------------------------------------
--- "on" in a development copy whose file says so, else nil.
+-- "on" or "side" in a development copy whose file says so, else nil.
 function Live.Mode()
 	if not (ns.Config and ns.Config.DEV) then return nil end
 	local db = Eng.Vault.DB(false)
-	return db and db.run == "on" and "on" or nil
+	return db and (db.run == "on" or db.run == "side") and db.run or nil
 end
+local function bus() return not state.side and ns.Bus or nil end
+-- The guild's name for the file and the signatures: side by side it is another one, so that nothing of the trial is ever good for the guild.
+Live.SIDE = " (side by side)"
+function Live.Named(key) return state.side and key and key .. Live.SIDE or key end
 
 -- The facade while the engine answers for the modules, else nil: Net/Store.lua asks it before its own tables.
 -- While the engine runs and has no guild open, nothing is here and nothing can be written: never today's tables.
 local CLOSED = { Records = function() return {} end, Get = function() return nil end, Later = function() return false end,
 	Put = function() return nil, "guild" end, Prune = function() return 0 end }
 function Live.Facade()
+	if state.side then return nil end
 	if state.facade or not state.session then return state.facade end
 	return not (ns.Demo and ns.Demo:IsActive()) and CLOSED or nil
 end
@@ -172,7 +178,7 @@ local function buildRoster()
 		if not changed then return end   -- the same as before, as nearly always: nothing is worked out again
 		if state.node then state.node:RightsChanged() end
 		if state.facade then state.facade:All() end
-		if state.ready and ns.Officer then ns.Officer:CheckDemotion() end
+		if state.ready and ns.Officer and not state.side then ns.Officer:CheckDemotion() end
 	end, { key = "engine roster", instance = true, onDrop = function() state.building = nil end })
 end
 
@@ -195,6 +201,7 @@ end
 
 -- The short-lived sets (group listings, rallies) stay in the tables of Net/Store.lua with their rules: the engine only carries them.
 local function heardShort(set, id, body, author, sender)
+	if state.side then return end
 	body.id, body.author = id, author
 	ns.Store:Accept(set, body, { sender = sender, dist = "GUILD" })
 end
@@ -214,7 +221,7 @@ end
 
 local function sayShort(set, id, origin)
 	local def = ns.Store.SETS[set]
-	local rec = origin == "local" and def and def.volatile and ns.Store:Get(set, id)
+	local rec = not state.side and origin == "local" and def and def.volatile and ns.Store:Get(set, id)
 	if rec then say(set, rec, nil, Live.SOON) end
 end
 
@@ -230,7 +237,7 @@ end
 -- know the guild themselves.
 local function said()
 	state.said = not state.ready
-	if state.ready and ns.Bus then ns.Bus:Emit("SYNC_HELLO", true) end
+	if state.ready and bus() then ns.Bus:Emit("SYNC_HELLO", true) end
 end
 
 -- The modules learn the guild when every record is ready to be read, the roster says who is an officer and this computer has a key to
@@ -247,7 +254,7 @@ local function ready()
 		if state.facade ~= facade then return end
 		state.ready = true
 		state.readyAfter, state.readied = clock() - (state.readied and state.openAt or state.startedAt or state.openAt), true   -- for /accord debug
-		ns.Role:Refresh(true)
+		if not state.side then ns.Role:Refresh(true) end
 		facade:PublishAll()                   -- what waited for its time at the last logout
 		facade:TellBeside()
 		if state.said then said() end
@@ -271,19 +278,21 @@ Live.LATER = { ["engine sign"] = true, ["engine meet"] = true, ["engine sweep"] 
 Live.THERE = { ["engine raid"] = true, ["engine sign"] = true, ["engine write"] = true, ["engine show"] = true, ["engine publish"] = true,
 	["engine answer"] = true, ["engine announcement"] = true, ["engine key"] = true, ["engine direct"] = true, ["engine hand"] = true,
 	["engine receive"] = true }
+Live.HALF = 150   -- jobs: side by side, the other half of the executor's queue is today's sync's
 function Live.Job(label, fn)
 	local onDrop = Live.LATER[label] and function() compat().After(1, function() Live.Job(label, fn) end) end or nil
+	if state.side and ns.Executor:Count("receive") >= Live.HALF then if onDrop then onDrop() end return "dropped" end
 	return ns.Executor:Run("receive", label, fn, { onDrop = onDrop, instance = Live.THERE[label] })
 end
 
 -- The node of the known guild. Called when the guild is certain, and again when the key is made.
 local function open()
-	local key = state.session:Key()
+	local key = Live.Named(state.session:Key())
 	if not key or demo() or state.foreign then return end   -- foreign: a copied file (Data/OwnKey.lua)
 	if state.node and state.guild == key and state.node.writer then return end
 	local again = state.ready   -- the key came late: the modules learn the guild once more, and write what they could not
 	stop()
-	if again then ns.Role:Refresh(true) end
+	if again and not state.side then ns.Role:Refresh(true) end
 	local g = Eng.Vault.Guild(key, true)
 	if not g then return end
 	local C, me = compat(), compat().Player.GUID()
@@ -315,27 +324,27 @@ local function open()
 				return shelf == "now" or state.page ~= nil
 			end,
 			job = Live.Job,
-			told = function(set, yield) if ns.Bus then ns.Bus:EmitPaced(yield, "RECORD_STATE_CHANGED", set) end end,
+			told = function(set, yield) if bus() then ns.Bus:EmitPaced(yield, "RECORD_STATE_CHANGED", set) end end,
 			event = function(name, audience) if name == "beacon" and audience == "GUILD" then said() end end,
 			short = heardShort, emit = function(set, id, origin, what, yield)
 				if origin ~= "local" then
 					state.received = C.ServerTime()
 					state.got[set] = (state.got[set] or 0) + 1
 				end
-				if ns.Bus then ns.Bus:EmitPaced(yield, "STORE_CHANGED", set, id, origin, what) end
+				if bus() then ns.Bus:EmitPaced(yield, "STORE_CHANGED", set, id, origin, what) end
 			end })
 		for shelf in pairs(state.node.writer and checked.hurt[own.writer] or {}) do state.node.writer:Forget(shelf) end
 		for _, rev in ipairs(again) do state.node:Write(rev.s, rev.i, Eng.Revision.Body(rev), rev.k == 1, yield) end
 		state.node:Start()
 		state.openAt = clock()
-		if ns.Bus then ns.Bus:Emit("KEY_CHANGED") end   -- whose keys are whose can be read now (UI/KeyPage.lua)
+		if bus() then ns.Bus:Emit("KEY_CHANGED") end   -- whose keys are whose can be read now (UI/KeyPage.lua)
 	end, { instance = true, onDrop = function() if state.g == g and not state.node then state.g, state.guild = nil, nil end end })   -- tried again by the tick
 end
 
 -- Clear guild data (M30.5, Data/GuildKey.lua): what runs for the guild stops after what waits was written, `wipe()` empties its file, and it
 -- begins again from nothing. The key stays (SPEC-29 §10.3).
 function Live.Clear(key, wipe)
-	local running = state.g ~= nil and state.guild == key
+	local running = state.g ~= nil and state.guild == Live.Named(key)
 	if running then stop() end
 	wipe()
 	if running then open() end
@@ -368,7 +377,7 @@ local function tick()
 				local made = making:Make(yield, Live.tag and Live.tag(), Live.taken)
 				state.making = nil
 				if made and making == state.fresh then Live.Part.swap(making) elseif made and making == state.keys then open() end
-				if ns.Bus then ns.Bus:Emit("KEY_CHANGED") end
+				if bus() then ns.Bus:Emit("KEY_CHANGED") end
 			end, { onDrop = function() state.making = nil end })
 		end
 	end
@@ -386,7 +395,7 @@ local function tick()
 		if t >= (state.rankAt or 0) then state.rankAt = t + 5 state.facade:Look() end
 		if state.ready and not away then state.facade:Look4States() end
 	end
-	if state.got and next(state.got) and ns.Bus and t >= (state.toldAt or 0) then   -- what came, for the window's state line: once a second
+	if state.got and next(state.got) and bus() and t >= (state.toldAt or 0) then   -- what came, for the window's state line: once a second
 		local got = state.got
 		state.got, state.toldAt = {}, t + 1
 		for set, n in pairs(got) do ns.Bus:Emit("SYNC_RECEIVED", set, n) end
@@ -394,8 +403,9 @@ local function tick()
 end
 
 function Live.Start()
-	if Live.Mode() ~= "on" or state.session then return false end
-	Eng.Calls.Take(ns.Sync, Live)
+	if not Live.Mode() or state.session then return false end
+	if Live.Mode() == "side" then state.side, state.page, state.defs, state.store = true, "side", ns.SideBySide.Rules() end
+	Eng.Calls.Take(ns.Sync, Live, state.side)
 	local db = Eng.Vault.DB(true)
 	db.key = type(db.key) == "table" and db.key or {}
 	local C = compat()
@@ -420,12 +430,12 @@ function Live.Start()
 		if demo() and event ~= "PLAYER_LOGOUT" then return end
 		if event == "CHAT_MSG_ADDON" then
 			if prefix ~= Eng.Wire.PREFIX.control and prefix ~= Eng.Wire.PREFIX.data then return end
-			if dist == "OFFICER" and not ns.Officer.ChannelProven() then C:SetFeature("officerAddonChannel", "available", "an OFFICER message arrived") end   -- the own one too
+			if dist == "OFFICER" and not state.side and not ns.Officer.ChannelProven() then C:SetFeature("officerAddonChannel", "available", "an OFFICER message arrived") end   -- the own one too
 			sender = Live.Plain(sender)
 			local guid = guidOf(sender)
 			if not state.node or guid == C.Player.GUID() then return end   -- one's own words come back on GUILD
 			state.here[sender] = clock()
-			ns.Transport.Heard(sender)
+			if not state.side then ns.Transport.Heard(sender) end
 			if guid then state.spelled[guid] = sender end                   -- the name as a whisper to this player needs it
 			state.node:Receive(prefix, text, dist, sender)
 		elseif event == "PLAYER_LOGOUT" then close()

@@ -205,7 +205,7 @@ end
 local function engineLines()
 	local Live = ns.Engine and ns.Engine.Live
 	local state = Live and Live.state
-	if not (state and state.session and Live.Mode() == "on") then return false end
+	if not (state and state.session and Live.Mode()) then return false end
 	local Sets = ns.Engine.Sets
 	local node, officer = state.node, state.node ~= nil and state.node:IsOfficer()
 	local function mine(set) local def = Sets.Get(set) return officer or not (def and def.shelf == "officer") end   -- not told to a member
@@ -218,7 +218,7 @@ local function engineLines()
 	if O then   -- for the measure B-K: how many, never which (owner, 2026-12-16)
 		local equal = O.Equal()
 		lines[#lines + 1] = ("keys equal to one known in the guild: %d when made, %d announced later; whose file: %s"):format(equal.made, equal.heard,
-			O.Foreign() and "another player's (copied)" or O.verdict == "ok" and "this player's" or "waiting for the BattleTag")
+			state.foreign and "another player's (copied)" or O.verdict == "ok" and "this player's" or "waiting for the BattleTag")
 	end
 	if not node then return lines end
 	local nLists, nRevs, bytes = ns.Engine.Vault.Size(state.g)

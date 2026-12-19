@@ -18,6 +18,7 @@
 --   noise on | off   raw readings for the members' keys (B-K): at each of the next NOISE_LOGINS logins, the time between
 --                    frames and between movements of the mouse, NOISE_READINGS of each. How much they really vary is worked
 --                    out outside the game.
+--   side on | off    both sync engines side by side (Data/SideBySide.lua, M31.3), in a development copy only; `side` alone compares now.
 --   stop             ends what runs.
 --
 -- It does not start in a fight, in an instance, during a lockdown, without a guild or in demo mode, and it stops by itself
@@ -559,7 +560,7 @@ M.KINDS = {
 	crypto = crypto,
 }
 
-M.HELP = "/accord measure listen | guild | officer | whisper | bytes | clock | crypto | watch on | watch off | noise on | noise off | stop. The steps are in docs/checklists/M26.md of the repository."
+M.HELP = "/accord measure listen | guild | officer | whisper | bytes | clock | crypto | watch on | watch off | noise on | noise off | side on | side off | side | stop. The steps are in docs/checklists/M26.md and M31-side-by-side.md of the repository."
 
 function M.Command(input)
 	local word, arg = (input or ""):lower():match("^%s*%S+%s+(%S+)%s*(%S*)")
@@ -571,6 +572,7 @@ function M.Command(input)
 	if word == "listen" then return M.Listen() end
 	if word == "noise" and (arg == "on" or arg == "off") then return M.Noise(arg == "on") end
 	if word == "watch" and (arg == "on" or arg == "off") then return M.Watch(arg == "on") end
+	if word == "side" and ns.SideBySide then return ns.SideBySide.Command(arg) end
 	local start = word and M.KINDS[word]
 	if not start then return say(M.HELP) end
 	if state.run then return say("measure " .. state.run.kind .. " is still running: /accord measure stop ends it.") end

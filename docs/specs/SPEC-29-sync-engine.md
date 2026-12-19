@@ -361,6 +361,8 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 
 **After the copy of the three things (M31.1, 2026-12-19): 11,850**, with `Engine/` at 8,539: no line was added to it. The copy and its page are in `Data/Changeover.lua` and `UI/Changeover.lua`, outside the count like the other modules, and go when the change-over is over (§11).
 
+**After the side by side mode (M31.3, 2026-12-19): 11,860**, with `Engine/` at 8,549 (longest file 580): 140 lines are left. The mirror, the comparison and the report are in `Data/SideBySide.lua` (492 lines), outside the count like the other modules; it goes with M25 in M31.5, and so do the 10 lines.
+
 **The limit since 2026-12-15: 12,000 lines, with everything counted.** The owner's decision is to raise it; the number was chosen by the session that asked. The limits of time per frame, memory and traffic (§5.3) are not raised: more lines are more to read, not more work in a frame.
 
 | What is counted (`wc -l`, at `cf2c0a06`, M30.5) | Lines |
@@ -1084,7 +1086,7 @@ flowchart LR
   D --> E["M25 code removed,<br/>old file kept"]
 ```
 
-1. **Side by side**, only on the owner's test clients: both engines run, the new one on its own prefixes. Every day a report compares what they would show, record by record.
+1. **Side by side**, only on the owner's test clients: both engines run, the new one on its own prefixes. Every day a report compares what they would show, record by record (below; built in M31.3, not yet tried in the game).
 2. **Before the day** the guild closes what is open and notes down what it wants to keep (§11.3, the checklist of M31.4).
 3. **Change-over** (decision 4). New prefix: the two engines cannot hear each other. A version-3 client sends on the old prefix only the "newer version" notice that M25 already understands, as M25 did for its own predecessor.
 4. **One officer brings over the three things** of §11.2.
@@ -1097,6 +1099,15 @@ flowchart LR
 | What is lost going back | everything written with the new engine. It cannot be turned into M25 records of *others*: M25 would refuse them. Own records can be written again |
 
 So the change-over is the one step with a price, and it needs the owner's word given for that step alone.
+
+**Side by side, as built (M31.3).** `AzerothAccordVaultDB.run = "side"`, in a development copy only; `/accord measure side on | off` writes it, and it counts from the next `/reload`. `Data/SideBySide.lua` and the [checklist](../checklists/M31-side-by-side.md).
+
+- **M25 decides.** The modules get no record and no event of the new engine, no page of it is there, the memories of §11.4 are not touched, and a copied file stops the engine without its window. The rules of the modules that *do* something (a notice of a text that lost, the arrival of a bid, the hourly counters, what waits, the trimming of copies) are not given to it. A rule that asks the Store by itself, and not the one it is handed, still gets M25's record.
+- **What the two share** cannot be taken apart: the time of a frame (the jobs of the new engine use at most half of the waiting queue), the game's limit on what an addon sends, and the spelling of a name for a whisper.
+- **The trial's data are nobody's.** The guild has another name there (`Live.Named`: the key and *side by side*), in the saved file and in the signatures. So nothing of the trial is in the table that the real change-over opens, and a client with the engine on refuses it. The key of the computer is the same: it stays (§10.3).
+- **The mirror.** What this character writes in M25 is written into the new engine. Once in a login also what the engine lacks of it or has older. From the second login on that is counted, because it may be a loss; what a cut logout left is counted apart.
+- **The comparison**, 10 minutes after the first data and then every 30, some records in each frame. Absent, deleted and ended are the same. Each record is the same; *on the way* (under 20 minutes); by an author without the new engine (no key speaks for them); by an author who was away (no 20 minutes of both clients together since it was written, instances and flights left out); of a page not opened (M25 asks for those sets only then, SPEC-28 SYN-22); or **really different**: only in the old one, only in the new one, other content, other author, with the reason when it is known.
+- **The report.** One row a day, 14 days, in the saved file: the counts, the most real differences of the day, what was written again or refused, the slowest step, the size of the trial's table, the wait at login. `/accord debug` shows it with *day N of 7*: numbers and labels, no name, GUID, id or content, and a member reads no name of an officers' set. `/accord measure side` compares now and lists the differences with their ids on the own screen only.
 
 ## 12. Tests and measures
 
@@ -1212,7 +1223,7 @@ The work stops and comes back to the owner if:
 2. after two rounds of tuning a traffic limit is still exceeded;
 3. a random history shows lost data and no rule explains it;
 4. the new engine ends over **12,000 lines, with everything counted** (§7.2). Until 2026-12-15 the rule said *larger than the old one*, 8,992 lines: the owner asked to raise it;
-5. the two engines side by side show differences that cannot be explained one by one.
+5. the two engines side by side show differences that cannot be explained one by one (§11.5: those called *really different*).
 
 ## 13. Risks not settled
 

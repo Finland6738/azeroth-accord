@@ -3,7 +3,7 @@
 --
 -- Net/Store.lua asks Engine/Facade.lua for records; the rest is here: who else is in the guild with the addon, a page that opens,
 -- the state line of the window, the refresh button. Calls.Take(sync, live) puts them in place of the functions of the same names,
--- once, when the engine starts: nothing of today's sync runs after that. What is not here is not asked by anybody outside Net/.
+-- once, when the engine starts: nothing of today's sync runs after that (`side`: side by side, it all goes on). What is not here is not asked by anybody outside Net/.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 ns.Engine = ns.Engine or {}
@@ -182,10 +182,10 @@ function Calls:OnMessage() end
 function Calls:OnStoreChanged() end
 function Calls:OnGuildChanged() end
 
-function Calls.Take(today, engine)
-	sync, live = today, engine
+function Calls.Take(today, engine, side)
+	sync, live, made = today, engine, nil
+	if side then return end
 	for name, fn in pairs(Calls) do if type(fn) == "function" and name ~= "Take" and name ~= "Officers" then today[name] = fn end end
 	if ns.Manifest then ns.Manifest.AUTO = false end
 	if ns.Upgrade then ns.Upgrade.AUTO = false end
-	made = nil
 end

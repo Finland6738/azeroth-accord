@@ -113,7 +113,8 @@ end
 -- Clear guild data on the new engine (M30.5): the guild's file loses every table and has its parts again, empty. Its key is not in a
 -- guild's table: it stays (SPEC-29 §10.3).
 local function wipeEngine(key)
-	local V = ns.Engine and ns.Engine.Vault
+	local V, live = ns.Engine and ns.Engine.Vault, ns.Engine and ns.Engine.Live
+	if live and live.Named(key) ~= key then key = live.Named(key) end   -- side by side: the trial's table, never the guild's
 	local g = V and V.Guild(key, false)
 	if not g then return end
 	for k in pairs(g) do g[k] = nil end
