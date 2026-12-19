@@ -316,7 +316,7 @@ describe("the page", function()
 		eq(A().Shell.DestOf(A().Shell.views.quests), "groups")
 		local list = {}
 		for _, p in ipairs(A().Shell:PageList("groups")) do list[#list + 1] = p.view end
-		eq(table.concat(list, ","), "groups,quests,rallies", "the M18 finder is one page (M18.6)")
+		eq(table.concat(list, ","), "groups,quests,rallies,availability", "the M18 finder is one page (M18.6)")
 		eq(onScreen(f), "901,900,902", "the most characters first")
 		eq(rowFrame(f, 901).cells.chars:GetText(), "2")
 		truthy(rowFrame(f, 901).dot:IsShown(), "Bob is online")
