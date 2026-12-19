@@ -1,6 +1,6 @@
 """The design previews of what the player sees of the new sync engine (M30.4, M31.0, SPEC-29 §8.5, §10.3): two versions of a page, the
-officers' page To review, the page Key of Settings and the dialog that takes a key back, the Guild Master's page Officers' keys and the
-window of a copied file. Registered after the scenes of the Builds
+officers' page To review, the page Key of Settings and the dialog that takes a key back, the Guild Master's page Officers' keys, the
+window of a copied file and the officers' page Bring over of the change-over (M31.1). Registered after the scenes of the Builds
 destination. The engine is off in every published version, so none of this is in the addon yet: each caption says so. Texts from
 the addon's locale tables; invented data."""
 from mockup_lib import *  # noqa: F401,F403
@@ -153,3 +153,28 @@ def s_copied():
               f'<div class="small" style="margin:4px 0 16px;color:var(--warn)">{esc(T("FOREIGN_SURE"))}</div>'
               f'<div style="display:flex;justify-content:flex-end;gap:8px">{btn(T("COPY_CLOSE"), "text")}{btn(T("CONFIRM_BUTTON"), "filled")}</div></div>')
     return f'<div style="position:relative;width:1200px;height:686px;overflow:hidden">{world}{dialog}</div>'
+
+
+COPY_PAGES = [("Guild info", "new"), ("Raid nights", "new"), ("Loot rules", "new"), ("Welcome", "here")]
+COPY_BLOCKS = [("Grumpy", "new"), ("Spammer", "new")]
+
+
+def _rows(items):
+    return "<br>".join(esc(T({"new": "CHG_ROW_NEW", "here": "CHG_ROW_HERE"}[st], label)) for label, st in items)
+
+
+@scene("sync-bring-over", f"Settings, Bring over, for an officer on the day of the change-over: what would be written from the old data, then one click ({NOT_YET})")
+def s_bring_over():
+    pages = COPY_PAGES + [(T("CHG_DELETED", "FAQ"), "new")]
+    new = sum(1 for _, st in pages + COPY_BLOCKS if st == "new") + 2
+    top = keycard(f'<h2>{esc(T("CHG_TITLE"))}</h2><div style="margin-top:6px;color:var(--text-2)">{esc(T("CHG_SIGNED", "Orsola", "K7PQ2M"))}</div>'
+                  f'<div style="margin-top:12px">{btn(T("CHG_BUTTON", new), "filled", dense=True)}</div>')
+    book = keycard(f'<h2>{esc(T("CHG_HANDBOOK", len(COPY_PAGES)))}</h2><div style="margin-top:6px;color:var(--text-2);line-height:1.5">{_rows(pages)}</div>')
+    guild = keycard(f'<h2>{esc(T("CHG_GUILDPAGE"))}</h2><div style="margin-top:6px;color:var(--text-2);line-height:1.5">'
+                    f'{_rows([(T("CHG_PROFILE_ROW"), "new"), (T("CHG_LOGO_ROW"), "new")])}</div>')
+    blocks = keycard(f'<h2>{esc(T("CHG_BLOCKS", len(COPY_BLOCKS)))}</h2><div style="margin-top:6px;color:var(--text-2);line-height:1.5">{_rows(COPY_BLOCKS)}</div>')
+    nope = keycard(f'<h2>{esc(T("CHG_NOT_TITLE"))}</h2><div style="margin-top:6px;color:var(--text-2);line-height:1.45">{esc(T("CHG_NOT"))}</div>')
+    intro = "".join(f'<p style="margin:0 0 10px;color:var(--text-2);line-height:1.45">{esc(x)}</p>' for x in (T("CHG_INTRO"), T("CHG_ONE")))
+    body = (f'<div class="rel">{intro}<div style="display:flex;gap:16px;align-items:flex-start;margin-top:6px"><div style="flex:1">{top}{guild}{nope}</div>'
+            f'<div style="flex:1">{book}{blocks}</div></div></div>')
+    return full("settings:changeover", body, searchable=False)

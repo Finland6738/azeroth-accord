@@ -359,6 +359,8 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 
 **After the officers' keys in the game (2026-12-19): 11,850**, with `Engine/` at 8,539: 150 lines are left. Taking out the refusal of keys made in the game saved more lines than the BattleTag, the comparison and the stop of a copied file cost; the pages, the checks and the Guild Master's list are in `Data/OwnKey.lua` and `UI/`, outside the count like the other modules.
 
+**After the copy of the three things (M31.1, 2026-12-19): 11,850**, with `Engine/` at 8,539: no line was added to it. The copy and its page are in `Data/Changeover.lua` and `UI/Changeover.lua`, outside the count like the other modules, and go when the change-over is over (§11).
+
 **The limit since 2026-12-15: 12,000 lines, with everything counted.** The owner's decision is to raise it; the number was chosen by the session that asked. The limits of time per frame, memory and traffic (§5.3) are not raised: more lines are more to read, not more work in a frame.
 
 | What is counted (`wc -l`, at `cf2c0a06`, M30.5) | Lines |
@@ -1029,14 +1031,16 @@ A list entry for an officers' set inside a seal of another shelf makes the whole
 
 | What | Set | Rule |
 |---|---|---|
-| the handbook | `handbook` | the pages that the officer's client shows on that day, with title, text and order; a default page that was deleted stays deleted (a mark goes with the copy, or a later click on *Create the default pages* would bring it back) |
+| the handbook | `handbook` | the pages that the officer's client shows on that day, with title, text and order (a template stays a template; at most the 20 pages that the client shows); a default page that was deleted stays deleted: the record `seeded` goes with the copy, so *Create the default pages* is never offered again. A mark cannot do it: the engine has no version of that page to name, and a mark that names nothing is not written (M31.1) |
 | the guild page | `gprofile`, `glogo` | the profile and the logo as they are shown |
-| the blocked players | `gblock` | every player blocked now, with the reason |
+| the blocked players | `gblock` | every player blocked now, with the name and the account token when it is known (a block has no reason of its own) |
 
 - **They are new versions, written and signed by that officer**, on that day. The page shows their name. Who wrote a page before is not claimed by anybody: it was never proven.
-- **Only an officer** can do it, with a key made outside the game that the guild knows (§10.3), or the versions would count for nobody.
+- **Only an officer** can do it, with a key that the guild knows (made in the game or outside, §10.3), or the versions would count for nobody.
 - **Once.** If a second officer does the same, the same content twice is no conflict (§8.5); a page that differs is shown as two versions, and an officer chooses. What is here already in the new engine is never written over.
 - **Not the declined applications** (`gapp`; owner, 2026-12-16, [SPEC-10 Q290](SPEC-10-risks-open-questions.md)). The guild forgets its declines. The applicant's own computer does not: it keeps its copies in another file, which the change-over leaves alone, and goes on refusing (APP-04, both sides). So who was declined can apply again only from another computer, or after losing that file. Whom the officers never want they block before the day.
+
+**The page (M31.1).** *Bring over* in Settings, for officers only and only while the engine runs (`UI/Changeover.lua`, `Data/Changeover.lua`, outside the count of §7.2). First the preview: each page, the profile, the logo and each blocked player, with *will be written*, *here already, not written over* or *switched off on this computer*, the officer's name and the short name of the key. Then one click, which writes the new rows with `Store:Put`, as every write of the officer: their author, time and signature are the officer's, and no author, time or number of an old record is copied. A record that is here already is never written over; a template or a `seeded` that nobody wrote gives way, as it does in the engine (`blank`). The old records are read straight from the saved table, so that not even the date of a visit is written in the old file. The vault of the guild keeps `copy` { by, at, todo, done, n }: while `todo` is there, the next start of the same key goes on by itself (it writes what is not here yet: the old data did not change), and it ends when every row is here and nothing is still being written.
 
 ### 11.3 What is not brought over
 
@@ -1058,13 +1062,15 @@ The modules keep a few things beside the records, on this computer only. After t
 
 | Remembered | Where | Rule |
 |---|---|---|
-| likes given or waiting, kudos that wait to be sent, polls voted | `likes`, `bulletin` | goes: otherwise nobody could like a second time a player whose count starts again from zero |
-| what was read or told | `handbook.read`, the read marks of `news`, what `BuildKit` told, the book of the notices | goes: a page that was brought over is a first version (`rev` 1) and would look read |
+| likes given or waiting, kudos that wait to be sent, polls voted | `likes.given`, `likes.queue`, `bulletin.kudosOut`, `bulletin.voted`, `.pending`, `.dropped` | goes: otherwise nobody could like a second time a player whose count starts again from zero. The kudos received (`bulletin.kudos`) stay |
+| what was read or told | `handbook.read`, the read marks of `news` (`bulletin.read`, `.notified`), `bulletin.pollsTold`, the book of the notices (`notify.seen`), with what `BuildKit` told | goes: a page that was brought over is a first version (`rev` 1) and would look read. The book of *New versions* (`notify.seen.update`) stays: it speaks of versions and keys, not of records |
 | the version that an editor started from | `handbook.draft.base` | the text of the draft stays; `base` becomes 0, and the editor says that the page changed |
-| what was seen of requests, orders, posts and auctions | `bank.seen`, `econ` | goes |
-| the past versions of a page | `handbook.revs` | stay: they are only on this computer, they are compared only with each other, and an old number is lower than every stamp. The notice of an old conflict goes |
+| what was seen of requests, orders, posts and auctions | `bank.seen`, `econ.auc`, `econ.goalSeen` | goes. The counters of the own ids (`econ.next`, `.aucNext`, `.boardNext`) and the players hidden on the board (`econ.hidden`) stay: they are the player's, not about a record |
+| the past versions of a page | `handbook.revs` | stay: they are only on this computer, they are compared only with each other, and an old number is lower than every stamp. The notice of an old conflict goes (`open`; the text stays, marked `lost`) |
 | the salts of the likes | `salts` | stay: nobody can rebuild them, and they say nothing about a count |
 | who left the guild, and since when | `store.left` | not copied: in the new engine there is no record of anybody who left |
+
+*Once* is `forgot` in the vault of the guild (M31.1): set when the engine opens the guild's file for the first time, before the modules learn the guild. A table is emptied in place, because a module may hold it. *Clear guild data* empties the vault, and the next opening puts them back again, which then changes nothing.
 
 **The numbers of versions are not translated any more** (decided in M30.2 for the importer, replaced on 2026-12-15): with no old record beside a new one there is nothing to translate. The only numbers that are kept are those of `handbook.revs`, for the reason above.
 
@@ -1160,8 +1166,10 @@ M25's tests are sorted one by one in [annex B](SPEC-29-tests-of-m25.md): *still*
 
 ### 12.3 Checks of the change-over
 
+Built in M31.1 (`Tests/test_engine_changeover.lua`, whole addons in the simulator, with the engine on and off):
+
 - What is written is what the preview said: the pages, the profile, the logo, the blocked players, and nothing else. Every other set is empty.
-- SHA-256 of the old files before and after: equal (offline, on copies).
+- The old files before and after, byte by byte: the old records (`AzerothAccordDB.guilds[key].store`) and `AzerothAccordSyncDB` around the copy, and the whole of `AzerothAccordDB` around the preview. The modules go on writing their settings in `AzerothAccordDB` as every day (§11.1), and §11.4 writes only the memories of its table.
 - Second run: no change. A cut at any point: the next start goes on or starts again, with the same result.
 - A file with false records added by hand: what the officer brings over carries the officer's name, never that of the author the file claims.
 - Who is no officer cannot do it, and nobody counts what they write.

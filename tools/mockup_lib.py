@@ -502,8 +502,9 @@ DEST_PAGES = {
     "settings": [("settings", "SET_PAGE_GENERAL"), ("share", "SHARE_TAB"), ("info", "ABOUT_TAB")],
 }
 # The pages that are there only with the new sync engine (M30.4): shown in the previews that open one of them.
-# the pages of the new sync engine (off in the published addon): a view shows those up to the active one (Officers' keys is the Guild Master's)
-ENGINE_PAGES = {"officers": [("toreview", "OFF_PAGE_REVIEW", 0)], "settings": [("key", "SET_PAGE_KEY", 2), ("officerkeys", "SET_PAGE_OFFICERKEYS", 3)]}
+# the pages of the new sync engine (off in the published addon): a view shows those up to the active one (Officers' keys is the Guild Master's,
+# Bring over every officer's)
+ENGINE_PAGES = {"officers": [("toreview", "OFF_PAGE_REVIEW", 0)], "settings": [("key", "SET_PAGE_KEY", 2), ("officerkeys", "SET_PAGE_OFFICERKEYS", 3), ("changeover", "SET_PAGE_CHANGEOVER", 4)]}
 
 
 def _polygon(points):

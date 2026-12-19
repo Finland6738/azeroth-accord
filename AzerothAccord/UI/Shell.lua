@@ -121,7 +121,7 @@ Shell.PAGE_HELP = {
 	["officers:toreview"] = "PAGEHELP_OFF_REVIEW",
 	["settings:settings"] = "PAGEHELP_SET_GENERAL",
 	["settings:share"] = "PAGEHELP_SET_SHARE", ["settings:community"] = "PAGEHELP_SET_COMMUNITY",
-	["settings:info"] = "PAGEHELP_SET_INFO", ["settings:key"] = "PAGEHELP_SET_KEY", ["settings:officerkeys"] = "PAGEHELP_SET_OFFICERKEYS",
+	["settings:info"] = "PAGEHELP_SET_INFO", ["settings:key"] = "PAGEHELP_SET_KEY", ["settings:officerkeys"] = "PAGEHELP_SET_OFFICERKEYS", ["settings:changeover"] = "PAGEHELP_SET_CHANGEOVER",
 	discover = "PAGEHELP_DISCOVER", discovered = "PAGEHELP_DISCOVERED", profile = "PAGEHELP_GPROFILE",
 	applications = "PAGEHELP_APPLICATIONS",
 }
@@ -144,7 +144,7 @@ Shell.PAGE_ICONS = {
 	["officers:inactive"] = "person_off", ["officers:queue"] = "pending_actions", ["officers:timeline"] = "timeline",
 	["officers:applications"] = "assignment", ["officers:trials"] = "hourglass_top", ["officers:profile"] = "workspace_premium", ["officers:security"] = "security", ["officers:toreview"] = "difference",
 	["settings:settings"] = "tune", ["settings:share"] = "share", ["settings:community"] = "celebration",
-	["settings:info"] = "info", ["settings:key"] = "key", ["settings:officerkeys"] = "key",
+	["settings:info"] = "info", ["settings:key"] = "key", ["settings:officerkeys"] = "key", ["settings:changeover"] = "upload",
 	discover = "person_search", discovered = "list", profile = "workspace_premium", applications = "assignment",
 }
 

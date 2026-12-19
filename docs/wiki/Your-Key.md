@@ -79,6 +79,8 @@ If you prefer, you can still make your key outside the game and paste it, **once
 
 Who has it can write in your name. If you made a mistake, make a new key and take the old one back, as above.
 
+On the day of the change-over one officer brings the handbook, the public profile and the blocked players over with their key: [[Bringing the old data over|Bringing-Over]].
+
 ## For the Guild Master: Officers' keys
 
 In **Settings**, page **Officers' keys** (only the Guild Master has it), you see every officer of the roster and their keys:

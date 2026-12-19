@@ -37,9 +37,11 @@
 - Scope: a page for officers: a preview that says what would be written (pages, profile, logo, blocked players), then one click. New versions signed by that officer; what is here already is not written over; the default pages that were deleted stay deleted. The memories of this computer that speak of old data are put back once ([SPEC-29 §11.4](../specs/SPEC-29-sync-engine.md#114-what-this-computer-remembers-of-the-old-data)): likes given, kudos waiting, polls voted, read marks, what was told, the `base` of a draft.
 - **Not the declined applications** (owner, 2026-12-16, [SPEC-10 Q290](../specs/SPEC-10-risks-open-questions.md)): the guild forgets them. The applicant's own computer still refuses a second application.
 - Done when:
-  - [ ] The checks of [SPEC-29 §12.3](../specs/SPEC-29-sync-engine.md#123-checks-of-the-change-over) are green. Twice gives the same. A cut at any point goes on at the next start. The old files are identical byte by byte.
-  - [ ] False records added by hand to a file never show the name of somebody who did not write them.
-- Tests: new `Tests/test_engine_changeover.lua`.
+  - [x] The checks of [SPEC-29 §12.3](../specs/SPEC-29-sync-engine.md#123-checks-of-the-change-over) are green. Twice gives the same. A cut at any point goes on at the next start. The old files are identical byte by byte.
+  - [x] False records added by hand to a file never show the name of somebody who did not write them.
+  - [ ] In the game: tried in M31.3, on a **copy** of the real file.
+- Tests: new `Tests/test_engine_changeover.lua` (8 tests, with the engine on and off).
+- Built (2026-12-19): the page *Bring over* of Settings (`UI/Changeover.lua`) and the copy (`Data/Changeover.lua`), outside `Engine/`, which grows by no line (8,539; 11,850 with everything counted, [SPEC-29 §7.2](../specs/SPEC-29-sync-engine.md#72-simpler-measured)). Choices of the step, written in [SPEC-29 §11](../specs/SPEC-29-sync-engine.md#11-the-change-over-from-zero): a deleted default page stays deleted through the record `seeded` (the engine writes no mark that names nothing); a block has no reason, so the name and the account token go; of `econ` only what was seen goes, and of the book of the notices all but *New versions*; a cut goes on by itself at the next start of the same key (`copy` in the vault of the guild).
 - Suggested: Opus, high.
 
 ## M31.2 — Dropped

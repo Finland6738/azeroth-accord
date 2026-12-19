@@ -205,7 +205,7 @@ that it is in the atlas without use.
 | `timeline` | Roster log (Timeline) | `card.timeline`, `page.officers:timeline` |
 | `trending_up` | Levelling, progress; a level reached in the *Diary* and in the Timeline (#376) | `activity.leveling`, `diary.levelup`, `page.levelling`, `page.progress`, `timeline.levelup` |
 | `tune` | Options, adjustments; the guild's setup row in the Action Centre (#451) | `action.INA_TIERS`, `action.LVL_OPTIONS`, `home.setup`, `page.settings:settings` |
-| `upload` | Upload (in the atlas, unused today) | — |
+| `upload` | Bring the old data over to the new sync engine: the officers' page *Bring over* of Settings (M31.1) | `page.settings:changeover` |
 | `upload_file` | Import | `action.BK_IMPORT`, `action.RH_BOX_IMPORT`, `action.RH_IMPORT_BUTTON`, `action.SET_BACKUP_IMPORT` |
 | `view_column` | Columns | — |
 | `visibility` | Show, preview; rare sightings, everywhere | `action.HANDBOOK_PREVIEW`, `action.MYCH_SHOW`, `action.MYCH_SHOW_HIDDEN`, `action.OPS_REVIEW`, `community.rares`, `notice.rares`, `page.rares`, `rares.rare` |
