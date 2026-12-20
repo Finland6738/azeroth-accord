@@ -145,7 +145,7 @@ A recipe with a cooldown (a transmutation, Mooncloth) cannot be crafted until th
 - **What I share** has a row, *Profession cooldowns*, that says whether it is sent and for how many characters.
 - **Cost.** One record of about 100 to 300 bytes for each crafter who chose it and each character with cooldowns; written at most every half hour; the `page` shelf, so a member fetches it when the Orders or Professions page opens ([SPEC-29 annex A](SPEC-29-data-sets.md)). On today's sync one summary field `cd`, **sparse** (a guild where nobody shares pays nothing in its HELLO). Counted lines of the engine: 10 (`Store.SETS` 9, `Engine/Sets.lua` 1). A client of `v0.30.0` and one of the first engine ignore the set.
 - **To verify in the game** ([checklist](../checklists/issue-522-crafter-cooldowns.md)): that the recipe ids of the cooldowns read from the profession window are the ones of the orders (the same spell ids as the recipe lists); that the transmutations of one profession really share one end; the look of the line in the order window.
-- **Questions for the owner:** Q326 (the other way, asking the crafter at the moment of the order).
+- **Decided by the owner (2026-12-20):** Q326, the cooldowns go as built (the other way, asking the crafter at the moment of the order, was not chosen).
 
 ## 4. Demand for materials and wish list (M13.3)
 

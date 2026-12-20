@@ -15,13 +15,14 @@ A menu of the battlegrounds of the game in the *PvP* form and a notice when a qu
 | 5 | Pick the forty-man one | the size is **40** |
 | 6 | Type a text of your own | the menu says nothing is picked; the size is 5 as before |
 | 7 | Press **Create** with a pick | the listing is in your *My group* with the battleground's name |
+| 8 | Look at the places of that listing (ten-man: 2 healers and 8 damage; forty: 8 and 32) | **no tank place**, the leader counted in their own role; in *Edit* you can still move a slot to tanks |
 
 ## 2. With a guildmate (M)
 
 | | Do | Look at |
 |---|---|---|
 | 1 | **M** has `v0.30.0` (an older version) and looks at the list | the listing shows with the name as text and the size; **M** can ask to join |
-| 2 | **M** has this version | the same |
+| 2 | **M** has this version | the same, **no tank place** |
 
 ## 3. The queue
 

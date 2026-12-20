@@ -346,7 +346,7 @@ function Model.StyleText(ps) return ps and L["GRPF_STYLE_" .. tostring(ps):upper
 -- The places taken of each role in a listing of a template size written by M18: the template less what is wanted,
 -- made to add up to `have` (the leader's role holds at least the leader).
 local function taken(rec)
-	local tpl, out, sum = G().TEMPLATES[rec.size], {}, 0
+	local tpl, out, sum = G().TemplateFor(rec.kind, rec.size), {}, 0
 	for _, r in ipairs(G().ROLES) do
 		out[r] = max(0, (tpl[r] or 0) - (rec.need[r] or 0))
 		if r == rec.lr then out[r] = max(out[r], 1) end

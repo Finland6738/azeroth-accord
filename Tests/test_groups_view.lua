@@ -1146,6 +1146,24 @@ describe("Create group on the right half", function()
 		eq(#Mock.errors, 0)
 	end)
 
+	it("a PvP listing shows its places without a tank, and the form wants no tank (#524, Q328)", function()
+		local s = M().Slots({ kind = "pvp", size = 10, have = 1, lr = "h", need = { h = 1, d = 8 } })
+		eq(s.kind, "icons")
+		local roles = {}
+		for _, g in ipairs(s.groups) do roles[g.role] = g end
+		isNil(roles.t, "no tank group")
+		eq(roles.h.taken, 1); eq(roles.d.free, 8)
+		local old = M().Slots({ kind = "dungeon", size = 10, have = 1, lr = "h", need = { t = 2, h = 1, d = 6 } })
+		eq(#old.groups, 3, "any other kind keeps its tanks")
+		Mock.pvp.Set{ battlegrounds = { { name = "Warsong Gulch", maxPlayers = 10, mapID = 489 } } }
+		A().Compat.Player.Level = function() return 60 end
+		local p = half()
+		pick(p, "category", "pvp")
+		p.create.activity.pvp:Select("Warsong Gulch")
+		truthy((View():SubmitForm()))
+		deepEq(own().need, { h = 2, d = 7 }, "the form writes the PvP roles: no tank, the leader a damage dealer")
+	end)
+
 	it("a PvP form with no list from the client is the typed text of before (#524)", function()
 		local p = half()
 		pick(p, "category", "pvp")

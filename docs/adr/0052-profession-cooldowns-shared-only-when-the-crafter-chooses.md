@@ -1,6 +1,6 @@
 # 0052. Profession cooldowns are shared with the guild only when the crafter chooses
 
-- Status: Accepted (the design; the owner may answer Q326 differently)
+- Status: Accepted (the design; confirmed by the owner on 2026-12-20, Q326)
 - Date: 2026-12-20 (issue #522, review I-27)
 
 ## Context

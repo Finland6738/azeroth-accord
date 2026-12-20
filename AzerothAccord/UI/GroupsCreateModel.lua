@@ -219,7 +219,7 @@ end
 -- Who is there for this form: the leader in its role, moved to one of its other roles when the group holds the first.
 local function presentFor(form, size, fx)
 	local present = G():Present(form.role)
-	if size and not fx then G().PlaceLeader(present, form.role, otherRoles(form), size) end
+	if size and not fx then G().PlaceLeader(present, form.role, otherRoles(form), size, nil, form.kind) end
 	return present
 end
 
@@ -264,7 +264,7 @@ local function slotsOf(form, rec)
 	local size, fx = effective(form)
 	if not size or fx then return nil end
 	local present = presentFor(form, size, fx)
-	local need, have = G().NeedFor(size, present)
+	local need, have = G().NeedFor(size, present, nil, form.kind)
 	if size == rec.size and not rec.fx and form.role == rec.lr then
 		need = {}
 		for _, r in ipairs(G().ROLES) do need[r] = rec.need[r] or 0 end
@@ -444,7 +444,7 @@ function Model.FormInfo(form)
 				info.pictures = pictures(need)
 			end
 		else
-			local need, there = G().NeedFor(size, presentFor(form, size, fx))
+			local need, there = G().NeedFor(size, presentFor(form, size, fx), nil, form.kind)
 			have = there
 			info.looking = wanted(need) ~= "" and L["GRPC_LOOKING"]:format(wanted(need)) or ""
 			info.pictures = pictures(need)

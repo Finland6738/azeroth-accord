@@ -118,6 +118,16 @@ Groups.SIZES = { 5, 10, 20, 40 }
 Groups.TEMPLATES = {
 	[5] = { t = 1, h = 1, d = 3 }, [10] = { t = 2, h = 2, d = 6 }, [20] = { t = 2, h = 4, d = 14 }, [40] = { t = 4, h = 8, d = 28 },
 }
+-- Issue #524 (SPEC-10 Q328): a battleground group has no tank. Only the leader's client reads this (it writes `need`);
+-- the wire is the same, and a client that does not know it shows the roles of the template above.
+Groups.PVP_TEMPLATES = {
+	[5] = { t = 0, h = 1, d = 4 }, [10] = { t = 0, h = 2, d = 8 }, [20] = { t = 0, h = 4, d = 16 }, [40] = { t = 0, h = 8, d = 32 },
+}
+-- The template of a listing of `kind` and `size`, nil for a size without one (Flex).
+function Groups.TemplateFor(kind, size)
+	if kind == "pvp" and Groups.PVP_TEMPLATES[size] then return Groups.PVP_TEMPLATES[size] end
+	return Groups.TEMPLATES[size]
+end
 Groups.STYLES = { "r", "l", "c" }   -- Relaxed, Learning, Competitive (SPEC-10 Q99)
 Groups.FINDER_DURATION = 14400   -- an M18 listing lasts the most M9 accepts: 4 hours
 Groups.MAX_ANSWER = 60           -- bytes of the message of an answer
@@ -651,8 +661,8 @@ end
 -- §3.3: the template of a fixed size, plus the slots the leader moved (`shift`, summing to 0), less who is there
 -- (`present` = { t, h, d }), never below 0; then lowered from d, h and t until the sum is the free slots. Returns need
 -- (every key) and have.
-function Groups.NeedFor(size, present, shift)
-	local tpl = Groups.TEMPLATES[size]
+function Groups.NeedFor(size, present, shift, kind)
+	local tpl = Groups.TemplateFor(kind, size)
 	local have = (present.t or 0) + (present.h or 0) + (present.d or 0)
 	local free = max(0, size - have)
 	local need = {}
@@ -707,8 +717,8 @@ end
 -- Issue #382: a leader who takes several roles (`lr`, then `la`) counts in `lr`, unless the others already hold every
 -- slot of `lr` (the template of `size` plus `shift`) and one of `la` still has a free one: then the leader moves there.
 -- Changes and returns `present`.
-function Groups.PlaceLeader(present, lr, la, size, shift)
-	local tpl = Groups.TEMPLATES[size]
+function Groups.PlaceLeader(present, lr, la, size, shift, kind)
+	local tpl = Groups.TemplateFor(kind, size)
 	if not (tpl and ROLE[lr]) then return present end
 	local function slots(r) return (tpl[r] or 0) + (shift and shift[r] or 0) end
 	if (present[lr] or 0) <= slots(lr) then return present end
@@ -726,8 +736,8 @@ local function recount(id, fields)
 	if not ROLE[fields.lr] then return fields end
 	local present = Groups:Present(fields.lr)
 	local g = db()
-	if fields.la and not fields.fx then Groups.PlaceLeader(present, fields.lr, fields.la, fields.size, g and g.shifts[id]) end
-	local need, have = Groups.NeedFor(fields.size, present, not fields.fx and g and g.shifts[id] or nil)
+	if fields.la and not fields.fx then Groups.PlaceLeader(present, fields.lr, fields.la, fields.size, g and g.shifts[id], fields.kind) end
+	local need, have = Groups.NeedFor(fields.size, present, not fields.fx and g and g.shifts[id] or nil, fields.kind)
 	fields.have = max(1, min(have, fields.size))
 	if fields.fx then need = Groups.FlexNeed(fields.size - fields.have) end
 	fields.need = compact(need)
@@ -1105,7 +1115,7 @@ function Groups:UpdateFinder(id, rec, fields, changes)
 		local want = changes.need
 		if fields.fx or type(want) ~= "table" then return false, "need" end
 		local present = self:Present(fields.lr)
-		local tpl, shift, sum = Groups.TEMPLATES[fields.size], {}, 0
+		local tpl, shift, sum = Groups.TemplateFor(fields.kind, fields.size), {}, 0
 		for _, r in ipairs(Groups.ROLES) do
 			local v = want[r] or 0
 			if not int(v, 0, Groups.MAX_SIZE) then return false, "need" end
