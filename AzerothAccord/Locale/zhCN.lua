@@ -5738,4 +5738,5 @@ L["MTIP_MAIN"] = "大号"
 L["MTIP_ALTS"] = "小号"
 L["MTIP_PROFS"] = "专业技能"
 L["MTIP_CHAT"] = "（大号：%s）"
+L["MCM_MENU"] = "Accord 名片"
 end)

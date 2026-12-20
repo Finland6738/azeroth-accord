@@ -69,6 +69,8 @@ On your own characters the card offers **Make this my main**. The card lists **a
 
 A character that is not in the guild appears too. The main is the one the player chose, otherwise the highest-level character.
 
+**Right-click.** A guildmate's right-click menu in the game (on the player, the target, the party, a name in the chat) has one more entry, **Accord card**, which opens the member card in Accord's roster. It shows only for members of your guild, never for yourself, and only when the game lets addons add to its menus; if it does not, nothing changes and the roster is still the way to the card.
+
 **Tooltip and chat.** The game's tooltip of a guildmate also says, in a line each, who their **main** is (on an alt), their **alts** that are in the guild (at most three, then *+N*) and their **professions**; and in guild chat the message of an alt ends with *(main: Name)* in grey. Accord only adds text: the player's name, the link and your guildmates' words are never changed, and the player's own characters are never labelled. Alts outside the guild are not named there (the member card still lists them). There is no switch. If the game does not let Accord add to its tooltips, nothing is shown and nothing breaks.
 
 **Alts in another guild.** For a character outside the guild the member card (and the tooltip of its grouped row) says where it is; the *Last online* column shows only how long ago it last logged in: *Other guild: <name> · seen 3 d ago*, or *No guild · seen today* when the character has no guild. The line is read from the characters of that player who are in your guild, so:

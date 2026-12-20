@@ -5738,4 +5738,5 @@ L["MTIP_MAIN"] = "본캐"
 L["MTIP_ALTS"] = "부캐"
 L["MTIP_PROFS"] = "전문 기술"
 L["MTIP_CHAT"] = "(본캐: %s)"
+L["MCM_MENU"] = "Accord 카드"
 end)

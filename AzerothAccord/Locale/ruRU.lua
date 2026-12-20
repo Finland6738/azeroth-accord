@@ -5596,4 +5596,5 @@ L["MTIP_MAIN"] = "Основной"
 L["MTIP_ALTS"] = "Альты"
 L["MTIP_PROFS"] = "Профессии"
 L["MTIP_CHAT"] = "(основной: %s)"
+L["MCM_MENU"] = "Карточка Accord"
 end)

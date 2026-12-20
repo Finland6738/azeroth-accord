@@ -5575,4 +5575,5 @@ L["MTIP_MAIN"] = "Hauptchar"
 L["MTIP_ALTS"] = "Twinks"
 L["MTIP_PROFS"] = "Berufe"
 L["MTIP_CHAT"] = "(Hauptchar: %s)"
+L["MCM_MENU"] = "Accord-Karte"
 end)

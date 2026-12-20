@@ -3,6 +3,8 @@
 -- the game's information. Also: a different guild name is rejected, the other faction is never asked, the menu entry
 -- and its fallbacks, the limits of both sides, the request without a guild key, the switch `discovery` off.
 local function A() return AzerothAccord end
+-- The hooks of the discovery alone: the Accord card entry (#512) hooks the same menus.
+local function discoveryHooks(tag) return Mock.menu.Hooked(tag) - (AzerothAccord.MemberCardMenu.state.hooked > 0 and 1 or 0) end
 local function D() return AzerothAccord.Discovery end
 local function GP() return AzerothAccord.GuildProfile end
 
@@ -124,8 +126,8 @@ describe("the menu entry Discover guild (SPEC-25 §8)", function()
 	before_boot(outsider(MENU_ONLY))
 
 	it("shows on another player of the same faction for a character without a guild, and asks", function()
-		eq(Mock.menu.Hooked("MENU_UNIT_TARGET"), 1)
-		eq(Mock.menu.Hooked("MENU_UNIT_FRIEND"), 1)
+		eq(discoveryHooks("MENU_UNIT_TARGET"), 1)
+		eq(discoveryHooks("MENU_UNIT_FRIEND"), 1)
 		local root = Mock.menu.Open("MENU_UNIT_TARGET", { unit = "target" })
 		eq(#root.buttons, 1)
 		eq(root.buttons[1].text, "Discover guild")
@@ -170,7 +172,7 @@ describe("the menu when Blizzard_Menu loads late (R47)", function()
 		contains(A().DiscoveryMenu.Status(), "not available")
 		truthy(D():Ask({ unit = "target" }), "the command works without the menu")
 		Mock.menu.Load()
-		eq(Mock.menu.Hooked("MENU_UNIT_TARGET"), 1)
+		eq(discoveryHooks("MENU_UNIT_TARGET"), 1)
 		contains(A().DiscoveryMenu.Status(), "hooked 6 menus")
 	end)
 
@@ -557,7 +559,7 @@ describe("the switch `discovery` turned off", function()
 	before_boot(outsider({ personal = false, discovery = false }))
 
 	it("no entry, no command, no request, no answer", function()
-		eq(Mock.menu.Hooked("MENU_UNIT_TARGET"), 0)
+		eq(discoveryHooks("MENU_UNIT_TARGET"), 0)
 		Mock.ClearOutput()
 		Mock.Slash("/accord guild Ann-Dale")
 		contains(output(), "Unknown command")

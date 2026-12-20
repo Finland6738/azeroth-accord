@@ -5574,4 +5574,5 @@ L["MTIP_MAIN"] = "Principal"
 L["MTIP_ALTS"] = "Outros personagens"
 L["MTIP_PROFS"] = "Profissões"
 L["MTIP_CHAT"] = "(principal: %s)"
+L["MCM_MENU"] = "Ficha do Accord"
 end)
