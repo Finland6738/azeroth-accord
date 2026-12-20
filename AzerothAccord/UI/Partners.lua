@@ -129,7 +129,6 @@ end
 function View:SetMode(id)
 	if not self.MODE_LABEL[id] or id == self.mode then return false end
 	self.mode = id
-	if self.frame and self.frame.modes then self.frame.modes:Select(id) end
 	self:Redraw()
 	return true
 end
@@ -327,6 +326,13 @@ local function drawStats(s, stats)
 	end
 end
 
+-- The modes as rows of the menu of pages (Shell:DrawMenu, issue #755) or of the page's own, and the open one.
+function View:Sections()
+	local items = {}
+	for i, id in ipairs(View.MODES) do items[i] = { id = id, text = L[View.MODE_LABEL[id]], icon = View.MODE_ICON[id] } end
+	return items, self.mode
+end
+
 -- The modes in a side menu, the open one in a card beside it (as Progress).
 function View.build(f)
 	View.frame = f
@@ -374,9 +380,7 @@ function View.build(f)
 end
 
 function View.Layout(f)
-	local width = f:GetWidth() or 0
-	local content = ns.Shell and ns.Shell.content
-	f.modes:SetNarrow((content and content.mode == "tab") or (width > 0 and width < View.NARROW_WIDTH))
+	ns.Shell.OwnMenu(f, f.modes, f.card, View.MENU_GAP, View.NARROW_WIDTH)
 end
 
 local function guildName(key)
@@ -393,10 +397,8 @@ end
 
 function View.refresh(f)
 	local mode = View.mode
-	local items = {}
-	for i, id in ipairs(View.MODES) do items[i] = { id = id, text = L[View.MODE_LABEL[id]], icon = View.MODE_ICON[id] } end
-	f.modes:SetItems(items, mode)
 	View.Layout(f)
+	if not f.viewsAtSide then f.modes:SetItems(View:Sections()) end
 	local Pa = P()
 	if Pa and not demo() then Pa:Refresh(false) end
 	-- the guild menu
@@ -457,6 +459,7 @@ function View.refresh(f)
 	f.emptyIcon:SetShown(empty ~= nil)
 	if empty then f.empty:SetText(empty) end
 	f.foot:SetText(foot)
+	ns.Shell:SectionsChanged("partners")
 	View.drawn = (View.drawn or 0) + 1
 end
 
@@ -469,6 +472,7 @@ if ns.Shell then
 			f:SetScript("OnShow", function() View:Redraw() end)
 			View.refresh(f)
 		end,
+		sections = function() return View:Sections() end, showSection = function(id) return View:SetMode(id) end,
 		onSearch = function(text) View:SetSearch(text) end })
 end
 

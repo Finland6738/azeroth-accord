@@ -201,6 +201,7 @@ function View:Open(text)
 		if ns.Window then ns.Window:Open() end
 	end
 	local content = Shell:Content()
+	Shell:CloseMenu()   -- the menu of pages open over a narrow page
 	local f = self:Frame()
 	f:ClearAllPoints()
 	f:SetPoint("TOPLEFT", content.bar, "TOPLEFT", 0, 0)

@@ -239,6 +239,12 @@ function H.boot(opts)
 		for name, on in pairs(Mock.world.features or {}) do addonObject.Features[name] = on end
 	end
 
+	-- Where the pages of a section are (issue #755): a setup writes Mock.pageMenu = "top" for the tabs, and it holds through
+	-- /reload too; AZACCORD_PAGES=top makes the tabs the default of the whole run, so that every test can run with both values.
+	if Mock.pageMenu then Mock.world.pageMenu = Mock.pageMenu end
+	local pageMenu = Mock.world.pageMenu or cfg.pages
+	if pageMenu and addonObject and addonObject.Config then addonObject.Config.defaults.account.settings.pageMenu = pageMenu end
+
 	for name, text in pairs(opts.saved or {}) do E[name] = deserialize(text) end
 	-- AZACCORD_ENGINE=1: the modules on the new sync engine (M30.1)
 	-- the modules on the new sync engine (M30.1): a client of the simulator has the whole engine, with a key of its own and every
@@ -361,6 +367,27 @@ local testEnv = setmetatable({ T = T, Mock = Mock }, {
 		return v
 	end,
 	__newindex = function(_, key, value) E[key] = value end,
+})
+
+-- The pages of the section on screen, wherever they are (issue #755): the tabs at the top or the menu at the side. For the
+-- tests that do not care about the form: Pages.Keys() in order, Pages.Open() the key of the open one, Pages.Row(key) its tab
+-- or its row (nil when it does not show), with `label`, `badge` and Click.
+rawset(testEnv, "Pages", {
+	Keys = function()
+		local c, out = E.AzerothAccord.Shell.content, {}
+		for i, p in ipairs(c.pageList or {}) do out[i] = p.key end
+		return out
+	end,
+	Open = function()
+		local c = E.AzerothAccord.Shell.content
+		if c.tabs then return c.tabs:Active() end
+		return c.menuForm and c.menu.active:match("^[^/]+") or nil   -- the pill may be on a view inside the page
+	end,
+	Row = function(key)
+		local c = E.AzerothAccord.Shell.content
+		if c.tabs then return c.tabs.buttons[key] end
+		for i, id in ipairs(c.menuForm and c.menu.ids or {}) do if id == key then return c.menu.buttons[i] end end
+	end,
 })
 
 -- A helper of several test files: Tests/lib/<name>, run in the environment of the tests. Returns what the file returns.

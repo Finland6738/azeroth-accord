@@ -2,8 +2,8 @@
 -- The same panel as the guild tab, in a window of the addon's own (no Blizzard window template): a Theme panel of radius
 -- 12 with its shadow, the 52-point title bar of the kit (logo, "AZEROTH ACCORD", the sync state under it, Search all,
 -- Pop in while the guild window can take the panel back, close) and the panel under it. Opened by /accord, the AddOn Compartment,
--- the key binding or "Pop out"; movable by its title bar, resizable from the grip in the corner (1380 x 720 at first,
--- 720 x 460 at least), always entirely on the screen and never larger than it (fix 2026-11-29; /accord resetwindow).
+-- the key binding or "Pop out"; movable by its title bar, resizable from the grip in the corner (1600 x 720 at first and
+-- 796 x 460 at least with the pages in the menu at the side, 1380 and 720 wide with the tabs: issue #755), always entirely on the screen and never larger than it (fix 2026-11-29; /accord resetwindow).
 -- It remembers its position and size per character (AzerothAccordCharDB.ui), closes with Esc and
 -- is the fallback when the guild window cannot host the tab (GT-05). Every colour is a theme token: Theme.Apply repaints it.
 local ADDON_NAME, ns = ...
@@ -18,6 +18,9 @@ local type, tonumber, min, max, ipairs, pcall = type, tonumber, math.min, math.m
 Window.NAME = "AzerothAccordWindow"
 -- 1380 × 720 since 2026-11-27 (920 × 600 was too narrow for the Roster in game); never wider than the screen
 Window.WIDTH, Window.HEIGHT = 1380, 720   -- 1380 since 2026-11-27 (owner: 100 more)
+-- what the menu of pages at the side takes (issue #755, Q302): open, by default; as icons, at the least width. So a page has
+-- the room that it has with the tabs at the top
+Window.MENU_WIDTH, Window.MENU_MIN_WIDTH = 220, 76
 Window.SIZE_VERSION = 3       -- a size saved before the new default (no `v`) is not reused once
 Window.MIN_WIDTH, Window.MIN_HEIGHT = 720, 460
 Window.MAX_WIDTH, Window.MAX_HEIGHT = 1600, 1000
@@ -49,9 +52,15 @@ function Window.Screen()
 	return nil
 end
 
+local function atSide() return ns.Shell ~= nil and ns.Shell.MenuAtSide() end
+
+-- The least and the default width, for where the pages are now.
+function Window.MinWidth() return Window.MIN_WIDTH + (atSide() and Window.MENU_MIN_WIDTH or 0) end
+function Window.DefaultWidth() return Window.WIDTH + (atSide() and Window.MENU_WIDTH or 0) end
+
 -- A saved size inside the bounds (a size saved before M6.12 may be below today's minimum).
 function Window.ClampSize(w, h)
-	w = min(Window.MAX_WIDTH, max(Window.MIN_WIDTH, tonumber(w) or Window.WIDTH))
+	w = min(Window.MAX_WIDTH, max(Window.MinWidth(), tonumber(w) or Window.DefaultWidth()))
 	h = min(Window.MAX_HEIGHT, max(Window.MIN_HEIGHT, tonumber(h) or Window.HEIGHT))
 	return w, h
 end
@@ -64,10 +73,10 @@ function Window.FitSize(w, h, sw, sh)
 	return w, h
 end
 
--- The default size: 1380 x 720 with some of the screen left around it.
+-- The default size, with some of the screen left around it.
 function Window.DefaultSize(sw, sh)
-	local w, h = Window.WIDTH, Window.HEIGHT
-	if sw then w = max(Window.MIN_WIDTH, min(w, sw - Window.DEFAULT_ROOM_W)) end
+	local w, h = Window.DefaultWidth(), Window.HEIGHT
+	if sw then w = max(Window.MinWidth(), min(w, sw - Window.DEFAULT_ROOM_W)) end
 	if sh then h = max(Window.MIN_HEIGHT, min(h, sh - Window.DEFAULT_ROOM_H)) end
 	return Window.FitSize(w, h, sw, sh)
 end
@@ -170,12 +179,22 @@ local function saveSize(f)
 	if w > 0 and h > 0 then storeSize(w, h) end
 end
 
+-- The size the player gave the window, or nil.
+local function savedSize()
+	local size = config() and config():Get("char.ui.windowSize")
+	if size and size.v ~= Window.SIZE_VERSION then return nil end   -- saved with the old, smaller default
+	return size
+end
+
+local function setBounds(f)
+	if f.SetResizeBounds then f:SetResizeBounds(Window.MinWidth(), Window.MIN_HEIGHT, Window.MAX_WIDTH, Window.MAX_HEIGHT) end
+end
+
 local function place(f)
 	if f.SetScale then f:SetScale(Window.Scale()) end
 	ns.Theme.RefreshOutlines()   -- built at scale 1: measure again (#436)
 	local pos = config() and config():Get("char.ui.windowPos")
-	local size = config() and config():Get("char.ui.windowSize")
-	if size and size.v ~= Window.SIZE_VERSION then size = nil end   -- saved with the old, smaller default
+	local size = savedSize()
 	local sw, sh = Window.Screen()
 	local w, h
 	if size then w, h = Window.FitSize(size.w, size.h, sw, sh) else w, h = Window.DefaultSize(sw, sh) end
@@ -301,7 +320,7 @@ local function buildGrip(f)
 		local left, top = f:GetLeft(), f:GetTop()
 		if sw and f.SetResizeBounds and type(left) == "number" and type(top) == "number" then
 			local k = ratio(f)
-			f:SetResizeBounds(Window.MIN_WIDTH, Window.MIN_HEIGHT, max(Window.MIN_WIDTH, min(Window.MAX_WIDTH, sw / k - left)),
+			f:SetResizeBounds(Window.MinWidth(), Window.MIN_HEIGHT, max(Window.MinWidth(), min(Window.MAX_WIDTH, sw / k - left)),
 				max(Window.MIN_HEIGHT, min(Window.MAX_HEIGHT, top)))
 		end
 		f.sizing = true
@@ -328,7 +347,7 @@ local function build()
 	if f.SetDontSavePosition then f:SetDontSavePosition(true) end
 	if f.SetUserPlaced then f:SetUserPlaced(false) end
 	f:SetResizable(true)
-	if f.SetResizeBounds then f:SetResizeBounds(Window.MIN_WIDTH, Window.MIN_HEIGHT, Window.MAX_WIDTH, Window.MAX_HEIGHT) end
+	setBounds(f)
 	f:EnableMouse(true)   -- clicks on the window do not fall through to the world
 	f:RegisterForDrag("LeftButton")
 	f:SetScript("OnDragStart", function(self) Window.BeginMove(self) end)
@@ -412,6 +431,26 @@ function Window:ApplyScale()
 	self:NotifyMoved()
 end
 
+-- The player moved the pages to the side or to the top (Settings, issue #755): the least width changes, and so does the default
+-- one, which a window never resized takes at once around its centre. A size the player chose stays, unless it is too narrow now.
+function Window:ApplyPageMenu()
+	local f = self.frame
+	if not f then return end
+	setBounds(f)
+	local size = savedSize()
+	if not size then
+		local sw, sh = Window.Screen()
+		local x, y = centerNow(f, sw or 0, sh or 0)
+		local w, h = Window.DefaultSize(sw, sh)
+		local k = ratio(f)
+		f:SetSize(w / k, h / k)
+		if x then setCenter(f, x, y) end
+	end
+	local _, _, w, h = fit(f)
+	if size and w and (size.w ~= w or size.h ~= h) then storeSize(w, h) end
+	self:NotifyMoved()
+end
+
 -- Back to the default size in the middle of the screen (and forget the saved place): /accord resetwindow.
 function Window:ResetPosition()
 	if config() then
@@ -442,5 +481,9 @@ end
 
 if ns.addon then
 	ns.addon.Window = Window
-	if ns.Bus then ns.Bus:On("SETTINGS_CHANGED", function(key) if key == "windowScale" then Window:ApplyScale() end end) end
+	if ns.Bus then
+		ns.Bus:On("SETTINGS_CHANGED", function(key)
+			if key == "windowScale" then Window:ApplyScale() elseif key == "pageMenu" then Window:ApplyPageMenu() end
+		end)
+	end
 end

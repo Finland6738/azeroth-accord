@@ -28,6 +28,7 @@ The first card sets how Azeroth Accord looks. The choice is saved **per account*
 | Interface size | 80% to 130%: draws Accord larger or smaller, see [Interface size](#interface-size) below | 100% |
 | Names in the side bar | off (default) / on: off shows icons only, with the name beside the icon under the mouse; on writes the name under each icon of the bar at the left (reset to off once, for everybody, in `v0.22.0`) | on |
 | Minimap button | on / off: the Accord button by the minimap; a left click opens or closes Accord, and you can drag it | on |
+| Pages of a section *(new)* | *At the side*: the pages of each place in a menu with their names. *At the top*: a row of icons, with the name under your mouse | At the side |
 | Open Accord inside the guild window | on / off: off, the Accord tab of the guild window opens the larger Accord window in its place; on, Accord opens inside the guild window, which is smaller | off |
 | Show custom guild logos | on / off: on, a guild that made its own logo shows it in its emblem (see [Guild discovery](Guild-Discovery#a-custom-logo)); off, every guild shows its normal emblem and Accord does not ask other guilds for their logo | on |
 | Font | **Accord's fonts** (Orbitron, Outfit, JetBrains Mono) or the **game font** | Accord's fonts |

@@ -331,6 +331,13 @@ local function playedColumns()
 	}
 end
 
+-- The modes as rows of the menu of pages (Shell:DrawMenu, issue #755) or of the page's own, and the open one.
+function View:Sections()
+	local items = {}
+	for i, id in ipairs(View.MODES) do items[i] = { id = id, text = L[View.MODE_LABEL[id]], icon = View.MODE_ICON[id] } end
+	return items, self.mode
+end
+
 -- The modes in a side menu, the open one in a card beside it (as Progress).
 function View.build(f)
 	View.frame = f
@@ -391,9 +398,7 @@ function View.build(f)
 end
 
 function View.Layout(f)
-	local width = f:GetWidth() or 0
-	local content = ns.Shell and ns.Shell.content
-	f.modes:SetNarrow((content and content.mode == "tab") or (width > 0 and width < View.NARROW_WIDTH))
+	ns.Shell.OwnMenu(f, f.modes, f.card, View.MENU_GAP, View.NARROW_WIDTH)
 	local height = f.body:GetHeight() or 0
 	if height > 0 then
 		local room = height - View.BAR_HEIGHT - View.FOOT_HEIGHT - View.GAP
@@ -402,14 +407,12 @@ function View.Layout(f)
 end
 
 function View.refresh(f)
-	local items = {}
-	for i, id in ipairs(View.MODES) do items[i] = { id = id, text = L[View.MODE_LABEL[id]], icon = View.MODE_ICON[id] } end
-	f.modes:SetItems(items, View.mode)
 	local periods = {}
 	for i, id in ipairs(View.PERIODS) do periods[i] = { id = id, text = L[View.PERIOD_LABEL[id]] } end
 	f.periods:SetItems(periods, View.period)
 	f.hidden:SetSelected(View.showHidden)
 	View.Layout(f)
+	if not f.viewsAtSide then f.modes:SetItems(View:Sections()) end
 	local played = View.mode == "played"
 	local rows = View:Rows()
 	View.rows = rows
@@ -439,6 +442,7 @@ function View.refresh(f)
 		f.table:SetData(rows, true)
 		f.foot:SetText(L["GOLDT_NOTE"])
 	end
+	ns.Shell:SectionsChanged("overtime")
 	View.drawn = (View.drawn or 0) + 1
 end
 
@@ -449,7 +453,8 @@ if ns.Shell then
 			View.build(f)
 			f:SetScript("OnShow", function() View:Redraw() end)
 			View.refresh(f)
-		end })
+		end,
+		sections = function() return View:Sections() end, showSection = function(id) return View:SetMode(id) end })
 end
 
 if ns.addon then

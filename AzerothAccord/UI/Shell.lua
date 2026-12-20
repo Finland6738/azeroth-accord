@@ -10,15 +10,24 @@
 --     the active one has its icon filled and in accent-text, with nothing behind it (a background shows only under the
 --     mouse); a destination carries the sum of its views' badges. A destination without a visible view has no icon
 --     (Officers for a member);
---   * level 2, one row at the top of the content: the destination's name, then one tab (ns.Widgets.Tabs) per page of it.
+--   * level 2, the pages of the destination (issue #755, SPEC-04 §10, ui-style §9.11.1). Where they are is the player's
+--     choice (Settings -> Appearance -> "Pages of a section", account.settings.pageMenu):
+--       "side" (before anybody chooses)  a menu at the left of the page (ns.Widgets.SideMenu, pageMenu): the pages with
+--         their names, in the categories of Shell.CATEGORIES for the long destinations, and the views of the open page
+--         (`sections`) under it. It has three forms (Shell:Arrange): open; as icons, closed by the button before the
+--         destination's name or because the panel is narrow (Shell.MENU_OPEN_MIN, the guild window); and, when the panel
+--         is narrow, opened by that button over the page. The row at the top says where one is, without tabs;
+--       "top"  one row at the top of the content: the destination's name, then one tab (ns.Widgets.Tabs) per page, the
+--         icon alone with the name in its tooltip, and the open page's name after them; a page with views has its own menu.
 --     A page is a registered view (Roster, Bank...) or, for a view that has pages of its own (`pages`), one of them
---     (Officers: Inactive, Queue, Timeline...). A destination with one page shows only its name;
---   * at the right of that row: the search box, while the selected view can search, the refresh button of the page
+--     (Officers: Inactive, Queue, Timeline...). A destination with one page (and no views) shows only its name. The pages,
+--     their order (Shell:PageList), the counts, the dots and the ways in are the same code for both forms;
+--   * at the right of the row at the top: the search box, while the selected view can search, the refresh button of the page
 --     (#569, Shell:RefreshPage), the help button, and Pop out in the guild window; there the row ends with the button of
 --     the global search (UI/GlobalSearch.lua, #486; in the standalone window it is in the title bar);
 --   * the body: the selected view, or a welcome text while no view exists;
 --   * in the guild window only, a line under the body with the sync state (the window has it in its title bar).
--- There is no third row: what a view shows inside a page is chosen with filter chips or a "Show" menu.
+-- There is no third row: what a view shows inside a page is chosen with filter chips or, for its views, in the menu.
 -- Without a guild (M20.5; SPEC-25 §9.1; SPEC-10 Q127, Q154), with the switch `discovery` on, the panel opens in the
 -- standalone window with a reduced rail: Guilds (Discover, Discovered guilds), Personal and Settings (Shell.Guildless).
 -- Only a view that says `guildless = true` shows there; the views of the guild never do. Joining a guild brings the
@@ -62,6 +71,13 @@ Shell.RAIL_GAP = 9             -- between the guild's destinations and Settings:
 Shell.RAIL_INSET = 16          -- of the divider from the rail's edges
 Shell.RAIL_NAMED_MIN = 42      -- the lowest item that still holds the icon and its name
 Shell.TITLE_GAP = 24      -- between the destination's name and its first tab
+-- The menu of pages at the side (ui-style §9.11.1)
+Shell.MENU_GAP = 12            -- between the menu and the page
+Shell.MENU_OPEN_MIN = 1036     -- the menu stays open from this width at the right of the rail: a panel of 1100 (1116 with the rail's names)
+Shell.MENU_BUTTON_X = 16       -- its button: 32 wide, so over the column of the menu's icons
+Shell.MENU_TITLE_X = 54        -- the destination's name after the button
+Shell.MENU_NAME = "AzerothAccordPageMenu"   -- what Esc closes while the menu is open over the page
+Shell.MENU_LEVEL = 60          -- of the frame under that menu: over the pages and their side panels, under the global search (80)
 
 -- The destinations of the rail (owner, 2026-11-27, ui-style §9.11): id, icon of the atlas, name, order. A new
 -- milestone adds pages to one of them, never an icon (a new destination needs the owner's consent).
@@ -102,6 +118,31 @@ Shell.VIEW_DEST = {
 }
 Shell.DEFAULT_DEST = "community"
 
+-- The categories of a destination, in order, with their pages (SPEC-04 §10.1, Q301): only where a published version shows
+-- seven pages or more. Data, not a count made while the addon runs: a menu does not change its shape with a switch. Inside
+-- a category the pages keep the order of their views; a page of no category goes last, and Tests/test_page_menu.lua fails.
+Shell.CATEGORIES = {
+	personal = {
+		{ id = "characters", label = L["MENU_CAT_CHARACTERS"], pages = { "characters", "search", "timers", "progress", "todo" } },
+		{ id = "history", label = L["MENU_CAT_HISTORY"], pages = { "overtime", "diary" } },
+		{ id = "players", label = L["MENU_CAT_PLAYERS"], pages = { "partners", "blacklist" } },
+	},
+	community = {
+		{ id = "life", label = L["MENU_CAT_LIFE"], pages = { "handbook", "polls", "kudos", "legacy", "rares", "builds" } },
+		{ id = "games", label = L["MENU_CAT_GAMES"], pages = { "bingo", "quiz", "santa" } },
+	},
+	officers = {
+		{ id = "work", label = L["MENU_CAT_WORK"], pages = { "officers:toreview", "officers:queue" } },
+		{ id = "members", label = L["MENU_CAT_MEMBERS"], pages = { "officers:inactive", "officers:timeline", "officers:security" } },
+		{ id = "recruitment", label = L["MENU_CAT_RECRUITMENT"], pages = { "officers:applications", "officers:trials", "officers:profile" } },
+	},
+}
+local CATEGORY = {}   -- destination -> page key -> the place of its category
+for dest, list in pairs(Shell.CATEGORIES) do
+	CATEGORY[dest] = {}
+	for i, c in ipairs(list) do for _, key in ipairs(c.pages) do CATEGORY[dest][key] = i end end
+end
+
 -- What each page is for, by the key of its tab: the locale key of the sentence the help button shows.
 Shell.PAGE_HELP = {
 	["actions:inbox"] = "PAGEHELP_ACTIONS", ["actions:notices"] = "PAGEHELP_NOTICES", news = "PAGEHELP_NEWS",
@@ -126,9 +167,8 @@ Shell.PAGE_HELP = {
 	applications = "PAGEHELP_APPLICATIONS",
 }
 
--- The icon of each page's tab, by its key ("view", or "view:page"): the same picture as the module's notices where it
--- has one (UI/Toast.lua). The tabs drop their icons before they go behind More (Widgets.Tabs). A page without an
--- entry has no icon.
+-- The icon of each page, in the menu and on its tab, by its key ("view", or "view:page"): the same picture as the module's notices where it
+-- has one (UI/Toast.lua). Every page has one: at the top a tab shows nothing else.
 Shell.PAGE_ICONS = {
 	["actions:inbox"] = "checklist", ["actions:notices"] = "notifications", news = "campaign", motd = "history",
 	roster = "list", reputation = "favorite", mentors = "school", addons = "extension",
@@ -181,6 +221,10 @@ Shell.host = nil        -- the host the content is in now: { frame, mode = "tab"
 -- asks for beyond the sync), redraw() (how it redraws; without it the OnShow script of its frame runs) }. A view with pages of its own
 -- adds pages() -> { { id, label } } (the visible ones, in order), showPage(id) (shows that page; the view then calls
 -- Shell:PageShown) and page() -> id (the one it shows), and may add pageBadge(id) -> n. Each page gets a tab.
+-- A view whose page has views inside (the Bank: Tabs, Requests...; SPEC-10 Q300) adds sections() -> { { id, text, icon,
+-- badge? } }, the id of the one it shows (a plain read: it runs before the view is built) and showSection(id). With the
+-- pages at the side they are rows of the menu under the open page and the view hides the menu it has for them
+-- (Shell.OwnMenu); it calls Shell:SectionsChanged(view id) when it has drawn itself.
 function Shell:RegisterView(id, def)
 	if type(id) ~= "string" or type(def) ~= "table" or type(def.build) ~= "function" then return false end
 	def.id = id
@@ -206,7 +250,7 @@ function Shell.BadgeText(view)
 	return countText(count(view.badge))
 end
 
--- Puts the counts on the rail and on the tabs again (a badge changed: Data/BankInbox.lua calls this).
+-- Puts the counts on the rail and on the menu or the tabs again (a badge changed: Data/BankInbox.lua calls this).
 function Shell:UpdateBadges()
 	local content = self.content
 	if not content then return end
@@ -220,15 +264,19 @@ function Shell:UpdateBadges()
 	if content.rail then
 		for id, item in pairs(content.rail.items) do item:SetCount(countText(sums[id] or 0)) end
 	end
+	if content.menuForm then return self:DrawMenu() end
 	local tabs = content.tabs
 	if not tabs or not content.pageList then return end
 	for _, p in ipairs(content.pageList) do
-		if tabs.buttons[p.key] then
-			local view = self.views[p.view]
-			local n = p.page and count(view and view.pageBadge, p.page) or count(view and view.badge)
-			tabs:SetBadge(p.key, countText(n))
-		end
+		if tabs.buttons[p.key] then tabs:SetBadge(p.key, countText(self:PageCount(p))) end
 	end
+end
+
+-- The count of one page of a Shell:PageList.
+function Shell:PageCount(p)
+	local view = self.views[p.view]
+	if p.page then return count(view and view.pageBadge, p.page) end
+	return count(view and view.badge)
 end
 
 local function inGuild()
@@ -311,7 +359,16 @@ function Shell:KeyOf(id)
 	return page and (id .. ":" .. page) or id
 end
 
--- The tabs of destination `dest`: { { key, view, page?, text } } in order.
+-- The views inside the page of `view` and the id of the one that shows, or nil when it has less than two.
+function Shell.SectionsOf(view)
+	if type(view) ~= "table" or view.failed or type(view.sections) ~= "function" then return nil end
+	local ok, list, active = pcall(view.sections)
+	if not ok or type(list) ~= "table" or #list < 2 then return nil end
+	return list, active
+end
+
+-- The pages of destination `dest`: { { key, view, page?, text, category?, categoryText? } } in order: the one order of the
+-- menu, of the tabs and of the global search. The first is the page that the destination opens the first time.
 function Shell:PageList(dest)
 	local list = {}
 	for _, v in ipairs(self:ViewList()) do
@@ -326,7 +383,19 @@ function Shell:PageList(dest)
 			end
 		end
 	end
-	return list
+	local categories = Shell.CATEGORIES[dest]
+	if not categories then return list end
+	local sorted, last = {}, #categories + 1
+	for i = 1, last do
+		local c = categories[i]
+		for _, p in ipairs(list) do
+			if (CATEGORY[dest][p.key] or last) == i then
+				if c then p.category, p.categoryText = c.id, c.label end
+				sorted[#sorted + 1] = p
+			end
+		end
+	end
+	return sorted
 end
 
 -- The destinations that have a visible view, in the order of the rail.
@@ -387,6 +456,28 @@ local function buildBar(content)
 	bar.title = Theme.NewText(bar, "TitleLarge", "text-1")
 	bar.title:SetPoint("LEFT", bar, "LEFT", 0, 0)
 	bar.title:SetJustifyH("LEFT")
+	-- with the pages at the side: the button that closes the menu to icons and opens it, before the name...
+	bar.menu = Widgets.IconButton(bar, { icon = "chevron_right", dense = true, onClick = function() Shell:ToggleMenu() end })
+	bar.menu:SetPoint("LEFT", bar, "LEFT", Shell.MENU_BUTTON_X, 0)
+	function bar.menu.Point(b, open)   -- the arrow points left while the menu is open
+		b.open = open == true
+		local left, right, top, bottom = ns.Assets.IconCoords("chevron_right")
+		if b.open then left, right = right, left end
+		b.icon:SetTexCoord(left, right, top, bottom)
+	end
+	bar.menu:Hide()
+	if Widgets.Tooltip then
+		Widgets.Tooltip.Attach(bar.menu, function(b) return L[b.open and "PAGE_MENU_CLOSE" or "PAGE_MENU_OPEN"] end, "BOTTOM")
+	end
+	-- ...and where one is, after it: the category (only while the menu shows no words) and the page with its view
+	bar.way = Theme.NewText(bar, "Tab", "text-2")
+	bar.way:SetJustifyH("LEFT")
+	bar.way:SetPoint("LEFT", bar.title, "RIGHT", 16, 0)
+	bar.page = Theme.NewText(bar, "Tab", "text-2")
+	bar.page:SetJustifyH("LEFT")
+	if bar.page.SetWordWrap then bar.page:SetWordWrap(false) end
+	bar.way:Hide()
+	bar.page:Hide()
 	bar.line = bar:CreateTexture(nil, "BORDER")
 	Theme.Fill(bar.line, "border")
 	bar.line:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0)
@@ -695,9 +786,12 @@ function Shell:Content()
 	content.tabsCache = {}
 	-- a resized window gives the rail another height
 	content.rail:SetScript("OnSizeChanged", function() layoutRail(content, Shell:DestList()) end)
+	-- ...and the menu of the pages another form (a panel that gets narrow, or wide again)
+	content:SetScript("OnSizeChanged", function() Shell:PanelResized() end)
 	content:SetScript("OnShow", function() Shell:StartStatus() Shell:Refresh() end)
 	content:SetScript("OnHide", function()
 		Shell:StopStatus()
+		Shell:CloseMenu(true)
 		if ns.GlobalSearchView then ns.GlobalSearchView:Close() end
 	end)
 	self.content = content
@@ -722,7 +816,7 @@ local function buildTabs(content, list)
 	if not tabs then
 		local defs = {}
 		for i, p in ipairs(list) do defs[i] = { id = p.key, text = p.text, icon = Shell.PAGE_ICONS[p.key] } end
-		tabs = Widgets.Tabs(content.bar, defs, nil, { moreText = L["TABS_MORE"], newText = L["TAB_NEW"] })
+		tabs = Widgets.Tabs(content.bar, defs, nil, { moreText = L["TABS_MORE"], newText = L["TAB_NEW"], iconOnly = true })
 		tabs:SetPoint("BOTTOMLEFT", content.bar, "BOTTOMLEFT", 0, 0)
 		tabs:SetPoint("BOTTOMRIGHT", content.bar, "BOTTOMRIGHT", 0, 0)
 		for id, b in pairs(tabs.buttons) do
@@ -741,6 +835,305 @@ local function buildTabs(content, list)
 	content.bar.language:SetFrameLevel(level)
 	content.bar.find:SetFrameLevel(level)
 	return tabs
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The menu of the pages at the side (issue #755; SPEC-04 §10, ui-style §9.11.1)
+---------------------------------------------------------------------------------------------------------------------
+-- true while the pages are in the menu at the side (Settings -> Appearance -> Pages of a section; the default).
+function Shell.MenuAtSide()
+	return not (ns.Config ~= nil and ns.Config.db ~= nil and ns.Config:Get("account.settings.pageMenu") == "top")
+end
+
+-- The menu that a page has for its own views (the Bank's Widgets.SideMenu in `menu`, its content in `card`): shown only with
+-- the pages at the top; at the side its views are rows of the menu of pages, and the card takes the whole page. `limit` is
+-- the width of a page under which the page's own menu shows icons only and its content is narrow. Returns whether the
+-- menu of pages has the views, and whether the content is narrow. Called at each layout of the page: it anchors only when
+-- the choice changed.
+function Shell.OwnMenu(f, menu, card, gap, limit)
+	local side, content = Shell.MenuAtSide(), Shell.content
+	if f.viewsAtSide ~= side then
+		f.viewsAtSide = side
+		menu:SetShown(not side)
+		card:ClearAllPoints()
+		card:SetPoint("TOPLEFT", side and f or menu, side and "TOPLEFT" or "TOPRIGHT", side and 0 or gap, 0)
+		card:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	end
+	local width = f:GetWidth() or 0
+	if side then limit = limit - Widgets.SIDE_WIDTH - gap end   -- the same width of the content
+	local narrow = (content ~= nil and content.mode == "tab") or (width > 0 and width < limit)
+	if not side then menu:SetNarrow(narrow) end
+	return side, narrow
+end
+
+-- true when the panel has no room for the open menu: the guild window, or narrower than MENU_OPEN_MIN beside the rail.
+local function narrowPanel(content)
+	if content.mode == "tab" then return true end
+	local width = content:GetWidth() or 0
+	return width > 0 and width - Shell.RailWidth() < Shell.MENU_OPEN_MIN
+end
+
+-- Where the menu and the page stand: the page at the right of the menu, or of nothing. Anchors only what changed.
+local function placeBody(content)
+	local tab, left = content.mode == "tab", leftEdge()
+	local room = content.menuRoom or 0
+	local foot = content.statesHeight or 0   -- the line of UI/RecordState.lua, when there is something to say
+	local key = (tab and "tab" or "window") .. ":" .. left .. ":" .. room .. ":" .. foot
+	if content.placed == key then return end
+	content.placed = key
+	local bar, body, menu = content.bar, content.body, content.menu
+	body:ClearAllPoints()
+	body:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", room, -Shell.GAP)
+	if tab then body:SetPoint("BOTTOMRIGHT", content.footer, "TOPRIGHT", 0, 4 + foot)
+	else body:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -Shell.PAD, Shell.PAD + foot) end
+	if not menu then return end
+	menu:ClearAllPoints()
+	menu:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -Shell.GAP)
+	if tab then menu:SetPoint("BOTTOMLEFT", content.footer, "TOPLEFT", left - Shell.PAD, 4)
+	else menu:SetPoint("BOTTOMLEFT", content, "BOTTOMLEFT", left, Shell.PAD) end
+end
+
+-- The ids of the rows: a page's key, "<page key>/<view id>" for a view inside it, "<destination>:<category>" for a heading.
+local function rowPage(id)
+	local page, section = id:match("^(.-)/(.+)$")
+	return page or id, section
+end
+
+-- A click on a row (the open one too, as a click on the open tab): the page, or a view of the open page. Over the page the
+-- menu closes, but stays while the chosen page has views, so that Bank, then Requests, is one opening.
+local function chosen(id)
+	local page, section = rowPage(id)
+	local view = Shell.views[(Shell.SplitKey(page))]
+	if section then
+		if view and type(view.showSection) == "function" then view.showSection(section) end
+		Shell:CloseMenu()
+	else
+		Shell.choosing = Shell.SectionsOf(view) ~= nil or nil
+		Shell:Select(page, true)
+		Shell.choosing = nil
+	end
+	Shell:DrawMenu()   -- a choice that was refused: the pill goes back
+end
+
+local function savedSet(name)
+	local t = ns.Config and ns.Config.db and ns.Config:Get("account.settings." .. name)
+	return type(t) == "table" and t or {}
+end
+
+-- Writes `key` of a saved set of the settings: only what is true is kept.
+local function saveIn(name, key, on)
+	local t = {}
+	for k, v in pairs(savedSet(name)) do t[k] = v end
+	t[key] = on and true or nil
+	if ns.Config then ns.Config:Set("account.settings." .. name, t) end
+end
+
+local function buildMenu(content)
+	local level = (content:GetFrameLevel() or 1) + Shell.MENU_LEVEL
+	-- under the menu open over the page: a click beside the menu closes it and does not reach the page; Esc hides it
+	local catcher = CreateFrame("Button", Shell.MENU_NAME, content)
+	catcher:Hide()
+	catcher:SetFrameLevel(level)
+	if catcher.RegisterForClicks then catcher:RegisterForClicks("AnyUp") end
+	catcher:SetScript("OnClick", function() Shell:CloseMenu() end)
+	if catcher.EnableMouseWheel then catcher:EnableMouseWheel(true) end
+	catcher:SetScript("OnMouseWheel", function() end)
+	catcher.scrim = catcher:CreateTexture(nil, "BACKGROUND")
+	Theme.Fill(catcher.scrim, "scrim", 0.6)
+	catcher.scrim:SetPoint("TOPLEFT", content.bar, "BOTTOMLEFT", -Shell.PAD, 0)
+	catcher.scrim:SetPoint("BOTTOMRIGHT", catcher, "BOTTOMRIGHT", 0, 0)
+	catcher:SetScript("OnHide", function() Shell:CloseMenu() end)
+	Widgets.CloseOnEscape(Shell.MENU_NAME)
+	local menu = Widgets.SideMenu(content, chosen, { pageMenu = true, onReselect = chosen,
+		onToggle = function(id, closed) saveIn("menuClosed", id, closed) end })
+	menu:SetFrameLevel(level + 2)
+	catcher.shadow = Theme.Slice(catcher, "shadow", "scrim", "BORDER", 0.6)
+	catcher.shadow:SetPoint("TOPLEFT", menu, "TOPLEFT", -24, 16)
+	catcher.shadow:SetPoint("BOTTOMRIGHT", menu, "BOTTOMRIGHT", 24, -32)
+	Theme.Call(catcher.shadow, function(region) region:SetShown(Theme.EffectsOn()) end)
+	content.bar.menu:SetFrameLevel(level + 2)   -- its button answers over the catcher too
+	content.menu, content.menuCatcher, content.placed = menu, catcher, nil
+	return menu
+end
+
+-- Decides the form of the menu for the selected page and puts the menu and the page in their place, before the view is built
+-- or shown, so that a page never gets two sizes. content.menuForm: "open", "icons" or nil (the tabs, or a destination with
+-- one page and no views); content.menuForced: icons because the panel is narrow.
+function Shell:Arrange()
+	local content = self.content
+	local view = self.selected and self.views[self.selected]
+	local dest = view and Shell.DestOf(view) or nil
+	if dest ~= content.dest then self:CloseMenu(true) end
+	content.dest = dest
+	content.pageList = dest and self:PageList(dest) or {}
+	local form, forced = nil, false
+	if dest and Shell.MenuAtSide() and (#content.pageList > 1 or Shell.SectionsOf(view)) then
+		forced = narrowPanel(content)
+		form = (forced or savedSet("menuIcons")[dest] == true) and "icons" or "open"
+	end
+	if not forced then self:CloseMenu(true) end
+	content.menuForm, content.menuForced = form, forced
+	content.menuRoom = form and (form == "open" and Widgets.PAGE_MENU_WIDTH or Widgets.SIDE_NARROW_SCROLL) + Shell.MENU_GAP or 0
+	if form and not content.menu then buildMenu(content) end
+	placeBody(content)
+	if content.menu then content.menu:SetShown(form ~= nil) end
+end
+
+-- The button at the start of the row: in a wide panel it closes the menu to icons and opens it again, for this destination
+-- (remembered); in a narrow one it opens the menu over the page, which keeps its place.
+function Shell:ToggleMenu()
+	local content = self.content
+	if not (content and content.menuForm) then return false end
+	if not content.menuForced then
+		saveIn("menuIcons", content.dest, content.menuForm == "open")
+		self:Arrange()
+		self:DrawMenu()
+	elseif content.menuOver then
+		self:CloseMenu()
+	else
+		local catcher = content.menuCatcher
+		catcher:ClearAllPoints()
+		catcher:SetPoint("TOPLEFT", content, "TOPLEFT", Shell.RailWidth(), 0)
+		catcher:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", 0, 0)
+		content.menuOver = true
+		catcher:Show()
+		Widgets.HoldEscape(catcher, Shell.MENU_NAME)   -- the first Esc closes the menu, not the window
+		self:DrawMenu()
+	end
+	return true
+end
+
+-- Closes the menu that is open over the page (nothing to do in any other form). `quiet`: the caller draws it next.
+function Shell:CloseMenu(quiet)
+	local content = self.content
+	if not (content and content.menuOver) then return false end
+	content.menuOver = nil
+	content.menuCatcher:Hide()
+	if not quiet then self:DrawMenu() end
+	return true
+end
+
+-- The panel has another width: past MENU_OPEN_MIN the menu changes form.
+function Shell:PanelResized()
+	local content = self.content
+	if not (content and content.menuForm) then return end
+	if narrowPanel(content) ~= content.menuForced then
+		self:Arrange()
+		self:DrawMenu()
+	elseif content.menuForm == "icons" then
+		self:DrawWay()   -- the way fits, or does not any more
+	end
+end
+
+-- The row at the top, with the pages at the side: the button, the destination's name and where one is. While the menu shows
+-- its words the page is in `text-2` (the menu has it in orange); as icons the row says the whole way, the page and its view
+-- in `accent-text`. A row too short for all of it leaves out the category.
+function Shell:DrawWay()
+	local content = self.content
+	local bar, side = content.bar, content.menuForm ~= nil
+	if bar.sideForm ~= side then
+		bar.sideForm = side
+		bar.menu:SetShown(side)
+		bar.page:SetShown(side)
+		bar.title:ClearAllPoints()
+		bar.title:SetPoint("LEFT", bar, "LEFT", side and Shell.MENU_TITLE_X or 0, 0)
+	end
+	if not side then bar.way:Hide() return end
+	local words, way = content.menuForm == "open" or content.menuOver == true, content.way or {}
+	bar.menu:Point(words)
+	-- (a view with the name of its page, as To-do and Tasks in some languages, is said once)
+	local section = not words and way.section ~= way.page and way.section or nil
+	bar.page:SetText((way.page or "") .. (section and " · " .. section or ""))
+	Theme.Text(bar.page, words and "text-2" or "accent-text")
+	local shown = not words and way.category ~= nil
+	if shown then
+		bar.way:SetText(way.category .. " ·")
+		local function wide(fs) return fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth() or 0 end
+		local need = Shell.MENU_TITLE_X + wide(bar.title) + 16 + wide(bar.way) + 5 + wide(bar.page) + 12
+		local width = bar:GetWidth() or 0
+		shown = width <= 0 or need <= width - Shell.TabReserve(content)
+	end
+	bar.way:SetShown(shown)
+	if bar.page.after == shown then return end
+	bar.page.after = shown
+	bar.page:ClearAllPoints()
+	bar.page:SetPoint("LEFT", shown and bar.way or bar.title, "RIGHT", shown and 5 or 16, 0)
+	bar.page:SetPoint("RIGHT", bar.searchField, "LEFT", -12, 0)
+end
+
+-- Draws the menu from the pages of the destination, their counts and dots and the views of the open page. Cheap to call: when
+-- nothing it shows has changed, the widget is not touched.
+function Shell:DrawMenu()
+	local content = self.content
+	if not (content and content.menuForm and content.menu and self.selected) then return end
+	local open = self:KeyOf(self.selected)
+	local sections, section = Shell.SectionsOf(self.views[self.selected])
+	local first, closed = ns.FirstRun, savedSet("menuClosed")
+	local items, parts = {}, {}
+	local function add(item)
+		items[#items + 1] = item
+		parts[#parts + 1] = item.id .. "=" .. tostring(item.text) .. "=" .. (item.badge or 0) .. (item.new and "*" or "")
+			.. (item.closed and "-" or "")
+	end
+	local seen, categories = {}, 0   -- a category alone has no heading
+	for _, p in ipairs(content.pageList) do
+		if p.category and not seen[p.category] then seen[p.category], categories = true, categories + 1 end
+	end
+	local active, last, way = open, nil, {}
+	for _, p in ipairs(content.pageList) do
+		local group = categories > 1 and p.category and content.dest .. ":" .. p.category or nil
+		if group and group ~= last then
+			add({ id = group, heading = true, text = p.categoryText, closed = closed[group] == true })
+		end
+		last = group
+		local item = { id = p.key, text = p.text, icon = Shell.PAGE_ICONS[p.key], group = group, badge = self:PageCount(p),
+			new = first ~= nil and first:IsNew(p.key) or nil }
+		local views = {}
+		if p.key == open then
+			way.page, way.category = p.text, group and p.categoryText or nil
+			if sections then
+				local shown = sections[1]
+				for _, v in ipairs(sections) do
+					local n = tonumber(v.badge) or 0
+					views[#views + 1] = { id = p.key .. "/" .. v.id, parent = p.key, text = v.text, icon = v.icon, badge = n }
+					item.badge = item.badge - n   -- the count is on the view that has it
+					if v.id == section then shown = v end
+				end
+				if item.badge < 0 then item.badge = 0 end
+				active, way.section = p.key .. "/" .. shown.id, shown.text
+			end
+		end
+		add(item)
+		for _, v in ipairs(views) do add(v) end
+	end
+	content.way = way
+	local menu, narrow = content.menu, content.menuForm == "icons" and not content.menuOver
+	local signature = table.concat(parts, "\n")
+	if signature ~= content.menuSignature or menu.active ~= active then
+		menu.narrow = narrow   -- drawn once, in its form of now
+		menu:SetItems(items, active)
+		content.menuSignature = signature
+	else
+		menu:SetNarrow(narrow)   -- nothing to do in the same form
+	end
+	self:DrawWay()
+end
+
+-- A page with views inside has drawn itself (another view, a new count): the menu follows. While the shell shows the page it
+-- draws the menu itself, at the end.
+function Shell:SectionsChanged(id)
+	if self.arranging or self.selected ~= id then return end
+	self:DrawMenu()
+end
+
+-- The player moved the pages (Settings): drawn again at once. The open page stays, with what is typed in it; one that has
+-- views draws itself again, because its own menu comes or goes.
+function Shell:PageMenuChanged()
+	if not self.content then return end
+	self:CloseMenu(true)
+	self:Refresh()
+	local view = self.selected and self.views[self.selected]
+	if view and type(view.sections) == "function" then self:RedrawPage() end
 end
 
 -- What depends on the host: Pop out, Send feedback and the footer only in the guild window, the width of the search
@@ -770,13 +1163,8 @@ local function layout(content, mode)
 	rail:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
 	if tab then rail:SetPoint("BOTTOMLEFT", content.footer, "TOPLEFT", -Shell.PAD, 0)
 	else rail:SetPoint("BOTTOMLEFT", content, "BOTTOMLEFT", 0, 0) end
-	local body = content.body
-	body:ClearAllPoints()
-	body:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -Shell.GAP)
-	local foot = content.statesHeight or 0   -- the line of UI/RecordState.lua, when there is something to say
-	if tab then body:SetPoint("BOTTOMRIGHT", content.footer, "TOPRIGHT", 0, 4 + foot)
-	else body:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -Shell.PAD, Shell.PAD + foot) end
 	content.mode = tab and "tab" or "window"
+	placeBody(content)
 end
 
 -- The room the tabs leave at the right of the row: the search box (also while the selected view has none, so that the
@@ -810,16 +1198,14 @@ function Shell:DefaultKey()
 	return first and first.view or nil
 end
 
--- The row of the selected view's destination: its name, and its tabs when it has more than one page.
+-- The row of the selected view's destination, which Shell:Arrange has read: its name and, with the pages at the top, its tabs
+-- when it has more than one page. The menu at the side is drawn by Shell:UpdateBadges, which every caller runs next.
 local function showRow(self, content)
-	local view = self.selected and self.views[self.selected]
-	local dest = view and Shell.DestOf(view)
+	local dest, list = content.dest, content.pageList or {}
 	local d = DEST[dest]
-	content.dest = dest
 	content.bar.title:SetText(d and d.label or "")
-	local list = dest and self:PageList(dest) or {}
-	content.pageList = list
-	if #list > 1 then
+	if not content.menuForm then self:DrawWay() end
+	if #list > 1 and not Shell.MenuAtSide() then
 		local tabs = buildTabs(content, list)
 		tabs:ClearAllPoints()
 		tabs:SetPoint("BOTTOMLEFT", content.bar, "BOTTOMLEFT", (content.bar.title:GetStringWidth() or 0) + Shell.TITLE_GAP, 0)
@@ -852,10 +1238,12 @@ function Shell:Refresh()
 	local list = self:ViewList()
 	if #list == 0 then
 		if content.tabs then content.tabs:Hide() end
-		content.tabs, content.tabsKey, content.pageList = nil, nil, nil
+		content.tabs, content.tabsKey = nil, nil
 		content.bar.title:SetText("")
 		for _, item in pairs(content.rail.items) do item:SetActive(false) end
 		self.selected = nil
+		self:Arrange()
+		self:DrawWay()
 		content.empty:Show()
 	else
 		if not (self.selected and Shell.Visible(self.views[self.selected])) then
@@ -899,6 +1287,8 @@ end
 function Shell:ShowSelected()
 	local content = self.content
 	local selected = self.selected and self.views[self.selected]
+	self.arranging = true   -- the views that draw themselves now do not draw the menu (Shell:SectionsChanged)
+	self:Arrange()          -- the page has its size before its view is built or shown
 	for id, view in pairs(self.views) do
 		if id == self.selected then
 			if not view.frame then
@@ -921,6 +1311,7 @@ function Shell:ShowSelected()
 	showRow(self, content)
 	self:UpdateBadges()
 	self:UpdateSearch()
+	self.arranging = nil
 end
 
 -- The key to open for `key`: its alias (Shell.ALIASES) while the view of `key` does not show and the alias's does.
@@ -943,6 +1334,7 @@ function Shell:Select(key, retry)
 	if not Shell.Visible(view) then return false end
 	if page and not hasPage(view, page) then return false end
 	if ns.GlobalSearchView then ns.GlobalSearchView:Close() end   -- a page chosen: the search over it goes (#486)
+	if not self.choosing then self:CloseMenu(true) end            -- and the menu open over it
 	if retry and view.failed and view.frame then
 		view.frame:Hide()
 		view.frame, view.failed = nil, nil
@@ -977,6 +1369,7 @@ function Shell:PageShown(id, page)
 	if ns.Config then ns.Config:Set("char.ui.lastView", id .. ":" .. page) end
 	local content = self.content
 	if content then
+		self:Arrange()
 		showRow(self, content)
 		self:UpdateBadges()
 		self:UpdateStates()
@@ -1015,7 +1408,7 @@ function Shell:UpdateSearch()
 			self.restoringSearch = nil
 		end
 	end
-	content.bar.help:SetShown(self:HelpLines() ~= nil)
+	content.bar.help:SetShown(view ~= nil and Shell.PAGE_HELP[self:KeyOf(self.selected)] ~= nil)
 	content.bar.refresh:SetShown(view ~= nil)
 end
 
@@ -1159,6 +1552,7 @@ function Shell:Attach(host)
 	end
 	local content = self:Content()
 	if self.host and self.host ~= host and self.host.onLeave then self.host.onLeave() end
+	self:CloseMenu(true)
 	self.host = host
 	content:SetParent(host.frame)
 	content:ClearAllPoints()
@@ -1289,7 +1683,10 @@ if ns.addon then
 		ns.Bus:On("SYNC_RECEIVED", function() Shell:UpdateLoading() end)
 		ns.Bus:On("DEMO_CHANGED", function() Shell:Refresh() end)
 		ns.Bus:On("RECORD_STATE_CHANGED", function() Shell:UpdateStates() end)
-		ns.Bus:On("SETTINGS_CHANGED", function(key) if key == "railLabels" then Shell:Refresh() end end)
+		ns.Bus:On("SETTINGS_CHANGED", function(key)
+			if key == "railLabels" then Shell:Refresh()
+			elseif key == "pageMenu" then Shell:PageMenuChanged() end
+		end)
 		ns.Bus:On("ROLE_CHANGED", function()   -- a view may be for officers only, the guild window's button for members
 				Shell:Refresh()
 				if ns.Window then ns.Window:UpdatePopIn() end

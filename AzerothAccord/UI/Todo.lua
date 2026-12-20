@@ -361,6 +361,13 @@ local function buildForm(f, body)
 	return form
 end
 
+-- The modes as rows of the menu of pages (Shell:DrawMenu, issue #755) or of the page's own, and the open one.
+function View:Sections()
+	local items = {}
+	for i, id in ipairs(View.MODES) do items[i] = { id = id, text = L[View.MODE_LABEL[id]], icon = View.MODE_ICON[id] } end
+	return items, self.mode
+end
+
 function View.build(f)
 	View.frame = f
 	f.modes = Widgets.SideMenu(f, function(id) View:SetMode(id) end)
@@ -414,16 +421,12 @@ function View.build(f)
 end
 
 function View.Layout(f)
-	local width = f:GetWidth() or 0
-	local content = ns.Shell and ns.Shell.content
-	f.modes:SetNarrow((content and content.mode == "tab") or (width > 0 and width < View.NARROW_WIDTH))
+	ns.Shell.OwnMenu(f, f.modes, f.card, View.MENU_GAP, View.NARROW_WIDTH)
 end
 
 function View.refresh(f)
-	local items = {}
-	for i, id in ipairs(View.MODES) do items[i] = { id = id, text = L[View.MODE_LABEL[id]], icon = View.MODE_ICON[id] } end
-	f.modes:SetItems(items, View.mode)
 	View.Layout(f)
+	if not f.viewsAtSide then f.modes:SetItems(View:Sections()) end
 	local tasks, isDemo = View.mode == "tasks", demo()
 	local list = View:Rows()
 	View.rows = list
@@ -473,6 +476,7 @@ function View.refresh(f)
 	if View.armed == "remove" and row then note, token = L["TODO_ASK_REMOVE"], "warn" end
 	f.note:SetText(note)
 	Theme.Text(f.note, token)
+	ns.Shell:SectionsChanged("todo")
 	View.drawn = (View.drawn or 0) + 1
 end
 
@@ -485,6 +489,7 @@ if ns.Shell then
 			f:SetScript("OnHide", function() View.armed = nil end)
 			View.refresh(f)
 		end,
+		sections = function() return View:Sections() end, showSection = function(id) return View:SetMode(id) end,
 		onSearch = function(text) View:SetSearch(text) end })
 end
 

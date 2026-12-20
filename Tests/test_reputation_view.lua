@@ -223,6 +223,7 @@ describe("the view", function()
 	end)
 
 	it("a narrow page shows the menu as icons only and leaves last online out", function()
+		truthy(A().SettingsModel.SetLook("pageMenu", "top"))   -- with the pages at the side its modes are in their menu (#755)
 		open()
 		local f = V().frame
 		f:SetWidth(600)
@@ -252,6 +253,7 @@ describe("the view", function()
 	end)
 
 	it("has its modes in a menu at the left, each with its icon (Bonds only for officers; Mentors is a page of Guild)", function()
+		truthy(A().SettingsModel.SetLook("pageMenu", "top"))   -- with the pages at the side its modes are in their menu (#755)
 		open()
 		local menu = V().frame.menu
 		deepEq(menu.ids, { "likes", "social", "new" })
@@ -262,7 +264,7 @@ describe("the view", function()
 		eq(rel, menu); eq(at, "TOPRIGHT")
 		menu.buttons[2]:Click()
 		eq(V().mode, "social")
-		eq(AzerothAccord.Shell.content.tabs:Active(), "reputation", "one row of tabs: the Guild pages")
+		eq(Pages.Open(), "reputation", "one row of tabs: the Guild pages")
 	end)
 end)
 

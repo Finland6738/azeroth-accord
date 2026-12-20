@@ -125,8 +125,9 @@ describe("the dot of the pages never opened", function()
 	before_boot(member)
 
 	local function dot(key)
-		local b = Shell().content.tabs.buttons[key]
-		return b.dot ~= nil and b.dot:IsShown()
+		local b = Pages.Row(key)
+		local d = b.dot or b.mark   -- of a tab, of a row of the menu
+		return d ~= nil and d:IsShown()
 	end
 
 	it("marks the other pages and goes when a page is opened, also after a reload", function()

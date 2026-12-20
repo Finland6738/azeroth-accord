@@ -24,7 +24,7 @@ Implementation (`UI/GuildTab.lua`, M1.8):
 
 ## 2. The panel
 
-- **Navigation bar and pages (since M13.7, [ui-style §9.11](ui-style.md#911-navigation-two-levels-owner-2026-11-27))**: on the left a vertical bar of icons, one per destination (since 2026-12-01: Home, Personal, Guild, Events, Professions, Economy, Builds, Raid, Community, Officers only for those who can, Settings at the bottom), with the name in the tooltip and the sum of the badges; at the top **a single** row with the destination's name and a tab for each of its pages. Every registered view is a page of its destination (`Shell.VIEW_DEST`); a view with pages of its own (Action Center, Groups, Officers, Settings) gives one tab per page. The page chosen last is remembered as `view` or `view:page`. What follows describes the earlier tabs at the top and remains true for the row of pages (indicator, badge, *More*).
+- **Navigation bar and pages (since M13.7, [ui-style §9.11](ui-style.md#911-navigation-two-levels-owner-2026-11-27))**: on the left a vertical bar of icons, one per destination (since 2026-12-01: Home, Personal, Guild, Events, Professions, Economy, Builds, Raid, Community, Officers only for those who can, Settings at the bottom), with the name in the tooltip and the sum of the badges; at the top **a single** row with the destination's name and a tab for each of its pages. Every registered view is a page of its destination (`Shell.VIEW_DEST`); a view with pages of its own (Action Center, Groups, Officers, Settings) gives one tab per page. The page chosen last is remembered as `view` or `view:page`. **Since 2026-12-20 the pages are in a menu at the side, or in the row of tabs at the top for the players who choose it (issue #755, [§10](#10-the-side-menu-of-pages-issue-755)).** What follows describes the earlier tabs at the top and remains true for the row of pages (indicator, badge, *More*).
 - **Tabs** at the top (since M6.12; before, it was a navigation on the left): Action Center (since M9.2, order 5, [SPEC-13 §2.4](SPEC-13-action-center-notices.md#24-the-view); hidden while the `actions` switch is off), Roster, Professions, Reputation, Bank, Raid (since M11.7; `raid` switch of `Core/Features.lua`, turned on in M11.8), Handbook (since M11.3, order 55, [SPEC-15 §5](SPEC-15-guild-handbook-loot.md#5-the-reader-m113); same switch, with the number of updated pages as a badge), Settings, with the 2 pt indicator under the active tab ([`ui-style.md` §3](ui-style.md#3-the-views-as-tabs)). The tabs of milestones not yet ready do not appear: each view registers itself (`Shell:RegisterView`) when it exists; with no views (M1) the panel shows a welcome text. The view chosen last is remembered per character. A view that raises an error at construction shows an error text in its place and does not remove the others; a new click on its tab retries ([SPEC-09 §5](SPEC-09-quality-release.md#5-polish-and-performance-m63)). A view's count (the pending bank requests) is a badge on its tab, no longer "(n)" in the name. **Excess tabs** (M9.10: with the M9 views they are eight, nine for officers): the space is the width of the bar minus the search box (reserved even when the open view does not search, so the tabs do not move) and, in the Guild window, *Pop out*. If the tabs do not fit they tighten (10 pt per side instead of 16); if they still do not fit, those without room go into the menu of a last tab **More** / **Altro**, which carries the sum of their counts; the active tab always stays on the bar.
 - **To the right of the tabs**: the search (name, profession, item), visible while the open view can search, and the text goes to that view; there is a single box, and the Shell remembers the text **of each view** and puts it back on page change (review 2026-12-02, UI-02: before, it showed the previous page's text). A view that changes its own search by itself uses `Shell:SetSearchText(id, text)`; in the Guild window the **Pop out** button that opens the same view in the wider standalone window. **Sync status** (last update, members with the addon online): in the Guild window in a thin row at the bottom of the panel, in the standalone window under the title.
 - **The *Refresh* button** (issue #569), to the left of **?** on every page (`Shell:RefreshPage`). It redraws the page without rebuilding it (what has been typed or chosen stays). On a guild page it also asks right away, without the usual waits: the member list, `HELLO` (`Sync:SendHello(true)`, at most one a minute: `Transport.RATE.HELLO_CLICK`), and what the page asks for itself (`def.onRefresh`: `GASK`, `RASK`, the open recipe list, the *Played with*); it forgets the waits of `RequestSet` and of the guides. During the request it shows an hourglass and is off for 10 seconds (`Shell.REFRESH_EVERY`, the only protection against repeated clicks), then redraws again. The pages of Personal and Settings, in demo and without a guild only redraw. Automatic requests do not change.
@@ -33,7 +33,7 @@ Implementation (`UI/GuildTab.lua`, M1.8):
 
 ## 3. Standalone window
 
-The same panel in a movable, resizable window, opened by `/accord`, by the AddOn Compartment, by a hotkey or by the Pop out button. It remembers position and size per character (1380 × 720 the first time since 2026-11-27, never wider than the screen, it was 920 × 600; minimum 720 × 460, maximum 1600 × 1000; a saved size outside these limits is brought back in), closes with Esc. Since 2026-11-29 (the window "stuck" to the edges in the game) it always stays entirely on screen and never larger than it: it moves by as much as the pointer moves (not with the client's `StartMoving`, which kept the grab point and left it stuck on the edge until the pointer came all the way back), the handle stops at the edges, and the position is saved as the window's centre relative to the centre of UIParent (`{ point = "CENTER", x, y, v = 1 }`), brought back inside the screen on opening, on every scale or resolution change and after a resize; a position saved earlier is converted once to the same point. `/accord resetwindow` brings it back to the default size at the centre. The content is only one and passes from one container to the other: Pop out moves it from the tab to the window; a click on the tab, or **Pop in** in the title bar, brings it back and closes the window (which thus does not stay open and empty). Pop in appears only while the Guild window is open on the guild: the addon never opens Blizzard's window. Without a guild `/accord` says "You are not in a guild." and opens nothing; on leaving the guild window and panel close.
+The same panel in a movable, resizable window, opened by `/accord`, by the AddOn Compartment, by a hotkey or by the Pop out button. It remembers position and size per character (1600 × 720 the first time and at least 796 × 460 with the pages in the menu at the side, 1380 × 720 and at least 720 × 460 with the tabs at the top: issue #755, `Window.DefaultWidth`, `Window.MinWidth`; never wider than the screen; maximum 1600 × 1000; a saved size outside these limits is brought back in), closes with Esc. Since 2026-11-29 (the window "stuck" to the edges in the game) it always stays entirely on screen and never larger than it: it moves by as much as the pointer moves (not with the client's `StartMoving`, which kept the grab point and left it stuck on the edge until the pointer came all the way back), the handle stops at the edges, and the position is saved as the window's centre relative to the centre of UIParent (`{ point = "CENTER", x, y, v = 1 }`), brought back inside the screen on opening, on every scale or resolution change and after a resize; a position saved earlier is converted once to the same point. `/accord resetwindow` brings it back to the default size at the centre. The content is only one and passes from one container to the other: Pop out moves it from the tab to the window; a click on the tab, or **Pop in** in the title bar, brings it back and closes the window (which thus does not stay open and empty). Pop in appears only while the Guild window is open on the guild: the addon never opens Blizzard's window. Without a guild `/accord` says "You are not in a guild." and opens nothing; on leaving the guild window and panel close.
 
 Since M6.12 the window is an addon frame without a Blizzard template ([`ui-style.md` §3](ui-style.md#3-the-views-as-tabs)): theme panel with radius 12 and shadow, 52 pt title bar (round logo, "AZEROTH ACCORD" in Orbitron, sync status below, *Guild window* (before, *Pop in*; since 2026-11-30 always visible to those in a guild, opens the game's Guild window on click: [`ui-style.md`](ui-style.md#3-the-views-as-tabs)), close; it is dragged by the bar), the tabs below, the resize handle at the bottom right with an addon icon.
 
@@ -67,7 +67,7 @@ The **Settings** view (`/accord settings`) and an **Azeroth Accord** panel in th
 
 | Tab | Content | Where saved |
 |---|---|---|
-| Appearance (M6.14) | theme (Nebula, Aurora, Accord), neon effects, animations, font (Accord's or the game's); a change shows immediately and holds for all the account's characters ([`ui-style.md`](ui-style.md) §2) | `account.settings.theme`, `.effects`, `.animations`, `.font` |
+| Appearance (M6.14) | theme (Nebula, Aurora, Accord), neon effects, animations, the pages of a section at the side or at the top ([§10](#10-the-side-menu-of-pages-issue-755), `account.settings.pageMenu`), font (Accord's or the game's); a change shows immediately and holds for all the account's characters ([`ui-style.md`](ui-style.md) §2) | `account.settings.theme`, `.effects`, `.animations`, `.font` |
 | Contacts | BattleTag (read from the game) and typed Discord name; always shared with the guild, no switch (D3) | `account.settings.discord` |
 | Main character | the main among the account's characters on the realm (menu); it leads the group in the grouped Roster and in the card | `mains[<realm>]` ([SPEC-05 §3](SPEC-05-roster-alts-contacts.md)) |
 | Notifications | `notifyOfficer` (officers only: a chat line for every new bank request) and `notifyDecision` (a line when one's own request is approved, rejected or delivered); both on by default. Turning them off removes nothing from the counter on the tab or from the Bank view. With the `actions` switch the card also has the per-module outputs (chat, box, sound: [SPEC-13 §3](SPEC-13-action-center-notices.md#3-notices-m93)) and the quiet hours ([SPEC-13 §4](SPEC-13-action-center-notices.md#4-quiet-hours-m94), `account.settings.quiet`) | `account.settings.notifyOfficer`, `account.settings.notifyDecision` |
@@ -174,10 +174,11 @@ Each type is read once and kept until its data changes (Bus events) or the panel
 
 Code: `Data/GlobalSearch.lua`, `UI/GlobalSearch.lua`. Test: `Tests/test_global_search.lua`. To verify in game: layout and widths in the nine languages, the title bar at the minimum width, the timings with a large guild. Choices to confirm: [SPEC-10 Q269](SPEC-10-risks-open-questions.md).
 
-## 10. The side menu of pages (issue #755, approved, not built yet)
+## 10. The side menu of pages (issue #755)
 
-> **Approved by the owner on 2026-12-20, with every recommended answer. Nothing of it is built**: §2 and §9 describe the addon. The look and the
-> widths are in [ui-style §9.11.1](ui-style.md#9111-the-side-menu-of-pages-issue-755-approved-not-built-yet), with the images. The answers:
+> **Approved by the owner on 2026-12-20, with every recommended answer. Built: steps 1, 2 and 3 of §10.6** (the widget, the shell with the setting,
+> the views in the menu); steps 4, 5 and 6 are still to do. Not tried in the game. The look and the
+> widths are in [ui-style §9.11.1](ui-style.md#9111-the-side-menu-of-pages-issue-755), with the images. The answers:
 > [SPEC-10 Q300 to Q304](SPEC-10-risks-open-questions.md).
 
 A vertical menu at the left of the page, in place of the row of tabs and of *More* for the players who choose it (owner, 2026-12-20:
@@ -204,7 +205,7 @@ opens the first time (for Officers *To review* or *Queue*, today *To review* or 
 | Raid | none | Season `season`, Events `events`, Raid `raid`. *With the guild events, Events goes away* | 3, then 2 |
 | Community | Guild life | Handbook `handbook`, Polls `polls`, Kudos `kudos`, Legacy `legacy`, Sightings `rares` | 8 |
 | | Games | Bingo `bingo`, Quiz `quiz`, Secret Santa `santa` | |
-| Officers | Open work | To review `officers:toreview` (new engine), Queue `officers:queue` | 8, then 10 |
+| Officers | Open work | To review `officers:toreview` (new engine), Queue `officers:queue` | 7 (8 with the new engine), then 10 |
 | | Members | Inactive `officers:inactive`, Timeline `officers:timeline`, Security `officers:security`. *With the guild events: Attendance, Warnings* | |
 | | Recruitment | Applications `officers:applications`, Trials `officers:trials`, Public profile `officers:profile` | |
 | Settings | none | General `settings:settings`, What I share `settings:share`, Key `settings:key`, Officers' keys `settings:officerkeys` and Bring over `settings:changeover` (new engine), Community `settings:community`, Info `settings:info` | 4 to 7 |
@@ -227,14 +228,14 @@ Pages that show only with a switch off keep their place: `builds` (Community, *G
   anywhere does not change what the player closed. As icons there are no headings: all the pages show.
 - **Views of a page** show only under the open page, at the view seen last. A click on one shows it.
 - **A click on the open page** does what a click on the open tab does today: it builds again a view that failed, runs `onTabClick` (Recipes goes back to the
-  guild's recipes) and leaves the pill and the view where they are. `Widgets.SideMenu` ignores that click today, so this is part of step 1.
+  guild's recipes) and leaves the pill and the view where they are.
 - **Counts.** A page has its own; a closed category the sum of the pages that it hides; a page whose views show leaves the
   count to the view (Bank: *Inbox*), and takes it back when they do not. The rail keeps its sum. The dot of a page never opened (§8.4) follows the same rule.
 - **The button** at the start of the row at the top closes the menu to icons and opens it; its tooltip says which.
 - **Over the page** (a narrow panel): the button opens the menu above the page, over its side panels and under the global search. It closes with a page
   chosen, but stays while the chosen page has views, so that *Bank → Requests* is one opening; with Esc (`Widgets.HoldEscape`: the first Esc closes the menu,
   not the window); with a click beside it, which does not reach the page; and by itself when the panel passes 1100 points,
-  moves to the other window or hides, when another destination is chosen and when the global search opens.
+  moves to the other window or hides, when a page or another destination is opened from anywhere else and when the global search opens. A click on a category does not close it. The row at the top is covered too: a click there closes the menu first, and only its button answers.
 - **A destination with one page and no views** shows no menu and no button. Today there is none.
 - The whole list scrolls if it is too long (wheel and bar, `opts.scroll`), after the gaps and then the rows got smaller, and the open page is brought into view.
 - The strip of the demo and the panel of the global search stay as they are; the global search covers the menu too, as it covers the tabs today.
@@ -256,7 +257,7 @@ New keys with a default; nothing is converted, and an older version ignores them
 | From | Today | With the menu |
 |---|---|---|
 | `/accord <page>` and its older words | `Shell:OpenView` | the same; ids and `Shell.ALIASES` unchanged |
-| global search (§9) | `Shell:PageList` | the same list; the name of the category becomes a word that finds the page |
+| global search (§9) | `Shell:PageList` | the same list; the name of the category is a word that finds the page, as those of its help sentence |
 | notices, toasts, Action Center, login summary, links in pages | `OpenView`, `View:Open(mode)`, `Shell:PageShown` | the same; a link to a view (Bank, *Requests*) moves the pill to that view |
 | rail | `Shell:SelectDest` | the same: the page seen last |
 | last page at login, an id of before M13.7 | `Shell:DefaultKey` | the same |
@@ -274,8 +275,8 @@ from the chat. The global search (§9) is the way to reach any page with the key
 Each is one pull request. None touches the sync engines or shared data, but nothing is installed in the game before the trial of M31.3 ends.
 
 1. **The widget. Done (2026-12-20, branch `step/755-1-side-menu-widget`; the options are in §10.6.1).** `Widgets.SideMenu`: headings that close, the colours of ui-style §9.11.1 for the menu that asks for them (the page whose view is open too), the dot of a new page, the click on the open row. The other side menus and the shell do not change. Nothing visible changes in the game: no view asks for the options yet.
-2. **The shell.** `Shell.CATEGORIES`, the setting and its card, the menu beside `buildTabs` (one of the two shows; a change of the setting redraws the shell without `/reload`), the three forms, what is remembered, counts and dots, the new least width and the new default width of the window (1600, Q302); the category names in the nine languages; the comments of `UI/Shell.lua`. The tabs, *More* and `TabReserve` stay; `Widgets.Tabs` gets the icons alone with a tooltip (`opts.iconOnly`), and the open page's name after them.
-3. **Views into the menu** (Q300): a view tells the shell its `sections()` and shows its own menu only with the tabs at the top; Bank, Reputation, Progress, Over time, Played with, To-do, then Market, whose three views need an icon each from the atlas (ui-icons). Released together with step 2: alone, that one would show two menus side by side.
+2. **The shell. Done (2026-12-20, with step 3 in one pull request, branch `step/755-2-3-side-menu-shell`; what was built is in §10.6.2).** `Shell.CATEGORIES`, the setting and its card, the menu beside `buildTabs` (one of the two shows; a change of the setting redraws the shell without `/reload`), the three forms, what is remembered, counts and dots, the new least width and the new default width of the window (1600, Q302); the category names in the nine languages; the comments of `UI/Shell.lua`. The tabs, *More* and `TabReserve` stay; `Widgets.Tabs` gets the icons alone with a tooltip (`opts.iconOnly`), and the open page's name after them.
+3. **Views into the menu (Q300). Done (2026-12-20, with step 2).** A view tells the shell its `sections()` and shows its own menu only with the tabs at the top; Bank, Reputation, Progress, Over time, Played with, To-do, then Market, whose three views need an icon each from the atlas (ui-icons: *Wishlist* `star`, *Demand* `analytics`, *Board* `storefront`, the icon that the board's notices already have).
 4. **Lists in a narrow page**: Recipes, Levelling, Diary and the steps of the public profile become a menu in the toolbar under 700.
 5. **The card around every page** (Q303), drawn by the shell in one place; a page with cards of its own has none.
 6. **The manual**: the wiki, `ui-style.md` §3 and §9.11, §2, §8.4 and §9 here, SPEC-30 §9.1, the images, the checklist for the game.
@@ -303,7 +304,29 @@ Colours, the three themes and every colour-vision mode: **the open row** is the 
 
 Choices that the specification left open, taken from ui-style and the existing widgets: the heading's chevron is 16 points at the left and its name starts at 32 (the Bank's rows have the icon at 24 and the name at 46); a heading under the pointer is orange with the same layer as a page, because it is clickable; the dot of a heading that hides a new page uses the dot of a page, and goes away under a count as the dot of a tab does; in the narrow form the line is also drawn before a page without a category that follows one with a category.
 
+#### 10.6.2 The shell and the views as built (steps 2 and 3)
+
+| What | Where |
+|---|---|
+| the choice | `account.settings.pageMenu` (`Config.PAGE_MENUS`), `Shell.MenuAtSide()`, *Settings → Appearance → Pages of a section*, a segmented choice above *Names in the side bar*. `Shell:PageMenuChanged` draws the window again; a page with views also draws itself again (`Shell:RedrawPage`), because its own menu comes or goes. `Window:ApplyPageMenu` changes the least and the default width |
+| the form | `Shell:Arrange`, run **before** the view is built or shown: it reads the pages once, decides *open*, *as icons* or no menu (`content.menuForm`; `menuForced` when the panel is narrow) and anchors the menu and the page only if something changed. So a page is never laid out twice. The limit is 1036 points at the right of the rail (`MENU_OPEN_MIN`): a panel of 1100, or 1116 with the names in the rail |
+| the rows | `Shell:DrawMenu`, from `Shell:PageList`, the counts, the dots and the views. It compares what it would show with what shows, and does not touch the widget when nothing changed |
+| over the page | a frame named `AzerothAccordPageMenu` under the menu: the scrim, the click beside it, Esc. `Shell:ToggleMenu`, `Shell:CloseMenu` |
+| the row at the top | `Shell:DrawWay`: the button, the destination, the page; as icons *category · page · view*. The category is left out when it has no room; a view with the same name as its page (To-do and Tasks, in four languages) is said once |
+| the views of a page | a view registers `sections()` (the list and the open one, a plain read that runs before the view is built) and `showSection(id)`; its own menu goes through `Shell.OwnMenu`, which hides it at the side and gives its room to the card; it calls `Shell:SectionsChanged(id)` when it has drawn itself |
+| the counts | a page's count less those of its views that show: the Bank's is on *Inbox*, and nothing is counted twice |
+| the tabs at the top | `Widgets.Tabs` with `opts.iconOnly`; when the room is short: the name of the open page goes, then 48 becomes 40, then *More*, with icon and name (`Widgets.Menu` items take an `icon`) |
+
+**The least width of the content.** A page with views counted its own menu in the 700 points under which it shows less. At the side that menu is not in the page, so the limit is 500, the same content as before.
+
+**The work**, measured offline in Lua instructions over the 120 steps of one session (a guild of 60, the Guild Master: the window opened twice, every page for the first time and again, the rail, the counts): 19.50 million before, 18.47 with the menu, 18.18 with the tabs; the first opening 1.05, 0.95 and 0.98 million; every page is built and drawn as many times as before. The list of the pages is read once instead of twice.
+
+**The names in 208 points**, measured with the addon's fonts on the 828 names of pages, views and categories in the nine languages: four do not fit and end in dots, whole in the tooltip: the MOTD history in German (188 of 138), French (174) and Russian (156), *Guild addons* in Spanish (146). Every view (128) and every category (152) fits.
+
 ### 10.7 Tests
+
+Built with steps 2 and 3: `Tests/test_page_menu.lua` (the pages for each role, the categories, the forms, the views, the setting, every way in with both values), `Tests/test_ui_shell.lua` (the rail and the pages with both values, the tabs with their icon alone). The helper that does not care about the form is `Pages` (`Tests/lib/harness.lua`); a group asks for the tabs with `M.pageMenu = "top"`, and `AZACCORD_PAGES=top` runs any test file with the tabs.
+
 
 - the setting: both values, the change while the window is open and a page with views shows, the page and what is typed in it stay; every test of the pages and of the ways in runs with both values;
 - the pages: every registered view has a destination, and a category where its destination has some; the list of §10.1, for a member, an officer, the Guild Master and without a guild; no page twice, none lost with any switch off;
@@ -315,8 +338,6 @@ Choices that the specification left open, taken from ui-style and the existing w
 - the pages at 624 points and the page in the guild window: nothing over anything else (`Tests/test_window.lua`, the tests of each view);
 - the nine languages: the keys, and which names do not fit in 208;
 - the click on the open page: a failed view built again, `onTabClick` run, pill and view unchanged; the first row of each destination is the page that it opens.
-
-The tests that read `content.tabs` today are in 12 files of `Tests/` beside `test_ui_shell.lua`. They go on with `"top"`, except where they read the label of a tab; what does not depend on the form moves to a helper that opens a page.
 
 **To look at in the game**: the room in the guild window's panel, the menu at the smallest window with all the pages of Personal and Officers, the tooltips, Esc.
 

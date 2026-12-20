@@ -36,6 +36,9 @@ local function changedFields(before, now)
 	return changed
 end
 
+local function pageMenu() return Shell().content.menu end
+local pageKeys, pageRow, openPage = Pages.Keys, Pages.Row, Pages.Open   -- the tabs or the menu (issue #755)
+
 local function L() return LibStub("AceLocale-3.0"):GetLocale("AzerothAccord", true) end
 
 describe("the refresh button of a page (#569)", function()
@@ -172,9 +175,9 @@ describe("GT-03: the Accord tab opens the Accord window (owner, 2026-11-26)", fu
 		falsy(Tab():IsPanelShown(), "no panel inside the guild window")
 		falsy(Tab().tab:GetChecked())
 		falsy(cf:IsShown(), "the guild window is closed")
-		-- its top left corner at (120, 800), anchored by its centre (fix 2026-11-29): 1380 x 720 on a 1920 x 1080 screen
+		-- its top left corner at (120, 800), anchored by its centre (fix 2026-11-29): 1600 x 720 on a 1920 x 1080 screen
 		local point, _, relPoint, x, y = A().Window:Frame():GetPoint(1)
-		eq(point, "CENTER"); eq(relPoint, "CENTER"); eq(x, 120 + 690 - 960); eq(y, 800 - 360 - 540)
+		eq(point, "CENTER"); eq(relPoint, "CENTER"); eq(x, 120 + 800 - 960); eq(y, 800 - 360 - 540)
 		isNil(A().Config:Get("char.ui.windowPos"), "a place the player did not choose is not saved")
 	end)
 
@@ -436,13 +439,13 @@ describe("the standalone window (SPEC-04 §3, ui-style.md §3)", function()
 		Mock.Slash("/accord")
 		local f = Win().frame
 		truthy(f:IsMovable()); truthy(f:IsResizable()); truthy(f._clamped)
-		deepEq(f._bounds, { 720, 460, 1600, 1000 })
-		eq(f:GetWidth(), 1380); eq(f:GetHeight(), 720)
+		deepEq(f._bounds, { 796, 460, 1600, 1000 })
+		eq(f:GetWidth(), 1600); eq(f:GetHeight(), 720)
 		eq(f.grip.icon:GetTexture(), A().Assets.textures.icons.path, "the grip is the kit's icon, no Blizzard texture")
 		Mock.cursor.x, Mock.cursor.y = 0, 0
 		Mock.RunScript(f.titleBar, "OnDragStart", "LeftButton")
 		truthy(f.drag, "dragging the title bar moves the window (with the pointer: Tests/test_window.lua)")
-		Mock.MoveCursor(-200, 100)
+		Mock.MoveCursor(-100, 100)
 		Mock.RunScript(f.titleBar, "OnDragStop")
 		falsy(f.drag)
 		Mock.RunScript(f.grip, "OnMouseDown")
@@ -453,23 +456,23 @@ describe("the standalone window (SPEC-04 §3, ui-style.md §3)", function()
 		Mock.Reload()
 		Mock.Slash("/accord")
 		local point, _, _, x, y = Win().frame:GetPoint(1)
-		eq(point, "CENTER"); eq(x, -200); eq(y, 100)
+		eq(point, "CENTER"); eq(x, -100); eq(y, 100)
 		eq(Win().frame:GetWidth(), 1000); eq(Win().frame:GetHeight(), 640)
 		Win():ResetPosition()
-		eq(Win().frame:GetWidth(), 1380)
+		eq(Win().frame:GetWidth(), 1600)
 		isNil(AzerothAccordCharDB.ui.windowPos)
 	end)
 
 	it("a size saved below today's minimum opens at the minimum", function()
 		A().Config:Set("char.ui.windowSize", { w = 640, h = 400, v = 3 })
 		Mock.Slash("/accord")
-		eq(Win().frame:GetWidth(), 720); eq(Win().frame:GetHeight(), 460)
+		eq(Win().frame:GetWidth(), 796); eq(Win().frame:GetHeight(), 460)
 	end)
 
-	it("a size saved before the wider default (2026-11-27) is not reused: the window opens at 1380 x 720", function()
+	it("a size saved before the wider default (2026-11-27) is not reused: the window opens at the default", function()
 		A().Config:Set("char.ui.windowSize", { w = 920, h = 600 })
 		Mock.Slash("/accord")
-		eq(Win().frame:GetWidth(), 1380); eq(Win().frame:GetHeight(), 720)
+		eq(Win().frame:GetWidth(), 1600); eq(Win().frame:GetHeight(), 720)
 	end)
 
 	it("the default never opens wider than the screen", function()
@@ -550,7 +553,7 @@ describe("the standalone window (SPEC-04 §3, ui-style.md §3)", function()
 end)
 
 describe("the panel in the guild window (ui-style.md §3, ADR 0003)", function()
-	before_boot(function(M) guild() panelMode() end)
+	before_boot(function(M) guild() panelMode() M.pageMenu = "top" end)
 
 	it("is the addon's own frame with the theme's fill, the same tabs, no title bar, Pop out and the sync state", function()
 		Mock.communities.Open()
@@ -588,8 +591,9 @@ describe("the panel in the guild window (ui-style.md §3, ADR 0003)", function()
 	end)
 end)
 
-describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", function()
-	before_boot(function(M) guild() end)
+for _, where in ipairs({ "top", "side" }) do describe("the rail and the pages (SPEC-04 §2, §10, ui-style.md §9.11, M13.7), at the " .. where, function()
+	before_boot(function(M) guild() M.pageMenu = where end)
+	local top = where == "top"
 
 	local function rail() return Shell().content.rail end
 	local function item(id) return rail().items[id] end
@@ -599,6 +603,7 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		Shell().views = {}   -- the views register themselves: here none exists
 		Mock.Slash("/accord")
 		isNil(Shell().content.tabs)
+		falsy(pageMenu() and pageMenu():IsShown())
 		deepEq(rail().order, {})
 		truthy(Shell().content.empty:IsShown())
 		eq(Shell().content.empty.title:GetText(), "Welcome to Azeroth Accord")
@@ -620,6 +625,8 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		eq(content.dest, "economy")
 		eq(content.bar.title:GetText(), "Economy", "the destination's name at the start of the row")
 		isNil(content.tabs, "a destination with one page has no tabs")
+		falsy(pageMenu() and pageMenu():IsShown(), "nor a menu")
+		falsy(content.bar.menu:IsShown(), "nor its button")
 		truthy(item("economy").active)
 		isNil(item("economy").indicator, "nothing behind the active icon")
 		eq((item("economy").icon:GetVertexColor()), (A().Theme.Color("accent-text")), "the active icon in the accent")
@@ -637,17 +644,21 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		eq(AzerothAccordCharDB.ui.lastView, "roster")
 		-- a second page of the Guild destination: now the row has tabs, after the name
 		Shell():RegisterView("reputation", { label = "Reputation", order = 3, build = function() end })
-		local tabs = content.tabs
-		notNil(tabs)
-		eq(tabs:GetParent(), content.bar)
-		deepEq(tabs.order, { "roster", "reputation" })
-		eq(tabs.buttons.roster.label:GetText(), "Roster")
-		eq(tabs:Active(), "roster")
-		truthy(tabs.indicator:IsShown(), "the active tab has the accent indicator (ui-style §9.6)")
+		deepEq(pageKeys(), { "roster", "reputation" })
+		eq(pageRow("roster").label:GetText(), "Roster")
+		eq(openPage(), "roster")
 		eq(content.bar:GetHeight(), 48)
-		isNil(tabs.buttons.reputation.ring, "no box (M12.7)")
-		isNil(tabs.buttons.reputation.fill, "no fill")
-		tabs.buttons.reputation:Click()
+		if top then
+			local tabs = content.tabs
+			eq(tabs:GetParent(), content.bar)
+			truthy(tabs.indicator:IsShown(), "the active tab has the accent indicator (ui-style §9.6)")
+			isNil(tabs.buttons.reputation.ring, "no box (M12.7)")
+			isNil(tabs.buttons.reputation.fill, "no fill")
+		else
+			isNil(content.tabs)
+			truthy(pageMenu():IsVisible())
+		end
+		pageRow("reputation"):Click()
 		eq(Shell().selected, "reputation")
 		eq(AzerothAccordCharDB.ui.lastView, "reputation")
 		-- back to the economy and to the guild: the rail opens the page shown last
@@ -655,7 +666,7 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		isNil(content.tabs)
 		item("guild"):Click()
 		eq(Shell().selected, "reputation")
-		eq(content.tabs:Active(), "reputation")
+		eq(openPage(), "reputation")
 	end)
 
 	it("the rail shows icons only, the name in a tooltip in the icon's colour; the setting puts the names under them", function()
@@ -800,7 +811,7 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		economy = { "bank", "market", "goals" },
 		community = { "handbook", "polls", "kudos", "legacy", "bingo", "quiz" },   -- the builds left it (M18.14)
 		build = { "build", "talents", "gear", "stats", "guides" },                 -- the Builds destination (M18.8, on since M18.14)
-		personal = { "characters", "search", "timers", "progress", "overtime", "diary", "partners", "todo", "blacklist" },  -- the Personal destination (M19.2, on since M19.7; Played with M19.9, Blacklist M19.10, Over time M19.11, Diary M19.13, To-do M19.14)
+		personal = { "characters", "search", "timers", "progress", "todo", "overtime", "diary", "partners", "blacklist" },  -- the Personal destination (M19.2, on since M19.7; Played with M19.9, Blacklist M19.10, Over time M19.11, Diary M19.13, To-do M19.14)
 		settings = { "settings:settings", "settings:share", "settings:community", "settings:info" },
 	}
 
@@ -816,13 +827,8 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 			item(dest):Click()
 			eq(Shell().content.dest, dest)
 			for _, key in ipairs(MAP[dest]) do
-				local tabs = Shell().content.tabs
-				if #MAP[dest] > 1 then
-					tabs.buttons[key]:Click()
-					eq(tabs:Active(), key, key)
-				else
-					isNil(tabs, dest .. ": one page, only the name")
-				end
+				pageRow(key):Click()
+				eq(openPage(), key, key)
 				local id = Shell().SplitKey(key)
 				eq(Shell().selected, id)
 				eq(Shell():KeyOf(id), key)
@@ -844,11 +850,10 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 
 	it("the active page is in its tab and its destination at a glance; the page is remembered as view:page", function()
 		Mock.Slash("/accord settings")
-		local tabs = Shell().content.tabs
 		eq(Shell().content.bar.title:GetText(), "Settings")
-		deepEq(tabs.order, { "settings:settings", "settings:share", "settings:community", "settings:info" })
-		eq(tabs.buttons["settings:settings"].label:GetText(), "General")
-		tabs.buttons["settings:info"]:Click()
+		deepEq(pageKeys(), { "settings:settings", "settings:share", "settings:community", "settings:info" })
+		eq(pageRow("settings:settings").label:GetText(), "General")
+		pageRow("settings:info"):Click()
 		eq(AzerothAccordCharDB.ui.lastView, "settings:info")
 		truthy(item("settings").active)
 		eq(A().SettingsView.frame.pageId, "info")
@@ -856,7 +861,7 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		-- so its requests (ShowMine) open on that page, in its right half.
 		Mock.Slash("/accord quests")
 		A().GroupsView:ShowMine()
-		eq(Shell().content.tabs:Active(), "groups:list")
+		eq(openPage(), "groups:list")
 		eq(AzerothAccordCharDB.ui.lastView, "groups:list")
 		eq(A().GroupsView.side, "mine")
 		-- after /reload the same page opens
@@ -864,7 +869,7 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		T.boot(function(M) guild() AzerothAccordCharDB = saved end)
 		Mock.Slash("/accord")
 		eq(Shell().selected, "groups")
-		eq(Shell().content.tabs:Active(), "groups:list")
+		eq(openPage(), "groups:list")
 	end)
 
 	it("an old remembered view (before M13.7) opens its page; one that cannot show falls back to the first", function()
@@ -911,11 +916,11 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		deepEq(rail().order, { "home", "personal", "guild", "groups", "professions", "economy", "build", "raid", "community",
 			"officers", "settings" })
 		item("officers"):Click()
-		local tabs = Shell().content.tabs
 		eq(Shell().content.bar.title:GetText(), "Officers")
-		truthy(#tabs.order >= 2)
-		for _, key in ipairs(tabs.order) do
-			tabs.buttons[key]:Click()
+		local order = pageKeys()
+		truthy(#order >= 2)
+		for _, key in ipairs(order) do
+			pageRow(key):Click()
 			truthy(Shell().views.officers.frame:IsVisible(), key)
 			eq(A().OfficersView.pageId, select(2, Shell().SplitKey(key)))
 		end
@@ -948,7 +953,7 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		contains(frame.errorText:GetText(), "clicking its tab again tries again")
 		Mock.ClearErrors()   -- the error went to the game's handler, as it should
 		fail = false
-		Shell().content.tabs.buttons.reputation:Click()
+		pageRow("reputation"):Click()
 		isNil(Shell().views.reputation.failed)
 		truthy(Shell().views.reputation.frame ~= frame)
 	end)
@@ -960,10 +965,9 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		Shell():RegisterView("reputation", { label = "Reputation", order = 2, build = function() end, badge = function() return m end })
 		Shell():RegisterView("bank", { label = "Bank", order = 4, build = function() end, badge = function() return n end })
 		Mock.Slash("/accord roster")
-		local tabs = Shell().content.tabs
-		eq(tabs.buttons.reputation.label:GetText(), "Reputation", "the count is a badge, not part of the label")
-		eq(tabs.buttons.reputation.badge.label:GetText(), "2")
-		isNil(tabs.buttons.roster.badge)
+		eq(pageRow("reputation").label:GetText(), "Reputation", "the count is a badge, not part of the label")
+		eq(pageRow("reputation").badge.label:GetText(), "2")
+		isNil(pageRow("roster").badge)
 		eq(item("economy").badge.label:GetText(), "3")
 		eq(item("guild").badge.label:GetText(), "2")
 		eq(item("guild").badge.tone, "err", "the M3 badge")
@@ -1006,7 +1010,7 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		eq(content.rail.items.guild.name, "Gilda")
 		Shell():OpenView("settings")
 		eq(content.bar.title:GetText(), "Impostazioni")
-		eq(content.tabs.buttons["settings:settings"].label:GetText(), "Generali")
+		eq(pageRow("settings:settings").label:GetText(), "Generali")
 		eq(content.bar.searchField.placeholder:GetText(), "Cerca")
 		eq(content.bar.popOut:GetWidth(), 32, "an icon alone")
 		Mock.RunScript(content.bar.popOut, "OnEnter")
@@ -1016,10 +1020,10 @@ describe("the rail and the pages (SPEC-04 §2, ui-style.md §9.11, M13.7)", func
 		eq(Win().frame.titleBar.popIn:GetLabel(), "Finestra gilda")
 		eq(Win().frame.titleBar.title:GetText(), "AZEROTH ACCORD")
 	end)
-end)
+end) end
 
 describe("a theme change repaints the shell without /reload", function()
-	before_boot(function(M) guild() end)
+	before_boot(function(M) guild() M.pageMenu = "top" end)
 
 	it("window, title bar, tabs, status and the guild panel follow Theme.Apply", function()
 		local Th = A().Theme
@@ -1061,8 +1065,8 @@ describe("the diagnostics box", function()
 	end)
 end)
 
-describe("the icons of the page tabs (usability pass, 2026-11-30)", function()
-	before_boot(function(M) guild() end)
+describe("the icons of the page tabs (usability pass, 2026-11-30; alone since issue #755)", function()
+	before_boot(function(M) guild() M.pageMenu = "top" end)
 
 	it("every page of every destination has an icon of the atlas, filled on the open one", function()
 		local Shell, Assets = AzerothAccord.Shell, AzerothAccord.Assets
@@ -1159,25 +1163,65 @@ describe("the icons of the page tabs (usability pass, 2026-11-30)", function()
 		eq(Shell:HelpLines()[2], L()["PAGEHELP_SET_INFO"])
 	end)
 
-	it("drops the icons before a tab goes behind More", function()
-		local Shell = AzerothAccord.Shell
+	it("the tabs show their icon alone; the name, the count and the word of a new page are in the tooltip", function()
+		local Shell, W = AzerothAccord.Shell, AzerothAccord.Widgets
 		Mock.Slash("/accord roster")
 		local tabs = Shell.content.tabs
 		tabs:SetWidth(1400) tabs:Layout()
-		local wide = 0
-		for _, id in ipairs(tabs.order) do wide = wide + tabs.buttons[id].w end
-		tabs:SetWidth(wide + (tabs.reserve or 0) - #tabs.order * 24) tabs:Layout()
-		truthy(tabs.bare, "no room for the icons")
-		falsy(tabs.buttons.roster.icon:IsShown())
-		eq(#tabs.overflow, 0, "every tab is still on the bar")
+		local function tip(id)
+			Mock.RunScript(tabs.buttons[id], "OnEnter")
+			local lines = W.Tooltip.Lines()
+			eq((tabs.buttons[id].icon:GetVertexColor()), (A().Theme.Color("accent-text")), "under the pointer")
+			Mock.RunScript(tabs.buttons[id], "OnLeave")
+			return lines[1]
+		end
+		for _, id in ipairs(tabs.order) do
+			local b = tabs.buttons[id]
+			truthy(b.icon:IsShown(), id)
+			falsy(b.label:IsShown(), id)
+			eq(b.w, W.TAB_ICON, id)
+		end
+		eq(tip("roster"), "Roster")
+		eq(tip("mentors"), "Mentors (new)", "never opened: the dot's word")
+		eq((tabs.buttons.mentors.icon:GetVertexColor()), (A().Theme.Color("text-2")), "back when the pointer leaves")
+		tabs:SetBadge("mentors", "3")
+		eq(tip("mentors"), "Mentors (3)", "the count takes the dot's place")
+		falsy(tabs.buttons.mentors.dot:IsShown())
+		eq(select(2, tabs.buttons.mentors.badge:GetPoint(1)), tabs.buttons.mentors.icon, "at the corner of the icon")
+	end)
+
+	it("the open page's name follows the tabs, in the accent, and is the first thing to go; then the tabs get closer", function()
+		local Shell, W = AzerothAccord.Shell, AzerothAccord.Widgets
+		Mock.Slash("/accord roster")
+		local tabs = Shell.content.tabs
 		tabs:SetWidth(1400) tabs:Layout()
-		falsy(tabs.bare)
-		truthy(tabs.buttons.roster.icon:IsShown())
+		local name, n = tabs.openName, #tabs.order
+		truthy(name:IsShown())
+		eq(name:GetText(), "Roster")
+		eq((name:GetTextColor()), (A().Theme.Color("accent-text")))
+		local x = tabs.buttons.profile.x
+		tabs.buttons.reputation:Click()
+		eq(tabs.openName:GetText(), "Reputation")
+		eq(tabs.buttons.profile.x, x, "the icons never move")
+		tabs:SetWidth(tabs.reserve + n * W.TAB_ICON) tabs:Layout()
+		falsy(name:IsShown(), "no room for the name")
+		eq(tabs.buttons.roster.w, W.TAB_ICON)
+		tabs:SetWidth(tabs.reserve + n * W.TAB_ICON_TIGHT) tabs:Layout()
+		eq(tabs.buttons.roster.w, W.TAB_ICON_TIGHT)
+		eq(#tabs.overflow, 0, "every tab is still on the bar")
+		tabs:SetWidth(tabs.reserve + n * W.TAB_ICON_TIGHT - 1) tabs:Layout()
+		truthy(#tabs.overflow > 0, "then the last ones go behind More")
+		tabs.more:Click()
+		local menu = W.Menu.frame
+		truthy(menu.rows[1].check:IsShown(), "with their icon")
+		deepEq(menu.rows[1].check._texCoord, { A().Assets.IconCoords(Shell.PAGE_ICONS[menu.items[1].id]) })
+		contains(menu.rows[1].label:GetText(), tabs.buttons[menu.items[1].id].label:GetText(), "and their name")
+		W.Menu.Hide()
 	end)
 end)
 
 describe("more pages than the row has room for (M9.10; the Guild destination, M13.7)", function()
-	before_boot(function(M) guild() end)
+	before_boot(function(M) guild() M.pageMenu = "top" end)
 
 	-- The mock measures a text at 6 points a letter and knows no anchored width: the width of the bar is given here.
 	local function open(width)

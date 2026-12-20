@@ -164,7 +164,6 @@ end
 function View:SetMode(id)
 	if not self.MODE_LABEL[id] or id == self.mode then return false end
 	self.mode = id
-	if self.frame and self.frame.modes then self.frame.modes:Select(id) end
 	self:Redraw()
 	return true
 end
@@ -291,6 +290,13 @@ local function setupRow(row)
 	row:HookScript("OnLeave", function() Widgets.Tooltip.Hide() end)
 end
 
+-- The modes as rows of the menu of pages (Shell:DrawMenu, issue #755) or of the page's own, and the open one.
+function View:Sections()
+	local items = {}
+	for i, id in ipairs(View.MODES) do items[i] = { id = id, text = L[View.MODE_LABEL[id]], icon = View.MODE_ICON[id] } end
+	return items, self.mode
+end
+
 -- The modes in a side menu with their icons, the open one in a card beside it, as the Bank (owner, 2026-12-01).
 function View.build(f)
 	View.frame = f
@@ -336,17 +342,13 @@ end
 
 -- Icons only in the panel inside the guild window and in a narrow page.
 function View.Layout(f)
-	local width = f:GetWidth() or 0
-	local content = ns.Shell and ns.Shell.content
-	f.modes:SetNarrow((content and content.mode == "tab") or (width > 0 and width < View.NARROW_WIDTH))
+	ns.Shell.OwnMenu(f, f.modes, f.card, View.MENU_GAP, View.NARROW_WIDTH)
 end
 
 function View.refresh(f)
 	local mode, list = View.mode, nil
-	local items = {}
-	for i, id in ipairs(View.MODES) do items[i] = { id = id, text = L[View.MODE_LABEL[id]], icon = View.MODE_ICON[id] } end
-	f.modes:SetItems(items, mode)
 	View.Layout(f)
+	if not f.viewsAtSide then f.modes:SetItems(View:Sections()) end
 	if mode == "quests" then
 		list = View:QuestRows()
 		View.grid = nil
@@ -375,6 +377,7 @@ function View.refresh(f)
 	end
 	f.table:SetPoint("BOTTOMRIGHT", f.body, "BOTTOMRIGHT", 0, paged and View.PAGER_HEIGHT or 0)
 	f.table:SetData(list, true)
+	ns.Shell:SectionsChanged("progress")
 	View.drawn = (View.drawn or 0) + 1
 end
 
@@ -386,6 +389,7 @@ if ns.Shell then
 			f:SetScript("OnShow", function() View:Redraw() end)
 			View.refresh(f)
 		end,
+		sections = function() return View:Sections() end, showSection = function(id) return View:SetMode(id) end,
 		onSearch = function(text) View:SetSearch(text) end })
 end
 

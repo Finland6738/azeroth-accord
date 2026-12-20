@@ -202,7 +202,10 @@ describe("the frame", function()
 
 	it("in the Accord window the card opens in a detail window of its own beside it: the table keeps its width (owner, 2026-11-27)", function()
 		open()
+		local win = AzerothAccord.Window.frame
+		win.GetRight = function() return UIParent:GetWidth() - 500 end   -- room for the whole card
 		rowOf("Bob"):Click()
+		win.GetRight = nil
 		truthy(Card():IsShown())
 		truthy(Card().detached)
 		eq(V().inset, 0, "the table is not narrowed")

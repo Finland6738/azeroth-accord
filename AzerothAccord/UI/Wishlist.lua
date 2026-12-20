@@ -266,7 +266,7 @@ function mode.refresh(f)
 end
 
 if ns.MarketView then
-	ns.MarketView.AddMode("wishlist", { label = L["MARKET_MODE_WISHLIST"], order = 20, build = mode.build, refresh = mode.refresh,
+	ns.MarketView.AddMode("wishlist", { label = L["MARKET_MODE_WISHLIST"], icon = "star", order = 20, build = mode.build, refresh = mode.refresh,
 		available = function() return W() ~= nil and W().Enabled() end })
 end
 

@@ -12,6 +12,7 @@ Usage: python -X utf8 Tests/run_tests.py [filter] [-v] [--long] [--shard K/N] [-
   --long   also run the long scenarios (the 1000 logins of SPEC-11 §6.5: 3-5 GB of memory and a few minutes); the
            same as the environment variable AZACCORD_LONG=1. The "Long tests" workflow runs them
            (.github/workflows/long-tests.yml).
+AZACCORD_PAGES=top runs the tests with the pages of a section in the tabs at the top instead of the menu at the side (#755).
 Exit code: 0 all tests passed, 1 a test failed, 2 the harness could not start (lupa or libraries missing, bad TOC).
 
 Adapted from Azeroth Guild Finder (Tests/run_tests.py), same owner, GPL-3.0 (ADR 0018).
@@ -275,6 +276,7 @@ def main(argv):
         b"bitop": bitop,
         b"engine": os.environ.get("AZACCORD_ENGINE") == "1",   # the modules on the new sync engine: Tests/lib/engine_store.lua
         b"histories": int(os.environ.get("AZACCORD_HISTORIES", "0")) or None,   # Tests/test_engine_validity.lua
+        b"pages": b(os.environ["AZACCORD_PAGES"]) if os.environ.get("AZACCORD_PAGES") in ("side", "top") else None,   # issue #755
         b"sha256": lambda text: hashlib.sha256(bytes(text)).digest(),
     })
 

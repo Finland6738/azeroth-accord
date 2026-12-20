@@ -1,6 +1,7 @@
 -- MarketView: the "Market" view of the guild economy (M13.2; SPEC-17 §2.2). Lua 5.1.
--- The view has modes, chosen in the "Show" menu of its toolbar when there are several (Widgets.ModeMenu, M13.7); a mode
--- is { label, order, available() -> bool, build(frame), refresh(frame) }. The steps of M13 add theirs with View.AddMode:
+-- The view has modes: rows of the menu of pages under "Market" (View.Sections, issue #755) or, with the pages at the top,
+-- chosen in the "Show" menu of its toolbar when there are several (Widgets.ModeMenu, M13.7); a mode
+-- is { label, icon, order, available() -> bool, build(frame), refresh(frame) }. The steps of M13 add theirs with View.AddMode:
 -- Wishlist, Demand and Board (Orders, M13.2, is a page of the Professions destination since M13.7). Only with the switch
 -- "econ" (Core/Features.lua): off, there is no tab.
 --   View.AddMode(id, def), View:SetMode(id), View:Open(mode), View:SetSearch(text), View:Changed()
@@ -65,6 +66,13 @@ function View:Build(f)
 	self:Redraw()
 end
 
+-- The modes as rows of a menu, and the open one.
+function View:Sections()
+	local items = {}
+	for i, m in ipairs(self:ModeList()) do items[i] = { id = m.id, text = m.label, icon = m.icon } end
+	return items, self.mode
+end
+
 function View:Redraw()
 	local f = self.frame
 	if not f then return end
@@ -74,12 +82,11 @@ function View:Redraw()
 		current = list[1]
 		self.mode = current and current.id or "wishlist"
 	end
-	local items = {}
-	for i, m in ipairs(list) do items[i] = { id = m.id, text = m.label } end
-	f.bar:SetItems(items, self.mode)
-	f.bar:SetShown(#list > 1)
+	local bar = #list > 1 and not ns.Shell.MenuAtSide()
+	if bar then f.bar:SetItems(self:Sections()) end
+	f.bar:SetShown(bar)
 	f.body:ClearAllPoints()
-	f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, #list > 1 and -View.TOOLBAR_HEIGHT or 0)
+	f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, bar and -View.TOOLBAR_HEIGHT or 0)
 	f.body:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	for id, m in pairs(self.modes) do
 		if m.frame and id ~= self.mode then m.frame:Hide() end
@@ -93,6 +100,7 @@ function View:Redraw()
 		current.frame:Show()
 		if current.refresh then current.refresh(current.frame) end
 	end
+	ns.Shell:SectionsChanged("market")
 	self.drawn = (self.drawn or 0) + 1
 end
 
@@ -117,6 +125,7 @@ end
 if ns.Shell then
 	ns.Shell:RegisterView("market", { label = L["VIEW_MARKET"], order = 42, search = true, visible = on,
 		build = function(f) View:Build(f) end,
+		sections = function() return View:Sections() end, showSection = function(id) return View:SetMode(id) end,
 		onSearch = function(text) View:SetSearch(text) end })
 end
 

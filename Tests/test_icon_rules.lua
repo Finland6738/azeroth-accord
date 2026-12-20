@@ -54,6 +54,7 @@ local function collect()
 	each("state", a.RecordState.ICONS)   -- the new sync engine (M30.4)
 	for id, m in pairs(a.BankView.modes) do add("bankmode", id, m.icon) end
 	for id, m in pairs(a.ReputationView.modes) do add("repmode", id, m.icon) end
+	for id, m in pairs(a.MarketView.modes) do add("marketmode", id, m.icon) end
 	-- a button's name is its English label: two buttons that say the same word show the same icon
 	for _, entry in ipairs(Assets.ACTIONS) do
 		for key in entry[2]:gmatch("[A-Z0-9_]+") do add("action", key, entry[1], L[key]) end

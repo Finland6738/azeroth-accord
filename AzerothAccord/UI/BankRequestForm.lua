@@ -373,7 +373,7 @@ function Form:Place()
 	if self.narrow then
 		f:SetPoint("TOPLEFT", view.card, "TOPLEFT", 0, 0)
 		f:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, 0)
-		f:SetWidth(max(Card.WIDTH, width - (view.menu:GetWidth() or 0) - View.MENU_GAP))
+		f:SetWidth(max(Card.WIDTH, width - (view.viewsAtSide and 0 or (view.menu:GetWidth() or 0) + View.MENU_GAP)))
 	else
 		f:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, 0)
 		f:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, 0)

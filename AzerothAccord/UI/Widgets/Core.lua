@@ -450,7 +450,14 @@ Widgets.TAB_HEIGHT = 48
 -- many, the ones that do not fit go into a menu behind a last tab, opts.moreText, which carries the sum of their counts.
 -- The active tab always stays on the bar.
 -- A bar whose width is not known yet shows every tab.
+-- opts.iconOnly (the pages of a section at the top, issue #755, ui-style §9.11.1): a tab with an icon shows the icon alone,
+-- 48 wide (TAB_ICON), 40 (TAB_ICON_TIGHT) when the room is short; its name, with its count or the word of a new page, is
+-- in the tooltip; the count and the dot sit at the icon's corner; the icon under the pointer is accent-text. The name of
+-- the open tab is written after the last one in accent-text (`bar.openName`), so that the icons never move: it is the
+-- first thing to go when the room is short. A tab without an icon shows its name, as without the option.
+Widgets.TAB_ICON, Widgets.TAB_ICON_TIGHT, Widgets.TAB_NAME_GAP = 48, 40, 16
 function Widgets.Tabs(parent, tabs, onSelect, opts)
+	local iconOnly = opts ~= nil and opts.iconOnly == true
 	local HEIGHT = Widgets.TAB_HEIGHT
 	local bar = CreateFrame("Frame", nil, parent)
 	bar:SetHeight(HEIGHT)
@@ -483,8 +490,17 @@ function Widgets.Tabs(parent, tabs, onSelect, opts)
 	bar.indicator = ind
 
 	local PAD, TIGHT, ICON, ICON_GAP, BADGE_GAP = 16, 8, 20, 8, 4
+	if iconOnly then
+		bar.openName = Theme.NewText(bar, "Tab", "accent-text")
+		bar.openName:SetJustifyH("LEFT")
+		if bar.openName.SetWordWrap then bar.openName:SetWordWrap(false) end
+		bar.openName:Hide()
+	end
+	-- a tab that shows its icon and no name
+	local function alone(b) return iconOnly and b.icon ~= nil end
 	-- the width of a tab: its content (icon, text and the badge when it shows one) and `pad` points each side
 	local function wanted(b, pad)
+		if alone(b) then return pad == PAD and Widgets.TAB_ICON or Widgets.TAB_ICON_TIGHT, ICON end
 		local content = b.label:GetStringWidth()
 		if b.icon and not bar.bare then content = content + ICON + ICON_GAP end
 		if b.badge and b.badge:IsShown() then content = content + b.badge:GetWidth() + BADGE_GAP end
@@ -496,7 +512,7 @@ function Widgets.Tabs(parent, tabs, onSelect, opts)
 		if new and not (b.badge and b.badge:IsShown()) then
 			if not b.dot then
 				b.dot = Widgets.Badge(b, "", "accent")
-				b.dot:SetPoint("BOTTOMLEFT", b.label, "TOPRIGHT", 1, -4)
+				b.dot:SetPoint("BOTTOMLEFT", alone(b) and b.icon or b.label, "TOPRIGHT", alone(b) and -4 or 1, -4)
 			end
 			b.dot:Show()
 		elseif b.dot then
@@ -527,9 +543,11 @@ function Widgets.Tabs(parent, tabs, onSelect, opts)
 			if not bar.bare then left = left + ICON + ICON_GAP end
 		end
 		b.label:SetPoint("LEFT", b, "LEFT", left, 0)
+		b.label:SetShown(not alone(b))
 		if b.badge and b.badge:IsShown() then
 			b.badge:ClearAllPoints()
-			b.badge:SetPoint("LEFT", b.label, "RIGHT", BADGE_GAP, 0)
+			if alone(b) then b.badge:SetPoint("BOTTOMLEFT", b.icon, "TOPRIGHT", -8, -8)
+			else b.badge:SetPoint("LEFT", b.label, "RIGHT", BADGE_GAP, 0) end
 		end
 		mark(b, b.isNew)
 		return x + w
@@ -544,6 +562,14 @@ function Widgets.Tabs(parent, tabs, onSelect, opts)
 		return b
 	end
 
+	-- the name of a tab with its count, or with the word of a page never opened: the More menu and the tooltip say it
+	local function said(b)
+		local text = b.label:GetText() or b.id
+		if b.count then return text .. " (" .. b.count .. ")" end
+		if b.isNew and opts and opts.newText then return text .. " (" .. opts.newText .. ")" end
+		return text
+	end
+
 	-- The tab that opens the menu of the ones without room; made the first time it is needed.
 	local function moreButton()
 		if bar.more then return bar.more end
@@ -552,13 +578,7 @@ function Widgets.Tabs(parent, tabs, onSelect, opts)
 			local items = {}
 			for _, id in ipairs(bar.overflow) do
 				local b = bar.buttons[id]
-				local text = b.label:GetText() or id
-				if b.count then
-					text = text .. " (" .. b.count .. ")"
-				elseif b.isNew and opts and opts.newText then
-					text = text .. " (" .. opts.newText .. ")"
-				end
-				items[#items + 1] = { id = id, text = text, onClick = function() b:Click() end }
+				items[#items + 1] = { id = id, text = said(b), icon = alone(b) and b.iconName or nil, onClick = function() b:Click() end }
 			end
 			Widgets.Menu.Show(self, items)
 		end)
@@ -597,10 +617,11 @@ function Widgets.Tabs(parent, tabs, onSelect, opts)
 			return sum
 		end
 		-- the room is given up in this order: the space between the tabs, then the icons, then tabs go behind More
+		-- (icons alone: first the name of the open page, below; then the space; then tabs go behind More)
 		bar.bare = false
 		local pad = PAD
 		if room and total(pad) > room then pad = TIGHT end
-		if room and total(pad) > room then
+		if room and not iconOnly and total(pad) > room then
 			bar.bare, pad = true, PAD
 			if total(pad) > room then pad = TIGHT end
 		end
@@ -634,8 +655,18 @@ function Widgets.Tabs(parent, tabs, onSelect, opts)
 			moreCount(bar.more)
 			put(bar.more, x, pad)
 			mark(bar.more, overflowNew())
+			x = x + (bar.more.w or 0)
 		elseif bar.more then
 			bar.more:Hide()
+		end
+		if iconOnly then
+			local open = bar.active and not bar.hidden[bar.active] and bar.buttons[bar.active]
+			local text = open and alone(open) and open.label:GetText() or ""
+			bar.openName:SetText(text)
+			local need = x + Widgets.TAB_NAME_GAP + (bar.openName:GetStringWidth() or 0)
+			bar.openName:SetShown(text ~= "" and (not room or need <= room))
+			bar.openName:ClearAllPoints()
+			bar.openName:SetPoint("LEFT", bar, "LEFT", x + Widgets.TAB_NAME_GAP, 0)
 		end
 	end
 
@@ -673,17 +704,18 @@ function Widgets.Tabs(parent, tabs, onSelect, opts)
 		end
 	end
 
-	local function paint()
-		for id, b in pairs(bar.buttons) do
-			local ink = id == bar.active and "accent-text" or "text-2"
-			Theme.Text(b.label, ink)
-			Widgets.SetStateColor(b.over, ink)
-			if b.icon then
-				-- the chosen view's icon is the filled one (docs/specs/ui-style.md §9.10)
-				Assets.SetIcon(b.icon, b.iconName, id == bar.active)
-				Theme.Tint(b.icon, ink)
-			end
+	local function paintTab(b)
+		local ink = (b.id == bar.active or (alone(b) and b.hot)) and "accent-text" or "text-2"
+		Theme.Text(b.label, ink)
+		Widgets.SetStateColor(b.over, ink)
+		if b.icon then
+			-- the chosen view's icon is the filled one (docs/specs/ui-style.md §9.10)
+			Assets.SetIcon(b.icon, b.iconName, b.id == bar.active)
+			Theme.Tint(b.icon, ink)
 		end
+	end
+	local function paint()
+		for _, b in pairs(bar.buttons) do paintTab(b) end
 	end
 	bar.Paint = paint
 
@@ -751,6 +783,11 @@ function Widgets.Tabs(parent, tabs, onSelect, opts)
 			b.icon, b.iconName = newIcon(b, t.icon, ICON, "text-2"), t.icon
 		end
 		b:SetScript("OnClick", function() bar:Select(t.id) end)
+		if alone(b) then
+			b:HookScript("OnEnter", paintTab)
+			b:HookScript("OnLeave", paintTab)
+			if Widgets.Tooltip then Widgets.Tooltip.Attach(b, said, "BOTTOM") end
+		end
 		bar.buttons[t.id] = b
 		bar.order[#bar.order + 1] = t.id
 		if t.badge ~= nil and t.badge ~= "" then

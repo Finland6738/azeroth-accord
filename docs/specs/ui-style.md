@@ -979,21 +979,21 @@ a view with pages of its own gives them to the shell (`pages`, `showPage`, `page
 
 Not tried in the real client.
 
-#### 9.11.1 The side menu of pages (issue #755, approved, not built yet)
+#### 9.11.1 The side menu of pages (issue #755)
 
-> **Approved by the owner on 2026-12-20, with every recommended answer. Nothing of it is built:** until then the row of tabs above describes
-> the addon. Behaviour, the list of the pages, the steps and the tests: [SPEC-04 §10](SPEC-04-ui-guild-tab-shell.md#10-the-side-menu-of-pages-issue-755-approved-not-built-yet).
+> **Approved by the owner on 2026-12-20, with every recommended answer. Built the same day** (steps 1 to 3 of SPEC-04 §10.6), not tried in the game.
+> Still to do: the lists of contents that become a menu in a narrow page (rule 2 below, step 4) and the card around every page (step 5). Behaviour, the list of the pages, the steps and the tests: [SPEC-04 §10](SPEC-04-ui-guild-tab-shell.md#10-the-side-menu-of-pages-issue-755).
 > The answers: [SPEC-10 Q300 to Q304](SPEC-10-risks-open-questions.md).
 >
-> **Step 1 is built (2026-12-20): the widget.** `Widgets.SideMenu` draws everything of this section for a menu made with `opts.pageMenu = true` (headings that close, the pill and the orange, the dot, the icons form); no view asks for it yet, so nothing shows in the game. The options and the choices taken where this section was silent are in [SPEC-04 §10.6.1](SPEC-04-ui-guild-tab-shell.md#1061-the-widget-as-built-step-1). A menu without the option, as the Bank's, is unchanged.
+> **Step 1 is built (2026-12-20): the widget.** `Widgets.SideMenu` draws everything of this section for a menu made with `opts.pageMenu = true` (headings that close, the pill and the orange, the dot, the icons form); the shell asks for it since steps 2 and 3. The options and the choices taken where this section was silent are in [SPEC-04 §10.6.1](SPEC-04-ui-guild-tab-shell.md#1061-the-widget-as-built-step-1). A menu without the option, as the Bank's, is unchanged.
 
 Decided by the owner: the menu takes the place **only of the row of tabs**, the rail stays as it is (2026-12-19). **Every player chooses** between the
 menu at the side and the tabs at the top, in *Settings → Appearance* (2026-12-20). **The tabs at the top show only their icon**, the name is in the tooltip (2026-12-20). **Nothing new is
 invented**: the same look in every destination, made of the pieces the addon has; what is open, its category and what the
 pointer is on are in the orange of the rail (2026-12-20).
 
-![The choice in Settings, and the two forms (approved, not built yet)](mockups/previews/side-menu-choice.webp)
-![The side menu, open: Personal (approved, not built yet)](mockups/previews/side-menu-personal.webp)
+![The choice in Settings, and the two forms (design preview)](mockups/previews/side-menu-choice.webp)
+![The side menu, open: Personal (design preview)](mockups/previews/side-menu-personal.webp)
 
 **The setting**: *Pages of a section*, a segmented choice *At the side* / *At the top* in the Appearance card, beside *Names in the side bar*; `account.settings.pageMenu`, `"side"` or `"top"`.
 It shows at once and holds for the whole account, in the window and in the guild window. Before anybody chooses it is *At the side*, also for who updates (Q304).
@@ -1039,7 +1039,7 @@ under the pointer, 7.1:1 on the card, in the three themes; a closed heading 6.1:
 **At the side the row at the top stays, without the tabs**: the button of the menu, the destination's name in *Title large*, the page's
 name in `text-2` (the menu already has it in orange). As icons the menu shows no words, so the row says the whole way, *Characters · Progress ·
 Reputations*, with the page and its view in `accent-text`: the open category is never hidden. Then search, refresh and help (and in the guild window *Pop out*,
-search all, language and feedback) where they are now. The button is `chevron_right`, mirrored while the menu is open, over the
+search all, language and feedback) where they are now. The category is the first thing to go when the row is short. The button is `chevron_right`, mirrored while the menu is open, over the
 column of the menu's icons, with a tooltip that says *Close the menu* or *Open the menu*: an arrow alone could read as *Back*.
 
 **Widths** (points; the rail is 64, 80 with its names, which moves every number by 16).
@@ -1055,8 +1055,8 @@ column of the menu's icons, with a tooltip that says *Close the menu* or *Open t
 - The default window is 1380 today and the Roster's columns fill it. With the menu at the side it becomes **1600**, where the screen has the room, so that the page
   keeps what it has; a size chosen by the player stays, and who wants the room closes the menu to icons (Q302).
 
-![As icons, with the views of the open page (approved, not built yet)](mockups/previews/side-menu-icons.webp)
-![The smallest window, and the menu opened over the page (approved, not built yet)](mockups/previews/side-menu-smallest.webp)
+![As icons, with the views of the open page (design preview)](mockups/previews/side-menu-icons.webp)
+![The smallest window, and the menu opened over the page (design preview)](mockups/previews/side-menu-smallest.webp)
 
 **A side menu beside a side menu.** Today eleven views have one of their own. Two kinds, two rules (decided, Q300):
 
@@ -1067,19 +1067,19 @@ column of the menu's icons, with a tooltip that says *Close the menu* or *Open t
    it**. Where the page is narrower than 700 and they show icons today, they become a menu in the page's toolbar, as Builds
    does already: so there are never three columns of icons side by side.
 
-![The views of the Bank under its page (approved, not built yet)](mockups/previews/side-menu-bank.webp)
-![The professions stay in the page (approved, not built yet)](mockups/previews/side-menu-recipes.webp)
+![The views of the Bank under its page (design preview)](mockups/previews/side-menu-bank.webp)
+![The professions stay in the page (design preview)](mockups/previews/side-menu-recipes.webp)
 
 **The page beside the menu.** Bank, Recipes and Progress sit in a `surface-1` card; the Roster, My characters and others lie on
 the bare background, and beside the card of the menu they look unfinished. Decided (Q303): the Bank's card (radius 12, 14
 inside) around every page while the menu is open; as icons the page keeps its room and has no card.
 
 **Long words.** Measured with the addon's fonts at 13 points on the 73 names of destinations and pages in the nine languages (657): a row without a count has room for 138.
-Five do not fit: the MOTD history in French (182), German (197) and Russian (157), *Discovered guilds* (168) and *Guild addons*
-(152) in Spanish. A name stays on one line, ends in dots and is whole in the tooltip, as in every side menu
+Four do not fit (measured again on the names as built, the views and the categories too, which all fit): the MOTD history in French (174), German (188) and Russian (156), and *Guild addons*
+(146) in Spanish. A name stays on one line, ends in dots and is whole in the tooltip, as in every side menu
 (SPEC-27 LANG-60). Beside a count there is room for about 100, so a few more end in dots.
 
-![Officers, closed categories, German and Russian (approved, not built yet)](mockups/previews/side-menu-details.webp)
+![Officers, closed categories, German and Russian (design preview)](mockups/previews/side-menu-details.webp)
 
 ### 9.12 On-screen notices (owner, 2026-11-29)
 

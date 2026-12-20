@@ -47,7 +47,7 @@ describe("the raid and season switches, off", function()
 	it("has no Raid view and no Raid tab", function()
 		Mock.Slash("/accord")
 		for _, v in ipairs(A().Shell:ViewList()) do truthy(v.id ~= "raid") end
-		isNil(A().Shell.content.tabs.buttons.raid)
+		isNil(Pages.Row("raid"))
 		falsy(A().Shell:Select("raid"))
 		falsy(A().Shell:OpenView("raid"))
 		isNil(A().RaidView.frame)
@@ -381,7 +381,7 @@ describe("the actions switch, off", function()
 		request()
 		Mock.Slash("/accord")
 		for _, v in ipairs(A().Shell:ViewList()) do truthy(v.id ~= "actions") end
-		isNil(A().Shell.content.tabs.buttons.actions)
+		isNil(Pages.Row("actions"))
 		falsy(A().Shell:Select("actions"))
 		Mock.Slash("/accord help")
 		falsy(table.concat(Mock.PlainOutput(), "\n"):find("/accord inbox", 1, true))
@@ -675,7 +675,7 @@ describe("the switch of M19, as shipped (M19.7)", function()
 		eq(order.personal, order.home + 1)
 		local keys = {}
 		for _, p in ipairs(A().Shell:PageList("personal")) do keys[#keys + 1] = p.key end
-		deepEq(keys, { "characters", "search", "timers", "progress", "overtime", "diary", "partners", "todo", "blacklist" })   -- Played with M19.9, Blacklist M19.10, Over time M19.11, Diary M19.13, To-do M19.14
+		deepEq(keys, { "characters", "search", "timers", "progress", "todo", "overtime", "diary", "partners", "blacklist" })   -- by category (#755); Played with M19.9, Blacklist M19.10, Over time M19.11, Diary M19.13, To-do M19.14
 		truthy(A().Shell:OpenView("characters"))
 		eq(A().Shell.content.dest, "personal")
 		eq(#Mock.errors, 0)

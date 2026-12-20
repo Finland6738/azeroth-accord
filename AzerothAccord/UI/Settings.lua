@@ -264,6 +264,7 @@ local function refreshLook(f)
 	f.effects:SetChecked(M.GetLook("effects"))
 	f.animations:SetChecked(M.GetLook("animations"))
 	f.guildPanel:SetChecked(M.GetLook("guildPanel"))
+	f.pageMenu.seg:Select(M.GetLook("pageMenu"))
 	f.railLabels:SetChecked(M.GetLook("railLabels"))
 	f.minimapButton:SetChecked(M.GetLook("minimapButton"))
 	f.logos:SetChecked(M.GetLook("logos"))
@@ -708,6 +709,12 @@ local function buildLook(f, page)
 		function(on) View:SetLook(f, "effects", on) end), 8)
 	f.animations = card:Add(switchRow(card, L["SET_LOOK_ANIMATIONS"], { L["SET_LOOK_ANIMATIONS"], L["SET_LOOK_ANIMATIONS_TIP"] },
 		function(on) View:SetLook(f, "animations", on) end), 8)
+	-- the pages of a section (issue #755, SPEC-04 §10): a menu at the side or the tabs at the top; it shows at once
+	f.pageMenu = card:Add(segmentRow(card, L["SET_LOOK_PAGES"], { { id = "side", text = L["SET_LOOK_PAGES_SIDE"] },
+		{ id = "top", text = L["SET_LOOK_PAGES_TOP"] } }, function(id)
+		if id ~= M.GetLook("pageMenu") then View:SetLook(f, "pageMenu", id) end
+	end), 8)
+	Widgets.Tooltip.Attach(f.pageMenu, { L["SET_LOOK_PAGES"], L["SET_LOOK_PAGES_TIP"] }, "LEFT")
 	f.railLabels = card:Add(switchRow(card, L["SET_LOOK_RAIL_LABELS"], { L["SET_LOOK_RAIL_LABELS"], L["SET_LOOK_RAIL_LABELS_TIP"] },
 		function(on) View:SetLook(f, "railLabels", on) end), 8)
 	f.minimapButton = card:Add(switchRow(card, L["SET_LOOK_MINIMAP"], { L["SET_LOOK_MINIMAP"], L["SET_LOOK_MINIMAP_TIP"] },

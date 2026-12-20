@@ -234,6 +234,7 @@ describe("the view", function()
 	end)
 
 	it("the old Items mode opens the Requests page", function()
+		truthy(A().SettingsModel.SetLook("pageMenu", "top"))   -- with the pages at the side its modes are in their menu (#755)
 		open()
 		truthy(V():SetMode("items"))
 		eq(V().mode, "requests")
@@ -268,6 +269,7 @@ describe("the view", function()
 	end)
 
 	it("has its modes in a menu at the left, each with its icon, and the card beside it", function()
+		truthy(A().SettingsModel.SetLook("pageMenu", "top"))   -- with the pages at the side its modes are in their menu (#755)
 		open()
 		local f = V().frame
 		deepEq(f.menu.ids, { "tabs", "requests", "inbox", "log", "donations", "money" })
@@ -284,6 +286,7 @@ describe("the view", function()
 	end)
 
 	it("shows the menu as icons only in a narrow page and in the guild window", function()
+		truthy(A().SettingsModel.SetLook("pageMenu", "top"))   -- with the pages at the side its modes are in their menu (#755)
 		open()
 		local f = V().frame
 		f:SetWidth(608); V():Layout()

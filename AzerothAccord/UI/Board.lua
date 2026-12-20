@@ -478,7 +478,7 @@ function mode.refresh(f)
 end
 
 if ns.MarketView then
-	ns.MarketView.AddMode("board", { label = L["MARKET_MODE_BOARD"], order = 40, build = mode.build, refresh = mode.refresh,
+	ns.MarketView.AddMode("board", { label = L["MARKET_MODE_BOARD"], icon = "storefront", order = 40, build = mode.build, refresh = mode.refresh,
 		available = function() return B() ~= nil and B().Enabled() end })
 end
 

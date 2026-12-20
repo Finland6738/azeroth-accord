@@ -1,7 +1,9 @@
-"""The design previews of the side menu of pages (issue #755, docs/specs/ui-style.md §9.11.1): approved, nothing of it is built. The menu
-takes the place of the row of tabs: open with the names, as icons, and over the page in a small window. Registered after the scenes of
-the guild events. The names of the pages are read from the addon's locale tables; the names of the categories are written here, because
-the addon has no key for them yet. The rail is drawn as the addon has it now (icons only, the owner's order). Invented data."""
+"""The design previews of the side menu of pages (issue #755, docs/specs/ui-style.md §9.11.1), as the addon draws it since steps 2 and 3
+of SPEC-04 §10.6: the rows, their order, their heights and what the row at the top says are those of `Shell:DrawMenu`. The menu
+takes the place of the row of tabs: open with the names, as icons, and over the page in a small window; or the tabs are at the top, with
+their icon only. Registered after the scenes of the guild events. Every name is read from the addon's locale tables, except the two pages
+of the guild events (Attendance, Warnings), which the addon does not have yet. The card around every page (SPEC-10 Q303) is step 5: a page
+without a card of its own is drawn without one. The rail is drawn as the addon has it now (icons only, the owner's order). Invented data."""
 import re
 
 from mockup_lib import *  # noqa: F401,F403
@@ -9,7 +11,7 @@ import mockup_lib as lib
 from mockup_scenes import MEMBERS, roster_body, roster_row, scene
 from mockup_scenes2 import items_body, symbol
 
-NOT_BUILT = "approved, not built yet"
+BUILT = "built, not tried in the game yet"
 RAIL_W, OPEN_W, ICONS_W, PAD, GAP = 64, 208, 64, 16, 12   # ui-style §9.11.1
 
 RAIL = [("home", "home"), ("personal", "person"), ("guild", "groups"), ("groups", "calendar_month"), ("professions", "construction"), ("economy", "account_balance"),
@@ -35,7 +37,8 @@ BANK_VIEWS = [("tabs", "BANK_MODE_TABS", "grid_view"), ("requests", "BANK_MODE_R
               ("donations", "BANK_MODE_DONATIONS", "send_money"), ("money", "BANK_MODE_MONEY", "paid")]
 PROGRESS_VIEWS = [("reps", "PRG_MODE_REPS", "military_tech"), ("currencies", "PRG_MODE_CURR", "paid"), ("quests", "PRG_MODE_QUESTS", "assignment")]
 
-CATEGORY = {"deDE": {"Characters": "Charaktere", "History": "Verlauf", "Players": "Spieler"}, "ruRU": {"Guild life": "Жизнь гильдии", "Games": "Игры"}}
+CATEGORY = {"Characters": "MENU_CAT_CHARACTERS", "History": "MENU_CAT_HISTORY", "Players": "MENU_CAT_PLAYERS", "Guild life": "MENU_CAT_LIFE", "Games": "MENU_CAT_GAMES",
+            "Open work": "MENU_CAT_WORK", "Members": "MENU_CAT_MEMBERS", "Recruitment": "MENU_CAT_RECRUITMENT"}
 
 
 def label_of(key):
@@ -99,7 +102,7 @@ def head(text, is_open=True, badge_n=None, new=False, here=False, hover=False, f
             f'letter-spacing:.08em;text-transform:uppercase">{symbol("expand_more" if is_open else "chevron_right", size=16)}<span style="flex:1">{esc(text)}</span>{end}</div>')
 
 
-def open_menu(groups, on, views=None, view=None, badges=None, new=(), closed=(), hover=None, lang="enUS", high=40, gap=6):
+def open_menu(groups, on, views=None, view=None, badges=None, new=(), closed=(), hover=None, high=40, gap=6):
     """The rows of the menu with the names: the categories and their pages; the open page with the views it has inside (`views`),
     of which one is on the screen (`view`)."""
     badges = badges or {}
@@ -109,7 +112,7 @@ def open_menu(groups, on, views=None, view=None, badges=None, new=(), closed=(),
         if name_of:
             hidden = [p[0] for p in pages if p[0] != on]
             total = sum(badges.get(p, 0) for p in hidden) if shut else 0
-            out += head(CATEGORY.get(lang, {}).get(name_of, name_of), not shut, total or None, shut and any(p in new for p in hidden), on in [p[0] for p in pages], hover == name_of, i == 0)
+            out += head(T(CATEGORY[name_of]), not shut, total or None, shut and any(p in new for p in hidden), on in [p[0] for p in pages], hover == name_of, i == 0)
         for pid, key, glyph in pages:
             if shut and pid != on:
                 continue
@@ -211,16 +214,24 @@ def characters_body(part=1, in_card=True):
     return f'<div class="card" style="position:absolute;inset:0;padding:14px;overflow:hidden">{tbl}</div>' if in_card else tbl   # SPEC-10 Q303
 
 
-@scene("side-menu-personal", f"The side menu, open, at 1380 x 720: Personal, nine pages in three categories ({NOT_BUILT})")
+@scene("side-menu-personal", f"The side menu, open, at 1380 x 720: Personal, nine pages in three categories ({BUILT})")
 def s_personal():
     menu = open_menu(PERSONAL, "characters", badges={"todo": 2}, new=("diary",), hover="timers")
-    return window(1380, 720, "personal", menu, page_bar(T("NAV_PERSONAL"), T("VIEW_MYCH"), width=240), characters_body(), zoom=0.85, rail_badges={"home": 4, "economy": 3, "personal": 2})
+    return window(1380, 720, "personal", menu, page_bar(T("NAV_PERSONAL"), T("VIEW_MYCH"), width=240), characters_body(in_card=False), zoom=0.85, rail_badges={"home": 4, "economy": 3, "personal": 2})
+
+
+@scene("side-menu-guild", f"The default window, 1600 x 720: the five pages of Guild, without categories ({BUILT})")
+def s_guild():
+    rows = [roster_row(m, i) for i, m in enumerate(MEMBERS[:14])]
+    body = roster_body(rows, toolbar={"grouped": False}, sort=0)
+    return window(1600, 720, "guild", open_menu(GUILD_PAGES, "roster", new=("profile",), hover="reputation"), page_bar(T("NAV_GUILD"), T("VIEW_ROSTER"), width=240), body, zoom=0.74,
+                  rail_badges={"home": 4, "economy": 3})
 
 
 # =====================================================================================================================
 # 2. A short destination, and a page that has a menu of its own today: the Bank
 # =====================================================================================================================
-@scene("side-menu-bank", f"Few pages, no categories; the views of the Bank are under its page: one menu, not two ({NOT_BUILT})")
+@scene("side-menu-bank", f"Few pages, no categories; the views of the Bank are under its page: one menu, not two ({BUILT})")
 def s_bank():
     menu = open_menu(ECONOMY, "bank", BANK_VIEWS, "requests", badges={"inbox": 3}, new=("goals",))
     body = f'<div class="card" style="position:absolute;inset:0;padding:14px;overflow:hidden">{items_body()}</div>'
@@ -255,7 +266,7 @@ def profession_list():
     return f'<div class="card" style="position:absolute;left:0;top:0;bottom:0;width:224px;padding:8px">{out}</div>'
 
 
-@scene("side-menu-recipes", f"A list of contents stays in its page: the professions of Recipes ({NOT_BUILT})")
+@scene("side-menu-recipes", f"A list of contents stays in its page: the professions of Recipes ({BUILT})")
 def s_recipes():
     menu = open_menu(PROFESSIONS, "professions", badges={"orders": 1})
     top = (f'<div style="display:flex;align-items:center;height:36px"><b style="font:600 16px/1 var(--body);flex:1">Alchemy</b>{btn(T("SHOP_TITLE"), dense=True)}</div>'
@@ -287,7 +298,7 @@ def hint(x, y, text, under=None):
             f'font:500 13px/1.2 var(--body);white-space:nowrap">{esc(text)}{more}</div>')
 
 
-@scene("side-menu-icons", f"As icons, at 960 x 600: lines between categories, names in the tooltip ({NOT_BUILT})")
+@scene("side-menu-icons", f"As icons, at 960 x 600: lines between categories, names in the tooltip ({BUILT})")
 def s_icons():
     menu = icon_menu(PERSONAL, "progress", PROGRESS_VIEWS, "reps", badges={"todo": 2}, new=("diary",), hover="overtime", high=36, gap=2)
     return window(960, 600, "personal", menu, page_bar(T("NAV_PERSONAL"), T("VIEW_PRG") + " · " + T("PRG_MODE_REPS"), False, before="Characters"), reps_body(), rail_badges={"home": 4, "economy": 3, "personal": 2},
@@ -302,7 +313,7 @@ def small_roster():
     return roster_body(rows, toolbar={"grouped": False, "compact": True}, sort=0)
 
 
-@scene("side-menu-smallest", f"The smallest window, 796 x 460: as icons, and opened over the page ({NOT_BUILT})")
+@scene("side-menu-smallest", f"The smallest window, 796 x 460: as icons, and opened over the page ({BUILT})")
 def s_smallest():
     badges = {"home": 4, "economy": 3}
     closed = window(796, 460, "guild", icon_menu(GUILD_PAGES, "roster", new=("profile",)), page_bar(T("NAV_GUILD"), T("VIEW_ROSTER"), False, width=168), small_roster(), left=12, top=76,
@@ -327,7 +338,7 @@ def in_lang(lang, fn):
         lib.set_lang(back)
 
 
-@scene("side-menu-details", f"The menu in detail: Officers, closed categories, long German and Russian names ({NOT_BUILT})")
+@scene("side-menu-details", f"The menu in detail: Officers, closed categories, long German and Russian names ({BUILT})")
 def s_details():
     home = [(None, [("inbox", "ACT_PAGE_INBOX", "checklist"), ("notices", "NOTICE_PAGE", "notifications"), ("news", "VIEW_NEWS", "campaign"), ("motd", "VIEW_MOTD", "history")])]
     sheets = [
@@ -335,11 +346,11 @@ def s_details():
          "Attendance and Warnings come with the guild events (SPEC-30)."),
         (open_menu(PERSONAL, "blacklist", badges={"todo": 2}, new=("diary",), closed=("Characters", "History", "Players")), "Closed categories",
          "The count and the dot of what is hidden go up to the category. The open page stays in sight."),
-        (in_lang("deDE", lambda: open_menu(home, "motd", badges={"inbox": 4}, lang="deDE")), "German",
+        (in_lang("deDE", lambda: open_menu(home, "motd", badges={"inbox": 4})), "German",
          "The longest name there is. It ends in dots and the tooltip has it whole."),
-        (in_lang("deDE", lambda: open_menu(PERSONAL, "todo", [("tasks", "TODO_MODE_TASKS", "checklist"), ("reminders", "TODO_MODE_REMINDERS", "notifications")], "tasks", lang="deDE", gap=2)),
+        (in_lang("deDE", lambda: open_menu(PERSONAL, "todo", [("tasks", "TODO_MODE_TASKS", "checklist"), ("reminders", "TODO_MODE_REMINDERS", "notifications")], "tasks", gap=2)),
          "German, a page with views", "The pill is on what is on the screen; its page and its category have the same colour."),
-        (in_lang("ruRU", lambda: open_menu(COMMUNITY, "handbook", badges={"polls": 1}, closed=("Games",), hover="legacy", lang="ruRU")), "Russian", "One category open, one closed."),
+        (in_lang("ruRU", lambda: open_menu(COMMUNITY, "handbook", badges={"polls": 1}, closed=("Games",), hover="legacy")), "Russian", "One category open, one closed."),
     ]
     out = ""
     for i, (menu, title, text) in enumerate(sheets):
@@ -368,11 +379,11 @@ def tabs_bar(dest, groups, on, badges=None, hover=None):
             f'<span style="flex:1"></span>{search("", 200)}{icon_button("refresh")}{icon_button("help")}</div>')
 
 
-@scene("side-menu-choice", f"The player chooses in Settings, Appearance: the pages at the side, or at the top as icons ({NOT_BUILT})")
+@scene("side-menu-choice", f"The player chooses in Settings, Appearance: the pages at the side, or at the top as icons ({BUILT})")
 def s_choice():
     badges = {"todo": 2}
     rails = {"home": 4, "economy": 3, "personal": 2}
-    side = window(1160, 560, "personal", open_menu(PERSONAL, "characters", badges=badges, gap=2), page_bar(T("NAV_PERSONAL"), T("VIEW_MYCH")), characters_body(0.8), zoom=0.49, left=16, top=150, rail_badges=rails)
+    side = window(1160, 560, "personal", open_menu(PERSONAL, "characters", badges=badges, gap=2), page_bar(T("NAV_PERSONAL"), T("VIEW_MYCH")), characters_body(0.8, False), zoom=0.49, left=16, top=150, rail_badges=rails)
     # the tabs at their real size: a window of 1160 whose lower part is cut
     tip_at = hint(174, 46 - 60, T("VIEW_TMR"))
     top_form = window(1160, 680, "personal", "", tabs_bar(T("NAV_PERSONAL"), PERSONAL, "characters", badges, "timers"), characters_body(in_card=False), zoom=1, left=20, top=450, rail_badges=rails, over=tip_at)
@@ -381,7 +392,6 @@ def s_choice():
     assert empty in top_form
     top_form = top_form.replace(empty, "").replace(f"left:{OPEN_W + GAP}px;right:0;top:0;bottom:0;overflow:hidden", "left:0;right:0;top:0;bottom:0;overflow:hidden")
     setting = (f'<div class="card" style="position:absolute;left:20px;top:20px;width:564px;padding:16px 20px"><h3 style="margin-bottom:12px">{esc(T("VIEW_SETTINGS"))}, {esc(T("SET_LOOK_TITLE"))}</h3>'
-               f'<div style="display:flex;align-items:center"><span style="flex:1">Pages of a section</span>{seg(["At the side", "At the top"], 0)}</div>'
-               '<div class="small muted" style="margin-top:8px">It changes at once, for all the characters of the account.</div></div>')
+               f'<div style="display:flex;align-items:center"><span style="flex:1">{esc(T("SET_LOOK_PAGES"))}</span>{seg([T("SET_LOOK_PAGES_SIDE"), T("SET_LOOK_PAGES_TOP")], 0)}</div></div>')
     return light(setting + side + top_form + note(620, 190, 540, "A menu with categories and names. It can be closed to icons.", "At the side")
                  + note(620, 330, 540, "Icons alone, the name in the tooltip. The name of the open page is written after them, so the icons never move. What does not fit goes behind More.", "At the top (below)"))

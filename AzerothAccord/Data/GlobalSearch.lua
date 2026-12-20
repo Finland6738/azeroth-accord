@@ -105,7 +105,7 @@ function build.pages()
 			local name = tostring(p.text)
 			rows[#rows + 1] = { kind = "pages", key = p.key, name = name, info = dest.label, sortKey = p.key,
 				order = #rows + 1, folded = fold(name), dest = fold(tostring(dest.label)),
-				keywords = fold(name .. " " .. tostring(dest.label) .. " " .. (help and L(help) or "")) }
+				keywords = fold(name .. " " .. tostring(dest.label) .. " " .. (p.categoryText or "") .. " " .. (help and L(help) or "")) }
 		end
 	end
 	return rows, 0

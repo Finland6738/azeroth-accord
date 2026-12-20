@@ -70,6 +70,7 @@ Config.FONT_SOURCES = { "addon", "game" }
 Config.LANGUAGES = { "auto" }   -- the codes come from Locales.LANGS, the single list (#484)
 for _, lang in ipairs(ns.Locales.LANGS) do Config.LANGUAGES[#Config.LANGUAGES + 1] = lang.code end
 -- Colour vision (docs/specs/ui-style.md §10): the colours that carry a meaning for a red-green or a blue-yellow deficiency
+Config.PAGE_MENUS = { "side", "top" }
 Config.VISIONS = { "normal", "rg", "by" }
 
 Config.defaults = {
@@ -117,6 +118,9 @@ Config.defaults = {
 			windowScale = 100,      -- the size of the Accord window in percent (UI/Window.lua, owner 2026-11-30)
 			logos = true,           -- show the guilds' custom logos (Data/GuildLogo.lua, #401); off: the standard emblem
 			railLabels = false,     -- the name under each icon of the rail (UI/Shell.lua, owner 2026-11-30); off by default since 2026-12-01 (owner: icons only, the name in a tooltip)
+			pageMenu = "side",      -- where the pages of a section are: "side" (a menu) or "top" (tabs) (UI/Shell.lua, #755; owner, 2026-12-20)
+			menuClosed = {},        -- ["<destination>:<category>"] = true: the categories of that menu the player closed
+			menuIcons = {},         -- ["<destination>"] = true: where the player closed that menu to icons
 			minimapButton = true,   -- the minimap button (UI/Minimap.lua, issue #451)
 			floatIcon = true,       -- the floating notification icon (UI/FloatIcon.lua, issue #529)
 			floatPending = true,    -- the officers' icon only while an application waits (issue #529)
@@ -142,6 +146,15 @@ Config.defaults = {
 -- (nil for optional values). timestamp: integer epoch >= 0; one in the future is clamped to now, not reset.
 local function posRule() return { type = "table", optional = true, validate = function(v) return Config.IsPos(v) end } end
 local function sizeRule() return { type = "table", optional = true, validate = function(v) return Config.IsSize(v) end } end
+-- a set: { [string] = true }
+local function setRule()
+	return { type = "table", validate = function(v)
+		for key, yes in pairs(v) do
+			if type(key) ~= "string" or yes ~= true then return false end
+		end
+		return true
+	end }
+end
 Config.rules = {
 	["account.schemaVersion"] = { type = "number", min = 0, integer = true },
 	["account.token"] = { type = "string", pattern = "^[A-Za-z0-9+/][A-Za-z0-9+/]*=*$", minLen = 24, maxLen = 24 },
@@ -154,12 +167,7 @@ Config.rules = {
 	-- the copy made at the first start with sync protocol 2 (Net/Upgrade.lua, SPEC-28 SYN-61): { proto, at, addon, text, length, reason }
 	["account.syncBackup"] = { type = "table", optional = true },
 	["account.seenVersion"] = { type = "string", optional = true, maxLen = 20, pattern = "^%d+%.%d+%.%d+$" },
-	["account.seenPages"] = { type = "table", validate = function(v)
-		for key, yes in pairs(v) do
-			if type(key) ~= "string" or yes ~= true then return false end
-		end
-		return true
-	end },
+	["account.seenPages"] = setRule(),
 	["account.settings"] = { type = "table" },
 	["account.settings.discord"] = { type = "string", optional = true, maxLen = 32 },
 	["account.settings.appReply"] = { type = "string", optional = true, maxLen = 200 },   -- the officers' reply text (M22.3)
@@ -177,6 +185,9 @@ Config.rules = {
 		return v.minimapPos == nil or (type(v.minimapPos) == "number" and v.minimapPos == v.minimapPos)
 	end },
 	["account.settings.railLabels"] = { type = "boolean" },
+	["account.settings.pageMenu"] = { type = "string", enum = Config.PAGE_MENUS },
+	["account.settings.menuClosed"] = setRule(),
+	["account.settings.menuIcons"] = setRule(),
 	["account.settings.logos"] = { type = "boolean" },
 	["account.settings.windowScale"] = { type = "number", min = 80, max = 130, integer = true },
 	["account.settings.toastPos"] = posRule(),   -- nil until the player moves the on-screen notices (UI/Toast.lua)

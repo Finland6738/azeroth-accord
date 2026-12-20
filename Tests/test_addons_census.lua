@@ -151,7 +151,7 @@ describe("the switch `census`, off", function()
 	it("shows nothing: no tab, no command, no help line, no row in What I share, no debug section", function()
 		Mock.Slash("/accord")
 		for _, v in ipairs(Shell():ViewList()) do truthy(v.id ~= "addons") end
-		isNil(Shell().content.tabs.buttons.addons)
+		isNil(Pages.Row("addons"))
 		falsy(Shell():Select("addons"))
 		Mock.Slash("/accord help")
 		falsy(text():find("/accord addons", 1, true))

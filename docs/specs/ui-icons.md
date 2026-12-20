@@ -24,7 +24,7 @@
 | Prefix | Table | What it picks |
 |---|---|---|
 | `nav` | `Shell.DESTINATIONS` | the destinations of the rail |
-| `page` | `Shell.PAGE_ICONS` | the page tabs (`view` or `view:page`) |
+| `page` | `Shell.PAGE_ICONS` | the pages, in the menu at the side and on the tabs (`view` or `view:page`) |
 | `notice` | `Toast.ICONS`, `Toast.FALLBACK_ICON` (`notice.other`) | the notices of the modules |
 | `card` | `MemberCard.SECTION_ICONS` | the sections of the member card |
 | `home` | `ActionsView.MODULE_ICONS` | the modules of the Action Centre |
@@ -51,6 +51,7 @@
 | `role` | `Assets.roleIcons` | the three roles |
 | `bankmode` | `BankView.modes` | the side menu of the Bank |
 | `repmode` | `ReputationView.modes` | the side menu of Reputation |
+| `marketmode` | `MarketView.modes` | the views of the Market in the menu of pages (#755) |
 | `state` | `RecordState.ICONS` | what the new sync engine knows of a record (M30.4) |
 | `action` | `Assets.ACTIONS` | the buttons, by text key |
 
@@ -67,7 +68,7 @@ that it is in the atlas without use.
 | `add` | New, add (a new item in a list) | `action.BANKREQ_NEW`, `action.BINGO_NEW`, `action.BL_NEW`, `action.BRD_NEW`, `action.GOAL_NEW`, `action.HANDBOOK_NEW`, `action.KEY_MAKE_NOW`, `action.KEY_NEW`, `action.LEGACY_NEW`, `action.NEWS_NEW`, `action.POLL_ADD_OPTION`, `action.POLL_NEW`, `action.SANTA_NEW`, `action.TODO_NEW`, `action.TRI_START`, `action.WISH_ADD` |
 | `add_circle` | Add, circled variant (in the atlas, unused today) | — |
 | `add_shopping_cart` | Add to the shopping list | `action.LVL_ADD_ROUTE`, `action.LVL_ADD_STEP`, `action.SHOP_ADD`, `action.SHOP_ADD_TO_LIST` |
-| `analytics` | Statistics (of the builds, of *Played with*); the activity numbers of the public profile (#400) | `page.stats`, `partners.stats`, `profile.numbers` |
+| `analytics` | Statistics (of the builds, of *Played with*, of what the guild asks for in the Market's *Demand*, #755); the activity numbers of the public profile (#400) | `marketmode.demand`, `page.stats`, `partners.stats`, `profile.numbers` |
 | `apparel` | Equipment | `card.gear`, `notice.gear`, `page.gear` |
 | `arrow_back` | Back | `action.APP_BACK`, `action.CARD_BACK`, `action.DISC_BACK_LATEST`, `action.HANDBOOK_BACK`, `action.OPS_BACK`, `action.RV_BACK` |
 | `arrow_downward` | Down arrow: descending order, go down | — |
@@ -89,7 +90,7 @@ that it is in the atlas without use.
 | `check` | Done, approve, confirm a choice; tick; Security's *Cleared* light, verified or lawful (M21.5); sends the confirmed application (M22.2); *Keep this one* and *Accept the change* in *To review* (M30.4) | `action.APP_SEND`, `action.AUC_DO_CONFIRM`, `action.BANKREQ_APPROVE`, `action.KEY_USE`, `action.OPS_MARK_DONE`, `action.ORD_DO_RECEIVED`, `action.REV_ACCEPT`, `action.REV_KEEP`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
 | `check_circle` | Successful outcome (status messages); open recruitment (green badge, #395) | `recruit.recruiting`, `tone.ok` |
 | `checklist` | To-do list, requirements, welcome; Personal's *To-do* (M19.14) | `home.welcome`, `page.actions:inbox`, `page.todo`, `profile.requirements`, `todo.tasks` |
-| `chevron_right` | Open, expand (closed); forward in a list | — |
+| `chevron_right` | Open, expand (closed); forward in a list; the button that opens the menu of pages, and, mirrored, closes it (#755) | — |
 | `close` | Close, decline, leave; the error cross in the colour mode; decline an application (M22.3); closed recruitment (red badge, #395); *Leave it out* in *To review* (M30.4) | `action.APPDESK_DECLINE`, `action.BANKREQ_REJECT`, `action.DEMO_EXIT`, `action.REV_REFUSE`, `action.TRI_FAILED`, `cue.err`, `recruit.closed` |
 | `close_fullscreen` | Put back in the window (opposite of Detach) | `action.POP_IN` |
 | `construction` | Professions, everywhere | `activity.professions`, `card.professions`, `diary.profmax`, `groupkind.prof`, `legacy.prof`, `nav.professions` |
@@ -112,7 +113,7 @@ that it is in the atlas without use.
 | `error` | Error, high urgency | `tone.err`, `urgency.3` |
 | `event_available` | Sign up, I'll be there | `action.EVENTS_SIGN_UP`, `action.RALLY_COMING` |
 | `event_busy` | I won't be there, absence; a character that has not logged in for a while | `action.EVENTS_DECLINE`, `action.RALLY_NOT_COMING`, `card.absence`, `reminder.idle` |
-| `expand_more` | Open, collapse (expanded) | — |
+| `expand_more` | Open, collapse (expanded); an open category of the menu of pages (#755) | — |
 | `explore` | Guild quests; the Questing content of the Builds | `activity.questing`, `buildctx.level`, `page.quests` |
 | `extension` | The guild's addons; the header of the Roster's *Addon* column, in place of the word | `notice.addons`, `page.addons` |
 | `favorite` | Like, heart, reputation | `action.KUDOS_LIKE`, `card.likes`, `notice.likes`, `page.reputation`, `repmode.likes` |
@@ -197,8 +198,8 @@ that it is in the atlas without use.
 | `skull` | Dungeons, world bosses | `activity.dungeons`, `buildctx.dungeon`, `groupkind.dungeon`, `rares.worldboss` |
 | `south_east` | Resize handle | — |
 | `sports_esports` | A member who plays with a controller, in the Roster's *Addon* column in place of the dot ([SPEC-05 §1.1](SPEC-05-roster-alts-contacts.md)) | — |
-| `star` | Elite, everywhere; favourite, main | `action.SET_MAIN_CHOOSE`, `groupkind.elite`, `legacy.max`, `questchip.group`, `quests.elite`, `rares.elite` |
-| `storefront` | Market, board; trading among the guild's activities (#397) | `activity.trading`, `card.market`, `notice.board`, `page.market` |
+| `star` | Elite, everywhere; favourite, main; the Market's *Wishlist* (#755) | `action.SET_MAIN_CHOOSE`, `groupkind.elite`, `legacy.max`, `marketmode.wishlist`, `questchip.group`, `quests.elite`, `rares.elite` |
+| `storefront` | Market, board; trading among the guild's activities (#397) | `activity.trading`, `card.market`, `marketmode.board`, `notice.board`, `page.market` |
 | `switch_account` | Filter: by account | `action.FILTER_GROUPED` |
 | `swap_vert` | Rank change in the Timeline (#376) | `timeline.rank` |
 | `swords` | Damage role (always filled, like `medical_services`); PvP | `activity.battlegrounds`, `activity.worldpvp`, `buildctx.pvp`, `groupkind.pvp`, `role.damage` |

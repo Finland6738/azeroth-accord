@@ -75,7 +75,7 @@ describe("the Groups view, the switch `groups` off", function()
 	it("has no tab, no command, no help line, no Settings row, no Action Center row or chip", function()
 		Mock.Slash("/accord")
 		for _, v in ipairs(Shell():ViewList()) do truthy(v.id ~= "groups") end
-		isNil(Shell().content.tabs.buttons.groups)
+		isNil(Pages.Row("groups"))
 		falsy(Shell():Select("groups"))
 		falsy(View():ShowMine())
 		falsy(View():ShowListing("x"))

@@ -269,8 +269,9 @@ describe("the inbox mode", function()
 		isNil(Inbox():Rows()[1].suggestion)
 		local row = V().modes.inbox.frame.table.rows[1]
 		falsy(row.buttons[1]:IsShown())
-		eq(V().frame.menu.buttons[3].iconName, "inbox")
-		local badge = V().frame.menu.buttons[3].badge
+		local inMenu = V().frame.viewsAtSide and Pages.Row("bank/inbox") or V().frame.menu.buttons[3]   -- the menu of pages, or the Bank's own (#755)
+		eq(inMenu.iconName, "inbox")
+		local badge = inMenu.badge
 		falsy(badge and badge:IsShown())
 	end)
 
@@ -476,6 +477,11 @@ describe("the Inbox in the Bank's menu", function()
 		A().Role:Refresh(); three()
 		Mock.Slash("/accord bank")
 		Mock.Advance(1)
+		-- with the pages at the side the row is in their menu (#755); then the Bank's own menu
+		truthy(A().SettingsModel.SetLook("pageMenu", "side"))
+		eq(Pages.Row("bank/inbox").badge.label:GetText(), tostring(Inbox().PendingCount()))
+		isNil(Pages.Row("bank/requests").badge)
+		truthy(A().SettingsModel.SetLook("pageMenu", "top"))
 		local menu = V().frame.menu
 		deepEq(menu.ids, { "tabs", "requests", "inbox", "log", "donations", "money" })
 		local row = menu.buttons[3]

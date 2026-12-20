@@ -1,7 +1,8 @@
 -- Reputation view (SPEC-07 LIKE-04, LIKE-08; SPEC-04 §2). Lua 5.1.
 --
--- The view has modes in the vertical side menu at the left (Widgets.SideMenu, owner, 2026-11-30, as in the guild Bank;
--- icons only in the guild window and in a narrow page), the open one in a card beside it; a mode is { label, icon, order,
+-- The view has modes, rows of the menu of pages or, with the pages at the top, of its own vertical side menu at the left
+-- (Widgets.SideMenu, owner, 2026-11-30, as in the guild Bank; icons only in the guild window and in a narrow page), the open
+-- one in a card beside it; a mode is { label, icon, order,
 -- available() -> bool, build(frame), refresh(frame), layout?(frame, narrow) } and later steps add theirs with
 -- View.AddMode (the social index, the group map, suggested teammates). A mode that is not available (for example a part
 -- reserved to officers, SPEC-10 Q3) is not in the menu.
@@ -425,14 +426,19 @@ function View:Build(f)
 	self:Redraw()
 end
 
+-- The modes as rows of a menu, and the open one.
+function View:Sections()
+	local items = {}
+	for i, m in ipairs(self:ModeList()) do items[i] = { id = m.id, text = m.label, icon = m.icon } end
+	return items, self.mode
+end
+
 -- In the panel inside the guild window and in a narrow page the menu shows icons only and a mode may show less.
 function View:Layout()
 	local f = self.frame
 	if not f then return end
-	local width = f:GetWidth() or 0
-	local content = ns.Shell and ns.Shell.content
-	f.narrow = (content ~= nil and content.mode == "tab") or (width > 0 and width < View.NARROW_WIDTH)
-	f.menu:SetNarrow(f.narrow)
+	local _, narrow = ns.Shell.OwnMenu(f, f.menu, f.card, View.MENU_GAP, View.NARROW_WIDTH)
+	f.narrow = narrow
 	for _, m in pairs(self.modes) do
 		if m.frame and m.layout then m.layout(m.frame, f.narrow) end
 	end
@@ -447,10 +453,8 @@ function View:Redraw()
 		current = list[1]
 		self.mode = current and current.id or "likes"
 	end
-	local items = {}
-	for i, m in ipairs(list) do items[i] = { id = m.id, text = m.label, icon = m.icon } end
 	self:Layout()
-	f.menu:SetItems(items, self.mode)
+	if not f.viewsAtSide then f.menu:SetItems(self:Sections()) end
 	for id, m in pairs(self.modes) do
 		if m.frame and id ~= self.mode then m.frame:Hide() end
 	end
@@ -463,6 +467,7 @@ function View:Redraw()
 		current.frame:Show()
 		if current.refresh then current.refresh(current.frame) end
 	end
+	ns.Shell:SectionsChanged("reputation")
 	self.drawn = (self.drawn or 0) + 1
 end
 
@@ -528,6 +533,7 @@ if ns.Shell then
 		label = L["VIEW_REPUTATION"], order = 30, search = true,
 		build = function(f) View:Build(f) end,
 		onSearch = function(text) View:SetSearch(text) end,
+		sections = function() return View:Sections() end, showSection = function(id) return View:SetMode(id) end,
 	})
 end
 

@@ -1,7 +1,8 @@
 -- Bank view (SPEC-08 BANK-04, SPEC-04 §2). Lua 5.1.
 --
 -- The view shows the guild bank as the guild's addons last saw it (Data/Bank.lua: the newest snapshot of each tab that this
--- character's rank may see). It has modes, chosen in a menu at the left of the page
+-- character's rank may see). It has modes, which are rows of the menu of pages under "Bank" (View.Sections, Shell:DrawMenu,
+-- issue #755) or, with the pages at the top, of a menu of its own at the left of the page
 -- (Widgets.SideMenu, owner, 2026-11-30; icons only in the guild window and in a narrow page); a mode is { label, icon, order,
 -- available() -> bool, badge() -> number, build(frame), refresh(frame) } and later steps add theirs with View.AddMode
 -- (logs, donations, requests).
@@ -458,11 +459,16 @@ end
 function View:Layout()
 	local f = self.frame
 	if not f then return end
-	local width = f:GetWidth() or 0
-	local content = ns.Shell and ns.Shell.content
-	f.menu:SetNarrow((content and content.mode == "tab") or (width > 0 and width < View.NARROW_WIDTH))
+	ns.Shell.OwnMenu(f, f.menu, f.card, View.MENU_GAP, View.NARROW_WIDTH)
 	local inset = ns.BankRequestForm and ns.BankRequestForm:Inset() or 0
 	f.card:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -inset, 0)
+end
+
+-- The modes as rows of a menu, and the open one.
+function View:Sections()
+	local items = {}
+	for i, m in ipairs(self:ModeList()) do items[i] = { id = m.id, text = m.label, icon = m.icon, badge = m.badge and m.badge() or nil } end
+	return items, self.ALIASES[self.mode] or self.mode
 end
 
 function View:Redraw()
@@ -475,14 +481,12 @@ function View:Redraw()
 		current = list[1]
 		self.mode = current and current.id or "tabs"
 	end
-	local items = {}
-	for i, m in ipairs(list) do items[i] = { id = m.id, text = m.label, icon = m.icon, badge = m.badge and m.badge() or nil } end
 	local panel = ns.BankRequestForm
 	if panel then
 		if self.mode ~= "requests" then panel:Hide() else panel:Place() end
 	end
 	self:Layout()
-	f.menu:SetItems(items, self.mode)
+	if not f.viewsAtSide then f.menu:SetItems(self:Sections()) end
 	for id, m in pairs(self.modes) do
 		if m.frame and id ~= self.mode then m.frame:Hide() end
 	end
@@ -498,6 +502,7 @@ function View:Redraw()
 		if current.refresh then current.refresh(current.frame, prepared) end
 	end
 	if panel then panel:Refresh() end
+	ns.Shell:SectionsChanged("bank")
 	self.drawn = (self.drawn or 0) + 1
 end
 
@@ -549,6 +554,7 @@ if ns.Shell then
 		badge = function() return ns.BankInbox and ns.BankInbox.PendingCount() or 0 end,
 		build = function(f) View:Build(f) end,
 		onSearch = function(text) View:SetSearch(text) end,
+		sections = function() return View:Sections() end, showSection = function(id) return View:SetMode(id) end,
 	})
 end
 
