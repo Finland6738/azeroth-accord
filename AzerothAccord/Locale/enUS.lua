@@ -5734,3 +5734,7 @@ L["PAGEHELP_SET_KEY"] = "The key that signs what you write, how to make it now, 
 L["ITIP_CRAFT"] = "Guild crafters"
 L["ITIP_WANT"] = "Guild wants it"
 L["ITIP_NEED"] = "Guild needs"
+L["MTIP_MAIN"] = "Main"
+L["MTIP_ALTS"] = "Alts"
+L["MTIP_PROFS"] = "Professions"
+L["MTIP_CHAT"] = "(main: %s)"

@@ -5734,4 +5734,8 @@ L["PAGEHELP_SET_KEY"] = "내가 쓴 것에 서명하는 키, 지금 바로 만�
 L["ITIP_CRAFT"] = "제작 가능"
 L["ITIP_WANT"] = "원하는 사람"
 L["ITIP_NEED"] = "길드 필요 수량"
+L["MTIP_MAIN"] = "본캐"
+L["MTIP_ALTS"] = "부캐"
+L["MTIP_PROFS"] = "전문 기술"
+L["MTIP_CHAT"] = "(본캐: %s)"
 end)

@@ -5570,4 +5570,8 @@ L["PAGEHELP_SET_KEY"] = "La clave que firma lo que escribes, cómo crearla ahora
 L["ITIP_CRAFT"] = "Lo crean"
 L["ITIP_WANT"] = "Lo buscan"
 L["ITIP_NEED"] = "La hermandad necesita"
+L["MTIP_MAIN"] = "Principal"
+L["MTIP_ALTS"] = "Alters"
+L["MTIP_PROFS"] = "Profesiones"
+L["MTIP_CHAT"] = "(principal: %s)"
 end)

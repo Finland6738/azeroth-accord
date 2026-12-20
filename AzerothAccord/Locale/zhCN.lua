@@ -5734,4 +5734,8 @@ L["PAGEHELP_SET_KEY"] = "为你所写内容签名的密钥、如何立即生成�
 L["ITIP_CRAFT"] = "可制作"
 L["ITIP_WANT"] = "想要者"
 L["ITIP_NEED"] = "公会需求"
+L["MTIP_MAIN"] = "大号"
+L["MTIP_ALTS"] = "小号"
+L["MTIP_PROFS"] = "专业技能"
+L["MTIP_CHAT"] = "（大号：%s）"
 end)

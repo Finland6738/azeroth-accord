@@ -165,6 +165,7 @@ Data\Board.lua
 Data\Auction.lua
 Data\Goals.lua
 Data\ItemGuild.lua
+Data\MemberTip.lua
 Data\News.lua
 Data\MotdHistory.lua
 Data\Polls.lua

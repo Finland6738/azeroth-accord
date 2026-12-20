@@ -5570,4 +5570,8 @@ L["PAGEHELP_SET_KEY"] = "A chave que assina o que você escreve, como criá-la a
 L["ITIP_CRAFT"] = "Criado por"
 L["ITIP_WANT"] = "Procurado por"
 L["ITIP_NEED"] = "A guilda precisa"
+L["MTIP_MAIN"] = "Principal"
+L["MTIP_ALTS"] = "Outros personagens"
+L["MTIP_PROFS"] = "Profissões"
+L["MTIP_CHAT"] = "(principal: %s)"
 end)

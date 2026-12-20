@@ -69,6 +69,8 @@ On your own characters the card offers **Make this my main**. The card lists **a
 
 A character that is not in the guild appears too. The main is the one the player chose, otherwise the highest-level character.
 
+**Tooltip and chat.** The game's tooltip of a guildmate also says, in a line each, who their **main** is (on an alt), their **alts** that are in the guild (at most three, then *+N*) and their **professions**; and in guild chat the message of an alt ends with *(main: Name)* in grey. Accord only adds text: the player's name, the link and your guildmates' words are never changed, and the player's own characters are never labelled. Alts outside the guild are not named there (the member card still lists them). There is no switch. If the game does not let Accord add to its tooltips, nothing is shown and nothing breaks.
+
 **Alts in another guild.** For a character outside the guild the member card (and the tooltip of its grouped row) says where it is; the *Last online* column shows only how long ago it last logged in: *Other guild: <name> · seen 3 d ago*, or *No guild · seen today* when the character has no guild. The line is read from the characters of that player who are in your guild, so:
 
 - it is **as old as the last login of that alt** with the addon (shown by day: *today*, *3 d ago*); if the alt joins or leaves a guild, you see it only after that alt has logged in and the player has logged in with a character of your guild. A line older than a month is dimmed, and its label says who shared it;

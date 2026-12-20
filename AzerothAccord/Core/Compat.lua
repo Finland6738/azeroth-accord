@@ -1594,6 +1594,48 @@ function Tooltip.OnItem(fn)
 	return hooked > 0 and "script" or nil
 end
 
+-- The guid of the unit a tooltip shows: the TooltipData's own (data.guid [verify on Forever]), else GameTooltip:GetUnit()
+-- and UnitGUID of that token. nil when the client hides it (secret values in combat and instances) or gives none.
+local function unitOfTip(tip, data)
+	local d = type(data) == "table" and not IsSecret(data) and Readable(data) or nil
+	local guid = type(d) == "table" and str(Readable(d.guid)) or nil
+	if guid then return guid end
+	if type(tip) == "table" and type(tip.GetUnit) == "function" then
+		local ok, _, unit = pcall(tip.GetUnit, tip)
+		unit = ok and str(Readable(unit)) or nil
+		if unit then return str((first("UnitGUID", unit))) end
+	end
+	return nil
+end
+
+-- Calls fn(tooltip, guid) after the game filled a tooltip showing a unit (#497, SPEC-05 §5): through
+-- TooltipDataProcessor.AddTooltipPostCall for the unit type when the client has it (it is not in the dump), else the
+-- OnTooltipSetUnit script of GameTooltip [verify which one Forever has]. Returns "processor", "script" or nil (nothing to
+-- hook: the lines are then simply not shown). Like OnItem it only follows the game: nothing is replaced, a failing fn
+-- never breaks the tooltip, a forbidden tooltip and a unit the client hides are skipped.
+function Tooltip.OnUnit(fn)
+	if type(fn) ~= "function" then return nil end
+	local function call(tip, data)
+		if type(tip) == "table" and type(tip.IsForbidden) == "function" then
+			local ok, forbidden = pcall(tip.IsForbidden, tip)
+			if not ok or forbidden then return end
+		end
+		local guid = unitOfTip(tip, data)
+		if guid then pcall(fn, tip, guid) end
+	end
+	local proc = rawget(_G, "TooltipDataProcessor")
+	local enum = type(Enum) == "table" and type(Enum.TooltipDataType) == "table" and Enum.TooltipDataType.Unit
+	if type(proc) == "table" and type(proc.AddTooltipPostCall) == "function" and enum ~= nil then
+		if pcall(proc.AddTooltipPostCall, enum, call) then return "processor" end
+	end
+	local tip = rawget(_G, "GameTooltip")
+	if type(tip) == "table" and type(tip.HookScript) == "function"
+		and (type(tip.HasScript) ~= "function" or tip:HasScript("OnTooltipSetUnit")) then
+		if pcall(tip.HookScript, tip, "OnTooltipSetUnit", function(self) call(self) end) then return "script" end
+	end
+	return nil
+end
+
 -- The client's sentences "this needs <skill> at <level>", by global string name [verify which of them Forever uses];
 -- the second list names the skill only.
 Tooltip.REQUIRES_LEVEL = { "ITEM_MIN_SKILL", "ERR_USE_LOCKED_WITH_SPELL_KNOWN_SI", "SPELL_FAILED_MIN_SKILL" }
@@ -2297,6 +2339,28 @@ function Chat.OpenWhisper(name, text)
 	end
 	local _, state = first("ChatFrame_OpenChat", line)
 	return state == AVAILABLE
+end
+
+-- Adds text AFTER the message of a chat event (#497, SPEC-05 §5; ChatFrame_AddMessageEventFilter, in the dump). `suffix`
+-- is called as suffix(text, author, guid) with the message, the sender and the sender's GUID (argument 12), each only
+-- when the client lets an addon read it (a secret value is never looked at: the line is left as it is), and answers the
+-- text to add or nil. The filter never drops a message, never changes the sender, the player link or one letter of the
+-- message: it returns the same arguments with the added text at the end. A failing `suffix` leaves the line untouched.
+-- true when the client took the filter, false when it has none.
+function Chat.AddSuffixFilter(event, suffix)
+	local add = Resolve("ChatFrame_AddMessageEventFilter")
+	if type(add) ~= "function" or type(event) ~= "string" or type(suffix) ~= "function" then return false end
+	local function filter(_, _, ...)
+		local text = ...
+		if type(text) ~= "string" or IsSecret(text) then return false end
+		local author, guid = select(2, ...), select(12, ...)
+		if IsSecret(author) then author = nil end
+		if IsSecret(guid) then guid = nil end
+		local ok, extra = pcall(suffix, text, author, guid)
+		if not ok or type(extra) ~= "string" or extra == "" or IsSecret(extra) then return false end
+		return false, text .. extra, select(2, ...)
+	end
+	return (pcall(add, event, filter)) and true or false
 end
 
 ---------------------------------------------------------------------------------------------------------------------

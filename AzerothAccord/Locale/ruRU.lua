@@ -5592,4 +5592,8 @@ L["PAGEHELP_SET_KEY"] = "Ключ, которым подписано то, чт�
 L["ITIP_CRAFT"] = "Создают"
 L["ITIP_WANT"] = "Ищут"
 L["ITIP_NEED"] = "Нужно гильдии"
+L["MTIP_MAIN"] = "Основной"
+L["MTIP_ALTS"] = "Альты"
+L["MTIP_PROFS"] = "Профессии"
+L["MTIP_CHAT"] = "(основной: %s)"
 end)

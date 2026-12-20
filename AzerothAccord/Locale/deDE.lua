@@ -5571,4 +5571,8 @@ L["PAGEHELP_SET_KEY"] = "Der Schlüssel, der unterschreibt, was du schreibst, wi
 L["ITIP_CRAFT"] = "Hergestellt von"
 L["ITIP_WANT"] = "Gesucht von"
 L["ITIP_NEED"] = "Gildenbedarf"
+L["MTIP_MAIN"] = "Hauptchar"
+L["MTIP_ALTS"] = "Twinks"
+L["MTIP_PROFS"] = "Berufe"
+L["MTIP_CHAT"] = "(Hauptchar: %s)"
 end)
