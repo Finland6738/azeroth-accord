@@ -81,7 +81,7 @@ Each line has the icon of the module it comes from, and before it a mark for its
 
 The most urgent come first; among equals, what has been waiting longest. The number on the page (and on a closed category that hides it) counts the lines that are **Now** or **To do**, and the tooltip of the addon in the AddOn Compartment says *Action Center: N to do*.
 
-The chips on top show **All** lines or those of one kind: *Groups*, *Bank*, *Crafting*, *Orders* (from `v0.13.0`), *Polls* (from `v0.14.0`), *Officers and absences* (and *Rallies*, from `v0.10.0`). When one kind has more than 50 lines, a last line says *and N more*; the list holds at most 200. With nothing to show it says *Nothing waits for you.*
+The chips on top show **All** lines or those of one kind. A kind has a chip only while something of it waits, with its **number** (*Bank 3*), the most first; the chip you have chosen stays even when it empties, so the list does not change under you. A long name is cut and shown whole when you hover over the chip. When the chips do not fit in the window, the last ones go behind a chip **More** that opens a menu with them; the chosen chip always stays in view. When one kind has more than 50 lines, a last line says *and N more*; the list holds at most 200. With nothing to show it says *Nothing waits for you.*
 
 ## Notices
 

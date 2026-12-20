@@ -540,6 +540,73 @@ describe("badge (ui-style §9.6)", function()
 	end)
 end)
 
+describe("ChipRow keeps inside its frame (#801)", function()
+	local function row(width, count, active)
+		local W = Widgets()
+		local bar = W.ChipRow(CreateFrame("Frame"), nil, { moreText = "More" })
+		bar:SetWidth(width)
+		local items = {}
+		for i = 1, count do items[i] = { id = "p" .. i, text = "Provider number " .. i } end
+		bar:SetItems(items, active or "p1")
+		return bar, items
+	end
+	local function shownIds(bar)
+		local out = {}
+		for i = 1, bar.count do if bar.buttons[i]:IsShown() then out[#out + 1] = bar.buttons[i].id end end
+		return out
+	end
+
+	it("shows every chip when they fit, or when the width is not known", function()
+		local bar = row(2000, 3)
+		eq(#shownIds(bar), 3); falsy(bar.more and bar.more:IsShown()); eq(#bar.overflow, 0)
+		local free = Widgets().ChipRow(CreateFrame("Frame"))
+		free:SetItems({ { id = "a", text = "A" }, { id = "b", text = "B" } }, "a")
+		eq(#shownIds(free), 2)
+	end)
+
+	it("puts the chips without room behind More, and the row never runs past its width", function()
+		for _, width in ipairs({ 300, 400, 560, 800 }) do
+			local bar = row(width, 16)
+			truthy(bar.width <= width, "width " .. width .. ": the row is " .. bar.width)
+			truthy(#bar.overflow > 0 and bar.more:IsShown(), "More shows")
+			eq(#shownIds(bar) + #bar.overflow, 16)
+		end
+	end)
+
+	it("keeps the selected chip on the row, even the last one, and More lists the rest", function()
+		local bar = row(400, 16, "p16")
+		local ids = shownIds(bar)
+		eq(ids[#ids], "p16")
+		truthy(bar.width <= 400)
+		bar.more:GetScript("OnClick")(bar.more)
+		local menu = Widgets().Menu.frame
+		eq(#menu.items, #bar.overflow)
+		eq(menu.items[1].text, "Provider number " .. bar.overflow[1]:sub(2))
+		menu.items[1].onClick()
+		eq(bar.active, bar.overflow and "p" .. menu.items[1].text:match("%d+$"))
+		truthy(bar.width <= 400)
+	end)
+
+	it("is placed again when the frame changes its width", function()
+		local bar = row(2000, 8)
+		eq(#bar.overflow, 0)
+		bar:SetWidth(300)
+		Mock.RunScript(bar, "OnSizeChanged")
+		truthy(#bar.overflow > 0)
+		truthy(bar.width <= 300)
+		bar:SetWidth(2000)
+		Mock.RunScript(bar, "OnSizeChanged")
+		eq(#bar.overflow, 0)
+	end)
+
+	it("gives a chip the tooltip text of its item", function()
+		local bar = Widgets().ChipRow(CreateFrame("Frame"))
+		bar:SetItems({ { id = "a", text = "Short...", tip = "Short and long" }, { id = "b", text = "B" } }, "a")
+		eq(bar.buttons[1].tip, "Short and long")
+		isNil(bar.buttons[2].tip)
+	end)
+end)
+
 describe("filter chip (ui-style §9.6)", function()
 	-- the Material 3 chip, kept for a choice of one (ChipRow) and real tags: style = "chip"
 	local function chip(opts)

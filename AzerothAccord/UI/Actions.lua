@@ -67,10 +67,29 @@ local function enabled() return ns.Actions ~= nil and ns.Actions.Enabled() end
 ---------------------------------------------------------------------------------------------------------------------
 -- Rows and texts
 ---------------------------------------------------------------------------------------------------------------------
-function View.Chips()
+View.CHIP_LABEL = 14         -- a provider's name longer than this is cut on its chip; the tooltip has it whole
+
+-- The chips of the inbox (issue #801): "All", then only the providers with something waiting now, each with its count, the
+-- most first (the providers' own order among equals). The chip of the filter in use stays even when it has emptied, so
+-- that the filter does not change under the player's hands.
+function View.Chips(selected)
+	selected = selected or View.filter
+	local counts = {}
+	for _, r in ipairs(ns.Actions and ns.Actions:Rows() or {}) do counts[r.provider] = (counts[r.provider] or 0) + 1 end
+	local found = {}
+	for i, def in ipairs(ns.Actions and ns.Actions:Providers() or {}) do
+		local n = counts[def.id] or 0
+		if n > 0 or def.id == selected then found[#found + 1] = { def = def, n = n, i = i } end
+	end
+	table.sort(found, function(a, b)
+		if a.n ~= b.n then return a.n > b.n end
+		return a.i < b.i
+	end)
 	local out = { { id = "all", text = L["ACT_ALL"] } }
-	for _, def in ipairs(ns.Actions and ns.Actions:Providers() or {}) do
-		out[#out + 1] = { id = def.id, text = def.label and L[def.label] or def.id }
+	for _, f in ipairs(found) do
+		local name = f.def.label and L[f.def.label] or f.def.id
+		local short = ns.Actions.Cut(name, View.CHIP_LABEL)
+		out[#out + 1] = { id = f.def.id, text = f.n > 0 and (short .. " " .. f.n) or short, tip = (short ~= name or f.n > 0) and name or nil }
 	end
 	return out
 end
@@ -299,7 +318,7 @@ local function refreshInbox(f, self)
 	-- the welcome checklist of a new member sits above the digest (M12.4, SPEC-16 §5.3)
 	local top = ns.OnboardingView and ns.OnboardingView:InboxCard(f) or 0
 	placeInbox(f, top + refreshDigest(f, top))
-	local chips, known = View.Chips(), false
+	local chips, known = View.Chips(self.filter), false
 	for _, c in ipairs(chips) do if c.id == self.filter then known = true end end
 	if not known then self.filter = "all" end
 	f.chips:SetItems(chips, self.filter)

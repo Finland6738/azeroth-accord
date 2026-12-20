@@ -470,7 +470,7 @@ describe("the view", function()
 		truthy(tab.badge == nil or not tab.badge:IsShown())
 	end)
 
-	it("has a chip per provider present and filters by it", function()
+	it("has a chip only for a provider with something waiting, with its count, and filters by it (#801)", function()
 		recipes(BOB)
 		ask(BOB)
 		request(BOB, 1, "open")
@@ -478,15 +478,26 @@ describe("the view", function()
 		local page = open()
 		local chips = {}
 		for _, c in ipairs(View().Chips()) do chips[#chips + 1] = c.text end
-		local want = { "All", "Groups", "Rallies", "Handbook", "Bank", "Events", "Crafting", "Polls", "Officers and absences", "Applications", "Trials" }
-		if Mock.engine then table.insert(want, 4, "To review") end   -- an officer's page of the new sync engine only (M30.4)
-		deepEq(chips, want)
+		deepEq(chips, { "All", "Bank 1", "Crafting 1" })
 		eq(#page.table:VisibleRows(), 2)
-		local craft = page.chips.buttons[Mock.engine and 8 or 7]
+		local craft = page.chips.buttons[3]
 		craft:GetScript("OnClick")(craft)
 		eq(View().filter, "craft")
 		eq(#page.table:VisibleRows(), 1)
 		eq(page.table:VisibleRows()[1].data.provider, "craft")
+	end)
+
+	it("keeps the chip of the selected provider when it has emptied, and shows a long name short with the whole one in the tip (#801)", function()
+		local chips = View().Chips("trials")
+		eq(chips[1].id, "all")
+		local found
+		for _, c in ipairs(chips) do if c.id == "trials" then found = c end end
+		truthy(found, "the selected provider stays with no count")
+		eq(found.text:find("%d$"), nil)
+		for _, c in ipairs(View().Chips("officers")) do
+			if c.text:find("^Officers") then eq(c.text, "Officers and ...") ; eq(c.tip, "Officers and absences") end
+		end
+		for _, c in ipairs(View().Chips("all")) do falsy(c.id == "trials", "an empty provider has no chip") end
 	end)
 
 	it("draws the module's icon on a row and the urgency as an icon of its own (usability pass, 2026-11-30)", function()

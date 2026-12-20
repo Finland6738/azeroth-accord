@@ -2450,41 +2450,114 @@ function Widgets.SideMenu(parent, onSelect, opts)
 end
 
 -- A row of chips of which one is selected: the modes of a view, the tabs of the bank, a period. onSelect(id) after a
--- click. :SetItems({ { id, text, icon } }, activeId) (icon: a name of UI/Assets.lua, given to a chip when it is made) makes, labels, places and selects the chips (the extra ones hide);
+-- click. :SetItems({ { id, text, icon, tip } }, activeId) (icon: a name of UI/Assets.lua, given to a chip when it is made; tip: the
+-- full text a short label stands for, in the chip's tooltip) makes, labels, places and selects the chips (the extra ones hide);
 -- :Select(id) marks one (the selected chip grows by its check, so the row is placed again); `.buttons[i]` are the chips
--- in order (`.id` each), `.active` the selected id, `.width` the row's width. opts: height (32), gap (8). An item may have
--- a `texture` (a picture of the game, at the left in place of the check).
+-- in order (`.id` each), `.active` the selected id, `.width` the row's width. opts: height (32), gap (8), moreText (the last
+-- chip, "More"). An item may have a `texture` (a picture of the game, at the left in place of the check).
+-- The row never runs out of its frame (issue #801): when the chips ask for more than the frame's width, the ones that do not
+-- fit hide (`.overflow`, the ids) and a last chip `.more` opens a menu with them, as the tabs of the shell do (Widgets.Tabs);
+-- the selected chip always stays. A frame whose width is not known yet shows every chip; the row is placed again when the
+-- frame changes its size.
 function Widgets.ChipRow(parent, onSelect, opts)
 	opts = opts or {}
 	local bar = CreateFrame("Frame", nil, parent)
 	bar:SetHeight(opts.height or 32)
-	bar.buttons, bar.gap, bar.count = {}, opts.gap or 8, 0
-	local function place()
-		local x = 0
-		for i = 1, bar.count do
-			local c = bar.buttons[i]
-			c:ClearAllPoints()
-			c:SetPoint("LEFT", bar, "LEFT", x, 0)
-			x = x + c:GetWidth() + bar.gap
-		end
-		bar.width = max(0, x - bar.gap)
+	bar.buttons, bar.gap, bar.count, bar.overflow = {}, opts.gap or 8, 0, {}
+
+	local function select(id)
+		bar:Select(id)
+		if onSelect then onSelect(id) end
 	end
+
+	-- the chip that opens the menu of the ones without room; made the first time it is needed
+	local function moreChip()
+		if bar.more then return bar.more end
+		local text = opts.moreText or (ns.L and ns.L["TABS_MORE"]) or "..."
+		bar.more = Widgets.Chip(bar, { style = "chip", height = opts.height or 32, text = text, onClick = function(chip)
+			local items = {}
+			for _, id in ipairs(bar.overflow) do
+				for i = 1, bar.count do
+					local c = bar.buttons[i]
+					if c.id == id then
+						items[#items + 1] = { id = id, text = c.label:GetText() or tostring(id), onClick = function() select(id) end }
+					end
+				end
+			end
+			Widgets.Menu.Show(chip, items)
+		end })
+		return bar.more
+	end
+
+	local function place()
+		local n, gap = bar.count, bar.gap
+		local room = bar:GetWidth() or 0
+		local widths, total = {}, 0
+		for i = 1, n do
+			widths[i] = bar.buttons[i]:GetWidth() or 0
+			total = total + widths[i]
+		end
+		total = total + gap * max(0, n - 1)
+		local keep, over = {}, false
+		if room <= 0 or total <= room then
+			for i = 1, n do keep[i] = true end
+		else
+			over = true
+			local more = moreChip()
+			local budget = room - (more:GetWidth() or 0) - gap
+			local used, active = 0, nil
+			for i = 1, n do if bar.buttons[i].id == bar.active then active = i end end
+			if active then keep[active], used = true, widths[active] end
+			for i = 1, n do
+				if i ~= active then
+					local need = widths[i] + (used > 0 and gap or 0)
+					if used + need > budget then break end
+					keep[i], used = true, used + need
+				end
+			end
+		end
+		bar.overflow = {}
+		local x = 0
+		for i = 1, n do
+			local c = bar.buttons[i]
+			if keep[i] then
+				c:Show()
+				c:ClearAllPoints()
+				c:SetPoint("LEFT", bar, "LEFT", x, 0)
+				x = x + widths[i] + gap
+			else
+				c:Hide()
+				bar.overflow[#bar.overflow + 1] = c.id
+			end
+		end
+		if over then
+			bar.more:Show()
+			bar.more:ClearAllPoints()
+			bar.more:SetPoint("LEFT", bar, "LEFT", x, 0)
+			x = x + bar.more:GetWidth() + gap
+		elseif bar.more then
+			bar.more:Hide()
+		end
+		bar.width = max(0, x - gap)
+	end
+
 	function bar:Select(id)
 		self.active = id
-		for _, c in ipairs(self.buttons) do c:SetSelected(c:IsShown() and c.id == id) end
+		for i = 1, self.count do
+			local c = self.buttons[i]
+			c:SetSelected(c.id == id)
+		end
 		place()
 	end
 	function bar:SetItems(items, active)
 		for i, item in ipairs(items) do
 			local c = self.buttons[i]
 			if not c then
-				c = Widgets.Chip(self, { style = "chip", height = opts.height or 32, icon = item.icon, onClick = function(chip)
-					bar:Select(chip.id)
-					if onSelect then onSelect(chip.id) end
-				end })
+				c = Widgets.Chip(self, { style = "chip", height = opts.height or 32, icon = item.icon, onClick = function(chip) select(chip.id) end })
+				if Widgets.Tooltip then Widgets.Tooltip.Attach(c, function(chip) return chip.tip end, "BOTTOM") end
 				self.buttons[i] = c
 			end
-			c.id = item.id
+			c.id, c.tip = item.id, item.tip
 			c:SetLabel(item.text)
 			if item.texture or c.picture then c:SetPicture(item.texture) end
 			c:Show()
@@ -2493,5 +2566,6 @@ function Widgets.ChipRow(parent, onSelect, opts)
 		self.count = #items
 		self:Select(active)
 	end
+	bar:SetScript("OnSizeChanged", function() place() end)
 	return bar
 end

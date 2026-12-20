@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- **The filter chips of the Action Center no longer run out of the window** ([#801](https://github.com/Finland6738/azeroth-accord/issues/801)). The inbox shows a chip only for a provider with something waiting now, with its count (*Bank 3*), the most first; *All* stays first and the chosen chip stays even when it empties. A long provider name is cut on its chip and whole in its tooltip. `Widgets.ChipRow` measures its frame: chips without room hide behind a last chip *More* (the wording and menu of the shell's tabs) that lists them, the selected chip always stays, and the row is placed again when the frame changes its width. Every view that uses a chip row gets the same limit. No new text. Not checked in the game.
+
 ### Added
 
 - **An officers' list of the account links to check** ([#520](https://github.com/Finland6738/azeroth-accord/issues/520), review I-25, [SPEC-05 §7](docs/specs/SPEC-05-roster-alts-contacts.md#7-account-links-to-check-520)). A new page **Officers → Account links** (icon `link`, after *Security*) lists, **read-only**, the places where the grouping of characters into players rests on little: characters whose records carry **two account keys**, characters joined **only by the same BattleTag**, and a link that **one side lists and the other does not confirm**. Each row gives the characters and the fact in plain words, as something to check and never an accusation; a click opens the member card of its first character, with no worded button on a row. Chips filter by kind, the search box by name.
