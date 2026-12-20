@@ -184,7 +184,7 @@ A row's tooltip gives the companion's characters with their hours and, for every
 
 ### 2.7 The Blacklist page (M19.10)
 
-> **A change is proposed and waits for the owner** (2026-12-20, issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751)): a player may share an entry with the guild, one by one ([SPEC-31](SPEC-31-shared-blacklist.md), [ADR 0051](../adr/0051-blacklist-notes-shared-with-the-guild-one-by-one.md)). Until it is approved and released, this section is what the addon does: nothing is sent.
+> **A change is approved and not built yet** (owner, 2026-12-20, issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751)): a player may share an entry with the guild, one by one ([SPEC-31](SPEC-31-shared-blacklist.md), [ADR 0051](../adr/0051-blacklist-notes-shared-with-the-guild-one-by-one.md)). Until it is released (M33), this section is what the addon does: nothing is sent.
 
 View `blacklist` (`UI/Blacklist.lua`), data from `Data/Blacklist.lua`. A **private blacklist** of the player: who they put in, why, and a notice when that person gets close to them. **One list for the whole account** (Q171), in the personal file, **never sent and never shown to anyone else**. Accord does not touch the game's ignore list (`C_FriendList.AddIgnore` is not called), does not hide whispers, does not refuse invitations or requests: it observes and warns, the player decides.
 

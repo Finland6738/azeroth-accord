@@ -1,10 +1,10 @@
 # M33 — The shared blacklist
 
-> **Proposed on 2026-12-20, waiting for the owner** (issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751), questions Q315 to Q325 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md)). No code before their word.
+> **Approved by the owner on 2026-12-20** (issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751)), with the recommended answers to Q315 to Q325 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). The code waits for the change-over.
 
 **Goal:** members share with the guild a short note about a player outside it, and who has that player in the group reads the notes.
 
-Specification: [SPEC-31](../specs/SPEC-31-shared-blacklist.md), with four images. Decision: [ADR 0051](../adr/0051-blacklist-notes-shared-with-the-guild-one-by-one.md) (*Proposed*).
+Specification: [SPEC-31](../specs/SPEC-31-shared-blacklist.md), with four images. Decision: [ADR 0051](../adr/0051-blacklist-notes-shared-with-the-guild-one-by-one.md).
 
 **Exit criterion:** the five checks of [SPEC-31 §12](../specs/SPEC-31-shared-blacklist.md#12-tests-and-acceptance) pass in the game, and no entry written before the update was ever shared without a click.
 
@@ -31,7 +31,7 @@ All steps: the switch `guildblacklist` (it needs `personal` and the new engine) 
 
 ### M33.1 — The notes
 - Branch: `step/m33-1-notes`. Size: medium. Suggested: Opus, high: it is data about people.
-- Depends on: M31.4, and the owner's approval.
+- Depends on: M31.4.
 - Scope: the set `bnotes` (number 52) with both forms of its record, its rows in `Engine/Sets.lua`, `Store.SETS` and [annex A](../specs/SPEC-29-data-sets.md); sharing and stopping from the private list; who is who; guildmates; ends and limits; the traffic, the login and the memory.
 - Done when: [ ] `test_guild_blacklist_data`, `test_guild_blacklist_sync`, `test_guild_blacklist_who` and `test_guild_blacklist_traffic` are green; the test *nothing old is shared* is written first.
 - From the game: nothing.

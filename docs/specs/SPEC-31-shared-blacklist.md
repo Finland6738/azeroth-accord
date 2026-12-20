@@ -1,6 +1,6 @@
 # SPEC-31: The shared blacklist
 
-**Status: proposed on 2026-12-20, waiting for the owner** (issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751), milestone [M33](../roadmap/M33-shared-blacklist.md)). Nothing of it is built. Until the owner approves it and its code is released, [SPEC-23 §2.7](SPEC-23-personal.md#27-the-blacklist-page-m1910) and [ADR 0036](../adr/0036-personal-extra-blacklist-and-histories-stay-on-this-computer.md) describe the addon: the blacklist is private and never sent. The decision is [ADR 0051](../adr/0051-blacklist-notes-shared-with-the-guild-one-by-one.md) (*Proposed*). Every answer here is a **recommended** one, and the owner can refuse each: [SPEC-10](SPEC-10-risks-open-questions.md), Q315 to Q325, and §11.
+**Status: approved by the owner on 2026-12-20, with the recommended answer to each of the eleven questions** (issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751), milestone [M33](../roadmap/M33-shared-blacklist.md)). **Nothing of it is built:** the code starts after the change-over of the guild to the new sync engine (M31.4). Until it is released, [SPEC-23 §2.7](SPEC-23-personal.md#27-the-blacklist-page-m1910) and [ADR 0036](../adr/0036-personal-extra-blacklist-and-histories-stay-on-this-computer.md) describe the addon: the blacklist is private and never sent. The decision is [ADR 0051](../adr/0051-blacklist-notes-shared-with-the-guild-one-by-one.md); the answers are in [SPEC-10](SPEC-10-risks-open-questions.md), Q315 to Q325, and in §11.
 
 The owner asked on 2026-12-19 for a blacklist of the whole guild: in Personal a player sees their own list, in Guild a list with the entries of everybody, and when a listed player is in the group a popup says why, with the notes that the members wrote.
 
@@ -24,7 +24,7 @@ The owner asked on 2026-12-19 for a blacklist of the whole guild: in Personal a 
 
 ## 2. What is shared, and when (Q315)
 
-**Recommended: the player chooses for each entry.** The form has two buttons in place of *Save*: **Share with the guild** and **Only for me**. There is no choice made in advance.
+**Decided: the player chooses for each entry.** The form has two buttons in place of *Save*: **Share with the guild** and **Only for me**. There is no choice made in advance.
 
 | | Everything new is shared | **A choice for each entry** |
 |---|---|---|
@@ -73,7 +73,7 @@ The owner asked on 2026-12-19 for a blacklist of the whole guild: in Personal a 
 
 ## 6. Limits (Q320)
 
-| | Recommended | Why |
+| | Limit | Why |
 |---|---:|---|
 | Length of a note | 120 bytes, as today | a fact, not a trial. About 120 Latin letters, 60 Cyrillic, 40 Chinese |
 | Shared notes for each player | 10 | the private list keeps its 500 |
@@ -162,7 +162,7 @@ ESTIMATE: 0.1 MB of saved file for 300 notes. 100 members with 10 notes each wou
 
 ## 10. Before or after the change-over (Q325)
 
-**Recommended: after it. Nothing has to be in the format before M31.4.**
+**Decided: after it. Nothing has to be in the format before M31.4.**
 
 - It is a **new set with a number of its own**. Since M32.1 ([SPEC-29 §9.8](SPEC-29-sync-engine.md#98-a-set-of-a-later-version-m321)) an older client keeps a list that names a set it does not know, takes everything else and asks for the notes at its own update. That rule is in `v0.31.0` itself. Nothing is converted.
 - To add it before would save nothing: the numbers from 50 on are treated as *later* sets in any case.
@@ -171,11 +171,11 @@ ESTIMATE: 0.1 MB of saved file for 300 notes. 100 members with 10 notes each wou
 
 Who still has the older version simply sees no notes and no box. The first version that sends notes must know both forms of the record (§9.1): a refused one is remembered for 30 days.
 
-**Proposed release:** the code right after M31.4, with its switch off; on in `v0.32.0`, two weeks after the change-over if it went well, before `v1.0.0`. It is small, and it would be the first real use of a new set, before the much larger guild events.
+**Release (Q325):** the code right after M31.4, with its switch off; on in `v0.32.0`, two weeks after the change-over if it went well, before `v1.0.0`. It is small, and it would be the first real use of a new set, before the much larger guild events.
 
 ## 11. The ten points of the issue
 
-| Point of the issue | Recommended answer | Where | Question |
+| Point of the issue | The owner's answer (2026-12-20) | Where | Question |
 |---|---|---|---|
 | 1 Which entries | a choice for each; the old ones stay private | §2 | Q315 |
 | 2 Who sees what | every member, with the author's name | §3 | Q316 |
