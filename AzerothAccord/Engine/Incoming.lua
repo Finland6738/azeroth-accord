@@ -146,6 +146,8 @@ local function differences(self, bytes, sender, yield, alone)
 	end
 	local needed = node.gate:Needs(head.w, head.h, head.t, head.n)
 	told(self, head.w, head.h, head.t, fromT)
+	-- somebody was quicker: what waits here for its packet would say the same to everybody once more
+	if fromT == 0 and not alone then node.wire:Drop(function(m) return m.key == "U" .. head.w .. head.h .. ":" .. head.t and not m.started end) end
 	if not needed then settled(self, head.w, head.h, head.t) end
 	if fromT > 0 and not from and needed then   -- told from a list that is not here
 		self:Need(Gossip.Short(head.w), head.h, head.t)

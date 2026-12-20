@@ -472,6 +472,42 @@ describe("who wants to stop the others", function()
 		eq(held(c), 40)
 	end)
 
+	it("says that it answers two by whisper: who was about to say the same to everybody goes on (M31.7)", function()
+		local net = guild(2, { officers = { 1 }, seed = 103 })
+		login(net, 1, 2)
+		many(net, 1, 3, 60)
+		settled(net, 600)
+		local e, w = net.clients[1].node.exchanges.GUILD, net.clients[1].keys.writer
+		local function after(askers, what)
+			e.offers = {}
+			for i = 1, askers do e:Offer(w, 2, E().Revision.MAX_STAMP, "asker" .. i, "all") end
+			e:OnClaim(E().Gossip.Short(w) .. string.char(2 + what), "C2")
+			return next(e.offers) ~= nil
+		end
+		eq(after(3, 32 + 64), true, "three asked: they are answered on the channel, and the others do not hear a whisper")
+		eq(after(2, 32 + 64), false, "two: by whisper from here too")
+		eq(after(3, 32), false, "said to everybody by somebody else")
+		e.offers = {}
+	end)
+
+	it("contents that are like each other go many in a message, by what they weigh deflated (M31.7)", function()
+		local net = guild(2, { officers = { 1 }, seed = 104 })
+		login(net, 1, 2)
+		local list, room = {}, E().Wire.Room(E().Wire.PARTS, "data")
+		for i = 1, 40 do
+			local body = {}
+			for k = 1, 12 do body["slot" .. k] = { item = 20000 + i * 40 + k, note = "Dropped by the boss number " .. k } end
+			local rev, leaf = E().Revision.New({ set = "buildkit", id = "S:" .. i, author = net.clients[1].guid, writer = net.clients[1].keys.writer, stamp = 1000 + i, session = 5, body = body })
+			list[i] = { rev = rev, leaf = leaf }
+		end
+		local e = net.clients[1].node.exchanges.GUILD
+		local each = #E().Wire.PackRevision(list[1].rev)
+		local n = e:SendContents(list, "GUILD")
+		truthy(n * each > room * 1.5, n .. " of " .. each .. " bytes")
+		for i = 1, 20 do n = e:SendContents(list, "WHISPER", "C2") net.clients[1].node.wire.lanes.data.queue = {} end
+		truthy(n > 0 and e.dense <= E().Exchange.DENSE)
+	end)
+
 	it("names lists that nobody has: the honest names keep their place", function()
 		local net = guild(3, { officers = { 1 }, seed = 102 })
 		login(net, 1, 3)

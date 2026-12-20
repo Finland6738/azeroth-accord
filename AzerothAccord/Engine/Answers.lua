@@ -165,7 +165,8 @@ function Exchange:OnWant(bytes, sender)
 	end
 end
 
--- A claim: the writer (4 bytes) and the shelf, +16 when the list goes too, +32 when the contents do. The later one counts: who is
+-- A claim: the writer (4 bytes) and the shelf, +16 when the list goes too, +32 when the contents do, +64 when they go by whisper: that silences
+-- nobody who is about to say them to everybody, because more than two asked there. The later one counts: who is
 -- already answering stops, because the question was asked again meanwhile (a /reload) and somebody else took the rest. Two claims at
 -- the same moment: the lower GUID goes on, so that exactly one does. Who claims and does not answer would keep the others silent: that
 -- shows when the same asker comes back and lacks as much as before (Exchange:Judge), and then the claims of that sender are not believed.
@@ -179,6 +180,7 @@ function Exchange:OnClaim(bytes, sender)
 		for _, writer in ipairs(self.node.gossip[self.audience]:Find(sub(bytes, at, at + 3))) do
 			local key = writer .. char(shelf)
 			local offer = self.offers[key]
+			if contents and what >= 64 and offer and (offer.n > Exchange.FEW or offer.own) then contents = false end
 			if offer and (senderOf(self, sender).empty[key] or 0) < Exchange.EMPTY and (not offer.begun or first or node.clock() - offer.begun > Exchange.SAME) then
 				if offer.want then self.claimed[key] = { by = sender, want = offer.want } end
 				if contents then offer.leaves, offer.all = nil, nil end
@@ -305,7 +307,7 @@ function Exchange:SendList(seal, from, contents, yield, known, since, offer)
 	local ok, why = nil, "long"
 	if bytes then
 		told(self, seal.w, seal.h, seal.t, stamp)
-		ok, why = self.node.wire:Send("U", bytes, self.audience, nil, "data")
+		ok, why = self.node.wire:Send("U", bytes, self.audience, nil, "data", "U" .. seal.w .. seal.h .. ":" .. seal.t)
 		if ok then self.stats.units = self.stats.units + 1 return true, went end
 	end
 	if why ~= "long" then return false end
@@ -352,7 +354,7 @@ function Exchange:NextPiece(offer)
 end
 
 -- Does a content fit in a message with others? If not it goes in slices. What the text form adds is counted, not guessed.
-local function fits(self, raw) return #raw + 10 <= Wire.Room(Wire.PARTS, "data") and self.node.wire:Packets("U", ("x"):rep(10) .. raw, "data") ~= nil end
+local function fits(self, raw) return self.node.wire:Packets("U", ("x"):rep(10) .. raw, "data") ~= nil end
 
 -- Sends slice number `i` of a content. Returns how many there are, or nil when it was not taken or cannot travel at all.
 function Exchange:SendSlice(rev, leaf, i, targets)
@@ -371,28 +373,35 @@ function Exchange:SendSlice(rev, leaf, i, targets)
 	return total
 end
 
--- Sends one message of contents, the first ones of the list that fit. Returns how many went.
+-- Sends one message of contents, the first ones of the list that fit: deflated together, so more than their own size says, and those that
+-- are like each other (the gear sets) cost little. Returns how many went.
+Exchange.DENSE = 5   -- times the room of a message at most: how many fitted the last time is tried first
 function Exchange:SendContents(list, dist, target)
-	local body, size, room = {}, 10, Wire.Room(Wire.PARTS, "data")
+	local body, size, room = {}, 10, (self.dense or Exchange.DENSE) * Wire.Room(Wire.PARTS, "data")
 	local writer = list[1].rev.w
 	for _, c in ipairs(list) do
 		local raw = Wire.PackRevision(c.rev, writer)
-		if size + #raw > room then break end
+		if #body > 0 and size + #raw > room then break end
 		body[#body + 1], size = raw, size + #raw
 	end
 	while #body > 0 do
 		local ok, why = self.node.wire:Send("U", char(3) .. Bytes.FromText(writer) .. concat(body), dist, target, "data")
 		if ok then break end
 		if why ~= "long" then return 0 end
-		body[#body] = nil   -- more escapes than usual
+		for _ = 1, ceil(#body / 6) do body[#body] = nil end
+		self.dense = max(1, (self.dense or Exchange.DENSE) * 0.85)
 	end
+	self.dense = min(Exchange.DENSE, (self.dense or Exchange.DENSE) * 1.1)
 	self.stats.contents = self.stats.contents + #body
 	return #body
 end
 
+-- Do the contents of an answer go by whisper?
+local function whispered(offer) return offer.n <= Exchange.FEW and offer.shelf == 2 and not offer.own end
+
 -- Claims go together, at the next tick (Exchange:Tick): the control lane has one packet a second.
 function Exchange:Claim(offer, list, contents)
-	self.toClaim[#self.toClaim + 1] = Gossip.Short(offer.writer) .. char(offer.shelf + (list and 16 or 0) + (contents and 32 or 0))
+	self.toClaim[#self.toClaim + 1] = Gossip.Short(offer.writer) .. char(offer.shelf + (list and 16 or 0) + (contents and 32 or 0) + (contents and whispered(offer) and 64 or 0))
 	self.stats.claims = self.stats.claims + 1
 end
 
@@ -449,7 +458,7 @@ function Exchange:Answer(offer, yield)
 	end
 	if #list == 0 then return false end
 	sort(list, function(a, b) if a.rev.t ~= b.rev.t then return a.rev.t > b.rev.t end return a.leaf < b.leaf end)   -- the newest first
-	local whisper = offer.n <= Exchange.FEW and offer.shelf == 2 and not offer.own
+	local whisper = whispered(offer)
 	if not offer.begun and (whisper or size > Exchange.LONG) then
 		self:Claim(offer, false, true)
 		offer.begun, offer.soon = self.node.clock(), true
