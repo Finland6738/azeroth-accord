@@ -383,7 +383,7 @@ Every new page (profile editor, *Discover*, *Discovered guilds*) has in its step
 - *Font size*: no text below `Small` (11 points); long texts wrap.
 - *Keyboard*: `Tab` moves to the next field of the page (from the last it returns to the first), `Shift+Tab` to the previous ([ui-style §9.19](ui-style.md)), `Enter` confirms the field, `Esc` leaves the field and closes the crest editor without changing anything.
 - *Tooltips*: the main button says why it cannot be pressed; the part switches say what they contain; the preview lines with an extra meaning (languages, commitment, unique players) have their own.
-- *Small screens*: below 700 points of width the preview goes behind the *Preview* button; below 620 the menu shows only the icons (the name in the tooltip); the form and the preview scroll.
+- *Small screens*: below 700 points of width the preview goes behind the *Preview* button; below 700 the steps are a field at the top of the card, in place of the menu (since #755; before, below 620, an icon-only menu); the form and the preview scroll.
 - *Empty states*: a new profile says *Not published yet*, every missing item has *Go to …*, a missing crest says that the initial will be seen; the tabard that the game has not yet sent or that is not there is said.
 - To be tried in the game (M20.6): the interface scales 0.64 and 1.15, the three themes, 1024 × 768.
 

@@ -668,6 +668,17 @@ local function materialUpdate(row, r)
 	Theme.Fill(row.bar.fill, f >= 1 and "ok" or "accent")
 end
 
+-- Under 700 points the menu is a field in the first row of the card, or in the header's row (issue #755, step 4). Made the first
+-- time a page is narrow.
+local function pickOf(f)
+	if not f.pick then
+		f.pick = Widgets.ListPick(f.card, function(line) View:SetLine(line) end)
+		f.pick:SetPoint("TOPLEFT", f.card, "TOPLEFT", View.CARD_PAD, -View.CARD_PAD)
+		f.pick:Follow(f.menu)
+	end
+	return f.pick
+end
+
 function View:Build(f)
 	self.frame = f
 	self.slim, self.compact, self.drawnSlim = false, false, false
@@ -769,18 +780,19 @@ local function pageSize(f)
 	return width, height
 end
 
--- The width of the card's inside, its height before the padding, from the page's size.
-local function cardSize(narrow)
+-- The width of the card's inside, its height before the padding, from the page's size. A narrow page has no menu at its left;
+-- its field takes a row at the top of the card, unless the layout is compact: then the field is in the header's row.
+local function cardSize(narrow, compact)
 	local width, height = pageSize(View.frame)
-	local menu = narrow and Widgets.SIDE_NARROW_SCROLL or View.MENU_WIDTH
-	return width - menu - View.MENU_GAP, height
+	if narrow then return width, height - (compact and 0 or Widgets.PICK_ROW) end
+	return width - View.MENU_WIDTH - View.MENU_GAP, height
 end
 
 function View:Shape()
 	local width = pageSize(self.frame)
 	local content = ns.Shell and ns.Shell.content
 	local narrow = (content ~= nil and content.mode == "tab") or width < View.NARROW_WIDTH
-	local cw, ch = cardSize(narrow)
+	local cw, ch = cardSize(narrow, false)   -- with the row of the field: a page too low for that and the rest is compact
 	local slim = cw - 2 * View.CARD_PAD < View.SLIM_WIDTH
 	local compact = slim or ch - 2 * View.CARD_PAD < View.COMPACT_HEIGHT
 	return narrow, slim, compact
@@ -791,7 +803,14 @@ function View:ApplyShape()
 	local f = self.frame
 	local narrow, slim, compact = self:Shape()
 	self.narrow, self.slim, self.compact = narrow, slim, compact
-	f.menu:SetNarrow(narrow)
+	f.menu:SetShown(not narrow)
+	if narrow then pickOf(f):Show() elseif f.pick then f.pick:Hide() end
+	if f.cardNarrow ~= narrow then   -- the card's left edge moves only when the form changes
+		f.cardNarrow = narrow
+		f.card:ClearAllPoints()
+		f.card:SetPoint("TOPLEFT", narrow and f or f.menu, narrow and "TOPLEFT" or "TOPRIGHT", narrow and 0 or View.MENU_GAP, 0)
+		f.card:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	end
 	if slim ~= self.drawnSlim then
 		self.drawnSlim = slim
 		f.steps:SetColumns(stepColumns(slim))
@@ -840,6 +859,13 @@ local function compactHeader(f, width)
 		put(f.criterion, "RIGHT", f.options, "LEFT", -8, 0)
 	end
 	local room = width - right - 4
+	if View.narrow then   -- the field is the profession's name and level: it takes their place in the header
+		local pick = pickOf(f)
+		put(pick, "LEFT", body, "TOPLEFT", 0, -16)
+		pick:SetWidth(max(min(Widgets.PICK_WIDTH, room), 120))
+		f.bar:Hide()
+		return
+	end
 	f.name:SetWidth(max(min(name + 1, room - level - 8), 1))
 	put(f.name, "LEFT", body, "TOPLEFT", 4, -16)
 	put(f.level, "LEFT", f.name, "RIGHT", 8, 0)
@@ -857,18 +883,21 @@ function View:Layout()
 	if not f then return end
 	local compact, C, body = self.compact, View.COMPACT, f.body
 	local pad = compact and C.pad or View.CARD_PAD
-	local cw, ch = cardSize(self.narrow)
+	local cw, ch = cardSize(self.narrow, compact)
 	local width, height = cw - 2 * pad, ch - 2 * pad
-	put(body, "TOPLEFT", f.card, "TOPLEFT", pad, -pad)
+	local rowTop = self.narrow and not compact and Widgets.PICK_ROW or 0
+	put(body, "TOPLEFT", f.card, "TOPLEFT", pad, -pad - rowTop)
 	body:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -pad, pad)
 	-- two corners at the same height: a "RIGHT" point of the card would stretch a text down to its middle
 	local function line(region, at, left)
 		put(region, "TOPLEFT", body, "TOPLEFT", left or 4, -at)
 		region:SetPoint("TOPRIGHT", body, "TOPRIGHT", -4, -at)
 	end
+	if self.narrow and not compact then put(pickOf(f), "TOPLEFT", f.card, "TOPLEFT", pad, -pad) end
 	f.title:SetShown(not compact)
 	f.private:SetShown(not compact)
-	f.name:SetShown(compact)
+	f.name:SetShown(compact and not self.narrow)   -- in a narrow compact header the field says the name and the level
+	f.level:SetShown(not (compact and self.narrow))
 	f.alt:SetShown(not compact)
 	local top, gatherTop
 	if compact then
@@ -988,6 +1017,7 @@ function View:Draw()
 	local kind = PS().Kind(line)
 	self:ApplyShape()
 	f.menu:SetItems(self:Choices(), line)
+	if f.pick then f.pick:Follow(f.menu) end
 	f.criterion:Select(opts.criterion)
 	for _, c in ipairs(f.chips) do
 		c:SetSelected(opts[c.key])

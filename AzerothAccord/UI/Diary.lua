@@ -218,10 +218,32 @@ function View.build(f)
 	f:HookScript("OnSizeChanged", function() View.Layout(f) end)
 end
 
+-- The field of the characters, made the first time a page is narrow (issue #755, step 4).
+local function pickOf(f)
+	if not f.pick then
+		f.pick = Widgets.ListPick(f.card, function(id) View:SetChar(id) end)
+		f.pick:SetPoint("TOPLEFT", f.card, "TOPLEFT", View.CARD_PAD, -View.CARD_PAD)
+		f.pick:Follow(f.chars)
+	end
+	return f.pick
+end
+
+-- A narrow page (the guild window, or under 700 points) has the characters in a field in the first row of the card, and the
+-- card takes the whole page. Anchors only when the form changes.
 function View.Layout(f)
 	local width = f:GetWidth() or 0
 	local content = ns.Shell and ns.Shell.content
-	f.chars:SetNarrow((content and content.mode == "tab") or (width > 0 and width < View.NARROW_WIDTH))
+	local narrow = ((content and content.mode == "tab") or (width > 0 and width < View.NARROW_WIDTH)) and true or false
+	if f.narrow == narrow then return end
+	f.narrow = narrow
+	f.chars:SetShown(not narrow)
+	if narrow then pickOf(f):Show() elseif f.pick then f.pick:Hide() end
+	f.card:ClearAllPoints()
+	f.card:SetPoint("TOPLEFT", narrow and f or f.chars, narrow and "TOPLEFT" or "TOPRIGHT", narrow and 0 or View.MENU_GAP, 0)
+	f.card:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	f.body:ClearAllPoints()
+	f.body:SetPoint("TOPLEFT", f.card, "TOPLEFT", View.CARD_PAD, -View.CARD_PAD - (narrow and Widgets.PICK_ROW or 0))
+	f.body:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -View.CARD_PAD, View.CARD_PAD)
 end
 
 function View.refresh(f)
@@ -230,11 +252,12 @@ function View.refresh(f)
 	local items = { { id = View.ALL, text = L["DIARY_ALL"], icon = "group" } }
 	for _, c in ipairs(chars) do
 		known[c.guid] = true
-		items[#items + 1] = { id = c.guid, text = escape(c.name or "?"), icon = "person", rgb = classRGB(c.classFile),
+		items[#items + 1] = { id = c.guid, text = escape(c.name or "?"), icon = "person", rgb = classRGB(c.classFile), classFile = c.classFile,
 			divider = #items == 1 or nil }
 	end
 	if not known[View.char] then View.char = View.ALL end
 	f.chars:SetItems(items, View.char)
+	if f.pick then f.pick:Follow(f.chars) end
 	local kinds = { { id = View.ALL, text = L[View.KIND_LABEL.all] } }
 	for _, k in ipairs(D().KINDS) do kinds[#kinds + 1] = { id = k, text = L[View.KIND_LABEL[k]] } end
 	f.kinds:SetItems(kinds, View.kind)

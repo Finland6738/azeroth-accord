@@ -392,6 +392,45 @@ function Widgets.Select(parent, opts)
 	return sel
 end
 
+-- --- ListPick ---------------------------------------------------------------------------------------------------------
+
+-- The list at the left of a page (the professions of Recipes and Levelling, the characters of the Diary, the steps of the
+-- public profile) as a menu in the page's toolbar, when the page is narrower than Widgets.PICK_NARROW points (issue #755,
+-- step 4; docs/specs/ui-style.md §9.11.1, rule 2): then the page has no column of icons beside it. It is a Widgets.Select that
+-- follows the items of the page's Widgets.SideMenu, so the two never say different things; the page shows one of them.
+-- :Follow(menu) takes the menu's items and its open row (no heading, no divider, a dimmed item in text-3, the note after
+-- the name), and writes nothing: a choice goes to `onSelect`, the same function as the menu's.
+Widgets.PICK_NARROW = 700   -- a page narrower than this shows its list as a menu
+Widgets.PICK_ROW = 40       -- the toolbar row that holds it: the field (32) and 8 under it
+Widgets.PICK_WIDTH = 240
+function Widgets.ListPick(parent, onSelect, opts)
+	opts = opts or {}
+	local pick = Widgets.Select(parent, { width = opts.width or Widgets.PICK_WIDTH, onSelect = onSelect, placeholder = opts.placeholder })
+	-- the field is made when it shows (a page that is not narrow pays nothing): :Follow only says which menu it follows
+	function pick:Draw()
+		local menu, choices = self.followed, {}
+		if not menu then return end
+		self.stale = nil
+		for _, item in ipairs(menu:Items() or {}) do
+			if not item.heading then
+				local text = tostring(item.text or "")
+				local note = item.note or (type(item.badge) == "number" and item.badge > 0 and item.badge or nil)   -- what is still missing, as the menu's count
+				if note then text = text .. "  " .. tostring(note) end
+				choices[#choices + 1] = { id = item.id, text = text, icon = item.icon, classFile = item.classFile,
+					token = item.dim and "text-3" or nil }
+			end
+		end
+		self:SetChoices(choices)
+		if menu.active ~= nil then self:Select(menu.active, true) end
+	end
+	function pick:Follow(menu)
+		self.followed = menu
+		if self:IsVisible() then self:Draw() else self.stale = true end
+	end
+	pick:HookScript("OnShow", function(self) if self.stale then self:Draw() end end)
+	return pick
+end
+
 -- --- Snackbar ---------------------------------------------------------------------------------------------------------
 
 -- A short confirmation at the bottom right of `host` (docs/specs/ui-style.md §9.6): 380 x 48, radius 4,

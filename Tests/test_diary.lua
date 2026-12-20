@@ -313,3 +313,70 @@ describe("with the switch off", function()
 		eq(#Mock.errors, 0)
 	end)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+describe("a narrow page (issue #755, step 4)", function()
+	before_boot(setup())
+
+	local function width(f, w)
+		f:SetWidth(w)
+		Mock.RunScript(f, "OnSizeChanged")
+	end
+	local function counting(frame)
+		local n, clear = { n = 0 }, frame.ClearAllPoints
+		frame.ClearAllPoints = function(self, ...) n.n = n.n + 1 return clear(self, ...) end
+		return n
+	end
+
+	it("has the characters in a field in the card's first row under 700 points, and the card takes the page", function()
+		login()
+		truthy(A().Demo:Enter())
+		truthy(V():Open())
+		Mock.Advance(1)
+		local f = V().frame
+		width(f, 1000)
+		truthy(f.chars:IsShown()); falsy(f.pick and f.pick:IsShown())
+		local _, rel = f.card:GetPoint(1)
+		eq(rel, f.chars, "the card is beside the menu")
+		-- something typed, a kind and a character chosen
+		local chars = V():Chars()
+		truthy(#chars >= 2, "the demo has characters")
+		V():SetChar(chars[2].guid)
+		V():SetKind("levelup")
+		local kind, char = V().kind, V().char
+		local moved = counting(f.card)
+		width(f, 650)
+		falsy(f.chars:IsShown()); truthy(f.pick:IsShown())
+		eq(moved.n, 1, "the card moves once, not twice")
+		width(f, 650)
+		width(f, 600)
+		eq(moved.n, 1, "and not again while the page stays narrow")
+		_, rel = f.card:GetPoint(1)
+		eq(rel, f, "the card has the whole page")
+		eq(f.pick:Selected(), char, "the field says whose diary it is")
+		eq(V().char, char); eq(V().kind, kind, "nothing was lost")
+		local _, body = f.body:GetPoint(1)
+		eq(body, f.card)
+		eq(select(5, f.body:GetPoint(1)), -(V().CARD_PAD + A().Widgets.PICK_ROW), "the row of the field is above the table")
+		-- a choice in the field is the menu's
+		f.pick:Select(V().ALL)
+		eq(V().char, V().ALL); eq(f.chars.active, V().ALL)
+		width(f, 1000)
+		truthy(f.chars:IsShown()); falsy(f.pick and f.pick:IsShown())
+		eq(moved.n, 2)
+		eq(select(5, f.body:GetPoint(1)), -V().CARD_PAD)
+		eq(V().kind, kind)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("is narrow in the guild window whatever the width", function()
+		login()
+		truthy(V():Open())
+		local f = V().frame
+		A().Shell.content.mode = "tab"
+		width(f, 1000)
+		falsy(f.chars:IsShown()); truthy(f.pick:IsShown())
+		A().Shell.content.mode = "window"
+		eq(#Mock.errors, 0)
+	end)
+end)

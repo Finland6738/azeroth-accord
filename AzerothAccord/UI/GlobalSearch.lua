@@ -205,7 +205,7 @@ function View:Open(text)
 	local f = self:Frame()
 	f:ClearAllPoints()
 	f:SetPoint("TOPLEFT", content.bar, "TOPLEFT", 0, 0)
-	f:SetPoint("BOTTOMRIGHT", content.body, "BOTTOMRIGHT", 0, 0)
+	f:SetPoint("BOTTOMRIGHT", content.card:IsShown() and content.card or content.body, "BOTTOMRIGHT", 0, 0)   -- the card of the page, when it has one
 	f:SetFrameLevel((content:GetFrameLevel() or 1) + 80)   -- over every page and its own controls
 	S():Invalidate()
 	f:Show()

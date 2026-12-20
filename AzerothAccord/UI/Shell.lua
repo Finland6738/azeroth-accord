@@ -73,6 +73,7 @@ Shell.RAIL_NAMED_MIN = 42      -- the lowest item that still holds the icon and 
 Shell.TITLE_GAP = 24      -- between the destination's name and its first tab
 -- The menu of pages at the side (ui-style §9.11.1)
 Shell.MENU_GAP = 12            -- between the menu and the page
+Shell.CARD_PAD = 14            -- the space between the card around a page and the page (as the Bank's)
 Shell.MENU_OPEN_MIN = 1036     -- the menu stays open from this width at the right of the rail: a panel of 1100 (1116 with the rail's names)
 Shell.MENU_BUTTON_X = 16       -- its button: 32 wide, so over the column of the menu's icons
 Shell.MENU_TITLE_X = 54        -- the destination's name after the button
@@ -141,6 +142,29 @@ local CATEGORY = {}   -- destination -> page key -> the place of its category
 for dest, list in pairs(Shell.CATEGORIES) do
 	CATEGORY[dest] = {}
 	for i, c in ipairs(list) do for _, key in ipairs(c.pages) do CATEGORY[dest][key] = i end end
+end
+
+-- The card around a page (issue #755, step 5; SPEC-10 Q303; SPEC-04 §10.8): a page that draws no card of its own has the
+-- same one around it while the menu of pages is open, drawn by the shell in one place (placeBody). A page that has cards of
+-- its own, a card for its content or cards for its items, has none: a card in a card would show two edges. The key is a page's,
+-- or a view's when every page of it is the same (Settings). Data, read from the pages: Tests/test_page_card.lua fails for a page
+-- that is in neither state, so a new page must say.
+Shell.OWN_CARD = {
+	["actions:inbox"] = true, ["actions:notices"] = true, news = true,                           -- the digest, the notices, the posts
+	progress = true, todo = true, overtime = true, diary = true, partners = true, blacklist = true, -- Personal: their card beside the page
+	reputation = true, addons = true, profile = true,                                            -- Guild
+	["groups:list"] = true, ["groups:form"] = true, ["groups:mine"] = true, quests = true, rallies = true,
+	professions = true, levelling = true, bank = true,                                           -- a card beside their own menu
+	build = true, talents = true, gear = true, stats = true, guides = true, builds = true,       -- the Builds pages
+	legacy = true, bingo = true, quiz = true, santa = true,                                      -- Community: cards of items
+	["officers:profile"] = true, settings = true, discover = true,                               -- the editor, every card of Settings, the guild's page
+}
+
+-- true when the shell draws the card around the page `key` ("view" or "view:page") while the menu is open.
+function Shell.CardAround(key)
+	if not key then return false end
+	local id = Shell.SplitKey(key)
+	return not (Shell.OWN_CARD[key] or Shell.OWN_CARD[id])
 end
 
 -- What each page is for, by the key of its tab: the locale key of the sentence the help button shows.
@@ -755,7 +779,14 @@ local function buildFooter(content)
 end
 
 local function buildBody(content)
+	-- the card around a page that has none of its own (issue #755, step 5; SPEC-04 §10.8): the same surface as the Bank's;
+	-- the body is made after it, so that it lies over it, and Shell:Arrange decides whether it shows
+	local card = CreateFrame("Frame", nil, content)
+	card.parts = Theme.Panel(card, { radius = "medium", fill = "surface-1", border = false })
+	card:Hide()
+	content.card = card
 	local body = CreateFrame("Frame", nil, content)
+	body:SetFrameLevel((card:GetFrameLevel() or 1) + 1)
 	content.body = body
 	local empty = CreateFrame("Frame", nil, body)
 	empty:SetAllPoints(body)
@@ -873,19 +904,37 @@ local function narrowPanel(content)
 	return width > 0 and width - Shell.RailWidth() < Shell.MENU_OPEN_MIN
 end
 
--- Where the menu and the page stand: the page at the right of the menu, or of nothing. Anchors only what changed.
+-- Where the menu and the page stand: the page at the right of the menu, or of nothing, and in a card of 14 points when the
+-- page has none of its own and the menu is open (content.cardOn, set by Shell:Arrange). The line of the new engine (the
+-- strip of UI/RecordState.lua) stands in the room that `foot` leaves under the page or its card. Anchors only what changed.
 local function placeBody(content)
 	local tab, left = content.mode == "tab", leftEdge()
 	local room = content.menuRoom or 0
 	local foot = content.statesHeight or 0   -- the line of UI/RecordState.lua, when there is something to say
-	local key = (tab and "tab" or "window") .. ":" .. left .. ":" .. room .. ":" .. foot
+	local card = content.cardOn == true
+	local key = (tab and "tab" or "window") .. ":" .. left .. ":" .. room .. ":" .. foot .. ":" .. (card and 1 or 0) .. ":" .. (content.states and 1 or 0)
 	if content.placed == key then return end
 	content.placed = key
 	local bar, body, menu = content.bar, content.body, content.menu
-	body:ClearAllPoints()
-	body:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", room, -Shell.GAP)
-	if tab then body:SetPoint("BOTTOMRIGHT", content.footer, "TOPRIGHT", 0, 4 + foot)
-	else body:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -Shell.PAD, Shell.PAD + foot) end
+	-- the page's outer edge: the card, or the body itself
+	local outer = card and content.card or body
+	content.page = outer
+	outer:ClearAllPoints()
+	outer:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", room, -Shell.GAP)
+	if tab then outer:SetPoint("BOTTOMRIGHT", content.footer, "TOPRIGHT", 0, 4 + foot)
+	else outer:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -Shell.PAD, Shell.PAD + foot) end
+	if card then
+		body:ClearAllPoints()
+		body:SetPoint("TOPLEFT", outer, "TOPLEFT", Shell.CARD_PAD, -Shell.CARD_PAD)
+		body:SetPoint("BOTTOMRIGHT", outer, "BOTTOMRIGHT", -Shell.CARD_PAD, Shell.CARD_PAD)
+	end
+	content.card:SetShown(card)
+	local states = content.states
+	if states then
+		states:ClearAllPoints()
+		states:SetPoint("TOPLEFT", outer, "BOTTOMLEFT", 0, 0)
+		states:SetPoint("TOPRIGHT", outer, "BOTTOMRIGHT", 0, 0)
+	end
 	if not menu then return end
 	menu:ClearAllPoints()
 	menu:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -Shell.GAP)
@@ -973,6 +1022,7 @@ function Shell:Arrange()
 	end
 	if not forced then self:CloseMenu(true) end
 	content.menuForm, content.menuForced = form, forced
+	content.cardOn = form == "open" and Shell.CardAround(self.selected and self:KeyOf(self.selected))
 	content.menuRoom = form and (form == "open" and Widgets.PAGE_MENU_WIDTH or Widgets.SIDE_NARROW_SCROLL) + Shell.MENU_GAP or 0
 	if form and not content.menu then buildMenu(content) end
 	placeBody(content)

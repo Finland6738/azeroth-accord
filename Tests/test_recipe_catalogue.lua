@@ -535,16 +535,36 @@ describe("the Professions view opens on the guild's recipes", function()
 		truthy(menu:IsShown())
 	end)
 
-	it("a narrow page shows the menu and the shopping button as icons only", function()
+	it("a page under 700 has the professions in a field in the place of the title, not a column of icons (#755, step 4)", function()
 		setup()
 		local f = V().frame
 		f:SetWidth(900)
 		V():Redraw()
-		falsy(f.menu.narrow); falsy(f.head.shop.iconOnly == true)
+		truthy(f.menu:IsShown()); falsy(f.pick and f.pick:IsShown()); falsy(f.head.shop.iconOnly == true)
+		local card = f.card
+		local moved, clear = 0, card.ClearAllPoints
+		card.ClearAllPoints = function(self, ...) moved = moved + 1 return clear(self, ...) end
+		Mock.TypeInto(Shell().content.bar.search, "elixir")
 		f:SetWidth(600)
 		V():Redraw()
-		truthy(f.menu.narrow); falsy(menuRow(ALCHEMY).label:IsShown())
+		falsy(f.menu:IsShown()); truthy(f.pick:IsShown()); truthy(card:IsShown())
+		eq(moved, 1, "the card moves once when the width crosses 700")
+		V():Redraw(); V():Layout()
+		eq(moved, 1, "and not again at the same width")
+		eq(f.pick:Selected(), ALCHEMY, "the profession in the field is the open one")
+		falsy(f.head.title:IsShown(), "the field says it: the title is not drawn twice")
+		eq(select(5, f.body:GetPoint(1)), -V().CARD_PAD, "no row of its own")
+		eq(#visible(), 1, "what was typed still filters")
 		if f.head.shop:IsShown() then truthy(f.head.shop.iconOnly) end
+		-- a profession chosen in the field is the one the menu would give
+		f.pick:Select(MINING)
+		eq(V().cat.skillLine, MINING); eq(f.menu.active, MINING)
+		f:SetWidth(900)
+		V():Redraw()
+		truthy(f.menu:IsShown()); falsy(f.pick and f.pick:IsShown()); truthy(f.head.title:IsShown())
+		eq(f.menu.active, MINING, "back at the side: the same profession")
+		eq(moved, 2)
+		eq(#Mock.errors, 0)
 	end)
 
 	it("the profession menu switches the profession, and the search box filters", function()

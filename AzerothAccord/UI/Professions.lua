@@ -501,16 +501,35 @@ function View:IsNarrow()
 	return (content and content.mode == "tab") or (width > 0 and width < View.NARROW_WIDTH)
 end
 
+-- Under 700 points the menu of the professions is a field in the place of the title (which says the same): there is no column
+-- of icons beside the page, and no row of its own (issue #755, step 4). Made the first time a page is narrow.
+local function pickOf(f)
+	if not f.pick then
+		f.pick = Widgets.ListPick(f.head, function(id) View:SetProfession(id) end)
+		f.pick:SetPoint("TOPLEFT", f.head, "TOPLEFT", 0, 0)
+		f.pick:Follow(f.menu)
+	end
+	return f.pick
+end
+
 -- The menu of the professions and the card belong to the catalogue; the other modes use the whole page. A narrow page
--- shows the menu and the shopping button as icons only and gives the recipe's name more of the table.
+-- (under 700 points, or the guild window) has the professions in a field in the place of the title instead of the menu at its
+-- left, shows the shopping button as an icon only and gives the recipe's name more of the table.
 function View:Layout()
 	local f = self.frame
 	if not f then return end
 	local catalogue = self.mode == "catalogue"
 	local narrow = self:IsNarrow() and true or false
-	f.menu:SetShown(catalogue)
+	f.menu:SetShown(catalogue and not narrow)
+	if catalogue and narrow then pickOf(f):Show() elseif f.pick then f.pick:Hide() end
+	f.head.title:SetShown(not (catalogue and narrow))   -- the field says which profession
 	f.card:SetShown(catalogue)
-	f.menu:SetNarrow(narrow)
+	if f.cardNarrow ~= narrow then   -- the card's left edge moves only when the form changes
+		f.cardNarrow = narrow
+		f.card:ClearAllPoints()
+		f.card:SetPoint("TOPLEFT", narrow and f or f.menu, narrow and "TOPLEFT" or "TOPRIGHT", narrow and 0 or View.MENU_GAP, 0)
+		f.card:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	end
 	f.head.shop:SetIconOnly(catalogue and narrow)
 	f.body:ClearAllPoints()
 	if catalogue then
@@ -766,6 +785,7 @@ local function redrawCatalogue(self)
 	f.head.cat:Hide()
 	f.head.shop:SetShown(View.ShoppingOn())
 	f.menu:SetItems(Model.ProfessionMenu(), cat.skillLine)
+	if f.pick then f.pick:Follow(f.menu) end
 	local d = cat:Describe()
 	f.head.title:ClearAllPoints()
 	f.head.title:SetPoint("TOPLEFT", f.head, "TOPLEFT", 0, -4)

@@ -957,8 +957,8 @@ a view with pages of its own gives them to the shell (`pages`, `showPage`, `page
   the same `Widgets.SideMenu` takes the place of the profession drop-down menu. **224** wide, each row has
   the **game icon** (§9.10; 22 points, without its frame), the name and on the right the number of recipes in the catalogue; the
   professions of which nothing is shared are **dimmed** (grey icon, `text-3` text), at the bottom, under a line. In the
-  guild window panel and under 700 the menu shows only the icons, with name and number in the tooltip, and
-  *Shopping list* too is icon only. In a low page the spaces are tightened first, then the rows down to **32**, then the menu
+  guild window panel and under 700 the menu is gone: a field in the place of the title lists the professions with their number
+  ([§9.11.1](#9111-the-side-menu-of-pages-issue-755), rule 2, since #755), and *Shopping list* is icon only. In a low page the spaces are tightened first, then the rows down to **32**, then the menu
   **scrolls** (wheel and draggable bar, that of `Widgets.ChoiceList`; **64** wide when narrow) and the
   chosen profession is brought into view (`opts.scroll`). A `compact` entry is a **child row** (#372, the specs of
   a class in the Builds): **28** tall, image of **16**, `label-medium` name, indented under the parent row. When
@@ -972,7 +972,7 @@ a view with pages of its own gives them to the shell (`pages`, `showPage`, `page
 - **Side menu of Reputation** (owner, 2026-11-30): the same widget and the same sizes, with *Likes*
   `favorite`, *Social* `forum`, *Groups* `hub` (officers only) and *Someone new* `person_search`. In the narrow
   panel the Likes table also leaves out the *Last login* column.
-- **Side menu of Levelling** (owner, 2026-11-30, on a mockup; Professions → Levelling): the same widget, 240 wide, with the image of the game's profession, the name and the level (`47/75`); below a line, dimmed but clickable, the professions not learned. Next to it, in a `surface-1` card as in the Recipes, the content. Under 700 pt of page and in the Guild window the menu is icons only. A card narrower than 600 pt removes columns and shortens words; if it is lower than 500 pt (or narrow) the chips go behind the *Options* button (a menu of ticks), the header is one row, summary and warnings one row with the tooltip, the table rows are 28 tall (`DataTable:SetMetrics`) and the two buttons sit at the bottom, 32 tall. Not tried in the real client.
+- **Side menu of Levelling** (owner, 2026-11-30, on a mockup; Professions → Levelling): the same widget, 240 wide, with the image of the game's profession, the name and the level (`47/75`); below a line, dimmed but clickable, the professions not learned. Next to it, in a `surface-1` card as in the Recipes, the content. Under 700 pt of page and in the Guild window the menu is a field in a row of the card (in the header's row when the page is low), with the same professions and levels (§9.11.1, since #755). A card narrower than 600 pt removes columns and shortens words; if it is lower than 500 pt (or narrow) the chips go behind the *Options* button (a menu of ticks), the header is one row, summary and warnings one row with the tooltip, the table rows are 28 tall (`DataTable:SetMetrics`) and the two buttons sit at the bottom, 32 tall. Not tried in the real client.
 - **A single page**: the row shows only the name of the destination (Community, Economy with the Bank alone).
 - **Last page**: `char.ui.lastView` is a view id or `view:page` (`officers:queue`, `settings:info`); the ids from
   before M13.7 remain valid (`events` opens Raid → Events). `/accord <view>` works as before.
@@ -981,8 +981,8 @@ Not tried in the real client.
 
 #### 9.11.1 The side menu of pages (issue #755)
 
-> **Approved by the owner on 2026-12-20, with every recommended answer. Built the same day** (steps 1 to 3 of SPEC-04 §10.6), not tried in the game.
-> Still to do: the lists of contents that become a menu in a narrow page (rule 2 below, step 4) and the card around every page (step 5). Behaviour, the list of the pages, the steps and the tests: [SPEC-04 §10](SPEC-04-ui-guild-tab-shell.md#10-the-side-menu-of-pages-issue-755).
+> **Approved by the owner on 2026-12-20, with every recommended answer. Built the same day** (steps 1 to 5 of SPEC-04 §10.6), not tried in the game.
+> Still to do: the manual (step 6). The lists of contents that become a menu in a narrow page (rule 2 below) and the card around every page (the end of this section) are built. Behaviour, the list of the pages, the steps and the tests: [SPEC-04 §10](SPEC-04-ui-guild-tab-shell.md#10-the-side-menu-of-pages-issue-755).
 > The answers: [SPEC-10 Q300 to Q304](SPEC-10-risks-open-questions.md).
 >
 > **Step 1 is built (2026-12-20): the widget.** `Widgets.SideMenu` draws everything of this section for a menu made with `opts.pageMenu = true` (headings that close, the pill and the orange, the dot, the icons form); the shell asks for it since steps 2 and 3. The options and the choices taken where this section was silent are in [SPEC-04 §10.6.1](SPEC-04-ui-guild-tab-shell.md#1061-the-widget-as-built-step-1). A menu without the option, as the Bank's, is unchanged.
@@ -1042,6 +1042,8 @@ Reputations*, with the page and its view in `accent-text`: the open category is 
 search all, language and feedback) where they are now. The category is the first thing to go when the row is short. The button is `chevron_right`, mirrored while the menu is open, over the
 column of the menu's icons, with a tooltip that says *Close the menu* or *Open the menu*: an arrow alone could read as *Back*.
 
+**The card around the page.** With the menu open the page of a section that has no card of its own stands in one: `surface-1`, radius 12, no border, the page 14 points inside it, as the Bank's. It is drawn by the shell in one place; a page that has cards of its own has none, and with the menu as icons or over the page, in the guild window and with the tabs there is none either. Which pages have it: [SPEC-04 §10.8](SPEC-04-ui-guild-tab-shell.md#108-the-card-around-every-page-step-5-q303).
+
 **Widths** (points; the rail is 64, 80 with its names, which moves every number by 16).
 
 | Panel | Menu | Page | Today |
@@ -1065,10 +1067,13 @@ column of the menu's icons, with a tooltip that says *Close the menu* or *Open t
 2. **Lists of contents to choose from** (the professions of Recipes and Levelling, the classes of Builds, the characters of
    the Diary, the steps of the public profile, the pages of the Handbook): they are the content of the page and **stay in
    it**. Where the page is narrower than 700 and they show icons today, they become a menu in the page's toolbar, as Builds
-   does already: so there are never three columns of icons side by side.
+   does already: so there are never three columns of icons side by side. **Built** (step 4): the field is a `Widgets.Select` that follows the page's own
+   menu (`Widgets.ListPick`): in Recipes in the place of the title, in Levelling in a row of the card (in the header's row when the page is low), in the
+   Diary and in the public profile in a row at the top of the card; the menu does not show and the card takes the whole page.
 
 ![The views of the Bank under its page (design preview)](mockups/previews/side-menu-bank.webp)
 ![The professions stay in the page (design preview)](mockups/previews/side-menu-recipes.webp)
+![Under 700 points the professions are a field in the toolbar (design preview)](mockups/previews/side-menu-narrow.webp)
 
 **The page beside the menu.** Bank, Recipes and Progress sit in a `surface-1` card; the Roster, My characters and others lie on
 the bare background, and beside the card of the menu they look unfinished. Decided (Q303): the Bank's card (radius 12, 14

@@ -176,8 +176,8 @@ Code: `Data/GlobalSearch.lua`, `UI/GlobalSearch.lua`. Test: `Tests/test_global_s
 
 ## 10. The side menu of pages (issue #755)
 
-> **Approved by the owner on 2026-12-20, with every recommended answer. Built: steps 1, 2 and 3 of §10.6** (the widget, the shell with the setting,
-> the views in the menu); steps 4, 5 and 6 are still to do. Not tried in the game. The look and the
+> **Approved by the owner on 2026-12-20, with every recommended answer. Built: steps 1 to 5 of §10.6** (the widget, the shell with the setting,
+> the views in the menu, the lists in a narrow page, the card around every page); step 6, the manual, is still to do. Not tried in the game. The look and the
 > widths are in [ui-style §9.11.1](ui-style.md#9111-the-side-menu-of-pages-issue-755), with the images. The answers:
 > [SPEC-10 Q300 to Q304](SPEC-10-risks-open-questions.md).
 
@@ -277,8 +277,8 @@ Each is one pull request. None touches the sync engines or shared data, but noth
 1. **The widget. Done (2026-12-20, branch `step/755-1-side-menu-widget`; the options are in §10.6.1).** `Widgets.SideMenu`: headings that close, the colours of ui-style §9.11.1 for the menu that asks for them (the page whose view is open too), the dot of a new page, the click on the open row. The other side menus and the shell do not change. Nothing visible changes in the game: no view asks for the options yet.
 2. **The shell. Done (2026-12-20, with step 3 in one pull request, branch `step/755-2-3-side-menu-shell`; what was built is in §10.6.2).** `Shell.CATEGORIES`, the setting and its card, the menu beside `buildTabs` (one of the two shows; a change of the setting redraws the shell without `/reload`), the three forms, what is remembered, counts and dots, the new least width and the new default width of the window (1600, Q302); the category names in the nine languages; the comments of `UI/Shell.lua`. The tabs, *More* and `TabReserve` stay; `Widgets.Tabs` gets the icons alone with a tooltip (`opts.iconOnly`), and the open page's name after them.
 3. **Views into the menu (Q300). Done (2026-12-20, with step 2).** A view tells the shell its `sections()` and shows its own menu only with the tabs at the top; Bank, Reputation, Progress, Over time, Played with, To-do, then Market, whose three views need an icon each from the atlas (ui-icons: *Wishlist* `star`, *Demand* `analytics`, *Board* `storefront`, the icon that the board's notices already have).
-4. **Lists in a narrow page**: Recipes, Levelling, Diary and the steps of the public profile become a menu in the toolbar under 700.
-5. **The card around every page** (Q303), drawn by the shell in one place; a page with cards of its own has none.
+4. **Lists in a narrow page. Done (2026-12-20, with step 5 in one pull request, branch `step/755-4-5-narrow-lists-and-card`; what was built is in §10.6.3).** Recipes, Levelling, Diary and the steps of the public profile become a menu in the toolbar under 700.
+5. **The card around every page (Q303). Done (2026-12-20, with step 4; §10.6.3 and §10.8).** Drawn by the shell in one place; a page with cards of its own has none.
 6. **The manual**: the wiki, `ui-style.md` §3 and §9.11, §2, §8.4 and §9 here, SPEC-30 §9.1, the images, the checklist for the game.
 
 #### 10.6.1 The widget as built (step 1)
@@ -323,6 +323,25 @@ Choices that the specification left open, taken from ui-style and the existing w
 
 **The names in 208 points**, measured with the addon's fonts on the 828 names of pages, views and categories in the nine languages: four do not fit and end in dots, whole in the tooltip: the MOTD history in German (188 of 138), French (174) and Russian (156), *Guild addons* in Spanish (146). Every view (128) and every category (152) fits.
 
+#### 10.6.3 Steps 4 and 5 as built
+
+**Lists in a narrow page.** The four pages show their list as a field (`Widgets.ListPick`, a `Widgets.Select` that follows the items of the page's own `Widgets.SideMenu`: the same rows, the level or the count after the name, a dimmed item in `text-3`, the choice goes to the function that the menu calls) where today they show a column of icons: **under 700 points of page, and in the guild window** (`Widgets.PICK_NARROW`, the limit that each page already had; for the public profile it was 620). Nothing in the window frame or the shell changes: a page reads its own width, as before. The field is made the first time the page is narrow (a page that never is pays nothing), and it draws its choices only while it shows. A page lays itself out once for one change of width: the card moves only when the form changes (a test counts it), and what is typed, chosen or open stays, because only the menu and the field change places, never the page's content.
+
+| Page | The field | Where |
+|---|---|---|
+| Recipes (`professions`, the guild's recipes) | the professions with the number of recipes | in the place of the title *Guild recipes - Alchemy*, which says the same; the shopping button is an icon alone; no row of its own |
+| Levelling | the professions with the level `47/75`, the ones not learned dimmed | a row at the top of the card (40 points); in the compact layout, in the header's row, in place of the name, the level and the bar, so that the smallest window keeps its three steps |
+| Diary | *All characters* and each character, in the class colour | a row at the top of the card |
+| Public profile, in *Guild* and in *Officers* | the steps, with the number of what is still missing | a row at the top of the card; the form and the preview start under it |
+
+The menu is not shown then and the card takes the whole page, so there are never three columns beside each other (rail, menu of pages, list). **The work**: no new frame is made until a page is narrow; the field's choices are written only while it shows.
+
+**The card around every page** is §10.8. **The line of the new engine** (`UI/RecordState.lua`, `States.Strip`) was never anchored: it had a height (`content.statesHeight`) that the page gave up, but no place, so in the game it would not have drawn. It is now anchored in `placeBody`, in the room that the page leaves, under the card when there is one and under the page when there is not, with the menu open, as icons and with the tabs. The engine is off in every published version: then `Strip` returns 0, no frame is made and nothing shows. Only the interface changed.
+
+**The last page.** `Config.VIEWS` had no `partners` (Played with) and no `blacklist`: `char.ui.lastView` refused them, so a player who left the window on one of them found the first page of the section at the next login. There was no decision to leave them out (nothing written in the specifications, M19.9 and M19.10 simply came before the list was updated); they are in the list now, and a test keeps every registered view in it.
+
+**The work**, measured as in §10.6.2 (the same session of 120 steps, 55 pages): the window opens with the same 0.89 and 0.91 million (side and top); the whole session is 18.72 million at the side and 18.31 at the top, against 18.66 and 18.30 on `main` before this step (+0.3 % and +0.05 %): the card is made once and anchored again only when a page with a card follows one without.
+
 ### 10.7 Tests
 
 Built with steps 2 and 3: `Tests/test_page_menu.lua` (the pages for each role, the categories, the forms, the views, the setting, every way in with both values), `Tests/test_ui_shell.lua` (the rail and the pages with both values, the tabs with their icon alone). The helper that does not care about the form is `Pages` (`Tests/lib/harness.lua`); a group asks for the tabs with `M.pageMenu = "top"`, and `AZACCORD_PAGES=top` runs any test file with the tabs.
@@ -339,7 +358,32 @@ Built with steps 2 and 3: `Tests/test_page_menu.lua` (the pages for each role, t
 - the nine languages: the keys, and which names do not fit in 208;
 - the click on the open page: a failed view built again, `onTabClick` run, pill and view unchanged; the first row of each destination is the page that it opens.
 
+Built with steps 4 and 5: `Tests/test_page_card.lua` (which pages have the card, that none that gets it draws one of its own, where the shell puts it and the page inside it for every form and both values, that a page is anchored only when the card comes or goes, the global search over it, the line of the new engine with and without the card, the last page of Played with and Blacklist), and in the files of the four pages (`Tests/test_recipe_catalogue.lua`, `test_levelling.lua`, `test_diary.lua`, `test_profile_editor.lua`) the field under 700: the menu goes and the field comes, once, with what was chosen and typed still there, a choice in the field is the menu's, and back at the side nothing changed.
+
 **To look at in the game**: the room in the guild window's panel, the menu at the smallest window with all the pages of Personal and Officers, the tooltips, Esc.
 
 **What the choice costs.** Two ways to draw the same level stay in the addon: every new page, badge and link is tested twice, and the pages with views keep
 their own menu for the tabs. The pages, their order, the counts and the ways in are one code, so what can differ is only the drawing.
+
+### 10.8 The card around every page (step 5; Q303)
+
+With the menu open at the side the shell draws one card, `surface-1` of radius 12 (the surface of the Bank's card), around every page that has none of its own, and gives the page 14 points inside it (`Shell.CARD_PAD`, as the Bank's). It is drawn in one place: `placeBody` in `UI/Shell.lua` anchors the card where the page stood and the page inside it, before the page is built, so that a page still gets its size once and is anchored again only when the card comes or goes. The condition is one: `content.menuForm == "open"` and `Shell.CardAround(key)`. So there is **no card** with the menu as icons (also closed by hand), over the page, in the guild window, with the tabs at the top, and in a destination with one page and no views (which has no menu): there the pages are as before. The global search covers the card when it is there. The page of the Roster is 28 points narrower in its card, and its columns shrink as they did for a narrower window.
+
+A page that draws cards of its own, a card for its content or cards for its items, has none from the shell: two edges, one in the other, would be a defect. They are listed in `Shell.OWN_CARD`, by the key of the page (or of the view, when all its pages are alike); a test asks that every page of every destination, for every role, is in one state or the other, and that a page that gets the shell's card draws no card of its own (`Tests/test_page_card.lua`); a new page must say.
+
+| Destination | The shell's card | A card of its own |
+|---|---|---|
+| Home | MOTD history | Action Center, Notices (the digest and the notices), Announcements |
+| Personal | My characters, Search, Timers | Progress, To-do, Over time, Diary, Played with, Blacklist |
+| Guild | Roster, Mentors | Reputation, Guild addons, Public profile |
+| Events | Availability | Group finder, Post a group, My group, Quests (its panel of holders), Rallies |
+| Professions | Orders, Shopping list | Recipes, Levelling |
+| Economy | Market, Goals | Bank |
+| Builds | | Builds, Talent trees, Equipment, Stats, Guides |
+| Raid | Season, Events, Raid | |
+| Community | Handbook, Polls, Kudos, Sightings | Legacy, Bingo, Quiz, Secret Santa, Builds (the old page) |
+| Officers | To review, Queue, Inactive, Timeline, Security, Applications, Trials | Public profile |
+| Settings | | all its pages (each section is a card) |
+| Guilds (no guild) | Discovered guilds, My applications | Discover (the guild's page has its own surfaces) |
+
+Recipes has a card only for the guild's recipes; its other modes (the craft search, the member's list) are without one, and the shell does not draw it for them either: the page is one page for the menu, with one state.

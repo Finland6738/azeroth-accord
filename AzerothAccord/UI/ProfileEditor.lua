@@ -35,7 +35,7 @@ Editor.PAGE_ID = "profile"
 Editor.PREVIEW_WIDTH = 300      -- the preview column at the right of the form
 Editor.PREVIEW_BANNER = 64     -- the banner strip at the top of the preview (M20.7)
 Editor.WIDE = 700               -- a card at least this wide shows the form and the preview side by side
-Editor.NARROW_MENU = 620        -- a page narrower than this has the side menu as icons only
+Editor.NARROW_MENU = 700        -- a page narrower than this has the steps in a field of the card's first row, not in a menu at its left (#755)
 Editor.FOOTER = 52
 Editor.PAD = 16
 Editor.GAP = 14                 -- between two blocks of the form
@@ -1500,30 +1500,50 @@ function Editor:Build(f, officers)
 	self:Layout()
 end
 
+-- Under 700 points the steps are a field in the first row of the card (issue #755, step 4). Made the first time a page is narrow.
+local function pickOf(f)
+	if not f.pick then
+		f.pick = Widgets.ListPick(f.card, function(id) Editor:GoStep(id) end)
+		f.pick:SetPoint("TOPLEFT", f.card, "TOPLEFT", Editor.PAD, -Editor.PAD)
+		f.pick:Follow(f.menu)
+	end
+	return f.pick
+end
+
 -- Places the form and the preview for the width the card has.
 function Editor:Layout()
 	local f = self.frame
 	if not f then return end
 	local width = f:GetWidth() or 0
-	f.menu:SetNarrow(width > 0 and width < Editor.NARROW_MENU)
+	-- a narrow page has no menu at the left: the steps are a field in the card's first row, and the card takes the page
+	local narrow = width > 0 and width < Editor.NARROW_MENU
+	if f.cardNarrow ~= narrow then
+		f.cardNarrow = narrow
+		f.menu:SetShown(not narrow)
+		if narrow then pickOf(f):Show() elseif f.pick then f.pick:Hide() end
+		f.card:ClearAllPoints()
+		f.card:SetPoint("TOPLEFT", narrow and f or f.menu, narrow and "TOPLEFT" or "TOPRIGHT", narrow and 0 or 12, 0)
+		f.card:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+	end
 	local cardW = f.card:GetWidth() or 0
 	local wide = cardW == 0 or cardW >= Editor.WIDE
 	self.wide = wide
 	local pad = Editor.PAD
+	local top = pad + (narrow and Widgets.PICK_ROW or 0)
 	f.form:ClearAllPoints()
 	f.preview:ClearAllPoints()
 	if wide then
-		f.form:SetPoint("TOPLEFT", f.card, "TOPLEFT", pad, -pad)
+		f.form:SetPoint("TOPLEFT", f.card, "TOPLEFT", pad, -top)
 		f.form:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -(pad + Editor.PREVIEW_WIDTH + pad), Editor.FOOTER)
-		f.preview:SetPoint("TOPRIGHT", f.card, "TOPRIGHT", -pad, -pad)
+		f.preview:SetPoint("TOPRIGHT", f.card, "TOPRIGHT", -pad, -top)
 		f.preview:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -pad, Editor.FOOTER)
 		f.preview:SetWidth(Editor.PREVIEW_WIDTH)
 		f.form:Show()
 		f.preview:Show()
 	else
-		f.form:SetPoint("TOPLEFT", f.card, "TOPLEFT", pad, -pad)
+		f.form:SetPoint("TOPLEFT", f.card, "TOPLEFT", pad, -top)
 		f.form:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -pad, Editor.FOOTER)
-		f.preview:SetPoint("TOPLEFT", f.card, "TOPLEFT", pad, -pad)
+		f.preview:SetPoint("TOPLEFT", f.card, "TOPLEFT", pad, -top)
 		f.preview:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -pad, Editor.FOOTER)
 		f.form:SetShown(not self.showPreview)
 		f.preview:SetShown(self.showPreview)
@@ -1557,6 +1577,7 @@ function Editor:Redraw()
 			badge = step.id ~= "publish" and s.count or 0 }
 	end
 	f.menu:SetItems(items, self.step)
+	if f.pick then f.pick:Follow(f.menu) end
 	-- the form
 	f.heading:SetText(M().StepLabel(self.step))
 	f.ready:SetText(M().ReadyText(view.ready))

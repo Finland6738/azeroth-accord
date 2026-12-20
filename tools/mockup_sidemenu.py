@@ -2,8 +2,9 @@
 of SPEC-04 §10.6: the rows, their order, their heights and what the row at the top says are those of `Shell:DrawMenu`. The menu
 takes the place of the row of tabs: open with the names, as icons, and over the page in a small window; or the tabs are at the top, with
 their icon only. Registered after the scenes of the guild events. Every name is read from the addon's locale tables, except the two pages
-of the guild events (Attendance, Warnings), which the addon does not have yet. The card around every page (SPEC-10 Q303) is step 5: a page
-without a card of its own is drawn without one. The rail is drawn as the addon has it now (icons only, the owner's order). Invented data."""
+of the guild events (Attendance, Warnings), which the addon does not have yet. The card around every page (SPEC-10 Q303, step 5) is drawn around
+a page that has none of its own while the menu is open (Shell.OWN_CARD: Personal's characters, the Roster; not the Bank, Recipes, Progress),
+and the lists of contents of a narrow page are a field in the toolbar (step 4). The rail is drawn as the addon has it now (icons only, the owner's order). Invented data."""
 import re
 
 from mockup_lib import *  # noqa: F401,F403
@@ -217,13 +218,13 @@ def characters_body(part=1, in_card=True):
 @scene("side-menu-personal", f"The side menu, open, at 1380 x 720: Personal, nine pages in three categories ({BUILT})")
 def s_personal():
     menu = open_menu(PERSONAL, "characters", badges={"todo": 2}, new=("diary",), hover="timers")
-    return window(1380, 720, "personal", menu, page_bar(T("NAV_PERSONAL"), T("VIEW_MYCH"), width=240), characters_body(in_card=False), zoom=0.85, rail_badges={"home": 4, "economy": 3, "personal": 2})
+    return window(1380, 720, "personal", menu, page_bar(T("NAV_PERSONAL"), T("VIEW_MYCH"), width=240), characters_body(), zoom=0.85, rail_badges={"home": 4, "economy": 3, "personal": 2})
 
 
 @scene("side-menu-guild", f"The default window, 1600 x 720: the five pages of Guild, without categories ({BUILT})")
 def s_guild():
     rows = [roster_row(m, i) for i, m in enumerate(MEMBERS[:14])]
-    body = roster_body(rows, toolbar={"grouped": False}, sort=0)
+    body = f'<div class="card" style="position:absolute;inset:0;padding:14px;overflow:hidden">{roster_body(rows, toolbar={"grouped": False}, sort=0)}</div>'   # the Roster has no card of its own: the shell's
     return window(1600, 720, "guild", open_menu(GUILD_PAGES, "roster", new=("profile",), hover="reputation"), page_bar(T("NAV_GUILD"), T("VIEW_ROSTER"), width=240), body, zoom=0.74,
                   rail_badges={"home": 4, "economy": 3})
 
@@ -327,6 +328,23 @@ def s_smallest():
 
 
 # =====================================================================================================================
+# 5b. A list of contents in a narrow page: a field in the toolbar (issue #755, step 4)
+# =====================================================================================================================
+@scene("side-menu-narrow", f"Under 700 points: the professions of Recipes are a field in the place of the title ({BUILT})")
+def s_narrow():
+    field = select(f"Alchemy  131", 240, value=True)
+    shop = f'<span class="btn tonal dense" style="width:36px;padding:0;display:grid;place-items:center">{symbol("shopping_cart", size=18)}</span>'
+    top = (f'<div style="display:flex;align-items:center;justify-content:space-between;height:36px">{field}{shop}</div>'
+           f'<div class="muted small" style="margin:6px 0 8px">{esc(T("CAT_COUNT", 12, 131, 96))}</div>')
+    listed = menu(104, 54, [(f"{n}  {total}", i == 0, False) for i, (n, total, _) in enumerate(PROFS[:5])] + [("First Aid  14", False, False)], 240)
+    body = f'<div class="card" style="position:absolute;inset:0;padding:14px;overflow:hidden">{top}{recipe_rows()}</div>'
+    win = window(796, 520, "professions", icon_menu(PROFESSIONS, "professions", badges={"orders": 1}), page_bar(T("NAV_PROFESSIONS"), T("PAGE_RECIPES"), False, width=168), body,
+                 left=12, top=60, rail_badges={"home": 4, "professions": 1}, menu_w=ICONS_W, small=True, over=listed)
+    return win + note(836, 70, 340, "The page has 624 points here, as in the smallest window. The professions are a menu in the toolbar: the field says the open one, with the number of recipes, and its list has them all, the dimmed ones last.", "Under 700 points") \
+        + note(836, 190, 340, "Levelling has the same field, the Diary the characters, and the public profile its steps. Nothing typed or chosen is lost when the window gets wider again: the menu at the left comes back.", "The same in four pages")
+
+
+# =====================================================================================================================
 # 6. The details: long words, closed categories, badges
 # =====================================================================================================================
 def in_lang(lang, fn):
@@ -383,7 +401,7 @@ def tabs_bar(dest, groups, on, badges=None, hover=None):
 def s_choice():
     badges = {"todo": 2}
     rails = {"home": 4, "economy": 3, "personal": 2}
-    side = window(1160, 560, "personal", open_menu(PERSONAL, "characters", badges=badges, gap=2), page_bar(T("NAV_PERSONAL"), T("VIEW_MYCH")), characters_body(0.8, False), zoom=0.49, left=16, top=150, rail_badges=rails)
+    side = window(1160, 560, "personal", open_menu(PERSONAL, "characters", badges=badges, gap=2), page_bar(T("NAV_PERSONAL"), T("VIEW_MYCH")), characters_body(0.8), zoom=0.49, left=16, top=150, rail_badges=rails)
     # the tabs at their real size: a window of 1160 whose lower part is cut
     tip_at = hint(174, 46 - 60, T("VIEW_TMR"))
     top_form = window(1160, 680, "personal", "", tabs_bar(T("NAV_PERSONAL"), PERSONAL, "characters", badges, "timers"), characters_body(in_card=False), zoom=1, left=20, top=450, rail_badges=rails, over=tip_at)
