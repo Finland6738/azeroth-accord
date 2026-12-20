@@ -262,6 +262,9 @@ New keys with a default; nothing is converted, and an older version ignores them
 | rail | `Shell:SelectDest` | the same: the page seen last |
 | last page at login, an id of before M13.7 | `Shell:DefaultKey` | the same |
 | minimap button, compartment, key binding, floating icon | `Shell:Toggle`, `OpenView` | the same |
+| page key bindings (#511): the Action Center (`actions`), the Group finder (`groups:list`), My characters (`characters`), Search (`search`) | `AzerothAccord_OpenViewBinding(key)` → `OpenView(key)` | the page, in the window (or the panel) |
+
+**Page key bindings (#511, review I-16).** `Bindings.xml` has four more entries next to the toggle, in the same *AddOns → Azeroth Accord* group of the game's keybindings list, **unbound by default** (the player picks the key; nothing is ever bound for them). Each calls `AzerothAccord_OpenViewBinding(key)` of `Core/Init.lua`, which is `OpenView` as `/accord <page>` does: it opens Accord's own window, whose frames are not protected, and calls no secure function (a key press during combat opens the window like the toggle does). Their names (`BINDING_NAME_AZACCORD_*`) come from the `BINDING_*` keys of the locale tables and follow the language choice like the toggle's (`Locales.RETRANSLATE_GLOBALS`). Out of a guild with no home page the key says what `/accord` says. The commands of the same review item (M-22, `/accord <page id>`, one line for an unknown word, `/accord help <word>`) were already built by issue #480 and are not changed.
 | without a guild | Guilds, Personal, Settings | the same three, with the same menu |
 | the game's Settings window | its own selector | unchanged: it has no shell |
 

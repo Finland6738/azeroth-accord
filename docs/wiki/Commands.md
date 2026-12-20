@@ -81,7 +81,7 @@ Other ways to open the window:
 
 - the **minimap button** with the Accord logo: a left click opens or closes the window (*Settings → Appearance → Minimap button* hides it);
 - the **AddOn Compartment** (the addon list button next to the minimap): click *Azeroth Accord* (it carries the addon's logo, as does the window);
-- a **key binding**: *Options → Keybindings → AddOns → Azeroth Accord*, "Open or close Azeroth Accord";
+- a **key binding**: *Options → Keybindings → AddOns → Azeroth Accord*, "Open or close Azeroth Accord"; there are also four **page keys**, *Open the Action Center*, *Open the Group finder*, *Open My characters* and *Open Search*, which open the window straight on that page. They are **not bound** until you choose a key, and they only open Accord's own window (they never touch the game's protected actions);
 - the **Accord tab** of the guild window, then **Pop out** for the larger window; **Guild window**, in the title bar of that window, takes you back to the game's guild window.
 
 `/accord <view>` opens the window on that view's page (or switches the page, if the panel is already open in the guild window). Esc closes the window.

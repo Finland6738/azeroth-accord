@@ -7,6 +7,10 @@ ns.Locales.Register("zhCN", { complete = true }, function(L)
 
 L["ADDON_TITLE"] = "Azeroth Accord"
 L["BINDING_TOGGLE"] = "打开或关闭 Azeroth Accord"
+L["BINDING_SEARCH"] = "打开搜索"
+L["BINDING_CHARACTERS"] = "打开我的角色"
+L["BINDING_GROUPS"] = "打开队伍查找器"
+L["BINDING_ACTIONS"] = "打开行动中心"
 
 -- Forever check
 L["WARN_NOT_FOREVER"] = "此插件为 WoW Forever（Interface 16001）制作；未能识别此客户端，部分功能可能无法使用。"

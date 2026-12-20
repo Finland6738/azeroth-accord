@@ -6,6 +6,10 @@ if not L then return end
 
 L["ADDON_TITLE"] = "Azeroth Accord"
 L["BINDING_TOGGLE"] = "Open or close Azeroth Accord"
+L["BINDING_SEARCH"] = "Open Search"
+L["BINDING_CHARACTERS"] = "Open My characters"
+L["BINDING_GROUPS"] = "Open the Group finder"
+L["BINDING_ACTIONS"] = "Open the Action Center"
 
 -- Forever check
 L["WARN_NOT_FOREVER"] = "This addon is built for WoW Forever (Interface 16001); this client was not recognised, so some features may not work."

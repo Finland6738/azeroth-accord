@@ -3,4 +3,17 @@
 	<Binding name="AZACCORD_TOGGLE" header="AZACCORD" category="ADDONS">
 		AzerothAccord_ToggleBinding()
 	</Binding>
+	<!-- Unbound by default (#511): each opens Accord's own window on one page; no protected function is called. -->
+	<Binding name="AZACCORD_ACTIONS" category="ADDONS">
+		AzerothAccord_OpenViewBinding("actions")
+	</Binding>
+	<Binding name="AZACCORD_GROUPS" category="ADDONS">
+		AzerothAccord_OpenViewBinding("groups:list")
+	</Binding>
+	<Binding name="AZACCORD_CHARACTERS" category="ADDONS">
+		AzerothAccord_OpenViewBinding("characters")
+	</Binding>
+	<Binding name="AZACCORD_SEARCH" category="ADDONS">
+		AzerothAccord_OpenViewBinding("search")
+	</Binding>
 </Bindings>

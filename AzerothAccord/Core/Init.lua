@@ -237,9 +237,19 @@ end
 -- Key binding and AddOn Compartment entry points (globals named in the TOC and Bindings.xml).
 BINDING_HEADER_AZACCORD = L["ADDON_TITLE"]
 BINDING_NAME_AZACCORD_TOGGLE = L["BINDING_TOGGLE"]
+BINDING_NAME_AZACCORD_ACTIONS = L["BINDING_ACTIONS"]       -- #511: four more, unbound until the player picks a key
+BINDING_NAME_AZACCORD_GROUPS = L["BINDING_GROUPS"]
+BINDING_NAME_AZACCORD_CHARACTERS = L["BINDING_CHARACTERS"]
+BINDING_NAME_AZACCORD_SEARCH = L["BINDING_SEARCH"]
 
 function AzerothAccord_ToggleBinding()
 	ACC:Toggle()
+end
+
+-- The bindings of a page (Bindings.xml, #511): open Accord's own window on it, as `/accord <page>` does. Accord's frames
+-- are not protected, so the key is allowed in combat too; nothing of the game's secure code is called.
+function AzerothAccord_OpenViewBinding(key)
+	if type(key) == "string" then ACC:OpenView(key) end
 end
 
 function AzerothAccord_OnAddonCompartmentClick()

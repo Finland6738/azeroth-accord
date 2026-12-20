@@ -401,6 +401,22 @@ describe("the standalone window (SPEC-04 §3, ui-style.md §3)", function()
 		falsy(Win():IsShown())
 	end)
 
+	it("the four page key bindings open Accord's window on their page, with names for the keybindings list (#511)", function()
+		eq(BINDING_NAME_AZACCORD_ACTIONS, "Open the Action Center")
+		eq(BINDING_NAME_AZACCORD_GROUPS, "Open the Group finder")
+		eq(BINDING_NAME_AZACCORD_CHARACTERS, "Open My characters")
+		eq(BINDING_NAME_AZACCORD_SEARCH, "Open Search")
+		eq(type(AzerothAccord_OpenViewBinding), "function")
+		for id, view in pairs({ actions = "actions", ["groups:list"] = "groups", characters = "characters", search = "search" }) do
+			if Win():IsShown() then Mock.Slash("/accord") end
+			AzerothAccord_OpenViewBinding(id)
+			truthy(Win():IsShown(), id)
+			eq(Shell().selected, view, id)
+		end
+		AzerothAccord_OpenViewBinding(nil)   -- nothing, no error
+		eq(#Mock.errors, 0)
+	end)
+
 	it("is a window of the addon: a Theme panel with shadow, the 52-point title bar, no Blizzard template", function()
 		Mock.Slash("/accord")
 		local f = Win().frame

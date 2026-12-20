@@ -274,7 +274,8 @@ end
 -- The fields of a registry that may hold a text read at load time (a label, a page label, a command's help, a title, a column's tip).
 Locales.RETRANSLATE_FIELDS = { label = true, pageLabel = true, help = true, title = true, tip = true }
 Locales.RETRANSLATE_DEPTH = 5
-Locales.RETRANSLATE_GLOBALS = { "BINDING_HEADER_AZACCORD", "BINDING_NAME_AZACCORD_TOGGLE" }
+Locales.RETRANSLATE_GLOBALS = { "BINDING_HEADER_AZACCORD", "BINDING_NAME_AZACCORD_TOGGLE", "BINDING_NAME_AZACCORD_ACTIONS",
+	"BINDING_NAME_AZACCORD_GROUPS", "BINDING_NAME_AZACCORD_CHARACTERS", "BINDING_NAME_AZACCORD_SEARCH" }
 
 -- Writes the chosen text into every field of RETRANSLATE_FIELDS, under `root` (ns) down to RETRANSLATE_DEPTH, whose
 -- value is the English text of a key read at load time. Frames, the SavedVariables and the strings themselves are not

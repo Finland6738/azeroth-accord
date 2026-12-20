@@ -7,6 +7,10 @@ ns.Locales.Register("koKR", { complete = true }, function(L)
 
 L["ADDON_TITLE"] = "Azeroth Accord"
 L["BINDING_TOGGLE"] = "Azeroth Accord 열기/닫기"
+L["BINDING_SEARCH"] = "검색 열기"
+L["BINDING_CHARACTERS"] = "내 캐릭터 열기"
+L["BINDING_GROUPS"] = "파티 찾기 열기"
+L["BINDING_ACTIONS"] = "할 일 센터 열기"
 
 -- Forever check
 L["WARN_NOT_FOREVER"] = "이 애드온은 WoW Forever(Interface 16001)용입니다. 이 클라이언트를 인식하지 못해 일부 기능이 작동하지 않을 수 있습니다."

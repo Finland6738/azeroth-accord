@@ -5,6 +5,10 @@ ns.Locales.Register("ptBR", { complete = true }, function(L)
 
 L["ADDON_TITLE"] = "Azeroth Accord"
 L["BINDING_TOGGLE"] = "Abrir ou fechar o Azeroth Accord"
+L["BINDING_SEARCH"] = "Abrir Buscar"
+L["BINDING_CHARACTERS"] = "Abrir Meus personagens"
+L["BINDING_GROUPS"] = "Abrir o Localizador de grupos"
+L["BINDING_ACTIONS"] = "Abrir o Centro de ações"
 L["WARN_NOT_FOREVER"] = "Este addon foi feito para o WoW Forever (Interface 16001); este cliente não foi reconhecido, então algumas funções podem não funcionar."
 L["HELP_HEADER"] = "Comandos:"
 L["HELP_TOGGLE"] = "abre ou fecha a janela do Accord"
