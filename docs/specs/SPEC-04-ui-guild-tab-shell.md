@@ -174,15 +174,15 @@ Each type is read once and kept until its data changes (Bus events) or the panel
 
 Code: `Data/GlobalSearch.lua`, `UI/GlobalSearch.lua`. Test: `Tests/test_global_search.lua`. To verify in game: layout and widths in the nine languages, the title bar at the minimum width, the timings with a large guild. Choices to confirm: [SPEC-10 Q269](SPEC-10-risks-open-questions.md).
 
-## 10. The side menu of pages (a proposal, issue #755)
+## 10. The side menu of pages (issue #755, approved, not built yet)
 
-> **A proposal that waits for the owner's approval. Nothing of it is built**: §2 and §9 describe the addon. The look and the
-> widths are in [ui-style §9.11.1](ui-style.md#9111-the-side-menu-of-pages-a-proposal-issue-755), with the images. Open points:
+> **Approved by the owner on 2026-12-20, with every recommended answer. Nothing of it is built**: §2 and §9 describe the addon. The look and the
+> widths are in [ui-style §9.11.1](ui-style.md#9111-the-side-menu-of-pages-issue-755-approved-not-built-yet), with the images. The answers:
 > [SPEC-10 Q300 to Q304](SPEC-10-risks-open-questions.md).
 
 A vertical menu at the left of the page, in place of the row of tabs and of *More* for the players who choose it (owner, 2026-12-20:
 a setting of *Appearance*, `account.settings.pageMenu`, `"side"` or `"top"`; a choice of look, as the theme, so [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md) stays). With `"top"` §2 stays true, but the tabs show only their icon and have the name in the tooltip (owner, 2026-12-20).
-Every destination has the same menu. The rail, the destinations, the ids of the pages and the saved data do not change.
+Before anybody chooses it is `"side"`, also for who updates; the news of the release say where to change it (Q304). Every destination has the same menu. The rail, the destinations, the ids of the pages and the saved data do not change.
 
 ### 10.1 The pages of each destination
 
@@ -269,15 +269,15 @@ New keys with a default; nothing is converted, and an older version ignores them
 Nothing is added. A menu that took the arrows or Enter while the pointer is over it would take them from walking and
 from the chat. The global search (§9) is the way to reach any page with the keyboard alone, and Esc closes the menu over the page.
 
-### 10.6 Steps, after the approval
+### 10.6 Steps
 
 Each is one pull request. None touches the sync engines or shared data, but nothing is installed in the game before the trial of M31.3 ends.
 
 1. **The widget.** `Widgets.SideMenu`: headings that close, the colours of ui-style §9.11.1 for the menu that asks for them (the page whose view is open too), the dot of a new page, the click on the open row. The other side menus and the shell do not change.
-2. **The shell.** `Shell.CATEGORIES`, the setting and its card, the menu beside `buildTabs` (one of the two shows; a change of the setting redraws the shell without `/reload`), the three forms, what is remembered, counts and dots, the new least width of the window; the category names in the nine languages; the comments of `UI/Shell.lua`. The tabs, *More* and `TabReserve` stay; `Widgets.Tabs` gets the icons alone with a tooltip (`opts.iconOnly`), and the open page's name after them.
-3. **Views into the menu** (if Q300 says so): a view tells the shell its `sections()` and shows its own menu only with the tabs at the top; Bank, Reputation, Progress, Over time, Played with, To-do, then Market, whose three views need an icon each from the atlas (ui-icons). Released together with step 2: alone, that one would show two menus side by side.
+2. **The shell.** `Shell.CATEGORIES`, the setting and its card, the menu beside `buildTabs` (one of the two shows; a change of the setting redraws the shell without `/reload`), the three forms, what is remembered, counts and dots, the new least width and the new default width of the window (1600, Q302); the category names in the nine languages; the comments of `UI/Shell.lua`. The tabs, *More* and `TabReserve` stay; `Widgets.Tabs` gets the icons alone with a tooltip (`opts.iconOnly`), and the open page's name after them.
+3. **Views into the menu** (Q300): a view tells the shell its `sections()` and shows its own menu only with the tabs at the top; Bank, Reputation, Progress, Over time, Played with, To-do, then Market, whose three views need an icon each from the atlas (ui-icons). Released together with step 2: alone, that one would show two menus side by side.
 4. **Lists in a narrow page**: Recipes, Levelling, Diary and the steps of the public profile become a menu in the toolbar under 700.
-5. **The card around every page** (if Q303 says so), drawn by the shell in one place; a page with cards of its own has none.
+5. **The card around every page** (Q303), drawn by the shell in one place; a page with cards of its own has none.
 6. **The manual**: the wiki, `ui-style.md` §3 and §9.11, §2, §8.4 and §9 here, SPEC-30 §9.1, the images, the checklist for the game.
 
 ### 10.7 Tests

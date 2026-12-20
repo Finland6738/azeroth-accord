@@ -1,4 +1,4 @@
-"""The design previews of the side menu of pages (issue #755, docs/specs/ui-style.md §9.11.1): a proposal, nothing of it is built. The menu
+"""The design previews of the side menu of pages (issue #755, docs/specs/ui-style.md §9.11.1): approved, nothing of it is built. The menu
 takes the place of the row of tabs: open with the names, as icons, and over the page in a small window. Registered after the scenes of
 the guild events. The names of the pages are read from the addon's locale tables; the names of the categories are written here, because
 the addon has no key for them yet. The rail is drawn as the addon has it now (icons only, the owner's order). Invented data."""
@@ -9,7 +9,7 @@ import mockup_lib as lib
 from mockup_scenes import MEMBERS, roster_body, roster_row, scene
 from mockup_scenes2 import items_body, symbol
 
-NOT_BUILT = "a proposal, not built"
+NOT_BUILT = "approved, not built yet"
 RAIL_W, OPEN_W, ICONS_W, PAD, GAP = 64, 208, 64, 16, 12   # ui-style §9.11.1
 
 RAIL = [("home", "home"), ("personal", "person"), ("guild", "groups"), ("groups", "calendar_month"), ("professions", "construction"), ("economy", "account_balance"),
