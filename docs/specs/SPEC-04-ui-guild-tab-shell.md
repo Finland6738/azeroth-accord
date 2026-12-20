@@ -173,3 +173,129 @@ Grouped by type, in this order, **8 rows per group** and then *+N more*. The gro
 Each type is read once and kept until its data changes (Bus events) or the panel reopens: a key only filters. Recipes use the index of `Data/Crafters.lua`; icons and names are asked only for the rows shown. **In combat only the pages are searched** (a note says so) and the rest returns at `PLAYER_REGEN_ENABLED`. Item names that the client has not yet loaded are requested and the search repeats when they arrive.
 
 Code: `Data/GlobalSearch.lua`, `UI/GlobalSearch.lua`. Test: `Tests/test_global_search.lua`. To verify in game: layout and widths in the nine languages, the title bar at the minimum width, the timings with a large guild. Choices to confirm: [SPEC-10 Q269](SPEC-10-risks-open-questions.md).
+
+## 10. The side menu of pages (a proposal, issue #755)
+
+> **A proposal that waits for the owner's approval. Nothing of it is built**: §2 and §9 describe the addon. The look and the
+> widths are in [ui-style §9.11.1](ui-style.md#9111-the-side-menu-of-pages-a-proposal-issue-755), with the images. Open points:
+> [SPEC-10 Q300 to Q304](SPEC-10-risks-open-questions.md).
+
+A vertical menu at the left of the page, in place of the row of tabs and of *More* for the players who choose it (owner, 2026-12-20:
+a setting of *Appearance*, `account.settings.pageMenu`, `"side"` or `"top"`; a choice of look, as the theme, so [ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md) stays). With `"top"` §2 stays true, but the tabs show only their icon and have the name in the tooltip (owner, 2026-12-20).
+Every destination has the same menu. The rail, the destinations, the ids of the pages and the saved data do not change.
+
+### 10.1 The pages of each destination
+
+Read in `UI/Shell.lua`, in the `RegisterView` calls and in the `AddPage` calls at `f5ce97f4`, with the published switches on. Inside a category the
+order is the one of today, and `Shell:PageList` gives the pages in this order to the menu and to the tabs, so there is one order only (some tabs of Personal, Community and Officers change place): the first row is the page that a destination
+opens the first time (for Officers *To review* or *Queue*, today *To review* or *Inactive*). In brackets the views that go under the page (Q300).
+
+| Destination | Category | Pages | Number |
+|---|---|---|---|
+| Home | none | Action Center `actions:inbox`, Notices `actions:notices`, Announcements `news`, MOTD history `motd` | 4 |
+| Personal | Characters | My characters `characters`, Search `search`, Timers `timers`, Progress `progress` (Reputations, Currencies, Quests), To-do `todo` (Tasks, Reminders) | 9 |
+| | History | Over time `overtime` (Gold, Time played), Diary `diary` | |
+| | Players | Played with `partners` (Partners, Graph, Statistics), Blacklist `blacklist` | |
+| Guild | none | Roster `roster`, Reputation `reputation` (Likes, Social, Bonds for officers, Someone new), Mentors `mentors`, Guild addons `addons`, Public profile `profile` | 5 |
+| Events (`groups`) | none | Group finder `groups:list`, Quests `quests`, Rallies `rallies`, Availability `availability`. *With the guild events (SPEC-30): Schedule first, Templates and repeats last* | 4, then 6 |
+| Professions | none | Recipes `professions`, Orders `orders`, Shopping list `shopping`, Levelling `levelling` | 4 |
+| Economy | none | Bank `bank` (Tabs, Requests, Inbox for officers, Log, Donations, Money), Market `market` (Wishlist, Demand, Board), Goals `goals` | 3 |
+| Builds (`build`) | none | Builds `build`, Talent trees `talents`, Equipment `gear`, Stats `stats`, Guides `guides` | 5 |
+| Raid | none | Season `season`, Events `events`, Raid `raid`. *With the guild events, Events goes away* | 3, then 2 |
+| Community | Guild life | Handbook `handbook`, Polls `polls`, Kudos `kudos`, Legacy `legacy`, Sightings `rares` | 8 |
+| | Games | Bingo `bingo`, Quiz `quiz`, Secret Santa `santa` | |
+| Officers | Open work | To review `officers:toreview` (new engine), Queue `officers:queue` | 8, then 10 |
+| | Members | Inactive `officers:inactive`, Timeline `officers:timeline`, Security `officers:security`. *With the guild events: Attendance, Warnings* | |
+| | Recruitment | Applications `officers:applications`, Trials `officers:trials`, Public profile `officers:profile` | |
+| Settings | none | General `settings:settings`, What I share `settings:share`, Key `settings:key`, Officers' keys `settings:officerkeys` and Bring over `settings:changeover` (new engine), Community `settings:community`, Info `settings:info` | 4 to 7 |
+| Guilds (no guild) | none | Discover `discover`, Discovered guilds `discovered`, My applications `applications` | 3 |
+
+Pages that show only with a switch off keep their place: `builds` (Community, *Guild life*) without `buildkit`; *Post a group* `groups:form` and *My group*
+`groups:mine` (Events) without the group finder of M18. Who may see a page is decided as today; a page that does not show has no row.
+
+- **A destination has categories from seven pages on that a published version shows.** Under that number a flat list is quicker to read. The table of the
+  categories is data (`Shell.CATEGORIES`), not a count made while the addon runs, so a menu does not change shape when a switch
+  changes. Settings stays flat: three of its pages belong to the new engine, and one of them goes away after the change-over.
+- A category without a visible page has no heading. If only one is left, its pages show without a heading (Community with the games off).
+- A view without a category goes at the end, without a heading, and a test fails: nothing can get lost.
+- Pages inside a page (Officers, Settings, the Action Center, the old group finder) are rows like any other, as they are tabs today.
+
+### 10.2 What it does
+
+- **Categories.** All open the first time; several can be open. A click on the heading closes or opens one. A closed
+  category **keeps the open page in sight** under its heading, so one always sees where one is (with its views, if it has some: the pill is never lost), and opening a page from
+  anywhere does not change what the player closed. As icons there are no headings: all the pages show.
+- **Views of a page** show only under the open page, at the view seen last. A click on one shows it.
+- **A click on the open page** does what a click on the open tab does today: it builds again a view that failed, runs `onTabClick` (Recipes goes back to the
+  guild's recipes) and leaves the pill and the view where they are. `Widgets.SideMenu` ignores that click today, so this is part of step 1.
+- **Counts.** A page has its own; a closed category the sum of the pages that it hides; a page whose views show leaves the
+  count to the view (Bank: *Inbox*), and takes it back when they do not. The rail keeps its sum. The dot of a page never opened (§8.4) follows the same rule.
+- **The button** at the start of the row at the top closes the menu to icons and opens it; its tooltip says which.
+- **Over the page** (a narrow panel): the button opens the menu above the page, over its side panels and under the global search. It closes with a page
+  chosen, but stays while the chosen page has views, so that *Bank → Requests* is one opening; with Esc (`Widgets.HoldEscape`: the first Esc closes the menu,
+  not the window); with a click beside it, which does not reach the page; and by itself when the panel passes 1100 points,
+  moves to the other window or hides, when another destination is chosen and when the global search opens.
+- **A destination with one page and no views** shows no menu and no button. Today there is none.
+- The whole list scrolls if it is too long (wheel and bar, `opts.scroll`), after the gaps and then the rows got smaller, and the open page is brought into view.
+- The strip of the demo and the panel of the global search stay as they are; the global search covers the menu too, as it covers the tabs today.
+
+### 10.3 What is remembered
+
+| What | Where | Until |
+|---|---|---|
+| at the side or at the top | `account.settings.pageMenu` | changed in Settings; *Restore defaults* of the Appearance card puts it back |
+| the categories the player closed | `account.settings.menuClosed["<destination>:<category>"]`, only the closed ones | changed by hand |
+| the menu closed to icons, for each destination | `account.settings.menuIcons["<destination>"]`: the Roster can have the room while Personal keeps the names | changed by hand; a narrow panel does not write it |
+| the last page | `char.ui.lastView`, as today | |
+| the last page of each destination, the last view of each page | as today, for the session | |
+
+New keys with a default; nothing is converted, and an older version ignores them.
+
+### 10.4 Every way in
+
+| From | Today | With the menu |
+|---|---|---|
+| `/accord <page>` and its older words | `Shell:OpenView` | the same; ids and `Shell.ALIASES` unchanged |
+| global search (§9) | `Shell:PageList` | the same list; the name of the category becomes a word that finds the page |
+| notices, toasts, Action Center, login summary, links in pages | `OpenView`, `View:Open(mode)`, `Shell:PageShown` | the same; a link to a view (Bank, *Requests*) moves the pill to that view |
+| rail | `Shell:SelectDest` | the same: the page seen last |
+| last page at login, an id of before M13.7 | `Shell:DefaultKey` | the same |
+| minimap button, compartment, key binding, floating icon | `Shell:Toggle`, `OpenView` | the same |
+| without a guild | Guilds, Personal, Settings | the same three, with the same menu |
+| the game's Settings window | its own selector | unchanged: it has no shell |
+
+### 10.5 Keyboard
+
+Nothing is added. A menu that took the arrows or Enter while the pointer is over it would take them from walking and
+from the chat. The global search (§9) is the way to reach any page with the keyboard alone, and Esc closes the menu over the page.
+
+### 10.6 Steps, after the approval
+
+Each is one pull request. None touches the sync engines or shared data, but nothing is installed in the game before the trial of M31.3 ends.
+
+1. **The widget.** `Widgets.SideMenu`: headings that close, the colours of ui-style §9.11.1 for the menu that asks for them (the page whose view is open too), the dot of a new page, the click on the open row. The other side menus and the shell do not change.
+2. **The shell.** `Shell.CATEGORIES`, the setting and its card, the menu beside `buildTabs` (one of the two shows; a change of the setting redraws the shell without `/reload`), the three forms, what is remembered, counts and dots, the new least width of the window; the category names in the nine languages; the comments of `UI/Shell.lua`. The tabs, *More* and `TabReserve` stay; `Widgets.Tabs` gets the icons alone with a tooltip (`opts.iconOnly`), and the open page's name after them.
+3. **Views into the menu** (if Q300 says so): a view tells the shell its `sections()` and shows its own menu only with the tabs at the top; Bank, Reputation, Progress, Over time, Played with, To-do, then Market, whose three views need an icon each from the atlas (ui-icons). Released together with step 2: alone, that one would show two menus side by side.
+4. **Lists in a narrow page**: Recipes, Levelling, Diary and the steps of the public profile become a menu in the toolbar under 700.
+5. **The card around every page** (if Q303 says so), drawn by the shell in one place; a page with cards of its own has none.
+6. **The manual**: the wiki, `ui-style.md` §3 and §9.11, §2, §8.4 and §9 here, SPEC-30 §9.1, the images, the checklist for the game.
+
+### 10.7 Tests
+
+- the setting: both values, the change while the window is open and a page with views shows, the page and what is typed in it stay; every test of the pages and of the ways in runs with both values;
+- the pages: every registered view has a destination, and a category where its destination has some; the list of §10.1, for a member, an officer, the Guild Master and without a guild; no page twice, none lost with any switch off;
+- the categories: all open at first, saved per account, sum of the counts and dot of what is hidden, the open page in sight in a closed one, no heading for an empty one;
+- the forms: 1100 and 1099 points, the guild window, the least width; closed by hand and remembered for that destination only; over the page: every way of closing of §10.2, and that the click beside it does not reach the page;
+- the colours: one pill only, `accent-text` on the open row, on its category and under the pointer, in the three themes and after `Theme.Apply`; the icon filled; computed contrast; the colour-vision modes of ui-style §10;
+- every way in of §10.4, the views included; the last page; an old id; `seenPages`;
+- with the tabs at the top: icons alone, every tab with its name in the tooltip (also the dot's *new* and the count), the open name after them, *More* with icon and name; the rest as today;
+- the pages at 624 points and the page in the guild window: nothing over anything else (`Tests/test_window.lua`, the tests of each view);
+- the nine languages: the keys, and which names do not fit in 208;
+- the click on the open page: a failed view built again, `onTabClick` run, pill and view unchanged; the first row of each destination is the page that it opens.
+
+The tests that read `content.tabs` today are in 12 files of `Tests/` beside `test_ui_shell.lua`. They go on with `"top"`, except where they read the label of a tab; what does not depend on the form moves to a helper that opens a page.
+
+**To look at in the game**: the room in the guild window's panel, the menu at the smallest window with all the pages of Personal and Officers, the tooltips, Esc.
+
+**What the choice costs.** Two ways to draw the same level stay in the addon: every new page, badge and link is tested twice, and the pages with views keep
+their own menu for the tabs. The pages, their order, the counts and the ways in are one code, so what can differ is only the drawing.

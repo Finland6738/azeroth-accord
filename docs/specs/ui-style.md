@@ -979,6 +979,105 @@ a view with pages of its own gives them to the shell (`pages`, `showPage`, `page
 
 Not tried in the real client.
 
+#### 9.11.1 The side menu of pages (a proposal, issue #755)
+
+> **A proposal that waits for the owner's approval. Nothing of it is built:** until then the row of tabs above describes
+> the addon. Behaviour, the list of the pages, the steps and the tests: [SPEC-04 §10](SPEC-04-ui-guild-tab-shell.md#10-the-side-menu-of-pages-a-proposal-issue-755).
+> Open points: [SPEC-10 Q300 to Q304](SPEC-10-risks-open-questions.md).
+
+Decided by the owner: the menu takes the place **only of the row of tabs**, the rail stays as it is (2026-12-19). **Every player chooses** between the
+menu at the side and the tabs at the top, in *Settings → Appearance* (2026-12-20). **The tabs at the top show only their icon**, the name is in the tooltip (2026-12-20). **Nothing new is
+invented**: the same look in every destination, made of the pieces the addon has; what is open, its category and what the
+pointer is on are in the orange of the rail (2026-12-20).
+
+![The choice in Settings, and the two forms (a proposal, not built)](mockups/previews/side-menu-choice.webp)
+![The side menu, open: Personal (a proposal, not built)](mockups/previews/side-menu-personal.webp)
+
+**The setting**: *Pages of a section*, a segmented choice *At the side* / *At the top* in the Appearance card, beside *Names in the side bar*; `account.settings.pageMenu`, `"side"` or `"top"`.
+It shows at once and holds for the whole account, in the window and in the guild window. Which one a new player finds, and who updates, is Q304.
+
+**At the top**: the row of tabs of today (`Widgets.Tabs`), with the menus inside the pages and the least width of 720 as today, and these differences.
+
+| Piece | Form |
+|---|---|
+| Tab | the icon alone (20, filled on the open page), 48 wide, 40 when the room is short; then the last ones go behind *More*, with icon and name |
+| Name | in the tooltip, under the tab, on the theme's surface, as the rail does |
+| Open page | icon in `accent-text` and the indicator of §9.6, as today; its name in `accent-text` **after** the tabs, so that the icons never move. It is the first thing to go when the room is short |
+| Under the pointer | icon in `accent-text` and the layer of §9.2, as in the menu at the side |
+| Count, dot | at the corner of the icon |
+
+Ten pages (Officers with the guild events) ask for 480 points, and the length of a word in German or Russian does not matter any more.
+
+**At the side, level 2 is the side menu that the Bank and Reputation already have** (`Widgets.SideMenu`, above): the same
+`surface-1` card at the left of the page, in the same place and with the same sizes in every destination.
+
+| Piece | Form | From |
+|---|---|---|
+| Card | 208 wide, as tall as the page, 12 from it | the side menus of today (188 to 240) |
+| Page | a row of 40 (gap 6): icon 20, name in *Label large*, count or dot at the right | `Widgets.SideMenu` |
+| View of a page (Bank: *Requests*) | a `compact` child row of 28 under its page, `indent` 16: icon 16, *Label medium* | the specs of a class in Builds (#372) |
+| Category | a heading of 28, 8 under the pages above it, *Label medium* in capitals as the table headers, `expand_more` open and `chevron_right` closed | the atlas has both icons |
+| As icons | always 64 wide, so that the page does not move when the list gets a scroll bar; the name and the category in the tooltip, the count at the icon's corner, a line between two categories | `SideMenu:SetNarrow`, `SIDE_NARROW_SCROLL`, the `divider` of its rows |
+
+**The colours.** Orange says where one is, so it is for the menu of pages only. The lists of contents that stay in a page
+(below) keep the colours of today, pill and name in `on-secondary-container`: two orange pills side by side would not say
+which of the two is the page. So the class in the pill and the chosen spec of Builds (#443) do not change either.
+
+| State | Look | Not by colour alone |
+|---|---|---|
+| on the screen | `secondary-container` pill as today, icon and name in `accent-text` (today `on-secondary-container`) | the pill, the filled icon. No layer under the pointer on this row: in Aurora and Accord it would bring the contrast under 4.5 |
+| the page whose view is on the screen | icon and name in `accent-text`, no pill: there is **one** pill in the menu | the filled icon, its views under it |
+| the category that holds it | heading in `accent-text` | the chevron; its page stays in sight even when it is closed |
+| another category | open `text-2`, closed `text-3` | the chevron |
+| under the pointer | name and icon in `accent-text`, a layer of the same colour, `Widgets.SIDE_TINT` (16 %, pressed 24 %, as the specs in Builds) | the layer |
+
+`accent-text` is orange in Nebula, blue in Aurora, gold in Accord. Computed contrast: at least 5.0:1 on the pill, 5.5:1
+under the pointer, 7.1:1 on the card, in the three themes; a closed heading 6.1:1.
+
+**At the side the row at the top stays, without the tabs**: the button of the menu, the destination's name in *Title large*, the page's
+name in `text-2` (the menu already has it in orange). As icons the menu shows no words, so the row says the whole way, *Characters · Progress ·
+Reputations*, with the page and its view in `accent-text`: the open category is never hidden. Then search, refresh and help (and in the guild window *Pop out*,
+search all, language and feedback) where they are now. The button is `chevron_right`, mirrored while the menu is open, over the
+column of the menu's icons, with a tooltip that says *Close the menu* or *Open the menu*: an arrow alone could read as *Back*.
+
+**Widths** (points; the rail is 64, 80 with its names, which moves every number by 16).
+
+| Panel | Menu | Page | Today |
+|---|---|---|---|
+| from 1100 | open, or as icons if the player closed it | W − 316 open, W − 172 as icons | W − 96 |
+| under 1100, and the panel in the guild window | as icons; the button opens it **over** the page | W − 172 | W − 96 |
+| the smallest window | as icons | 624, as today | 624 |
+
+- The least width of the window goes from 720 to **796**, so no page ever gets narrower in the window than it can be today.
+- The panel in the guild window cannot grow: its pages lose 76 points. It is to be looked at in the game.
+- The default window is 1380 and the Roster's columns fill it: where the 220 points of the open menu come from is Q302.
+
+![As icons, with the views of the open page (a proposal, not built)](mockups/previews/side-menu-icons.webp)
+![The smallest window, and the menu opened over the page (a proposal, not built)](mockups/previews/side-menu-smallest.webp)
+
+**A side menu beside a side menu.** Today eleven views have one of their own. Two kinds, two rules (Q300):
+
+1. **Views of a page** (Bank, Reputation, Progress, Over time, Played with, To-do; the *Show* menu of Market too): they go
+   **into** this menu as child rows of the open page, and the menu inside the page is not shown. One menu, never two. With the tabs at the top the page keeps its menu, as today.
+2. **Lists of contents to choose from** (the professions of Recipes and Levelling, the classes of Builds, the characters of
+   the Diary, the steps of the public profile, the pages of the Handbook): they are the content of the page and **stay in
+   it**. Where the page is narrower than 700 and they show icons today, they become a menu in the page's toolbar, as Builds
+   does already: so there are never three columns of icons side by side.
+
+![The views of the Bank under its page (a proposal, not built)](mockups/previews/side-menu-bank.webp)
+![The professions stay in the page (a proposal, not built)](mockups/previews/side-menu-recipes.webp)
+
+**The page beside the menu.** Bank, Recipes and Progress sit in a `surface-1` card; the Roster, My characters and others lie on
+the bare background, and beside the card of the menu they look unfinished. The proposal is the Bank's card (radius 12, 14
+inside) around every page while the menu is open; as icons the page keeps its room and has no card (Q303).
+
+**Long words.** Measured with the addon's fonts at 13 points on the 73 names of destinations and pages in the nine languages (657): a row without a count has room for 138.
+Five do not fit: the MOTD history in French (182), German (197) and Russian (157), *Discovered guilds* (168) and *Guild addons*
+(152) in Spanish. A name stays on one line, ends in dots and is whole in the tooltip, as in every side menu
+(SPEC-27 LANG-60). Beside a count there is room for about 100, so a few more end in dots.
+
+![Officers, closed categories, German and Russian (a proposal, not built)](mockups/previews/side-menu-details.webp)
+
 ### 9.12 On-screen notices (owner, 2026-11-29)
 
 The light box at the top centre (the snackbar of M12.8) went unnoticed: the owner wants it **at the bottom left**,
