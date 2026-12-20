@@ -382,6 +382,14 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Raid time (Q214, Q219)
 ---------------------------------------------------------------------------------------------------------------------
+-- The one rule of a guild raid (Q214): at least RAID_MEMBERS guild characters in the raid group, or at least half of a
+-- smaller group. `inGuild` counts the observer; `size` is the size of the group. Also used by the personal pre-pull check
+-- (Data/PrePull.lua, #516), which reads no one else's data.
+function Cross.IsGuildRaid(inGuild, size)
+	if type(inGuild) ~= "number" or type(size) ~= "number" or size < 1 then return false end
+	return inGuild >= Cross.RAID_MEMBERS or inGuild * 2 >= size
+end
+
 -- The guild characters in the observer's raid group, when it is a guild raid: a set { [GUID] = true } and whether every
 -- slot was told apart; nil when the observer is in no guild raid. `guidOfName` turns a raid roster name into a GUID.
 function Cross:GuildRaid(guidOfName)
@@ -409,7 +417,7 @@ function Cross:GuildRaid(guidOfName)
 		end
 		if unreadable and unreadable > 0 then unknown = max(unknown, unreadable) end
 	end
-	if inGuild < Cross.RAID_MEMBERS and inGuild * 2 < size then return nil end
+	if not Cross.IsGuildRaid(inGuild, size) then return nil end
 	state.stats.raidReads = state.stats.raidReads + 1
 	if unknown > 0 then state.stats.raidUnreadable = state.stats.raidUnreadable + 1 end
 	return set, unknown == 0

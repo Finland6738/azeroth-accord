@@ -187,6 +187,17 @@ Your **average item level** (of what you wear) is the one thing of this section 
 - The **member card** has an **Equipment** section with the item level; the [[roster|Guild-Roster]] has an **iLvl** column (after Level); an [[event|Events]]'s line-up shows each person's item level and the raid's average; the [[group finder|Groups]]'s requests show the applicant's.
 - **Ask for equipment** on the card of a guildmate online with Accord asks to see what they wear. They get a notice with **Share**, every time: closing it, or no answer within 2 minutes, declines. Only after *Share* do their items (slot, item, enchanted or not) come, kept only while the card is open. One request per guildmate every 10 minutes.
 
+## Before the pull
+
+*(From `v0.31.0`. Not tried in the game yet.)* When someone starts a **ready check** in a **guild raid**, Accord gives you, **for yourself alone**, a line with the things people forget, and only if there is something to look at. In a guild raid means a raid group with at least 10 guild members in it, or at least half of the group; in any other group, or alone, it says nothing.
+
+- **Your lowest durability**, when a worn item is below **25 %** (*Before the pull: lowest durability 24%*) or one is broken.
+- **A flask or food that is about to end** (less than 10 minutes left), for the ones Accord knows. Accord has **no way to know every flask and food of the game in every language**, so it never says that you have none: only what it recognises, and only when it is about to end.
+- When it cannot read your buffs (the game hides them in some fights and places) it adds *flask and food: not readable now*. That is not the same as *missing*.
+- When all is well it says **nothing**.
+
+Nothing is sent: not to the raid, not to the guild, and nothing about anyone else is read or shown. The line is a *notice* like the others ([[Action Center|Action-Center]]), a chat line by default; a box on screen and a sound are in **Settings**, card **Notifications**, module *Before the pull*. Unlike the other notices it **also comes out inside a dungeon or raid**, because that is where the ready check is; it still waits during a fight and in your quiet hours, and it is dropped if the ready check ended meanwhile. It is not kept after you log out.
+
 ## The icon's tooltip
 
 Point at the **minimap icon**, the broker display or the AddOn Compartment entry and the tooltip also tells, in up to four lines, what your characters have waiting (the ones you did not hide): **the gold of all of them and how it changed in a week**, **the cooldowns that are ready**, **the mail about to expire** and **the reminders due** (full bags, a lockout about to reset, a character you have not played for a month, tasks whose date is today or past). A line with nothing to say is not there. Accord builds it from what it already knows, keeps it for a minute (or until something changes) and sends nothing. The login [summary](Action-Center.md) has a matching line, *things wait in Personal*, but only beside another line.

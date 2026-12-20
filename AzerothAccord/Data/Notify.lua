@@ -17,6 +17,8 @@
 --                     --          runs when the box closes without the button (Notify:Dismiss)
 --                     --   viewLabel function() -> locale key of the toast's button that opens the notice, or nil (View)
 --                     --   feature a switch of Core/Features.lua; off, the kind has no switch in the Settings card
+--                     --   inInstance true: the notice is not held by an instance (it still is by a fight and the quiet hours):
+--                     --          for what is only useful there, the personal pre-pull check (Data/PrePull.lua, SPEC-13 §12)
 --            outputs, -- optional: the outputs the module has, of OUTPUTS (default: all three)
 --            open,    -- optional: function(entry), opens the view of an entry; the default opens entry.view
 --            session, -- optional: seconds; the entries are never kept in the saved variables (dropped at logout and at
@@ -432,13 +434,14 @@ function Notify.InHours(hour, from, to)
 	return hour >= from or hour < to
 end
 
--- QUI-01: why notices are held now ("combat", "instance" or "hours"), or nil.
-function Notify:Holding()
+-- QUI-01: why notices are held now ("combat", "instance" or "hours"), or nil. `inInstance` (a kind that asked for it, see
+-- Notify:HoldingFor): an instance does not hold.
+function Notify:Holding(inInstance)
 	if not Notify.Enabled() then return nil end
 	if state.fighting or compat().InCombat() then return "combat" end
 	local q = ns.Config and ns.Config:Get("account.settings.quiet")
 	if type(q) ~= "table" then return nil end
-	if q.instances == true then
+	if q.instances == true and not inInstance then
 		local inside, kind = compat().InInstance()
 		if inside and Notify.INSTANCES[kind] then return "instance" end
 	end
@@ -449,16 +452,32 @@ function Notify:Holding()
 	return nil
 end
 
+-- Why this entry is held now: Notify:Holding(), except that a kind with `inInstance` is not held by an instance.
+function Notify:HoldingFor(entry)
+	local def = type(entry) == "table" and self.modules_[entry.module]
+	local k = def and def.byKind[entry.kind]
+	return self:Holding(k ~= nil and k.inInstance == true)
+end
+
 local function flush()
 	state.timer = nil
 	if #state.pending == 0 or not Notify.Enabled() then return end
-	if Notify:Holding() then   -- they stay in the queue, in order
-		local t = serverTime()
-		for _, item in ipairs(state.pending) do item.held = item.held or t end
-		return
-	end
 	local items = state.pending
-	state.pending = {}
+	if Notify:Holding() then   -- they stay in the queue, in order; a kind that an instance does not hold goes out
+		local t, kept, out = serverTime(), {}, {}
+		for _, item in ipairs(items) do
+			if Notify:HoldingFor(item.entry) then
+				item.held = item.held or t
+				kept[#kept + 1] = item
+			else
+				out[#out + 1] = item
+			end
+		end
+		if #out == 0 then return end
+		state.pending, items = kept, out
+	else
+		state.pending = {}
+	end
 	local lines, toasts, sound, over, released = {}, {}, nil, false, false
 	for _, item in ipairs(items) do
 		local e = item.entry

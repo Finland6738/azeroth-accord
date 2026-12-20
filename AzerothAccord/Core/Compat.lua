@@ -2364,6 +2364,63 @@ function Chat.AddSuffixFilter(event, suffix)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- The player's own wear and buffs (the pre-pull check, #516, SPEC-13 §12): read only, and only the unit "player"
+---------------------------------------------------------------------------------------------------------------------
+local Gear = {}
+Compat.Gear = Gear
+Gear.SLOTS = 19
+
+-- The lowest durability of what the character wears, as a whole percent (0-100, rounded down), and how many slots could
+-- be read; nil, 0 when none could. GetInventoryItemDurability is a global of the dump with no signature: the game's own
+-- character window gives (current, maximum) and nil for a slot that does not wear out [verify on Forever]. A secret
+-- value is not read.
+function Gear.Lowest()
+	local lowest, read = nil, 0
+	for slot = 1, Gear.SLOTS do
+		local values = readable("GetInventoryItemDurability", slot)
+		local current, maximum = values and num(values[1]), values and num(values[2])
+		if current and maximum and maximum > 0 then
+			read = read + 1
+			local pct = floor(min(current, maximum) * 100 / maximum)
+			if lowest == nil or pct < lowest then lowest = pct end
+		end
+	end
+	return lowest, read
+end
+
+local Auras = {}
+Compat.Auras = Auras
+Auras.MAX = 64
+
+-- The helpful auras of the player: a list of { id = spellId, left = seconds that remain, or nil when it has no end } and
+-- how many could not be read; or nil and why: "secret" (the client hides aura data now: C_Secrets.ShouldAurasBeSecret,
+-- or a call refused), "missing" (no C_UnitAuras.GetAuraDataByIndex) or "error". Never a name: the spell id is the
+-- same in every language. The dump documents C_UnitAuras.GetAuraDataByIndex(unit, index, filter) -> AuraData.
+function Auras.Player()
+	local hidden, state = first("C_Secrets.ShouldAurasBeSecret")
+	if state == AVAILABLE and hidden == true then return nil, "secret" end
+	local fn = Resolve("C_UnitAuras.GetAuraDataByIndex")
+	if type(fn) ~= "function" then return nil, "missing" end
+	local out, unread, now = {}, 0, Compat.Now()
+	for i = 1, Auras.MAX do
+		local st, _, _, values = run(fn, "player", i, "HELPFUL")
+		if st == RESTRICTED then return nil, "secret" end
+		if st ~= AVAILABLE then return nil, "error" end
+		local aura = values[1]
+		if aura == nil then break end
+		local copy = readableCopy(aura)
+		local id = copy and num(copy.spellId)
+		if id then
+			local ends = num(copy.expirationTime)
+			out[#out + 1] = { id = floor(id), left = ends and ends > 0 and math.max(0, ends - now) or nil }
+		else
+			unread = unread + 1
+		end
+	end
+	return out, nil, unread
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- Other players' units and the inspect (the discovery of M20.4, SPEC-25 §6.4, §7, §8)
 ---------------------------------------------------------------------------------------------------------------------
 local Unit = {}

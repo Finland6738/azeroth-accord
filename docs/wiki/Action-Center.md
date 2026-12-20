@@ -112,6 +112,7 @@ The second page of the Action Center, **Notices**, is the history of what the ad
 | Somebody wants your [board post](Professions-and-Recipes); the other side confirmed the deal; your post expired *(from `v0.15.0`)* | the author; the other side; the author | a chat line and an on-screen box |
 | A new bid on your [auction](Professions-and-Recipes); somebody bid more than you; you won; your auction ended *(from `v0.15.0`)* | the seller; who was outbid; the winner; the seller | a chat line and an on-screen box |
 | *Azeroth Accord vX.Y.Z is available: update it from CurseForge* *(from `v0.15.0`)* | everybody, once per version | a chat line and an on-screen box |
+| *Before the pull: lowest durability 24%; …* *(from `v0.31.0`)*, see [Personal](Personal) | you alone, at a ready check in a guild raid, only when there is something to look at | a chat line |
 
 ### Chat, screen or sound
 

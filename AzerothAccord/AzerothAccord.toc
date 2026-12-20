@@ -167,6 +167,7 @@ Data\Goals.lua
 Data\ItemGuild.lua
 Data\MemberTip.lua
 Data\ChatWords.lua
+Data\PrePull.lua
 Data\News.lua
 Data\MotdHistory.lua
 Data\Polls.lua

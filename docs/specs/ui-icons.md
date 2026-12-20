@@ -89,7 +89,7 @@ that it is in the atlas without use.
 | `chat` | Whisper, write to someone; whisper the candidate from the officers' table (M22.3) | `action.APPDESK_REPLY_SEND`, `action.APPDESK_WHISPER`, `action.NEW_WHISPER` |
 | `check` | Done, approve, confirm a choice; tick; Security's *Cleared* light, verified or lawful (M21.5); sends the confirmed application (M22.2); *Keep this one* and *Accept the change* in *To review* (M30.4) | `action.APP_SEND`, `action.AUC_DO_CONFIRM`, `action.BANKREQ_APPROVE`, `action.KEY_USE`, `action.OPS_MARK_DONE`, `action.ORD_DO_RECEIVED`, `action.REV_ACCEPT`, `action.REV_KEEP`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
 | `check_circle` | Successful outcome (status messages); open recruitment (green badge, #395) | `recruit.recruiting`, `tone.ok` |
-| `checklist` | To-do list, requirements, welcome; Personal's *To-do* (M19.14) | `home.welcome`, `page.actions:inbox`, `page.todo`, `profile.requirements`, `todo.tasks` |
+| `checklist` | To-do list, requirements, welcome; Personal's *To-do* (M19.14); the player's own check before a pull (#516) | `home.welcome`, `notice.prepull`, `page.actions:inbox`, `page.todo`, `profile.requirements`, `todo.tasks` |
 | `chevron_right` | Open, expand (closed); forward in a list; the button that opens the menu of pages, and, mirrored, closes it (#755) | — |
 | `close` | Close, decline, leave; the error cross in the colour mode; decline an application (M22.3); closed recruitment (red badge, #395); *Leave it out* in *To review* (M30.4) | `action.APPDESK_DECLINE`, `action.BANKREQ_REJECT`, `action.DEMO_EXIT`, `action.REV_REFUSE`, `action.TRI_FAILED`, `cue.err`, `recruit.closed` |
 | `close_fullscreen` | Put back in the window (opposite of Detach) | `action.POP_IN` |

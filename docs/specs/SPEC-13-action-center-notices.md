@@ -168,6 +168,7 @@ A module publishes with `Notify:Post(module, kind, n)`, `n = { key, level, text,
 | `board.want`, `.confirm`, `.expired` | `normal` | the buy/sell board ([SPEC-17 §6.4](SPEC-17-guild-economy.md#64-the-board-notices)) | chat, toast | `notify.board.off.<kind>` |
 | `auctions.bid`, `.outbid`, `.won`, `.ended` (M13.10) | `normal` | auctions ([SPEC-17 §9.5](SPEC-17-guild-economy.md#95-the-page-and-the-notices)) | chat, toast | `notify.auctions.off.<kind>` |
 | `update.new` | `normal` | anyone: a newer version of Accord (§3.8) | chat, toast | `notify.update.off.new` |
+| `prepull.check` (#516, `personal` switch, §12) | `normal` | the player alone, at a ready check in a guild raid | chat | none: the module's own outputs |
 | `update.whatsnew` (#451) | `normal` | no notice is posted since issue #753: the kind stays for its switch, which governs the news window that opens once after an update ([SPEC-04 §11.5](SPEC-04-ui-guild-tab-shell.md#115-the-setting-q310)) | none | `notify.update.off.whatsnew` |
 | `mentors.removed` (M12.5, `recruit` switch) | `alert` | the one who had volunteered: an officer removed them from the mentors ([SPEC-16 MEN-05](SPEC-16-recruitment-trials-mentors.md#61-the-mentor-set)) | chat, toast | `notify.mentors.off.removed` |
 | `officer.back` | `quiet` | officers: an absence ended | — | — |
@@ -246,6 +247,7 @@ An addon has no access to the internet: the newer version is learned from the gu
 - **QUI-02** A held notice enters the history **immediately** (unread); the Action Center does not change (it is a list, not an output).
 - **QUI-03 Release**: when no condition holds any more (3 s after `PLAYER_REGEN_ENABLED`, 5 s after leaving the instance, at the every-minute check for the end of quiet hours), the held notices go out **once, in order of arrival**, as a single burst (§3.4: 3 lines and `and N more`), with a single toast (the last `alert`) and at most one sound. A notice with `still()` false or held for more than 12 hours does not go out (it stays in the history).
 - The summary (§5) also waits.
+- **Exception: a kind with `inInstance`** (the pre-pull check of [§12](#12-the-pre-pull-check-516)): an instance does not hold it, because it is wanted exactly there; a fight and the quiet hours still hold it, and it does not come out once the thing it is about is over (`still`). `Notify:Holding(inInstance)` and `Notify:HoldingFor(entry)`; no other kind has it.
 
 ### 4.1 How it is built (M9.4)
 
@@ -579,6 +581,7 @@ Officers mark the addons that **everyone should have**.
 - `GetMaxPlayerLevel`, `GetRealZoneText(mapID)` and which dungeons and raids Forever has (§6.4); `C_LFGListRoles.GetSavedRoles` (§6.10).
 - Whether private listings exist on Forever, who sees them, whether `CreateListing`/`RemoveListing` require a hardware event and whether the game removes the listing when the leader logs out (§7).
 - `C_AddOns.GetAddOnInfo` by index and the value of `security` of Blizzard's addons on Forever (§8.1); how large the real lists are against the limit of 120 entries and 6 KB, and how titles and versions are written (§8.7).
+- For the pre-pull check (§12): the values of `GetInventoryItemDurability`, whether auras are secret before a pull inside a raid, and the spell ids of the flasks and food of Forever.
 
 ## 11. Words in guild chat (#510)
 
@@ -591,3 +594,22 @@ Officers mark the addons that **everyone should have**.
 - **Combat and instances.** The notice goes through `Notify:Post`, so the rules of [§4](#4-quiet-hours-m94) apply: nothing comes out during a fight or in an instance (the player's own setting) and what waited comes out after, once.
 - **Local only.** The notice carries the **word** that matched and the **sender's name** (already on the player's chat), never the message: no text of a message is saved or sent. The notices of this module are **never kept** in the saved variables (`session`: they leave the history at logout and after a day). `Net/` and `Engine/` are untouched. `/accord debug` shows counts only (words, messages looked at, notices told).
 - `Tests/test_chat_words.lua`.
+
+## 12. The pre-pull check (#516)
+
+`Data/PrePull.lua`, module `prepull` of the notification centre (kind `check`, level *normal*; a chat line by default, a toast and a sound if the player chooses them in the card *Notices*). The aim: at a ready check of a guild raid the player sees, for themself alone, the two or three things people forget: a worn item about to break, a flask or food about to end.
+
+- **Local only.** Nothing is sent and nothing is said to the group or the guild: no chat message, no ping, no record. Only the **player's own** durability and the player's own helpful auras are read (the unit `player`); nothing about another player is read or shown. The group is looked at only to know whether this is a guild raid (below). The notice is never kept in the saved variables (`session`, one hour). `Net/` and `Engine/` are untouched.
+- **When.** The event `READY_CHECK`, and only when the switch `personal` is on, the notification centre is on, and this is a **guild raid**. Outside one the module returns at once: no reading, no line.
+- **A guild raid** is defined by the rule the guild security already has ([SPEC-26 §3.8](SPEC-26-guild-security.md), Q214, now one function, `SecurityCross.IsGuildRaid`): the player is in a **raid group** of at least **10** people ([`RAID_MIN`](../../AzerothAccord/Data/PrePull.lua): a smaller raid group is none) with at least **10 guild members** in it, or **at least half of the group**. The guild members are counted by the same reading as the co-play records (`CoPlay:GuildMembersInGroup`, `UnitIsInMyGuild`, the player included). A member whose identity the client hides counts as unknown, so the count can only come out too low: silence, never a wrong line.
+- **What it says**, only when there is something to look at, in one line joined with `;`:
+  - **Durability**: the lowest of the worn items (`GetInventoryItemDurability`, slots 1–19, a slot without durability is skipped). *Lowest durability 24%* below **25 %**; *an item is broken* at 0. At 25 % or more: nothing.
+  - **A known flask or food** that ends within **10 minutes**: *flask ends in 6 min*, *food ends in 2 min*.
+  - When the line is said and the auras could not be read: *flask and food: not readable now*.
+  - When nothing is said, **nothing** is said: no "all good" line, no entry in the history.
+- **Flask and food, without the language.** The dump (`../WoW-Addons/docs/api.json`) has the calls to read the player's auras (`C_UnitAuras.GetAuraDataByIndex(unit, index, filter)`, `C_Secrets.ShouldAurasBeSecret`) and an `AuraData` with the spell id, the duration and the end, but **no field, filter or call that says that an aura is a flask or is food** (`C_Spell.IsConsumableSpell` and `C_Item.IsConsumableItem` are about spells and items that are consumed, not about the aura left behind). The name of the aura changes with the language, so the only language-free key is the **spell id**, and a list of ids is only as complete as what is known of the client. So Accord shows a flask or food **only when its id is in the list and it ends soon**, and **never says that one is missing**: an unlisted flask would be reported as missing every time. `PrePull.FLASKS` holds the four flasks of the original game (Titans, Distilled Wisdom, Supreme Power, Chromatic Resistance) **[verify on Forever]**; `PrePull.FOODS` is **empty** until the ids are read in the game (the checklist says how). Question Q332.
+- **Auras that are secret.** `C_Secrets.ShouldAurasBeSecret` true, a call refused, a missing `C_UnitAuras`, or a field that is a secret value: the auras count as **not readable** (`Compat.Auras.Player`), which is never *missing*. A hidden aura among readable ones does not hide the others.
+- **Combat and instances** ([§4](#4-quiet-hours-m94)). The notice goes through `Notify:Post`. Unlike the others it is **not held by an instance** (`inInstance = true` on its kind: the ready check of a raid happens inside it); it **is held by a fight** and by the player's quiet hours, and a line held until after the ready check is over (`READY_CHECK_FINISHED`) does not come out (it stays in the history until logout). The other notices stay held in the instance as before. A toast that waits behind others while an instance holds is shown at the release, like any toast.
+- **Switch.** No new switch of the player (ADR 0031): the module has its own outputs in the card *Notices* (chat on, toast off, sound off by default), like every module; with all of them off the line is only in the history. The release switch `personal` of `Core/Features.lua` is the module's feature, as for the rest of Personal.
+- **How it is built.** `Compat.Gear.Lowest()` and `Compat.Auras.Player()` read the game behind `Core/Compat.lua` (guarded, `pcall`, a secret value is never looked inside); `PrePull:Parts()` decides what the line says; `PrePull:OnReadyCheck()` posts. The pieces of the line are translated when the notice is made (it is never kept, so it never has to be read in another language). `/accord debug` shows counts only (ready checks, in a guild raid, told, silent, auras not readable), never a value of the character.
+- `Tests/test_prepull.lua` (with `Tests/mock/96_prepull.lua`), and the cases of the exception in the same file.

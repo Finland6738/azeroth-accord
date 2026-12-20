@@ -52,7 +52,7 @@ Toast.ICONS = {
 	buildkit = "build", personal = "person", apps = "assignment",
 	digest = "history", gear = "apparel", goals = "flag", groups = "group_eye", handbook = "menu_book", kudos = "volunteer_activism", legacy = "crown",
 	likes = "favorite", mentors = "school", news = "campaign", officer = "shield_person", orders = "handyman", polls = "ballot",
-	quiz = "quiz", rally = "location_on", rares = "visibility", santa = "redeem", trials = "hourglass_top", update = "download", words = "forum",
+	quiz = "quiz", rally = "location_on", rares = "visibility", santa = "redeem", trials = "hourglass_top", update = "download", words = "forum", prepull = "checklist",
 }
 Toast.FALLBACK_ICON = "notifications"
 

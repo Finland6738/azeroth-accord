@@ -112,6 +112,7 @@ Config.defaults = {
 				apps = { chat = true, toast = true, sound = false, off = {} },      -- a new guild application, officers only (M22.3)
 				officer = { chat = true, toast = true, sound = false, off = {} },   -- members still on the old sync protocol, officers only (M25.8)
 				words = { chat = true, toast = true, sound = false, off = {} },     -- a chosen word or the character's name in guild chat (#510)
+				prepull = { chat = true, toast = false, sound = false, off = {} },  -- the player's own line at a ready check in a guild raid (#516)
 			},
 			quiet = { on = false, from = 23, to = 8, instances = true },   -- quiet hours, local time (SPEC-13 §4)
 			toastSeconds = 6,       -- how long an on-screen notice stays (UI/Toast.lua, #491); 0: until closed
