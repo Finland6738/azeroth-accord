@@ -110,7 +110,7 @@ function Exchange:Judge(key, asker, have, n)
 	self.claimed[key] = nil
 	local empty = senderOf(self, c.by).empty
 	if have > before[1] or n < before[2] then empty[key] = nil
-	else empty[key] = (empty[key] or 0) + (n == Exchange.ALL and 0.25 or 1) end   -- of so many it cannot be seen: more patience
+	else empty[key] = (empty[key] or 0) + (n >= Exchange.NAMES and 0.25 or 1) end   -- of so many it cannot be seen: more patience
 end
 
 -- Somebody came in (again): what it lacks now says nothing about the answers to its last questions.
@@ -229,7 +229,7 @@ end
 --   the moment and the session of the list they are told from, the sessions known, the names gone, the entries added, then contents
 --   to the end.
 -- A content that goes along is an added one, and its entry is not said: the receiver works it out from the content. So a change of one
--- record costs its content and little more than the signature.
+-- record costs its content and little more than the signature. Only the entry of a later set (Sets.Later) is said too.
 --
 -- A list as bytes, or nil when it is too long for one message. `from`: the list it is told from, or nil: from nothing. `contents`: whether new contents go with it.
 -- `known`: who asked has the key already. A short list is told from nothing: as small as its differences, and it serves everybody.
@@ -257,6 +257,7 @@ function Exchange:PackList(seal, yield, from, contents, known, since, hand)
 			local raw = rev and Wire.PackRevision(rev, seal.w)
 			if raw and size + #raw <= limit then
 				more[#more + 1], size, went[e.l] = raw, size + #raw, true
+				if Sets.Later(e.s) then entries[#entries + 1] = Seal.Pack(e) end   -- who does not know the set cannot make the entry
 				for _, name in ipairs(rev.r or {}) do named[name] = true end
 				if hand then hand.sent[#hand.sent + 1] = e.l end
 			else
@@ -411,7 +412,7 @@ Exchange.JUST_WRITTEN = 3600   -- seconds
 function Exchange:Announce(seal, before, yield)
 	local raid, node, t = {}, self.node, self.node.clock()
 	for _, e in ipairs(self.audience == "GUILD" and (Seal.Differences(before and before.L or Seal.EmptyList(), seal.L, yield)) or {}) do
-		if Sets.Get(e.s).raid and node.ledger.revs[e.l] and node.host.now() - Revision.Time(e.t) < Exchange.JUST_WRITTEN then raid[e.l] = true end
+		if (Sets.Get(e.s) or {}).raid and node.ledger.revs[e.l] and node.host.now() - Revision.Time(e.t) < Exchange.JUST_WRITTEN then raid[e.l] = true end
 	end
 	local _, went = self:SendList(seal, before, (seal.h ~= 2 or next(raid) ~= nil) and true or "small", yield)
 	for leaf in pairs(raid) do

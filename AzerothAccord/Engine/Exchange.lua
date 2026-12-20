@@ -333,8 +333,9 @@ function Exchange:Ask(yield)
 				gap.wait, gap.at = Exchange.AGAIN[1], t + Exchange.FLOW + node.random() * 5
 			else
 				local names, few = {}, #list <= Exchange.NAMES
-				if few then for i, e in ipairs(list) do names[i] = sub(Bytes.FromText(e.l), 1, 9) end end
-				items[#items + 1] = item(short, gap.shelf, base(self, gap.writer, gap.shelf), true, few and #list or Exchange.ALL, concat(names))
+				for _, e in ipairs(list) do few = few or Sets.Later(e.s) end   -- "all" is answered also by who does not know the set, and silences the others
+				for i = 1, few and min(#list, Exchange.NAMES) or 0 do names[i] = sub(Bytes.FromText(list[i].l), 1, 9) end
+				items[#items + 1] = item(short, gap.shelf, base(self, gap.writer, gap.shelf), true, few and #names or Exchange.ALL, concat(names))
 				again(self, gap, t, gap.left ~= nil and #list < gap.left)
 				gap.left, gap.tries = #list, (gap.tries or 0) + 1
 			end

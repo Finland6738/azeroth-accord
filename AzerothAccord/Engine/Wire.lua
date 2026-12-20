@@ -153,13 +153,13 @@ function Wire.PackRevision(rev, writer)
 end
 
 -- Reads one at `at`. Returns it and where the next thing starts, or nil: the bytes are not one. What it says is checked by the
--- gate. `writer`: the one of the message.
+-- gate. `writer`: the one of the message. Of a set that is not known here `s` is its number: who reads goes on after it.
 function Wire.ReadRevision(s, at, writer)
-	local set, flags, n = Sets.ByCode(byte(s, at) or 0), byte(s, at + 1), byte(s, at + 2)
+	local set, flags, n = Sets.Name(byte(s, at)), byte(s, at + 1), byte(s, at + 2)
 	if not set or not n or flags > 15 then return nil end
 	local same = flags >= 8
 	if same then flags = flags - 8 if not writer then return nil end end
-	local rev, about, guid, rest = { s = set.name }, nil, nil, nil
+	local rev, about, guid, rest = { s = set }, nil, nil, nil
 	if n == OWN then
 		local size = byte(s, at + 3)
 		if not size or at + 3 + size > #s then return nil end

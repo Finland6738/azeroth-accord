@@ -107,7 +107,7 @@ function Node:AskedByHand(bytes)
 	elseif kind == 3 then
 		writer = Bytes.ToText(sub(bytes, 2, 10))
 		local rev = Wire.ReadRevision(bytes, 11, writer)
-		shelf = rev and Sets.SHELVES[Sets.Get(rev.s).shelf]
+		shelf = rev and (Sets.Get(rev.s) and Sets.SHELVES[Sets.Get(rev.s).shelf] or asked.shelf)
 	elseif kind == 4 then
 		for w in pairs(asked.lines) do if sub(bytes, 2, 5) == Gossip.Short(w) then writer, shelf = w, byte(bytes, 6) end end
 	end
@@ -150,7 +150,7 @@ function Exchange:FirstHand(bytes, sender)
 	while at and at <= #bytes do
 		local rev, nextAt = Wire.ReadRevision(bytes, at, writer)
 		if not rev then break end
-		if Sets.Get(rev.s).raid then out = out or {} out[#out + 1] = rev end
+		if (Sets.Get(rev.s) or {}).raid then out = out or {} out[#out + 1] = rev end
 		at = nextAt
 	end
 	return out

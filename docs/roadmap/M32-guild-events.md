@@ -1,6 +1,6 @@
 # M32 — Guild events: sign-ups, line-up, attendance, warnings
 
-> **Approved by the owner on 2026-12-20** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)), with the recommended answers to Q293–Q299 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). No step is started: the code waits for the change-over.
+> **Approved by the owner on 2026-12-20** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)), with the recommended answers to Q293–Q299 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). **M32.1 is done** (2026-12-20); the code of the events waits for the change-over.
 
 **Goal:** guild events inside the game, in the way Raid-Helper works on Discord: members sign up with a character, an organiser makes the line-up, officers record who came and may give a warning.
 
@@ -11,7 +11,7 @@ Specification: [SPEC-30](../specs/SPEC-30-guild-events.md), with six images. Dec
 ## When
 
 - **The code starts only after the change-over of the guild to the new engine ([M31.4](M31-engine-changeover.md))**, because it adds shared data and is designed on that engine only.
-- **Except M32.1, which should go into `v0.31.0` itself**, or into a correction of it before the first release of M32. Without it, whoever updates later would stop receiving other data of who updated first ([SPEC-30 §6.5](../specs/SPEC-30-guild-events.md#65-found-while-reading-a-client-that-does-not-know-a-set-throws-the-whole-list-away)). It changes the engine, so it waits for the end of the seven days of M31.3.
+- **Except M32.1, done before it**: the owner decided on 2026-12-20 not to wait for the end of the seven days of M31.3, so it is in `v0.31.0` itself. Without it, whoever updates later would stop receiving other data of who updated first ([SPEC-30 §6.5](../specs/SPEC-30-guild-events.md#65-a-client-that-does-not-know-a-set)).
 - **Both releases come after `v1.0.0`** (owner, Q299): `v1.1.0` and `v1.2.0`. The steps may be written before it, with the switch off, while the new engine is watched for 30 days.
 
 ## The two releases
@@ -29,7 +29,7 @@ ESTIMATE, from [SPEC-30 §6](../specs/SPEC-30-guild-events.md#6-the-data). Each 
 
 | | Planned | Limit |
 |---|---:|---|
-| Lines that count for the sync | 36 | 140 left of 12,000 |
+| Lines that count for the sync | 10 used by M32.1; 17 to come | 98 left of 12,000 |
 | Lines of `Data/` and `UI/` | 4,400 new, 2,300 removed | none |
 | Texts, in nine languages | 220 | – |
 | Traffic, the worst ten minutes | 31 B/min for each client | 500 on average |
@@ -44,15 +44,16 @@ All steps: the switch `schedule` stays off until M32.7; no test or text of an ea
 
 ### M32.1 — A set that an older client does not know
 - Branch: `step/m32-1-unknown-sets`. Size: small. Suggested: Opus, high.
-- Depends on: the end of the seven days of M31.3 and the owner's word. Best before M31.4.
+- Done on 2026-12-20, before M31.4, by the owner's word of that day: it did not wait for the end of the seven days of M31.3.
 - Scope: a list with an entry of an unknown set is checked, kept and passed on; the entry is counted and not asked for; the sums of the beacon stay equal on old and new clients (SPEC-30 EVT-43).
-- Done when: [ ] `test_events_unknown_set` is green; the random histories and the traffic tests of the engine are as before.
+- Done when: [x] `test_events_unknown_set` is green; the random histories and the traffic tests of the engine give the same numbers as before, to the byte (short forms).
+- Found on the way: a content that travels with its list had no entry, and an older client cannot make it; a question for *all* was answered, and the others silenced, by who does not have it. Both corrected for the sets to come ([SPEC-29 §9.8](../specs/SPEC-29-sync-engine.md#98-a-set-of-a-later-version-m321)). `Engine/` 8,591 lines, 11,902 with everything counted.
 - From the game: nothing.
 
 ### M32.2 — Records, rights and ends
 - Branch: `step/m32-2-records`. Size: large. Suggested: Opus, high.
 - Depends on: M31.4, M32.1.
-- Scope: the set `events` (`E:`, `S:`, `L:`), with its rows in `Engine/Sets.lua`, `Store.SETS` and [annex A](../specs/SPEC-29-data-sets.md); who may write each record; the choice of the ranks (`guildcfg`); the end worked out from the name; the switch `schedule`.
+- Scope: the set `events` (`E:`, `S:`, `L:`; the kinds of the second release are known and not written, SPEC-30 §6.5), with its rows in `Engine/Sets.lua`, `Store.SETS` and [annex A](../specs/SPEC-29-data-sets.md); who may write each record; the choice of the ranks (`guildcfg`); the end worked out from the name; the switch `schedule`.
 - Done when: [ ] `test_events_data` is green, with every refusal of SPEC-30 §6.1 tried by a client that cheats.
 - From the game: nothing.
 
@@ -82,7 +83,7 @@ All steps: the switch `schedule` stays off until M32.7; no test or text of an ea
 
 ### M32.7 — Notices, the old page goes, release
 - Branch: `step/m32-7-release`. Size: medium. Suggested: Sonnet, high.
-- Scope: the notices and the rows of the Action Center; the page in its place (Q298); the switch on; the old page Events, the calendar code and `raidev` out of the source; wiki, checklist, changelog; SPEC-14 and ADR 0022 brought into line with ADR 0049.
+- Scope: the notices and the rows of the Action Center; the page in its place (Q298); the switch on; the old page Events, the calendar code and `raidev` out of the source (its line in `Engine/Sets.lua` stays); wiki, checklist, changelog; SPEC-14 and ADR 0022 brought into line with ADR 0049.
 - Done when: [ ] full tests and CI green; [ ] points 1 to 6, 9 and 10 of SPEC-30 §14 pass in the game; [ ] the owner releases it.
 - From the game: **an evening with two accounts, then a week with the guild.**
 

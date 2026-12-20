@@ -63,8 +63,9 @@ local function contentsOf(self, bytes, at, sender, yield, alone, writer, leaves)
 		local rev, nextAt = Wire.ReadRevision(bytes, at, writer)
 		if not rev then break end
 		at, i = nextAt, i + 1
-		local leaf = leaves and leaves[i]
-		if self.node.wants(rev.s) or self.node.fresh(rev.s, rev.t) then
+		local leaf, known = leaves and leaves[i], Sets.Get(rev.s)
+		if not known then n = n + 1                -- of a later version: not for here. A member's, for the officers, is handed to another one
+		elseif self.node.wants(rev.s) or self.node.fresh(rev.s, rev.t) then
 			local word, why
 			word, why, leaf = self.node.gate:Revision(rev, sender, yield, leaf)
 			if word == "taken" then
@@ -76,7 +77,7 @@ local function contentsOf(self, bytes, at, sender, yield, alone, writer, leaves)
 				end
 			elseif word == "wait" then n = n + 1 end
 		end
-		if not alone then self:Heard(rev, leaf, yield) end
+		if known and not alone then self:Heard(rev, leaf, yield) end
 	end
 	return n
 end
@@ -175,10 +176,11 @@ local function differences(self, bytes, sender, yield, alone)
 		local from2 = at
 		while from2 <= #bytes do   -- the entries of the contents that go along
 			local rev, nextAt = Wire.ReadRevision(bytes, from2, head.w)
-			local leaf = rev and Revision.Leaf(rev, yield)
-			if not leaf then return ignored(self, "content") end
+			local known = rev and Sets.Get(rev.s)      -- not known: its entry is among those that are said
+			local leaf = known and Revision.Leaf(rev, yield)
+			if not rev or known and not leaf then return ignored(self, "content") end
 			from2 = nextAt
-			leaves[#leaves + 1], add[#add + 1] = leaf, Seal.Entry(rev, leaf)
+			leaves[#leaves + 1], add[#add + 1] = leaf or false, leaf and Seal.Entry(rev, leaf) or nil
 			if implied then for _, name in ipairs(rev.r or {}) do gone[name] = true end end
 		end
 		local remove = {}

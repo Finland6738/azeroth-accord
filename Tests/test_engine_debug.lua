@@ -68,6 +68,17 @@ describe("the report of the engine", function()
 		contains(report(a), "refused by set: accounts (" .. why .. " 1)")
 	end)
 
+	it("counts what others wrote with a later version, and tells a member nothing of the officers' shelf (M32.1)", function()
+		local sim = guild(3, { 1 })
+		sim:advance(300)
+		for i, want in ipairs({ "3 entr(ies) in the lists, kept and not read; set(s) 200, 201", "2 entr(ies) in the lists, kept and not read; set(s) 200" }) do
+			local c = sim:client(i)
+			falsy(section(c):find("of a later version", 1, true))
+			state(c).node.ledger.by.SOMEBODY = { [1] = { x = { s = 200, t = 1, n = 1, g = 1 }, y = { s = 200, t = 1, n = 1, g = 2 } }, [3] = { z = { s = 201, t = 1, n = 1, g = 3 } } }
+			contains(section(c), "of a later version: " .. want)
+		end
+	end)
+
 	it("holds no name, no key, no guild, no content", function()
 		local sim = guild(3, { 1 })
 		sim:advance(300)

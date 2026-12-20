@@ -42,20 +42,20 @@ local function hash(text, yield) return ns.Hash.SHA256(text, yield) end
 ---------------------------------------------------------------------------------------------------------------------
 -- The list
 ---------------------------------------------------------------------------------------------------------------------
--- The entry of a revision: { s set name, g tag, l leaf, t stamp, n session, e last day or nil }.
+-- The entry of a revision: { s set name (its number, when this version does not know it), g tag, l leaf, t stamp, n session, e last day or nil }.
 function Seal.Entry(rev, leaf)
 	return { s = rev.s, g = Revision.Tag(rev.s, rev.i), l = leaf, t = rev.t, n = rev.n, e = rev.e }
 end
 
 local function pack(e)
-	return num(Sets.Get(e.s).code, 1) .. num(e.g, 4) .. Bytes.FromText(e.l) .. num(e.t, 5) .. num(e.n, 3) .. num(e.e or 0, 2)
+	local set = Sets.Get(e.s)
+	return num(set and set.code or e.s, 1) .. num(e.g, 4) .. Bytes.FromText(e.l) .. num(e.t, 5) .. num(e.n, 3) .. num(e.e or 0, 2)
 end
 
 local function unpackAt(raw, at)
-	local set = Sets.ByCode(byte(raw, at))
 	local last = read(raw, at + 29, 2)
-	return { s = set and set.name, g = read(raw, at + 1, 4), l = Bytes.ToText(sub(raw, at + 5, at + 20)), t = read(raw, at + 21, 5),
-		n = read(raw, at + 26, 3), e = last > 0 and last or nil }, set
+	return { s = Sets.Name(byte(raw, at)), g = read(raw, at + 1, 4), l = Bytes.ToText(sub(raw, at + 5, at + 20)), t = read(raw, at + 21, 5),
+		n = read(raw, at + 26, 3), e = last > 0 and last or nil }
 end
 
 -- One entry as bytes, and back.
@@ -281,9 +281,9 @@ function Seal.CheckShape(seal, yield, quick)
 		if not entries then return nil, "page", i end
 		local before
 		for _, e in ipairs(entries) do
-			local set = e.s and Sets.Get(e.s)
-			-- a set on another shelf makes the whole seal worthless (SPEC-29 §10.6)
-			if not set or set.shelf ~= shelf then return nil, "shelf" end
+			local set = Sets.Get(e.s or "")
+			-- a set on another shelf makes the whole seal worthless (SPEC-29 §10.6). Of a set that is not known here it cannot be said
+			if not e.s or set and set.shelf ~= shelf then return nil, "shelf" end
 			if quick then prints[e.l] = e
 			else
 				local raw = Bytes.FromText(e.l)

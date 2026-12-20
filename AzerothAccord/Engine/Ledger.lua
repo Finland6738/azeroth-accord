@@ -114,7 +114,7 @@ local function together(open, yield)
 	return out
 end
 
-local function tell(self, set, tag) if self.host.changed then self.host.changed(set, tag) end end
+local function tell(self, set, tag) if self.host.changed and Sets.Get(set) then self.host.changed(set, tag) end end
 
 local function point(self, set, tag, leaf, n)
 	local bySet = self.at[set]
@@ -487,12 +487,12 @@ function Ledger:Ids(set, yield)
 end
 
 -- The entries of the lists of `writer` on `shelf` whose content is not here, the newest first. `refused` (Gate:IsRefused): those
--- that nobody should ask for again are left out.
+-- that nobody should ask for again are left out, and so is what belongs to a set that this version does not know.
 function Ledger:Missing(writer, shelf, limit, refused)
 	local out, today = {}, self:Today()
 	local plausible = self.host.plausible
 	for leaf, e in pairs(self:Entries(writer, shelf)) do
-		if not self.revs[leaf] and (not e.e or e.e >= today) and not (refused and refused(leaf)) and not (plausible and plausible(writer, e.s) == false) then
+		if not self.revs[leaf] and Sets.Get(e.s) and (not e.e or e.e >= today) and not (refused and refused(leaf)) and not (plausible and plausible(writer, e.s) == false) then
 			out[#out + 1] = e
 		end
 	end

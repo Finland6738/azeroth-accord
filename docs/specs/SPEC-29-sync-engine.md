@@ -266,7 +266,7 @@ As they are in the code since M29.5. "Full" says what goes; the last column is t
 | Unsolved differences remembered | 500 | oldest: one more exchange | `engine_discovery` |
 | Short-lived data and direct messages from one sender | 30 a minute; 200 senders counted | the new one is not taken | `engine_services` |
 | Content kept for grace | 14 days, 1 MB | oldest first | `engine_deletions` |
-| Entries in one seal | 2,000, in pages of 16 at most on average | the change is refused with a reason | `engine_seal` |
+| Entries in one seal, those of unknown sets (§9.3) included | 2,000, in pages of 16 at most on average | the change is refused with a reason; a list over it is refused whole | `engine_seal`, `events_unknown_set` |
 
 ### 6.5 The facade: today's calls (M30.1)
 
@@ -377,6 +377,8 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 **After the side by side mode (M31.3, 2026-12-19): 11,860**, with `Engine/` at 8,549 (longest file 580): 140 lines are left. The mirror, the comparison and the report are in `Data/SideBySide.lua` (492 lines), outside the count like the other modules; it goes with M25 in M31.5, and so do the 10 lines.
 
 **After the lighter engine (M31.7, 2026-12-20): 11,892**, with `Engine/` at 8,581 (longest file 567): 108 lines are left. The check after the opening, the pauses and the fuller messages cost more lines than the indexes and two functions that nobody called gave back.
+
+**After the sets of a later version (M32.1, 2026-12-20): 11,902**, with `Engine/` at 8,591 (longest file 567): 98 lines are left. The line that counts them in `/accord debug` is in `Core/Diagnostics.lua`, outside the count.
 
 **The limit since 2026-12-15: 12,000 lines, with everything counted.** The owner's decision is to raise it; the number was chosen by the session that asked. The limits of time per frame, memory and traffic (§5.3) are not raised: more lines are more to read, not more work in a frame.
 
@@ -581,7 +583,7 @@ vault = { format = 1,
     waiting = { ... }, grace, meta } } }
 ```
 
-- `format` grows with each change; a newer format is opened read only by an older addon, as today.
+- `format` grows with each change; a newer format is opened read only by an older addon, as today. A new set is no change of the format: an older addon opens the file and keeps the lists (§9.8).
 - At login the lists are checked against their own signed fingerprints, in slices. A damaged page is set aside, counted and asked for again; the rest works. **Since M31.7** only the own lists are compared before the modules know their guild; of the others' the shape is looked at (what would stop who reads the file), and their fingerprints are compared in the background right after it, with the contents. So a list damaged on disk is believed for about a minute, and then goes like before. The own ones cannot wait: what a damaged one knew must not be signed again (§8.2).
 - The saved tables are always up to date: at logout only small counters are copied.
 - **The form** (measure B-D, M27.6): plain Lua tables whose **contents are one text each**, the same canonical text that is hashed. With 5,374 records of the kinds and sizes of the owner's file, offline: today's form 4.96 MB of file and 12.4 MB of memory; contents as tables 1.01 and 1.46 times; contents as text **0.89 and 0.79 times**, the lists and their indexes included. A content is opened when somebody looks at it, and the fingerprint of a saved revision needs no new spelling.
@@ -607,7 +609,7 @@ vault = { format = 1,
 - Header in clear: the version `3`, one letter for the type, the number of the message and of the part: an unknown type or version is dropped before decoding.
 - Everything in a fixed binary form; a content is its canonical text (§8.1), so it needs no CBOR. The whole message is deflated when that is shorter, and then written as text with nearly every byte as it is: every byte is moved by 97 first, and only four of the 256 take two characters, never the zero, which numbers are full of. Which bytes the client really carries is measured in M26.6; the way back is Base64.
 - In a fight, as today: control and data wait, nothing is prepared, and the answers that were planned are dropped. In an instance the same, but for what a raid needs (§6.6). (The first code went on preparing them: they went out minutes later, when somebody else had said the same.)
-- **What can be worked out is not sent.** A content that travels with its list has no entry in the message: the receiver makes it from the content, and the signature says whether it is right. The same for the names of what it replaces, for the GUID in the id of what a player writes about themselves, for the writer, and for every count that is zero. That is about a quarter less for a change.
+- **What can be worked out is not sent.** A content that travels with its list has no entry in the message: the receiver makes it from the content, and the signature says whether it is right (but for the sets of a later version, §9.8). The same for the names of what it replaces, for the GUID in the id of what a player writes about themselves, for the writer, and for every count that is zero. That is about a quarter less for a change.
 
 **In the code** (`Engine/Wire.lua`, M29.1): the text is **23.6% shorter than Base64** on 3,000 random bytes (the goal of B-C was 15%; the bytes that the client carries are still to be measured in the game). Each prefix rests by itself for 2 s when the client refuses a packet, and control goes first, so a transfer that the client slows down never stops a question. What waits for a player who went offline is dropped at the first refusal. The numbers of the messages begin anywhere at each login: with numbers that begin at zero, the half message of before a `/reload` and the first one of after it could be put together.
 
@@ -688,6 +690,7 @@ After an hour without a beacon of its own a client sends one anyway (less often 
 - `now` shelf: answers on `GUILD`, one serves everybody.
 - `page` shelf: `WANT` on `GUILD`, the first to answer says `CLAIM`, the data go by whisper. With three askers or more, on `GUILD`. **A claim by whisper does not silence who is about to answer on `GUILD`** (M31.7: one bit more in `CLAIM`): who got a content late had heard two askers only, said that it answers them, and stopped the one who would have answered eighteen; these asked again a minute later.
 - **A message of contents is filled by what it weighs deflated** (M31.7), not by the size of the contents: up to five times the room of a message is tried, and from then on as much as fitted the last time. Contents that are like each other (the gear sets) go many at a time; a content goes in slices only when it does not fit even so. The form of the message is the same.
+- **A set that this version does not know** (M32.1): what travels of it, and what happens to its list, is in §9.8.
 - A list that waits for its packet here is not sent when somebody else has just said the same one to everybody (M31.7).
 - `officer` shelf: everything on `OFFICER`, or by whisper between officers if the measure B-O fails.
 - **A member's own record for the officers** (today a declared absence) is a revision on that member's `officer` shelf. The member can neither hear `OFFICER` nor announce the line on `GUILD`, so the client hands seal and revision by whisper to one officer of the roster, and repeats, with growing waits, until that officer's client confirms with a `DIRECT` receipt. From there it is officers' data like the others. The client looks in the roster, at that moment, that who receives it is an officer. What does not fit in one message goes the next time: the receipt says that the first part is there. A record that the officer cannot take now gets no receipt, and is handed again.
@@ -820,6 +823,40 @@ That run wanted the first page **only**, and the rest afterwards. In the addon a
 | **ENG-P3** | No cycle of messages without a change of state: every repeated request **and every unsolved difference** has a growing wait | T17, T21 |
 | **ENG-P4** | Losing any single message changes only the time | T4, T11 |
 | **ENG-P5** | The cost at rest does not grow with the number of clients | T1, T35 |
+
+### 9.8 A set of a later version (M32.1)
+
+A new version of Accord may add a data set. Who has the older one meets its **number** in signed lists and in messages, and not its name. Until M32.1 such a list was refused **whole**, with all that its writer says on that shelf ([SPEC-30 EVT-43](SPEC-30-guild-events.md#65-a-client-that-does-not-know-a-set)). Now:
+
+| What comes | What the older client does |
+|---|---|
+| An entry of an unknown number, from 1 to 255 | The signature, the pages, the order, the stamps and the number of entries are checked as always. The entry is kept as it was signed, saved, passed on with its list and counted in `/accord debug`. Its content is never asked for. So the signature holds, and the line and the sums of the beacon are those of everybody |
+| The number 0, which no set has; a known set on another shelf; a short-lived one | Refused whole, as before: *not known* is not *not valid* |
+| A content of an unknown set, alone or among others | Skipped, and what comes after it is read. Nothing of it is kept: its fingerprint is made with the name of the set, which is not known here, so it could not be checked |
+| A member's record for the officers of which a content is unknown | No receipt: the member hands it to another officer, until a newer client takes it |
+
+**What the newer client does for the older ones.** `Sets.Later` says which sets they may not know: all the numbers but 1 to 49 and 60 to 64, those of `v0.31.0`. For these sets only:
+
+- the entry of a content that travels with its list **is said too** (31 bytes more for each change). The others work it out from the content (§9.1); who does not know the set cannot, and would be left without the list;
+- what is missing is **asked for by name**, 60 at a time, never with *all*. Also an older client has an answer to *all*: it would claim it, give again and again what the asker has already, and keep silent who has the rest.
+
+**The cases that are easy to miss**, each with its test in `Tests/test_events_unknown_set.lua`:
+
+- **The older client is updated.** What is saved is the number, so at the next login the entries have a name, and what was skipped is asked for at once, with no word of the author. With nobody who has it the questions grow rare, at most 12 in two hours, and it comes when somebody comes who has it.
+- **Back to the older version.** The own list keeps its entries. The contents of the unknown sets leave the file, and after the next update they come back from the others. One that nobody else had is lost, and its writer takes it out after 400 days of play (§8.7).
+- **Deletions, ends, a former officer, who left the guild.** A list changes only with its writer: an unknown entry goes when the writer takes it out, like a known one whose content is missing. Nothing else is worked out from it, and the rest of the list counts as before. Nothing grows: a new version of a record takes the place of the one before.
+- **Invented numbers.** They count in the 2,000 entries of a list. They cost a place in the memory, no question, no traffic but their list, and give no right: a right is asked of a content, and none comes in.
+- **A list that breaks the rule of the shelf in an unknown set** (an officers' set on `now`) cannot be noticed here. Who knows the set refuses the list, so its writer loses, with them, what is on that shelf. Only a modified client does it.
+
+**Rules for who adds a set.** Take the next free number from 50 to 59, then from 65. Never change or take out a line of `Engine/Sets.lua`, also of a set that is not used any more: the lists of the older clients name it, and their contents travel without the entry. The shelf is one of the three.
+
+**The same question elsewhere in the exchange**, looked at in M32.1:
+
+| Not known | What happens |
+|---|---|
+| A type of message, a form of `UNIT`, a short-lived set | Dropped, nothing else is lost |
+| A shelf, a flag in the head of a list or of a content | The message is refused. Right: the shelves and these forms are the protocol, and a new one needs a new version of it |
+| **A new kind of record in a known set** (an id that begins with another letter) | **Not solved.** The module of the older client says no, and the refusal is remembered for 30 days, also after the update. Who adds a kind to a set that is out (M32.10 does, if M32.2 does not know the kinds of the second release) must make the updated client forget what it refused before. That can be done in the version that adds it: nothing is needed now |
 
 ## 10. Guild, keys and rights
 
@@ -1189,6 +1226,7 @@ So the change-over is the one step with a price, and it needs the owner's word g
 | **T34** | Random histories (L3) | no data lost, nothing deleted back, every client agrees | M27.3, again in M28.5 | `engine_validity` |
 | **T35** | 1,000 clients logging in together | the limits of the long test | M29.5 | the long tests |
 | **T36** | An evening of 4 hours with the engine on | limit N11, read in `/accord debug` | M31.3 | real client |
+| **T37** | Clients of two versions, the newer with two sets more: lists, contents, an update, a way back, forged numbers | §9.8: the same sums everywhere, everything else arrives, nothing asked in vain | M32.1 | `events_unknown_set` |
 
 **Property checks in every simulator run:** at the end all the clients that may see a shelf agree; no record of another guild; nothing signed whose signature was not checked; no officers' data on `GUILD`; no request repeated without its wait.
 

@@ -41,6 +41,7 @@ function Gate.New(host, refused, waiting)
 	local self = setmetatable({ host = host, refused = refused or {}, waiting = waiting or {}, senders = {}, stats = { taken = {}, wait = {}, refused = {}, sets = {} } }, Gate)
 	self.nRefused, self.nWaiting, self.waitBytes = 0, 0, 0
 	for _ in pairs(self.refused) do self.nRefused = self.nRefused + 1 end
+	for leaf, w in pairs(self.waiting) do if not Sets.Get(w[1].s) then self.waiting[leaf] = nil end end   -- an older version opens the file
 	for _, w in pairs(self.waiting) do self.nWaiting, self.waitBytes = self.nWaiting + 1, self.waitBytes + #(w[1].b or "") + 200 end
 	return self
 end

@@ -22,6 +22,8 @@ describe("random histories (T34)", function()
 		deepEq(broken, {}, examples)
 		truthy(reached.joined > 0 and reached.endorsed > 0 and reached.crash > 0 and reached.concurrent > 0 and reached.gap > 0, "the hard cases are reached")
 		truthy(reached.most >= 3, "names on one revision: " .. reached.most)
+		log(("%d histories: %d joined lists, %d confirmations, %d crashes, %d concurrent, %d gaps, %d names at most"):format(n, reached.joined, reached.endorsed, reached.crash,
+			reached.concurrent, reached.gap, reached.most))
 	end)
 
 	it("the fast hash of these tests gives the addon's digests", function()

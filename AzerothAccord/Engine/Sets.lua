@@ -1,7 +1,7 @@
 -- Engine/Sets: the data sets of the new sync engine (M27.1), one line for each row of docs/specs/SPEC-29-data-sets.md, which
 -- says why; tools/check_data_sets.py compares the two. Lua 5.1. The engine is off.
 --
---   code      the number of the set on the wire and in the signed lists. Never reused and never changed
+--   code      the number of the set on the wire and in the signed lists. Never reused and never changed, and a line is never taken out
 --   max       the largest record, as Config.EstimateSize counts it
 --   shelf     "now", "page" or "officer" (SPEC-29 §1): fixed by the protocol version, or a list would be worthless
 --   policy    what happens to two concurrent revisions (SPEC-29 §8.5): "own", "append", "union", "steps", "review"
@@ -95,6 +95,11 @@ end
 
 function Sets.Get(name) return Sets.LIST[name] end
 function Sets.ByCode(code) return byCode[code] end
+-- What an entry or a content calls its set: the name, or the number alone when a later version of Accord made the set (EVT-43). Nil for 0.
+function Sets.Name(code) return byCode[code] and byCode[code].name or code ~= 0 and code or nil end
+
+-- true for a set that the first version of the engine does not know: its numbers end at 49, and are 60 to 64 for the engine's own.
+function Sets.Later(name) local code = Sets.LIST[name].code return code > 49 and (code < 60 or code > 64) end
 
 -- Who may write a record: "officers", "writers", "account" or "member".
 function Sets.Who(name, id)

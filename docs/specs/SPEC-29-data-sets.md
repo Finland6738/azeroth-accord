@@ -1,6 +1,6 @@
 # SPEC-29, annex A: the data sets of the new engine
 
-**Status: 2026-12-13, step [M26.2](../roadmap/M26-engine-foundations.md), for [SPEC-29 §8.5](SPEC-29-sync-engine.md#85-concurrent-revisions).** One row for each set of `Net/Store.lua`. `tools/check_data_sets.py` (part of `tools/check_docs.py`) compares the table with the code: a set without a row, a row without a set, another largest size, or a shelf that contradicts the code fails.
+**Status: 2026-12-13, step [M26.2](../roadmap/M26-engine-foundations.md), for [SPEC-29 §8.5](SPEC-29-sync-engine.md#85-concurrent-revisions).** One row for each set of `Net/Store.lua`. `tools/check_data_sets.py` (part of `tools/check_docs.py`) compares the table with the code: a set without a row, a row without a set, another largest size, or a shelf that contradicts the code fails. Who adds a set takes a number from 50 to 59, then from 65, and no line of `Engine/Sets.lua` is ever taken out ([SPEC-29 §9.8](SPEC-29-sync-engine.md#98-a-set-of-a-later-version-m321)).
 
 The end dates come from what the modules do today. **Where a set has no end today, none was added**: the owner chose to proceed without questions (2026-12-13), and no end means that nothing is thrown away. An end can still be put before M27.4, set by set; §3 says what it would save.
 

@@ -225,6 +225,20 @@ local function engineLines()
 	local writers = 0
 	for _ in pairs(node.authority.writers) do writers = writers + 1 end
 	lines[#lines + 1] = ("file: %d list(s), %d version(s), %.0f KB; %d key(s) known"):format(nLists, nRevs, bytes / 1024, writers)
+	local later, sets = 0, {}   -- what others wrote with a later version of Accord: kept in their lists, not read (SPEC-30 EVT-43)
+	for _, shelves in pairs(node.ledger.by) do
+		for shelf, entries in pairs(shelves) do
+			for _, e in pairs((officer or shelf ~= Sets.SHELVES.officer) and entries or {}) do
+				if type(e.s) == "number" then later, sets[e.s] = later + 1, true end
+			end
+		end
+	end
+	if later > 0 then
+		local list = {}
+		for code in pairs(sets) do list[#list + 1] = code end
+		table.sort(list)
+		lines[#lines + 1] = ("of a later version: %d entr(ies) in the lists, kept and not read; set(s) %s"):format(later, table.concat(list, ", "))
+	end
 	local kinds = { conflict = 0, missing = 0, waiting = 0 }
 	for set, states in pairs(state.facade.states) do
 		if mine(set) then

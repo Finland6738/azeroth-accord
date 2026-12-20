@@ -1,6 +1,6 @@
 # 0049. Guild events live in Accord, officers record the attendance and give warnings (replaces 0022 points 5, 6 and 15 at its release)
 
-- Status: Accepted (owner, 2026-12-20, with [SPEC-30](../specs/SPEC-30-guild-events.md)); nothing is built yet (M32)
+- Status: Accepted (owner, 2026-12-20, with [SPEC-30](../specs/SPEC-30-guild-events.md)); of the events nothing is built yet (M32)
 - Date: 2026-12-20 (the owner's decisions of 2026-12-14 in issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710))
 - Supersedes, from the release of M32.7: points 5, 6 and 15 of [ADR 0022](0022-integrations-with-raid-and-loot-addons.md), the parts of its points 11, 13 and 14 that speak of the game calendar, and RAID-02 and RAID-05 of [SPEC-14](../specs/SPEC-14-calendar-raids-season.md). **Until that release all of them describe the addon and stay valid**
 - Related: [ADR 0001](0001-client-only-addon-guild-only-data.md), [ADR 0023](0023-officer-tools-observe-and-suggest-officer-data-stays-among-officers.md), [ADR 0031](0031-no-player-switches-for-features-and-sharing.md), [ADR 0048](0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md)
@@ -30,7 +30,7 @@ Two facts were checked again for this decision.
 7. **Everybody sees a number.** Reasons, events and kinds travel only among officers. The number is the count of small signed marks, one for each warning, so two officers can never overwrite each other's count.
 8. **Attendance and warnings end by themselves** (90 and 180 days, SPEC-10 Q296).
 9. **FDCP stays as it is**, the source of its own season, line-up, bench, attendance and credits where the officers chose it. Point 1 (one source for each datum), point 2 (read-only) and the "no loot engine" of point 5 of ADR 0022 stay.
-10. **The code starts after the change-over** to the new engine (M31.4), and only when every client can keep a list that names a set it does not know (SPEC-30 §6.5).
+10. **The code starts after the change-over** to the new engine (M31.4), and only when every client can keep a list that names a set it does not know (SPEC-30 §6.5; built before it, M32.1).
 
 ## Alternatives considered
 

@@ -1,10 +1,10 @@
 # SPEC-30: Guild events (sign-ups, line-up, attendance, warnings)
 
-**Status: approved by the owner on 2026-12-20, with the recommended answer to each of the seven questions** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710), milestone [M32](../roadmap/M32-guild-events.md)). **Nothing is built yet:** the code starts after the change-over of the guild to the new sync engine (M31.4). Until the new pages are released, [SPEC-14](SPEC-14-calendar-raids-season.md) describes what the addon does. The decision is [ADR 0049](../adr/0049-guild-events-in-accord-attendance-and-warnings-by-officers.md); the answers are in [SPEC-10](SPEC-10-risks-open-questions.md), Q293 to Q299, and in §15.
+**Status: approved by the owner on 2026-12-20, with the recommended answer to each of the seven questions** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710), milestone [M32](../roadmap/M32-guild-events.md)). **Of the events nothing is built yet:** their code starts after the change-over of the guild to the new sync engine (M31.4). What the engine needed for them, a client that does not know a set (§6.5), was built before it (M32.1). Until the new pages are released, [SPEC-14](SPEC-14-calendar-raids-season.md) describes what the addon does. The decision is [ADR 0049](../adr/0049-guild-events-in-accord-attendance-and-warnings-by-officers.md); the answers are in [SPEC-10](SPEC-10-risks-open-questions.md), Q293 to Q299, and in §15.
 
 Guild events inside the game, in the way the Discord bot Raid-Helper works: officers and members create events, members sign up with a character, an organiser makes the line-up, officers record who came and may give a warning. Everything stays in the game: no bot, no Discord, no web service ([ADR 0001](../adr/0001-client-only-addon-guild-only-data.md)).
 
-It is designed on the **new sync engine** ([SPEC-29](SPEC-29-sync-engine.md), [ADR 0048](../adr/0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md)). The code starts only after the guild has moved to it (M31.4).
+It is designed on the **new sync engine** ([SPEC-29](SPEC-29-sync-engine.md), [ADR 0048](../adr/0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md)). The code of the events starts only after the guild has moved to it (M31.4).
 
 | Image (a drawing, not a screenshot) | What it shows |
 |---|---|
@@ -97,7 +97,7 @@ So **moving the sign-ups out of the calendar costs nobody a credit.** ADR 0022 s
 | `Data/Groups.lua` and its pages (SPEC-22) | 5,973 | **Unchanged**, but for one button (§9.8) |
 | `Data/Absence.lua` (declared absences) | – | **Reused**: officers see who is away that day |
 | `Data/GroupActivities.lua` (dungeons and raids with their size and levels) | 158 | **Reused** in the form |
-| The data set `raidev` | – | **Retired** with the old page. Its number on the wire (18) is never used again |
+| The data set `raidev` | – | **Retired** with the old page. Its number on the wire (18) is never used again, and its line in `Engine/Sets.lua` stays ([SPEC-29 §9.8](SPEC-29-sync-engine.md#98-a-set-of-a-later-version-m321)) |
 
 ## 3. Events
 
@@ -313,14 +313,16 @@ Two of these are weak points, said openly:
 - **The memory** of the new engine is four times today's (SPEC-29 §7.1), and this adds up to a tenth to it.
 - **The login after a week** goes over the limit of one login. It was already missed once, with a long recipe list (annex C §5.2). Step M32.3 measures it before any page is written. If it is confirmed, the way out is one record for each player with all the open sign-ups: a fifth of the records. Its price is that two computers of one player can overwrite each other's sign-up.
 
-**Lines.** The sync may have 12,000, everything counted; 140 are left (SPEC-29 §7.2). The two sets need about 25, the retired `raidev` gives back 9, and reading unknown sets (§6.5) needs about 20: **about 36 lines**. The rest is in `Data/` and `UI/`, outside that count: about 4,400 new lines, about 2,300 removed, and 220 texts in nine languages.
+**Lines.** The sync may have 12,000, everything counted; 98 are left after M32.1 (SPEC-29 §7.2), which took 10 of the 20 planned. The two sets need about 25 and the retired `raidev` gives back 8, because its line in `Engine/Sets.lua` stays: **about 17 lines**. The rest is in `Data/` and `UI/`, outside that count: about 4,400 new lines, about 2,300 removed, and 220 texts in nine languages.
 
-### 6.5 Found while reading: a client that does not know a set throws the whole list away
+### 6.5 A client that does not know a set
 
-In the engine as it is, a list that names **one** record of a set unknown to this client is refused **whole** (`Engine/Incoming.lua`, *ignored: set*; `Seal.CheckShape`). So from the first sign-up of a player with the new version, a guildmate with the older one would get **nothing more of that player on that shelf**: no alts, no bank requests, no orders. The guild may update together once, for the change-over; it cannot do it for every new feature.
+Found while this specification was written: in the engine as it was, a list that names **one** record of a set unknown to a client was refused **whole**. So from the first sign-up of a player with the new version, a guildmate with the older one would have got **nothing more of that player on that shelf**: no alts, no bank requests, no orders. The guild may update together once, for the change-over; it cannot do it for every new feature.
 
-- **EVT-43** Before these sets are sent, every client in the guild must be able to **keep a list with a set that it does not know**: it checks the signature, keeps the entry, does not ask for its content, and goes on with the rest. This is step M32.1.
-- **It should be in the version of the change-over, `v0.31.0`**, or in a correction before M32 is released: then nobody is left behind. It changes the engine, so not during the seven days of M31.3.
+- **EVT-43** Before these sets are sent, every client in the guild must be able to **keep a list with a set that it does not know**: it checks the signature, keeps the entry, does not ask for its content, and goes on with the rest.
+- **Built in M32.1, before the change-over** (owner, 2026-12-20: it does not wait for the end of the seven days of M31.3), so it is in `v0.31.0` and nobody is left behind. How it works, the cases and the rules for who adds a set are in [SPEC-29 §9.8](SPEC-29-sync-engine.md#98-a-set-of-a-later-version-m321).
+- `events` takes the number **50** and `eventlog` **51**.
+- **M32.2 must know every kind of record of §6.1**, also those that only the second release writes (`R:`, `T:`, `K:`). A client that knows the set and not the kind refuses the record and remembers the refusal for 30 days, also after its update.
 
 ### 6.6 Two people at the same time, and nobody online
 
@@ -521,7 +523,7 @@ A test is written before the code it checks, with the number of the requirement 
 | `test_events_repeat` | the same evenings with the same names on every client, also over a change of summer time; one evening changed; the end of a repeat |
 | `test_events_lineup` | one write for a save; *Fill by role*; a member without Accord; FDCP as the source: nothing written |
 | `test_events_log` | attendance prepared, confirmed, changed; nothing of it on `GUILD` or on a member's computer; a warning taken back stays; the counter over several characters, its end, the repair |
-| `test_events_unknown_set` | §6.5: an older client keeps the list, gets everything else, and its own lists stay equal to the others' |
+| `test_events_unknown_set` (written, M32.1) | §6.5: an older client keeps the list, gets everything else, and its own lists stay equal to the others'; its update, the way back, deletions and ends, forged numbers |
 | `test_events_view`, `test_events_form`, `test_events_log_view` | every state, filter and text; keyboard; nothing runs while the pages are closed |
 | `test_events_traffic` | the numbers of §6.4, five seeds, short form |
 
