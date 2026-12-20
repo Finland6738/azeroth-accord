@@ -210,6 +210,12 @@ function PC:meet() for shelf = 1, 3 do if self.writer:Meet(shelf) then W.joined 
 function PC:endorse() if self.writer:Endorse() then W.endorsed = W.endorsed + 1 self.writer:SealAll() end end
 
 local DAY = 86400
+-- Every leaf that a list here names: { [leaf] = true }.
+local function claims(ledger)
+	local out = {}
+	for _, shelves in pairs(ledger.by) do for _, entries in pairs(shelves) do for leaf in pairs(entries) do out[leaf] = true end end end
+	return out
+end
 local function history(seed, steps, real)
 	seedWith(seed)
 	W = { now = 1800000000, keys = 0, person = {}, officers = { p0 = true, p1 = true, p2 = true }, revs = {}, replaced = {}, n = 0,
@@ -314,7 +320,7 @@ local function history(seed, steps, real)
 		return (not rev.e or rev.e >= today) and L:Authorised(leaf, rev) == true
 	end
 	local gone = {}   -- listed, and nobody has the content: the known gap (ENG-X1)
-	for leaf in pairs(L.claims) do if W.revs[leaf] and not content[leaf] then gone[#gone + 1] = leaf end end
+	for leaf in pairs(claims(L)) do if W.revs[leaf] and not content[leaf] then gone[#gone + 1] = leaf end end
 	if #gone > 0 then W.gap = 1 end
 	for leaf in pairs(shown) do
 		local beside = false
@@ -373,5 +379,5 @@ end
 local function meet(a, b) a:pull(b, 0) b:pull(a, 0) a:meet() W.now = W.now + 1 b:meet() a:pull(b, 0) b:pull(a, 0) end
 
 
-return { PC = PC, new = world, later = later, bodies = bodies, meet = meet, run = run, copyFile = copyFile, snapshot = snapshot, setOf = setOf,
+return { PC = PC, new = world, later = later, bodies = bodies, meet = meet, claims = claims, run = run, copyFile = copyFile, snapshot = snapshot, setOf = setOf,
 	random = random, guidOf = guidOf, state = function() return W end }

@@ -87,6 +87,33 @@ describe("the check at login", function()
 		for i = 1, 8 do if i ~= 6 then eq(bodies(b, i), bodies(a, i)) end end
 	end)
 
+	it("before the guild is open only the own lists are compared with their fingerprints; the others' after it, and what is damaged goes (M31.7)", function()
+		local g, P = filled()
+		local a, b = P[1], P[2]
+		local list = g.seals[a.key.writer][2][1]
+		local text = list.L.l[1]
+		list.L.l[1] = text:sub(1, 9) .. (text:sub(10, 10) == "A" and "B" or "A") .. text:sub(11)
+		local out = V().Check(g, nil, b.key.writer)
+		eq(out.lists, 0) isNil(next(out.hurt), "nothing that stops who reads the file")
+		local file = World.snapshot(b)
+		file.ledger = g
+		b:boot(file)
+		g = b.ledger.saved
+		local told = {}
+		V().Lists(g, nil, function(writer, shelf) told[#told + 1] = writer .. shelf b.ledger:Relist(writer, shelf) end)
+		eq(#told, 1) eq(told[1], a.key.writer .. 2)
+		isNil(g.seals[a.key.writer][2])
+		for _, e in pairs(b.ledger:Entries(a.key.writer, 2)) do error("still listed: " .. e.s) end
+		b:pull(a, 0)
+		for i = 1, 8 do if i ~= 6 then eq(bodies(b, i), bodies(a, i)) end end
+		-- the own one is compared at once, and a list that nobody can read never gets that far
+		local own = g.seals[b.key.writer][2][1]
+		own.d = ("A"):rep(43)
+		g.seals[a.key.writer][1] = { { w = a.key.writer, h = 1 } }
+		out = V().Check(g, nil, b.key.writer)
+		eq(out.lists, 2) truthy(out.hurt[b.key.writer][2]) truthy(out.hurt[a.key.writer][1])
+	end)
+
 	it("looks at every revision in some logins", function()
 		V().LEAVES_A_LOGIN = 3
 		local g = filled()

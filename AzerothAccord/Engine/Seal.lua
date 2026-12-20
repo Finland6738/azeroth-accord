@@ -110,9 +110,12 @@ function Seal.Pages(list)
 	end
 end
 
--- The entries as { [leaf] = entry }.
+-- The entries as { [leaf] = entry }: a new table. One that Vault.Check has just made is used once.
+local made = setmetatable({}, { __mode = "k" })
 function Seal.Index(list, yield)
-	local out = {}
+	local out = made[list]
+	if out then made[list] = nil return out end
+	out = {}
 	for _, entries in Seal.Pages(list) do
 		for _, e in ipairs(entries) do out[e.l] = e end
 		if yield then yield() end
@@ -248,8 +251,9 @@ end
 local function whole(v, low, top) return type(v) == "number" and v == floor(v) and v >= low and v <= top end
 
 -- The shape of a seal, and of every page of its list: nil and a reason when a part is wrong. Nothing is hashed here but the
--- pages (their fingerprints are worked out again, never believed).
-function Seal.CheckShape(seal, yield)
+-- pages (their fingerprints are worked out again, never believed). `quick`, for the own file at a login: only what would stop who reads the
+-- list, and its index is kept for who loads it; Vault.Lists looks at the rest later.
+function Seal.CheckShape(seal, yield, quick)
 	if type(seal) ~= "table" or not Bytes.IsText(seal.w, Revision.WRITER) or not whole(seal.h, 1, #Sets.SHELF)
 		or not whole(seal.t, 1, Revision.MAX_STAMP) or not whole(seal.n, 0, Revision.MAX_SESSION) or not Bytes.IsText(seal.g, 86) then
 		return nil, "shape"
@@ -270,7 +274,7 @@ function Seal.CheckShape(seal, yield)
 		if n > Seal.MAX_SESSIONS or not whole(s, 0, Revision.MAX_SESSION) or not whole(t, 0, Revision.MAX_STAMP) then return nil, "sessions" end
 	end
 	local list = seal.L
-	if type(list) ~= "table" or type(list.l) ~= "table" or not whole(list.c, 0, Seal.MAX) or list.k ~= exponent(list.c) then return nil, "list" end
+	if type(list) ~= "table" or type(list.l) ~= "table" or quick and type(list.q) ~= "table" or not whole(list.c, 0, Seal.MAX) or list.k ~= exponent(list.c) then return nil, "list" end
 	local count, prints, shelf = 0, {}, Sets.SHELF[seal.h]
 	for i = 1, 2 ^ list.k do
 		local entries = type(list.l[i]) == "string" and openPage(list.l[i])
@@ -280,14 +284,18 @@ function Seal.CheckShape(seal, yield)
 			local set = e.s and Sets.Get(e.s)
 			-- a set on another shelf makes the whole seal worthless (SPEC-29 §10.6)
 			if not set or set.shelf ~= shelf then return nil, "shelf" end
-			local raw = Bytes.FromText(e.l)
-			if e.t > seal.t or e.t == 0 or pageOf(e.l, list.k) ~= i or (before and not less(before, raw)) then return nil, "page", i end
-			before = raw
+			if quick then prints[e.l] = e
+			else
+				local raw = Bytes.FromText(e.l)
+				if e.t > seal.t or e.t == 0 or pageOf(e.l, list.k) ~= i or (before and not less(before, raw)) then return nil, "page", i end
+				before = raw
+			end
 			count = count + 1
 		end
-		prints[i] = pagePrint(list.l[i], yield)
+		if not quick then prints[i] = pagePrint(list.l[i], yield) elseif yield then yield() end
 	end
 	if count ~= list.c then return nil, "list" end
+	if quick then made[list] = prints end
 	return true, prints
 end
 

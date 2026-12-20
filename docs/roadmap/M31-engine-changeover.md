@@ -59,6 +59,17 @@ It was *Old data of absent authors*: officers confirming old records for 30 days
 - Real client: the seven days and the try of the copy.
 - Suggested: Opus, medium.
 
+## M31.7 — A lighter engine, before the change-over
+- Branch: `step/m31-7-lighter-engine`
+- Depends on: M31.3 (the code). It comes before M31.4: who changes over gets this one.
+- Asked by the owner on 2026-12-20, from the list of what is worse than today's sync ([annex C §7](../specs/SPEC-29-m30-report.md#7-where-the-new-engine-is-worse)).
+- Scope: the stutter and the wait at a login, the memory, the three traffic limits missed. Nothing of today's sync changes.
+- Done when:
+  - [x] Every number has its before, its after and its limit ([annex C §9](../specs/SPEC-29-m30-report.md#9-after-m317-2026-12-20)): the stutter gone, the wait from 19 to 7 s, the long recipe list inside its limit. **Still missed, for the owner to judge:** the memory, 1.5 times today's; the first exchange of the gear sets, 666 B/min on three seeds against 620.
+  - [x] A test that keeps them: `Tests/test_engine_weight.lua`. `Engine/` 8,581 lines, 11,892 with everything counted ([SPEC-29 §7.2](../specs/SPEC-29-sync-engine.md#72-simpler-measured)).
+  - [ ] In the game: the line *first data* and the slowest steps of `/accord debug`, with the engine side by side ([the checklist of M31.3](../checklists/M31-side-by-side.md)).
+- Suggested: Opus, high.
+
 ## M31.4 — Change-over, `v0.31.0`
 - Branch: `step/m31-4-changeover`
 - Depends on: M31.3 **and the owner's word, given for this step alone**

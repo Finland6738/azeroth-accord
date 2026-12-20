@@ -32,9 +32,8 @@ local function before(ledger, rev, all)
 			out[leaf] = old
 		end
 	end
-	for leaf in pairs(ledger.at[rev.s] and ledger.at[rev.s][tag] or {}) do look(leaf) end
-	-- the version before is in no list any more as soon as its writer replaced it: its content stays for some days
-	for leaf in pairs(ledger.loose[rev.s .. ":" .. tag] or {}) do look(leaf) end
+	-- also of those in no list: the version before is in none any more as soon as its writer replaced it, and its content stays for some days
+	for leaf in pairs(ledger:Contents(rev.s, tag)) do look(leaf) end
 	return out
 end
 
@@ -42,20 +41,26 @@ end
 -- false and "wait" when it may be said later. Two records may wait for each other (a sold auction for the bid that won it, and that bid
 -- for its auction): a module that asks for one that waits for another record gets it.  "Not known yet" is never a no (ENG-S3): the gate would remember it for a month.
 local function asked(self, def, rec)
-	local unsure, apart = false, false
-	if not self.asks then self.asks = setmetatable({}, { __index = self.host.store }) end
-	self.asks.SameAccount = function(_, a, b)
-		local same
-		if self.host.sameAccount then same = self.host.sameAccount(a, b) else same = self.host.store:SameAccount(a, b) end
-		if same == nil then unsure = true elseif not same then apart = true end
-		return same == true
+	local asks = self.asks
+	if not asks then
+		asks = setmetatable({}, { __index = self.host.store })
+		self.asks = asks
+		asks.SameAccount = function(_, a, b)
+			local same
+			if self.host.sameAccount then same = self.host.sameAccount(a, b) else same = self.host.store:SameAccount(a, b) end
+			if same == nil then asks.unsure = true elseif not same then asks.apart = true end
+			return same == true
+		end
+		asks.Get = function(_, set, id)
+			local held = self.host.store:Get(set, id)
+			if held or not self.aside[set] or not self.aside[set][id] then return held end
+			return self.aside[set][id].rec
+		end
 	end
-	self.asks.Get = function(_, set, id)
-		local held = self.host.store:Get(set, id)
-		if held or not self.aside[set] or not self.aside[set][id] then return held end
-		return self.aside[set][id].rec
-	end
-	local ok, why = def.owner(rec, self.asks)
+	local unsure, apart = asks.unsure, asks.apart   -- of who asks, when this is asked from inside another rule
+	asks.unsure, asks.apart = false, false
+	local ok, why = def.owner(rec, asks)
+	unsure, apart, asks.unsure, asks.apart = asks.unsure, asks.apart, unsure, apart
 	if ok then return true end
 	if why == "wait" or unsure then return false, "wait" end
 	return false, (apart or why == "left") and "right" or nil   -- "left": somebody who is not in the guild now and may come back

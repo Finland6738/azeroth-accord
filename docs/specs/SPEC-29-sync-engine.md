@@ -145,7 +145,7 @@ The traffic and time limits that the tests enforce today stay. None is raised fo
 | **ENG-N4** | Cost of one login for the guild | 10 KB | today | T30 |
 | **ENG-N5** | A change reaches everybody online | 99% within 3 minutes with 1% of the packets lost | PROPOSAL; today up to 25 minutes | T30 |
 | **ENG-N6** | A newcomer sees the data of the pages they open first | 2 minutes with three peers online | PROPOSAL | T31 |
-| **ENG-N7** | Memory of the engine with 5,000 records | not over today's, measured the same way | PROPOSAL | T12 |
+| **ENG-N7** | Memory of the engine with 5,000 records | not over today's, measured the same way. **Missed: 1.5 times** (§7.1) | PROPOSAL | T12 |
 | **ENG-N8** | Saved file | at most 1.5 times today's, without the 14 days of grace and the old data kept for safety | PROPOSAL | T12 |
 | **ENG-N9** | Queues, caches, waiting areas, peers | each has a number (§6.4) and a test that fills it | owner | T13, T14, T24 |
 | **ENG-N10** | Guild size: full comfort / still correct | 100 / 1,000 members | owner / today | T12, T35 |
@@ -285,7 +285,7 @@ Rules of the facade, each with a test (`engine_facade`, `engine_live`); what the
 - **What is shown does not go back while a version is missing.** The list that names a newer version comes before its content. Until the content is here, the version before stays, and `State` says that one is missing. This is the only case in which what is shown depends on what was shown before; it ends when the content comes, and at the next login.
 - **"Not known yet" is never a no.** Many rules ask whether two characters are one player's. While the list of characters that could say so is not here, the record waits. A *no* for that reason is kept like one about a right, and looked at again when such a list changes; before, it was remembered for 30 days.
 - **A deletion mark has no content.** Where a module judges a deletion by the fields of the record, it gets those of what the mark deletes.
-- **The modules learn the guild when its data can be read:** the lists checked, every record ready, the first picture of the roster there and a key to write with. Without one of the last two it goes on after 60 seconds. This work is also done inside an instance, so that a `/reload` in a raid does not leave the player without the guild's data. Nothing is written into today's tables meanwhile. ESTIMATE for 5,379 records: 3 to 4 seconds of work, about half a minute at 2 ms per frame. Today there is no such wait. **To be measured in M26.6 and judged in M30.6.**
+- **The modules learn the guild when its data can be read:** the lists read, every record ready, the first picture of the roster there and a key to write with. Without one of the last two it goes on after 60 seconds. This work is also done inside an instance, so that a `/reload` in a raid does not leave the player without the guild's data. Nothing is written into today's tables meanwhile. ESTIMATE for 5,379 records: 3 to 4 seconds of work, about half a minute at 2 ms per frame. Today there is no such wait. **Measured offline in M30.6: 19 s; since M31.7 about 8 s** ([annex C §9](SPEC-29-m30-report.md#9-after-m317-2026-12-20)): the fingerprints of the others' lists, two thirds of that wait, are compared after it (§8.8).
 - **A bid is heard live only if it comes at once** (M30.6). The auctions count a bid heard from its own bidder more than 30 s after the click at its arrival (AUC-05). A version counts as heard live only if it comes within 25 s of its writing (`Facade.LIVE`): a packet that got lost and was asked for comes later, and must not turn a bid made in time into one made after the end. Until M30.6 the limit was 120 s, and such a bid was lost for the seller. **Today's engine can lose it too:** there a lost packet is recovered after some minutes, past the settling of the auction. **The cost:** a modified addon that dates the signed time of its bid back by more than 25 s (120 s before M30.6) is no longer counted at its arrival, but at the time it signed, so a bid made after the end can pass as one made in time. A date moved back by 25 to 120 s was caught before M30.6 and is not now.
 - **An error in the rule of a module** costs the record that it was about; the others are shown.
 - **Records that wait for each other** (a sold auction for the bid that won it, and that bid for its auction): a module that asks for a record that is here and waits for another one gets it. Who comes later sees both.
@@ -338,7 +338,20 @@ ESTIMATE from ENG-V5, for a guild of 60 authors with 5,379 records. 2 ms per fra
 
 Memory and disk, ESTIMATE: 31 bytes per record in the lists, about 90 bytes per seal and up to 1.5 KB of known sessions per writer, about 100 bytes per record for its version. The saved file does not grow (0.89 times today's, measured offline in M27.6), plus at most 1 MB of grace. During the safety period the old data stay beside it.
 
-**The facade adds the records as tables** (§6.5), which is what today's whole store is: for 5,374 records about 12 MB in memory beside the 10 MB of the engine, so nearly twice today's (ESTIMATE from the two measures of M27.6, not measured together). That misses the goal of M30, *memory not worse than today's*. **M30.6 measured it: about four times** (35.5 MB against 8.9 for 5,336 records, offline; [annex C §5.1](SPEC-29-m30-report.md#51-time-memory-file-login)). A way out that was not tried: a content that is shown as a table needs no text, because the text can be made again from it.
+**The facade adds the records as tables** (§6.5), which is what today's whole store is: for 5,374 records about 12 MB in memory beside the 10 MB of the engine, so nearly twice today's (ESTIMATE from the two measures of M27.6, not measured together). That misses the goal of M30, *memory not worse than today's*. **M30.6 measured it: about four times** (35.5 MB against 8.9 for 5,336 records, offline; [annex C §5.1](SPEC-29-m30-report.md#51-time-memory-file-login)). 
+
+**The four times were a mistake of the measure** (found in M31.7, 2026-12-20): the script kept a whole second copy of the addon alive, 15.5 MB. The right number of that day is 20.1 MB, and today's is 11.6 when the fingerprints of sync v2, which the test had switched off, are counted too. **Since M31.7: 17.5 MB against 11.6, 1.5 times** (`Tests/test_engine_weight.lua`):
+
+| What | MB |
+|---|---:|
+| the records as tables, as today's store | 8.0 |
+| the contents as text (§8.8) | 2.9 |
+| the versions around them | 2.3 |
+| the signed lists | 1.8 |
+| the indexes: who lists what, where a record is, which version is shown (4.5 before M31.7) | 0.8 |
+| the rest | 1.7 |
+
+M31.7 took out what was there twice: an entry of a list is the version itself while its content is here, a record with one version has no table of its own in the index, and two indexes that nobody needed are gone. **The way out of the text was looked at and not taken:** a content that is shown as a table could be made into text again at the logout. It would save 2.9 MB and leave the goal missed (14.6 MB), and from then on the signed content would depend on a table that every module holds: one that adds a field to a record of its own would change what its author signed, and the check would throw the record away. The goal stays missed.
 
 ### 7.2 Simpler, measured
 
@@ -362,6 +375,8 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 **After the copy of the three things (M31.1, 2026-12-19): 11,850**, with `Engine/` at 8,539: no line was added to it. The copy and its page are in `Data/Changeover.lua` and `UI/Changeover.lua`, outside the count like the other modules, and go when the change-over is over (§11).
 
 **After the side by side mode (M31.3, 2026-12-19): 11,860**, with `Engine/` at 8,549 (longest file 580): 140 lines are left. The mirror, the comparison and the report are in `Data/SideBySide.lua` (492 lines), outside the count like the other modules; it goes with M25 in M31.5, and so do the 10 lines.
+
+**After the lighter engine (M31.7, 2026-12-20): 11,892**, with `Engine/` at 8,581 (longest file 567): 108 lines are left. The check after the opening, the pauses and the fuller messages cost more lines than the indexes and two functions that nobody called gave back.
 
 **The limit since 2026-12-15: 12,000 lines, with everything counted.** The owner's decision is to raise it; the number was chosen by the session that asked. The limits of time per frame, memory and traffic (§5.3) are not raised: more lines are more to read, not more work in a frame.
 
@@ -567,7 +582,7 @@ vault = { format = 1,
 ```
 
 - `format` grows with each change; a newer format is opened read only by an older addon, as today.
-- At login the lists are checked against their own signed fingerprints, in slices. A damaged page is set aside, counted and asked for again; the rest works.
+- At login the lists are checked against their own signed fingerprints, in slices. A damaged page is set aside, counted and asked for again; the rest works. **Since M31.7** only the own lists are compared before the modules know their guild; of the others' the shape is looked at (what would stop who reads the file), and their fingerprints are compared in the background right after it, with the contents. So a list damaged on disk is believed for about a minute, and then goes like before. The own ones cannot wait: what a damaged one knew must not be signed again (§8.2).
 - The saved tables are always up to date: at logout only small counters are copied.
 - **The form** (measure B-D, M27.6): plain Lua tables whose **contents are one text each**, the same canonical text that is hashed. With 5,374 records of the kinds and sizes of the owner's file, offline: today's form 4.96 MB of file and 12.4 MB of memory; contents as tables 1.01 and 1.46 times; contents as text **0.89 and 0.79 times**, the lists and their indexes included. A content is opened when somebody looks at it, and the fingerprint of a saved revision needs no new spelling.
 
@@ -778,6 +793,8 @@ That run wanted the first page **only**, and the rest afterwards. In the addon a
 **Not measured:** 1,000 clients that log in together (a long test, not run); M25 again in these same runs (its numbers are those of `v0.25.0`); anything in the real client.
 
 **M30.6, the whole addon on the engine** ([annex C](SPEC-29-m30-report.md)): the ordinary traffic holds (402 B/min, one seed of 50 clients); **a large publication of one officer and one login with a long recipe list exceed their limits**, and no round of tuning was spent on them. The owner accepted that for `v0.30.0` (2026-12-16); the limits stay. The long test on five seeds was not run again.
+
+**M31.7, the two that exceeded their limits** (2026-12-20, [annex C §9](SPEC-29-m30-report.md#9-after-m317-2026-12-20)): one login with a long recipe list costs 8.3 KB (limit 10), and the fullest kit of gear sets arrives. **The first exchange of the gear sets is better and still over its limit on average**: 666 B/min on three seeds (618, 752, 629; 713 before), limit 620; the busiest client 2,563 (3,078 before), limit 3,072. What is left is the guides of the kit, which every client with a page open takes: about 10 KB for each player, once.
 
 ### 9.6 Failure and attack on the discovery
 
@@ -1147,7 +1164,7 @@ So the change-over is the one step with a price, and it needs the owner's word g
 | **T9** | Roster or guild missing, partial, without rights, for 5 to 600 s | nothing deleted, nobody judged | M28.1, M28.2 | `engine_guild`, `engine_roster` |
 | **T10** | Change of guild, exit, return | data apart; the return finds all | M28.1 | `engine_guild` |
 | **T11** | `/reload` and crash at every step | nothing lost that another client had; the file opens | M27.6, M29.3 | `engine_vault`, `engine_transfer` |
-| **T12** | 500 members, 25,000 records; 5,000 for memory and file | limits N1, N7, N8 | M27.6, M30.6 | `engine_vault`, `large_guild` |
+| **T12** | 500 members, 25,000 records; 5,000 for memory and file | limits N1, N7, N8 | M27.6, M30.6, M31.7 | `engine_vault`, `large_guild`, `engine_weight` (5,300 records of 400 authors) |
 | **T13** | Broken, huge, too deep, unknown messages | dropped with a reason, no error | M28.6, M29.1 | `engine_gate`, `engine_wire` |
 | **T14** | Floods of each type | the others go on; queues inside their limits | M29.5 | `engine_limits` |
 | **T15** | Copied computer with the same key, both online; a session number that the file already knows | both sets of data stay; the number is drawn again | M27.3 | `engine_validity` |

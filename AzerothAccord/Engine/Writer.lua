@@ -116,7 +116,7 @@ local function namesFor(self, set, id, heads)
 	local ledger, leaves, names, tag = self.ledger, {}, {}, Revision.Tag(set, id)
 	local key = set .. ":" .. tag
 	local past, here = self.saved.past[key] or {}, {}
-	for leaf in pairs(ledger.at[set] and ledger.at[set][tag] or {}) do here[Revision.Name(leaf)] = leaf end
+	for leaf in pairs(ledger:Leaves(set, tag)) do here[Revision.Name(leaf)] = leaf end
 	for leaf in pairs(ledger:Contents(set, tag)) do here[Revision.Name(leaf)] = leaf end
 	local guarded = self.host.officersOnly(set, id) or Sets.Policy(set, id) ~= "own"
 	local oldest = self.saved.last - Writer.NAMES_DAYS * 86400 * Revision.TICKS
@@ -188,8 +188,7 @@ local function endFor(self, set, id, heads, names, own, mark)
 	end
 	for _, h in ipairs(heads) do count(h.rev.e) end
 	local ledger = self.ledger
-	local at = ledger.at[set]
-	for leaf in pairs(at and at[Revision.Tag(set, id)] or {}) do   -- only named
+	for leaf in pairs(ledger:Leaves(set, Revision.Tag(set, id))) do   -- only named
 		if names[Revision.Name(leaf)] then
 			local rev = ledger.revs[leaf]
 			if rev then count(rev.e) else count(nil) end
@@ -264,7 +263,7 @@ function Writer:MarkNeeded(rev)
 	if self.host.officersOnly(rev.s, rev.i) and self.saved.last - rev.t < Writer.NAMES_DAYS * 86400 * Revision.TICKS then return true end
 	local tag = Revision.Tag(rev.s, rev.i)
 	local past, here = self.saved.past[rev.s .. ":" .. tag] or {}, {}
-	for leaf in pairs(ledger.at[rev.s] and ledger.at[rev.s][tag] or {}) do here[Revision.Name(leaf)] = leaf end
+	for leaf in pairs(ledger:Leaves(rev.s, tag)) do here[Revision.Name(leaf)] = leaf end
 	for leaf in pairs(ledger:Contents(rev.s, tag)) do here[Revision.Name(leaf)] = leaf end
 	for _, name in ipairs(rev.r) do
 		local leaf = here[name]
@@ -368,7 +367,7 @@ function Writer:Seal(shelf, force, yield)
 	local add, remove = {}, {}
 	local held = Seal.Index(list, yield)
 	for leaf, e in pairs(keep) do
-		if not held[leaf] then add[#add + 1] = e end
+		if not held[leaf] then add[#add + 1] = e.i and Seal.Entry(e, leaf) or e end   -- e.i: its content stands for it
 	end
 	for leaf in pairs(held) do if not keep[leaf] then remove[leaf] = true end end
 	if #add == 0 and next(remove) == nil and not force then
@@ -482,14 +481,16 @@ end
 -- revision names. Whether a revision is valid is asked here without the confirmations of this key, or the answer would change
 -- with itself and the confirmation come and go for ever. Also returns, as { [set .. name] = true }, what is named by a revision of
 -- which the right is not known.
-function Writer:ToEndorse(mine)
+function Writer:ToEndorse(mine, yield)
 	local ledger, me, today = self.ledger, self.key.writer, self.ledger:Today()
 	local candidates = {}
 	local function look(leaf)
 		local rev = ledger.revs[leaf]
 		if rev and not candidates[leaf] and (not rev.e or rev.e >= today) and ledger.host.officer(rev.w, rev.a) == false then candidates[leaf] = rev end
 	end
-	for leaf in pairs(self.saved.good) do look(leaf) end
+	local good = {}
+	for leaf in pairs(self.saved.good) do good[#good + 1] = leaf end
+	for n, leaf in ipairs(good) do look(leaf) if yield and n % 50 == 0 then yield() end end
 	for leaf in pairs(ledger.endorsers) do
 		local rev = ledger.revs[leaf]
 		if rev and ledger:EndorsedNow(leaf, rev, me) then look(leaf) end
@@ -498,7 +499,7 @@ function Writer:ToEndorse(mine)
 	local named, doubt = {}, {}
 	for leaf, rev in pairs(candidates) do
 		for _, name in ipairs(rev.r or {}) do named[rev.s .. name] = true end
-		for other in pairs(ledger.at[rev.s] and ledger.at[rev.s][Revision.Tag(rev.s, rev.i)] or {}) do
+		for other in pairs(ledger:Leaves(rev.s, Revision.Tag(rev.s, rev.i))) do
 			local q = ledger.revs[other]
 			if q and other ~= leaf and q.s == rev.s and q.i == rev.i and q.r and ledger:Entry(other, q) and (not q.e or q.e >= today) then
 				local right = ledger.host.rights(q)
@@ -533,7 +534,7 @@ function Writer:Endorse(yield)
 			if rev then mine[rev.i] = { leaf, shelf } end
 		end
 	end
-	local want, doubt = self:ToEndorse(mine)
+	local want, doubt = self:ToEndorse(mine, yield)
 	for target, rev in pairs(want) do
 		-- what another computer of this key took back is not written again while it may be right: it may know whose the newer
 		-- version is, and the two would go on for ever. A first confirmation never waits, or anybody could prevent it

@@ -28,7 +28,7 @@ Facade.LOOK = { 1, 30 }        -- seconds between two looks: when something chan
 -- true when a version of the record waits for somebody's key or rank, and not only for another record.
 local function forOfficer(self, set, id)
 	local ledger, authority = self.host.node.ledger, self.host.node.authority
-	for leaf in pairs(ledger.at[set] and ledger.at[set][Revision.Tag(set, id)] or {}) do
+	for leaf in pairs(ledger:Leaves(set, Revision.Tag(set, id))) do
 		local rev = ledger.revs[leaf]
 		if rev and rev.s == set and rev.i == id and (authority:Speaks(rev.w, rev.a) ~= true
 			or authority:Standing(rev) and (authority:Officer(rev.w, rev.a) == nil or ledger:IsListed(leaf, rev) == nil)) then return true end
@@ -125,7 +125,7 @@ local function late(self, set, id)
 	local node, out = self.host.node, {}
 	local ledger, writer = node.ledger, node.writer
 	local _, named = ledger:Listed(set, id)
-	for leaf in pairs(ledger.at[set] and ledger.at[set][Revision.Tag(set, id)] or {}) do
+	for leaf in pairs(ledger:Leaves(set, Revision.Tag(set, id))) do
 		local rev = ledger.revs[leaf]
 		if rev and rev.s == set and rev.i == id and node.authority:Standing(rev) and not named[Revision.Name(leaf)]
 			and ledger.host.officer(rev.w, rev.a) == false and ledger:Entry(leaf, rev) and ledger:Authorised(leaf, rev) == false

@@ -11,7 +11,7 @@ local function sign(pc, shelf, entries, stamp, session)
 	return E().Seal.Sign(pc.key, { guild = W().guild, shelf = shelf, stamp = stamp or E().Revision.Stamp(W().now), session = session or 77,
 		list = E().Seal.Edit(E().Seal.EmptyList(), entries) })
 end
-local function entryOf(pc, leaf) local e = {} for k, v in pairs(pc.ledger:Entry(leaf, pc.ledger.revs[leaf])) do e[k] = v end return e end
+local function entryOf(pc, leaf) return E().Seal.Entry(pc.ledger.revs[leaf], leaf) end
 
 describe("a member with a modified addon", function()
 	it("1: who lists another's revision and then leaves it out takes nothing away from its writer", function()
@@ -293,7 +293,7 @@ describe("former officers", function()
 		eq(select(2, new.ledger:Heads("handbook", "r2")).missing, 1)
 		local page = leafOf(a, 2)
 		local asked = false
-		for _, leaf in ipairs(new.ledger:MissingEndorsed()) do if leaf == page then asked = true end end
+		for leaf in pairs(new.ledger.endorsers) do if leaf == page and not new.ledger.revs[leaf] and new.ledger:EndorsedNow(leaf) then asked = true end end
 		eq(asked, true)
 	end)
 end)

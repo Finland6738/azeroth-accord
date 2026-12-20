@@ -132,7 +132,7 @@ function Facade:Delete(yield)
 	node.services.open = {}
 	node.wire:Drop(function(m) return m.dist == "OFFICER" end)
 	-- the facade's own tables; what is the player's own is made again from the ledger
-	for _, of in ipairs({ self.host.later or {}, self.long, self.more, self.unsure, self.aside, self.waits, self.states, self.parts, self.leaves, self.tags }) do
+	for _, of in ipairs({ self.host.later or {}, self.long, self.more, self.unsure, self.aside, self.waits, self.states, self.parts, self.leaves }) do
 		for set in pairs(of) do if officers(set) then of[set] = nil end end
 	end
 	self:All()

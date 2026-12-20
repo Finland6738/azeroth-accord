@@ -211,7 +211,7 @@ describe("the handbook on the engine (M30.4)", function()
 		eq(two.HandbookDefaults:Seed(), 6)
 		local function listed(id)
 			local node = state(sim, 2).node
-			for _, e in pairs(node.ledger:Entries(node.writer.key.writer, 2)) do if e.s == "handbook" and e.g == two.Engine.Revision.Tag("handbook", id) then return true end end
+			for _, e in pairs(node.ledger:Entries(node.writer.key.writer, 2)) do if e.s == "handbook" and e.i == id then return true end end
 			return false
 		end
 		truthy(listed("P:faq"))

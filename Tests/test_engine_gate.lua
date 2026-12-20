@@ -73,11 +73,11 @@ describe("the way in", function()
 			local n = 0
 			for _ in pairs(a.ledger.revs) do n = n + 1 end
 			local listed = 0
-			for _ in pairs(a.ledger.claims) do listed = listed + 1 end
-			eq(n, a.ledger.claims[bad] and listed - 1 or listed, place)
+			for _ in pairs(World.claims(a.ledger)) do listed = listed + 1 end
+			eq(n, World.claims(a.ledger)[bad] and listed - 1 or listed, place)
 			local refused = function(leaf) return g:IsRefused(leaf) end
 			eq(#a.ledger:Missing(b.key.writer, 2, nil, refused), 0)
-			if a.ledger.claims[bad] then
+			if World.claims(a.ledger)[bad] then
 				eq(#a.ledger:Missing(b.key.writer, 2), 1)
 				eq(select(2, g:Revision(W().revs[bad], "Other")), "again")
 			end

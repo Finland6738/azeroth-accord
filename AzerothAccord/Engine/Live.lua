@@ -64,7 +64,7 @@ function Live.Build(opts)
 		rule = function(rev) if facade then return facade:Rule(rev) end end, never = function(rev) if facade then return facade:Rule(rev, true) end end,
 		standing = function(rev) return facade ~= nil and facade:Standing(rev) end,
 		gone = function(rev) return facade ~= nil and facade:GoneWith(rev) end, allGone = function(writer, set) return facade ~= nil and facade:AllGone(writer, set) end,
-		short = opts.short, writers = writers, within = function(rev) return facade == nil or facade:Within(rev) end,
+		yield = opts.yield, short = opts.short, writers = writers, within = function(rev) return facade == nil or facade:Within(rev) end,
 		refused = function(set, why) if state.side then return end ns.Store:CountRefused(why == "right" and "authority" or why == "rule" and "owner" or why, set) end,   -- today's words
 		-- the sets with a fixed number of days have it in Engine/Sets.lua; the others say it themselves
 		ends = function(set, id, body, day)
@@ -126,6 +126,13 @@ local function compat() return ns.Compat end
 -- In demo mode the game's answers are those of an invented guild: the engine stops, and starts again at the exit.
 local function demo() return ns.Demo ~= nil and ns.Demo:IsActive() end
 local function clock() return compat().Now() end
+-- The server's time, asked of the game once a frame: every record that is read asks for the day.
+local timeAt, timeIs
+local function now()
+	local t = GetTime()
+	if t ~= timeAt then timeAt, timeIs = t, compat().ServerTime() end
+	return timeIs
+end
 
 local function send(prefix, text, dist, target)
 	if dist == "WHISPER" then   -- the spelling that works, and no "not found" of the game in the chat
@@ -260,10 +267,11 @@ local function ready()
 		if state.said then said() end
 		local node = state.node
 		Live.Job("engine leaves", function(pause)
+			Eng.Vault.Lists(node.g, pause, function(writer, shelf) node.ledger:Relist(writer, shelf, nil, pause) end)
 			Eng.Vault.Leaves(node.g, pause, function(leaf)
 				local rev = node.ledger.revs[leaf]
 				node.ledger:DropRevision(leaf)
-				if rev and Eng.Sets.Get(rev.s) and type(rev.i) == "string" then facade:Changed(rev.s, Eng.Revision.Tag(rev.s, rev.i)) end
+				if rev and Eng.Sets.Get(rev.s) and type(rev.i) == "string" then facade:Changed(rev.s, Eng.Revision.Tag(rev.s, rev.i), rev.i) end
 			end)
 		end)
 	end, { instance = true, onDrop = function() state.preparing = nil end })   -- in an instance too: a /reload in a raid must not leave
@@ -298,12 +306,13 @@ local function open()
 	local C, me = compat(), compat().Player.GUID()
 	state.g, state.guild, state.here, state.spelled, state.got, state.said = g, key, {}, {}, {}, nil
 	ns.Executor:Run("check", "engine file", function(yield)   -- the file first: what is damaged must not be read
-		local checked = Eng.Vault.Check(g, yield, true)
-		if state.g ~= g or state.node then return end
 		local own = state.keys:Get()
+		local checked = Eng.Vault.Check(g, yield, own and own.writer or "")
+		if state.g ~= g or state.node then return end
+		own = state.keys:Get()
 		local again = own and Eng.Vault.Rekey(g, own.writer) or {}
-		state.facade, state.node = Live.Build({ g = g, guildKey = key, key = own, roster = state.roster,
-			gone = function() return state.g ~= g end, me = function() return me end, now = C.ServerTime, clock = clock, random = math.random, send = send,
+		local facade, node = Live.Build({ g = g, guildKey = key, key = own, roster = state.roster, yield = yield,
+			gone = function() return state.g ~= g end, me = function() return me end, now = now, clock = clock, random = math.random, send = send,
 			-- today's rules of silence (SPEC-02 §4.8): in a fight, the pause after it and a boss encounter everything waits; in an instance,
 			-- on a flight and in a vehicle the raid's sets go on (Engine/Away.lua)
 			hold = function()
@@ -333,10 +342,12 @@ local function open()
 				end
 				if bus() then ns.Bus:EmitPaced(yield, "STORE_CHANGED", set, id, origin, what) end
 			end })
-		for shelf in pairs(state.node.writer and checked.hurt[own.writer] or {}) do state.node.writer:Forget(shelf) end
-		for _, rev in ipairs(again) do state.node:Write(rev.s, rev.i, Eng.Revision.Body(rev), rev.k == 1, yield) end
-		state.node:Start()
-		state.openAt = clock()
+		if state.g ~= g then return end
+		state.facade, state.node, state.openAt = facade, node, clock()
+		if not own and state.keys:Get() then return open() end   -- made while the file was read
+		for shelf in pairs(node.writer and checked.hurt[own.writer] or {}) do node.writer:Forget(shelf) end
+		for _, rev in ipairs(again) do node:Write(rev.s, rev.i, Eng.Revision.Body(rev), rev.k == 1, yield) end
+		node:Start(yield)
 		if bus() then ns.Bus:Emit("KEY_CHANGED") end   -- whose keys are whose can be read now (UI/KeyPage.lua)
 	end, { instance = true, onDrop = function() if state.g == g and not state.node then state.g, state.guild = nil, nil end end })   -- tried again by the tick
 end

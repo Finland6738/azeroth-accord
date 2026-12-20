@@ -11,7 +11,7 @@
 -- needs the shelf `page` is open, first(set) optional: true for the sets of the page that is open now, job(label, fn), intro(yield)
 -- the announcement of this key (Engine/Keys.lua), and those of Engine/Authority.lua and Engine/Writer.lua that come from the
 -- modules: sameAccount, rule, writers, standing, ends; gone(rev) and allGone(writer, set) of who left (Engine/Left.lua). changed(set, tag), known() (a new key), came(rev, sender) and event(name, ...) are
--- told what happens.
+-- told what happens. yield optional: the job that makes the node, which reads the whole file.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 ns.Engine = ns.Engine or {}
@@ -60,7 +60,7 @@ function Node.New(host)
 	ledger = Eng.Ledger.New(lhost, g)
 	self.ledger = ledger
 	authority:Attach(ledger)
-	ledger:Load()
+	ledger:Load(host.yield)
 	if host.key then
 		self.writer = Eng.Writer.New(ledger, host.key, g.writer, lhost)
 		authority:Know(host.key.writer, host.key.pk)
@@ -105,11 +105,11 @@ function Node:SealSoon() self.sealAt = self.sealAt or self.clock() + Node.BATCH 
 function Node:CareSoon() self.careAt = math.min(self.careAt, self.clock() + 1) end
 
 -- A login, or the return of the guild: the beacons begin, and the key is announced.
-function Node:Start()
+function Node:Start(yield)
 	self.gossip.GUILD:Start()
 	if self:IsOfficer() then self.gossip.OFFICER:Start() end
 	if self.writer then
-		self.writer:JudgeAll()
+		self.writer:JudgeAll(yield)
 		for shelf in pairs(Sets.SHELF) do   -- written a moment before the last logout, and not signed yet
 			if self.writer:Pending(shelf) then self.sealAt = self.clock() + Node.BATCH end
 			if self:RaidPending(shelf) then self.raidAt = self.clock() + Node.BATCH end
@@ -318,12 +318,13 @@ function Node:Care()
 		-- every officer hears a new key at the same moment: each waits a time of its own, then looks again whether it is needed
 		local t = self.clock()
 		local due = self:WriteRevocations(t)
-		for _, c in ipairs(authority:ToConfirm(self.writer.key.writer)) do
+		for _, c in ipairs(authority:ToConfirm(self.writer.key.writer, yield)) do
 			local key = c.writer .. c.guid
 			local at = self.confirmAt[key] or t + Node.CONFIRM[1] + self.random() * (Node.CONFIRM[2] - Node.CONFIRM[1])
 			due[key] = at
 			if t >= at then
 				self:Write("_bind", c.writer .. ":" .. c.guid .. ":" .. self.writer.key.writer, { v = 1 })
+				yield()
 			end
 		end
 		self.confirmAt = due

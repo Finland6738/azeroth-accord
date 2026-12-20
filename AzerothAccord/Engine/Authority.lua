@@ -184,11 +184,14 @@ local function lately(self, me, guid)
 end
 
 -- What this officer's client should confirm: { { writer, guid }, ... } heard first hand, of characters in the guild, that
--- fewer than ENOUGH present officers confirmed and not this one.
-function Authority:ToConfirm(me)
-	local out = {}
-	for writer, w in pairs(self.writers) do
-		if writer ~= me and not self:RevokedAt(writer) then
+-- fewer than ENOUGH present officers confirmed and not this one. `yield`: after each key, or a guild of 400 takes 20 ms at once.
+function Authority:ToConfirm(me, yield)
+	local out, all = {}, {}
+	for writer in pairs(self.writers) do all[#all + 1] = writer end
+	for _, writer in ipairs(all) do
+		local w = self.writers[writer]
+		if yield then yield() end
+		if w and writer ~= me and not self:RevokedAt(writer) then
 			local guids = {}
 			for guid in pairs(w.chars) do guids[guid] = true end
 			for guid in pairs(w.asks or {}) do if not lately(self, me, guid) then guids[guid] = true end end
@@ -198,19 +201,6 @@ function Authority:ToConfirm(me)
 					local mine = self.ledger:Heads("_bind", writer .. ":" .. guid .. ":" .. me)[1]
 					if not mine and voices(self, "_bind", writer, guid) < Authority.ENOUGH then out[#out + 1] = { writer = writer, guid = guid } end
 				end
-			end
-		end
-	end
-	return out
-end
-
--- The keys that speak for one of `mine` (a list of GUIDs) and are not `own` nor accepted by the player: { { writer, guid } }.
-function Authority:Strangers(mine, own, accepted)
-	local out = {}
-	for _, guid in ipairs(mine) do
-		for writer in pairs(self.writers) do
-			if writer ~= own and not (accepted and accepted[writer]) and not self:RevokedAt(writer) and self:Speaks(writer, guid) then
-				out[#out + 1] = { writer = writer, guid = guid }
 			end
 		end
 	end

@@ -2,7 +2,7 @@
 
 **Status: step [M30.6](../roadmap/M30-engine-addon.md).** What the whole suite, the random histories and the measures showed with the new engine under the whole addon. Everything here is **offline**: nothing of the engine has run in the game. The list of what to look at there is [`docs/checklists/M30.md`](../checklists/M30.md).
 
-**In short.** The modules run on the engine and no history loses data. Five defects were found and corrected. The engine is **worse than today's sync in memory, in the wait at a login, and in the traffic of a large publication**, and three limits that the tests enforce are exceeded (§5.2). No limit was raised and no tuning was done. **On 2026-12-16 the owner accepted them as they are for `v0.30.0`, which has the engine off; the limits stay.**
+**In short.** The modules run on the engine and no history loses data. Five defects were found and corrected. The engine is **worse than today's sync in memory, in the wait at a login, and in the traffic of a large publication**, and three limits that the tests enforce are exceeded (§5.2). No limit was raised and no tuning was done. **On 2026-12-16 the owner accepted them as they are for `v0.30.0`, which has the engine off; the limits stay.** On 2026-12-20 the owner asked to make the engine lighter before the change-over: what that gave, and a mistake in the memory measured here, are in [§9](#9-after-m317-2026-12-20). The numbers of §4 to §7 are those of 2026-12-16.
 
 ## 1. The whole suite on the new engine
 
@@ -105,7 +105,7 @@ One client with 400 authors and 5,336 records of real module shapes, offline on 
 | | Today | New engine | Limit |
 |---|---:|---:|---|
 | saved file | 3.60 MB | 4.36 MB (1.21 times) | at most 1.5 times (ENG-N8): **held** |
-| memory over an empty client | 8.9 MB | **35.5 MB** (4 times); 22.5 MB with the file loaded and the engine not started | not over today's (ENG-N7): **missed** |
+| memory over an empty client (**wrong**, see §9: 20.1 and 8.2) | 8.9 MB | **35.5 MB** (4 times); 22.5 MB with the file loaded and the engine not started | not over today's (ENG-N7): **missed** |
 | wait before the modules know their guild | none | **19 s** of play at 60 frames a second | none set |
 | slowest step at a login | 3 ms | **146 ms** (the check of the file, once) | 2 ms a frame (ENG-N1): **missed** |
 | slowest step when the Roster opens | 47 ms | 47 ms | – |
@@ -178,3 +178,56 @@ What is better: the busiest client and the logins in ordinary play, the longest 
 - **The time of hashes and signatures** is added from the figures of one computer ([ENG-V5](SPEC-29-sync-engine.md#4-the-real-constraints)), not measured.
 - The measures of §5.1 are one run each on one PC.
 - In the simulator a wait for the engine after a new login does nothing when its step is 0.5 s: the simulations that write at a login wait for themselves (annex B).
+
+## 9. After M31.7 (2026-12-20)
+
+The owner asked to make the engine lighter before the change-over. Offline, on the owner's PC, nothing in the game. *Before* was measured again the same day, with the scripts of M30.6.
+
+| | Before | After | Limit | |
+|---|---:|---:|---|---|
+| slowest step of the engine at a login | 146 to 173 ms | **7 ms**; 2.1 ms without the pauses of the machine | 2 ms a frame (ENG-N1) | **held**, but for the pauses (below) |
+| the look at the keys, every minute, for an officer of a guild of 400 | 20 ms | 3 to 4 ms | the same | **held**, the same |
+| wait at a login before the modules know their guild | 19 to 20 s | **7 s** | none set | – |
+| memory over an empty client, 5,336 records | 35.5 MB as measured then; **20.1 MB** measured right | **17.3 MB** | today's: 8.9 MB, or 11.6 with the fingerprints of sync v2 (ENG-N7) | **missed**: 1.5 times |
+| the same with the file loaded and the engine not started | 22.5 MB; 8.2 measured right | 8.2 MB | – | – |
+| saved file | 4.36 MB | 4.36 MB | 1.5 times today's (ENG-N8) | **held** |
+| gear sets, first exchange, average; the seed of the test | 629 B/min | **618** | 620 | held on this seed, **not on others** (below) |
+| the same, busiest client | 4,342 B/min | **1,767** | 3,072 | held on this seed |
+| the same, online clients with every set | 26 | 26 | at least 10 | **held** |
+| fullest kit (81 sets), online clients with every set after 45 minutes | 0 | **25** | at least 10 | **held** |
+| the same, average and busiest client | 694; – | 843; 3,200 | – | it costs more because it arrives |
+| one login with a list of 400 recipes in the guild | 11.3 KB | **8.3 KB** | 10 (ENG-N4) | **held** |
+| a list of 400 recipes to 20 clients: time, bytes | 28 s; 3.3 KB | 23 s; 1.5 KB | 180 s; 4 KB | **held** |
+| ordinary traffic (`test_engine_traffic`, short form), 50 clients | 246 B/min | 246 | 500 | **held**, unchanged |
+| first page of a newcomer, one member online | 450 s | 450 s | 2 minutes, with three (ENG-N6) | **missed**, not worked on |
+| size, everything counted | 11,860 lines | 11,892 | 12,000 | 108 left |
+
+**The mistake in the memory.** The script of M30.6 kept a name of the client before the `/reload`, and with it a whole second copy of the addon: 15.5 MB. And today's side was measured with the fingerprints of sync v2 switched off, as the offline tests have them: 2.7 MB. The engine never used four times today's memory: it was 1.7 to 2.3 times.
+
+**The pauses.** The steps over 2 ms that are left are the garbage collector and the clock of the test, which counts whole milliseconds; what the engine itself asks for at once is 2.1 ms. The Action Center still has one step of 45 ms when it first reads everything, with today's sync as with the new engine: it is not the engine's.
+
+**What changed.**
+
+| Cause | Correction |
+|---|---|
+| The lists were read in one piece when the guild was opened | in slices (`Node.New`, `Ledger:Load`) |
+| Two thirds of the wait: the fingerprints of everybody's lists, before anything was shown | only of the own ones; the others' right after the opening, in the background ([SPEC-29 §8.8](SPEC-29-sync-engine.md#88-what-is-saved)) |
+| Half of the rest: the order of the keys of every content was checked again at each reading | only when a content comes in |
+| Two indexes that nobody needed; an entry beside the version that says the same | gone ([§7.1](SPEC-29-sync-engine.md#71-cost)) |
+| Who answered two players by whisper silenced who was about to answer everybody | `CLAIM` says that it is a whisper ([§9.3](SPEC-29-sync-engine.md#93-getting-a-revision)) |
+| Messages filled by the size before the deflate left half empty; a content over 1.4 KB always alone | by what they weigh deflated |
+
+**The gear sets on three seeds.** Who comes and goes changes with the seed, and one seed had hidden how much that counts. The scenario of `Tests/test_buildkit.lua`, the typical kit, average and busiest client in B/min:
+
+| Seed | Today's sync | Before | After |
+|---|---:|---:|---:|
+| 42, the one of the test | 489; 2,766 | 629; 4,342 | 618; 1,767 |
+| 43 | 529; 4,287 | 783; 1,955 | 752; 3,494 |
+| 44 | 491; 2,876 | 726; 2,936 | 629; 2,428 |
+| average of the three | 503; 3,310 | 713; 3,078 | **666; 2,563** |
+
+So the average is **better and still over its limit of 620** on two seeds of three, and the busiest client goes over on one, as with today's sync. The reason is not waste any more: the guides of the kit (15 of 1.8 KB) are on the shelf of the pages, which a client takes whole when a page is open; today only who opens the page *Guides* asks for them. A kit costs each player about 10 KB, once. To go under the limit the guides would have to be a set of their own, asked for by their page alone. The limit is not raised.
+
+**The format.** Nothing saved or signed changed. One thing on the wire: one bit more in `CLAIM`. A copy of before M31.7 does not know it and ignores it, so the two understand each other.
+
+**Not verified.** Nothing in the game: the 7 s are of this PC, and the game's Lua may be slower. The recipes and the fullest kit on one seed. `Tests/test_sync_sim.lua`, the whole addon with 50 clients, one seed: 440 B/min against 402 on 2026-12-16 (270 against 276 with the levels), inside the 500; the short form of the engine's own test gave the same numbers as before, so it is not known whether the 440 are the seed or the earlier start of the clients. The whole suite and the long tests were not run.

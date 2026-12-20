@@ -102,7 +102,8 @@ local function put(out, v, depth, count)
 end
 
 -- Reads a canonical text back, and refuses any other spelling of the same value: doubles, keys out of order, a number
--- written in another way. So a value has one text, and a text one value.
+-- written in another way. So a value has one text, and a text one value. `count.known`: the text was looked at before, and the spelling is not
+-- looked at again (it is half of the work).
 local function take(text, at, depth, count)
 	count.nodes = count.nodes + 1
 	if count.nodes > Revision.MAX_NODES then return nil, "nodes" end
@@ -110,7 +111,7 @@ local function take(text, at, depth, count)
 	if kind == "s" then
 		local from, to, digits = find(text, "^(%d+):", at + 1)
 		local size = digits and #digits <= 7 and tonumber(digits)
-		if not from or digits ~= tostring(size) or to + size > #text then return nil, "text" end
+		if not from or not count.known and digits ~= tostring(size) or to + size > #text then return nil, "text" end
 		count.size = count.size + size + 2
 		return sub(text, to + 1, to + size), to + size + 1
 	elseif kind == "i" or kind == "d" then
@@ -123,7 +124,7 @@ local function take(text, at, depth, count)
 			v = m and tonumber(m) / 9007199254740992 * 2 ^ tonumber(e)
 			if v and (v == 0 or v == huge) and tonumber(e) < 0 then v = tonumber(m) * 2 ^ (tonumber(e) / 2) / 9007199254740992 * 2 ^ (tonumber(e) / 2) end
 		end
-		if not v or number(v) ~= word then return nil, "text" end
+		if not v or not count.known and number(v) ~= word then return nil, "text" end
 		count.size = count.size + 8
 		return v, stop + 1
 	elseif kind == "T" or kind == "F" then
@@ -139,7 +140,7 @@ local function take(text, at, depth, count)
 			local k, v
 			k, at = take(text, at, depth + 1, count)
 			if k == nil then return nil, at end
-			if before ~= nil and not keyLess(before, k) then return nil, "text" end
+			if before ~= nil and not count.known and not keyLess(before, k) then return nil, "text" end
 			before = k
 			v, at = take(text, at, depth + 1, count)
 			if v == nil then return nil, at end
@@ -151,10 +152,10 @@ local function take(text, at, depth, count)
 	return nil, "text"
 end
 
--- The value of a canonical text and its size, or nil and a reason.
-function Revision.Decode(text)
+-- The value of a canonical text and its size, or nil and a reason. `known`: a text that CheckBody said yes to, or an own one.
+function Revision.Decode(text, known)
 	if type(text) ~= "string" then return nil, "text" end
-	local count = { nodes = 0, size = 0 }
+	local count = { nodes = 0, size = 0, known = known }
 	local v, at = take(text, 1, 0, count)
 	if v == nil then return nil, at end
 	if at ~= #text + 1 then return nil, "text" end
@@ -213,7 +214,7 @@ function Revision.Body(rev)
 	if not text then return nil, "none" end
 	local body, why = opened[text], nil
 	if not body then
-		body, why = Revision.Decode(text)
+		body, why = Revision.Decode(text, true)
 		if not body then return nil, why end
 		opened[text] = body
 	end

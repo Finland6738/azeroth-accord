@@ -70,7 +70,6 @@ function Facade.New(host)
 		more = {},      -- set -> { [id] = the stamp it was given and the leaf it replaces }: of those
 		out = {},       -- set -> when its records that wait for their moment were written last
 		unsure = {},    -- set -> { [id] = record }: written here, and perhaps the right to it is not known yet
-		tags = {},      -- set -> tag -> { [id] = true }: what is shown, by the tag that the engine speaks of
 		aside = {},     -- set -> { [id] = { t, rec } }: here, and its module waits for another record to judge it
 		opening = {},   -- set -> true while its table is being made
 		mine = {},      -- set|id -> true while this client writes it: the ledger says that it changed, and Put tells it once, as "local"
@@ -201,12 +200,6 @@ local function show(self, set, id)
 		rec = choose(rec, self.parts[APART[set] or name] and self.parts[APART[set] or name][id])
 	end
 	view[id] = rec
-	local tags, tag = into(self.tags, set), Revision.Tag(set, id)
-	if rec then into(tags, tag)[id] = true
-	elseif tags[tag] then
-		tags[tag][id] = nil
-		if next(tags[tag]) == nil then tags[tag] = nil end
-	end
 	local state = nil
 	if #v.others > 0 or v.conflict or v.missing > 0 or v.waiting > 0 then
 		state = { others = #v.others, conflict = v.conflict, missing = v.missing, waiting = v.waiting }
@@ -227,8 +220,8 @@ local function show(self, set, id)
 end
 
 local function ids(self, set, fn)
-	for _, leaves in pairs(self.host.node.ledger.at[set] or {}) do
-		for leaf in pairs(leaves) do
+	for tag in pairs(self.host.node.ledger.at[set] or {}) do
+		for leaf in pairs(self.host.node.ledger:Leaves(set, tag)) do
 			local rev = self.host.node.ledger.revs[leaf]
 			if rev and rev.s == set then fn(rev.i) end
 		end
@@ -475,8 +468,9 @@ function Facade:Came(rev, sender)
 	if def and def.arrived and sender and self.host.node.host.now() - Revision.Time(rev.t) <= Facade.LIVE then self.came[rev.s .. "|" .. rev.i] = sender end
 end
 
--- The engine says that something about a record changed (the `changed` of Engine/Ledger.lua). The views are made again in slices.
-function Facade:Changed(set, tag)
+-- The engine says that something about a record changed (the `changed` of Engine/Ledger.lua). The views are made again in slices. `id`: of a
+-- record whose content has just gone.
+function Facade:Changed(set, tag, id)
 	if set == "_bind" then return self:Waited() end             -- somebody's key is known: what waited for it
 	local ledger = self.host.node.ledger
 	if set == "_endorse" or set == "_endorse!" then             -- a change of a former officer is confirmed, or not any more: that record
@@ -488,18 +482,11 @@ function Facade:Changed(set, tag)
 	end
 	if set == "_left" then return end                          -- Store:SweepLeft reads it
 	if set:sub(1, 1) == "_" then return self:All() end          -- a revoked key
-	local dirty = self.dirty[set]
-	if not dirty then dirty = {} self.dirty[set] = dirty end
-	local found = false
-	for leaf in pairs(ledger.at[set] and ledger.at[set][tag] or {}) do
-		local rev = ledger.revs[leaf]
-		if rev and rev.s == set then
-			found = true
-			if not self.mine[set .. "|" .. rev.i] then dirty[rev.i] = true end
-		end
+	local dirty = into(self.dirty, set)
+	if id then dirty[id] = true end
+	for _, rev in pairs(ledger:Contents(set, tag)) do   -- also those that no list names any more: the last version of a record
+		if rev.s == set and not self.mine[set .. "|" .. rev.i] then dirty[rev.i] = true end
 	end
-	-- the last version of a record may be gone from the tables: what is shown under this tag is looked at again
-	if not found then for id in pairs(self.tags[set] and self.tags[set][tag] or {}) do dirty[id] = true end end
 	self:Soon()
 end
 

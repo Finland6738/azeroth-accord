@@ -7,7 +7,7 @@ local function E() return AzerothAccord.Engine end
 local function contents(pc) local n = 0 for leaf in pairs(pc.ledger.revs) do if World.state().revs[leaf] then n = n + 1 end end return n end
 local function marks(pc)
 	local n = 0
-	for leaf in pairs(pc.ledger.claims) do local rev = pc.ledger.revs[leaf] if rev and rev.k == 1 then n = n + 1 end end
+	for leaf in pairs(World.claims(pc.ledger)) do local rev = pc.ledger.revs[leaf] if rev and rev.k == 1 then n = n + 1 end end
 	return n
 end
 local function leafOf(pc, i) return pc.ledger:Heads(World.setOf(i), "r" .. i)[1].leaf end
@@ -76,15 +76,15 @@ describe("deletions", function()
 				local first = leafOf(a, 6)
 				if between == "after a logout" then a:logout() eq(bodies(a, 6), "2", "what was not signed is kept") end
 				later() a:write(6, how == "deleted")
-				isNil(a.ledger.claims[first], "the signed list does not have it, and neither has this computer")
+				isNil(World.claims(a.ledger)[first], "the signed list does not have it, and neither has this computer")
 				local now = bodies(a, 6)
 				for _ = 1, 3 do
 					later() a:write(8)
 					b:pull(a, 0)
-					for _, p in ipairs(P) do eq(bodies(p, 6), how == "deleted" and "" or now) isNil(p.ledger.claims[first]) end
+					for _, p in ipairs(P) do eq(bodies(p, 6), how == "deleted" and "" or now) isNil(World.claims(p.ledger)[first]) end
 				end
 				a:logout()
-				eq(bodies(a, 6), how == "deleted" and "" or now) isNil(a.ledger.claims[first])
+				eq(bodies(a, 6), how == "deleted" and "" or now) isNil(World.claims(a.ledger)[first])
 			end)
 		end
 	end
@@ -145,7 +145,7 @@ describe("deletions", function()
 		later(390) b:write(4)
 		truthy(marks(b) >= 1, "nobody lists it, but an old confirmation could")
 		later(20) b:write(4)
-		isNil(b.ledger.claims[leafOf2], "the mark of the page without an end is gone")
+		isNil(World.claims(b.ledger)[leafOf2], "the mark of the page without an end is gone")
 		later(60) b:write(4)
 		eq(marks(b), 0, "and the other one after the last day of what it names: a's list still has it")
 	end)

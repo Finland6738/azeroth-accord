@@ -24,7 +24,8 @@
 -- brought up by the steps of Vault.STEPS.
 --
 -- Check (at login, in slices): every list is compared with its own fingerprints and every revision with its leaf. What is
--- damaged is set aside and counted; the others still have it, and the next comparison asks for it again.
+-- damaged is set aside and counted; the others still have it, and the next comparison asks for it again. Before the modules know their guild
+-- only the own lists are compared, and of the others' the shape is looked at: the fingerprints are the longest part of a login (M31.7).
 local ADDON_NAME, ns = ...
 ns = ns or {}
 ns.Engine = ns.Engine or {}
@@ -78,41 +79,58 @@ function Vault.Guild(key, create)
 	return g
 end
 
+-- Compares the lists (`only`: of this writer) with their own fingerprints and sets the damaged ones aside. `gone(writer, shelf)` is told where.
+-- The guild may be open already, and others may come meanwhile.
+function Vault.Lists(g, yield, gone, only)
+	local todo = {}
+	for writer, shelves in pairs(g.seals) do for shelf in pairs((only or writer) == writer and shelves or {}) do todo[#todo + 1] = { writer, shelf } end end
+	for _, at in ipairs(todo) do
+		local writer, shelf, bad, good = at[1], at[2], {}, {}
+		for _, seal in ipairs(g.seals[writer] and g.seals[writer][shelf] or {}) do
+			local ok, prints = Seal.CheckShape(seal, yield)
+			for i = 1, ok and 2 ^ seal.L.k or 0 do if seal.L.q[i] ~= prints[i] then ok = false end end
+			if not ok or seal.d ~= Seal.Known(seal.f, seal.p, seal.o, yield) then bad[seal] = true end
+		end
+		local shelves = g.seals[writer]
+		if shelves and next(bad) then
+			for _, seal in ipairs(shelves[shelf] or {}) do if not bad[seal] then good[#good + 1] = seal end end
+			shelves[shelf] = #good > 0 and good or nil
+			gone(writer, shelf)
+		end
+	end
+end
+
 -- Looks at the lists and at some of the revisions of a guild. Returns { lists = n, revisions = n, hurt = { [writer] = { [shelf] =
 -- true } } } of what was set aside. For the own key the caller then calls Writer:Forget: what that list knew is not known now.
--- `g.looked` is where the next login goes on. `lists`: only the lists, and Vault.Leaves later, when the guild is open already.
-function Vault.Check(g, yield, lists)
+-- `g.looked` is where the next login goes on. `own`, a writer: only what has to be known to open the guild, and Vault.Lists and Vault.Leaves
+-- later, when it is open.
+function Vault.Check(g, yield, own)
 	local out = { lists = 0, revisions = 0, hurt = {} }
-	for writer, shelves in pairs(g.seals) do
+	local function hurt(writer, shelf)
+		out.lists, out.hurt[writer] = out.lists + 1, out.hurt[writer] or {}
+		out.hurt[writer][shelf] = true
+	end
+	for writer, shelves in pairs(g.seals) do   -- what has not the shape of a list, or of a revision, would stop who reads the file
 		if type(shelves) ~= "table" or not Bytes.IsText(writer, Revision.WRITER) then g.seals[writer] = nil out.lists = out.lists + 1
 		else
 			for shelf, open in pairs(shelves) do
 				local good = {}
 				for _, seal in pairs(type(open) == "table" and open or {}) do
-					local ok, prints = Seal.CheckShape(seal, yield)
-					ok = ok and seal.w == writer and seal.h == shelf and type(seal.L.q) == "table"
-					for i = 1, ok and 2 ^ seal.L.k or 0 do if seal.L.q[i] ~= prints[i] then ok = false end end
-					if ok and seal.d ~= Seal.Known(seal.f, seal.p, seal.o, yield) then ok = false end
-					if ok then good[#good + 1] = seal
-					else
-						out.lists = out.lists + 1
-						out.hurt[writer] = out.hurt[writer] or {}
-						out.hurt[writer][shelf] = true
-					end
-					if yield then yield() end
+					if Seal.CheckShape(seal, yield, true) and seal.w == writer and seal.h == shelf then good[#good + 1] = seal else hurt(writer, shelf) end
 				end
 				shelves[shelf] = Sets.SHELF[shelf] and #good > 0 and good or nil
 			end
-			if next(shelves) == nil then g.seals[writer] = nil end
 		end
 	end
+	Vault.Lists(g, yield, hurt, own)
+	for writer, shelves in pairs(g.seals) do if next(shelves) == nil then g.seals[writer] = nil end end
 	local n = 0
-	for leaf, rev in pairs(g.revs) do   -- what has not the shape of a revision would stop who reads the file
+	for leaf, rev in pairs(g.revs) do
 		if type(leaf) ~= "string" or not Revision.Check(rev) then g.revs[leaf] = nil out.revisions = out.revisions + 1 end
 		n = n + 1
 		if yield and n % 50 == 0 then yield() end
 	end
-	if not lists then out.revisions = out.revisions + Vault.Leaves(g, yield) end
+	if not own then out.revisions = out.revisions + Vault.Leaves(g, yield) end
 	return out
 end
 

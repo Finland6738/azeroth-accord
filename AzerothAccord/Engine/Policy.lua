@@ -85,7 +85,7 @@ end
 -- `blank(rev)`, for "review": true for a version that nobody wrote (a default page of the handbook, as the addon makes it). It gives way
 -- to any other one, a deletion too, and of two of them the newest is shown: there is nothing to choose.
 function Policy.View(ledger, set, id, better, known, blank)
-	local heads, info = ledger:Heads(set, id)
+	local heads, info, good = ledger:Heads(set, id)
 	local policy = Sets.Policy(set, id)
 	local out = { missing = info.missing, waiting = info.waiting, refused = info.refused, others = {}, conflict = false }
 	if #heads == 0 then return out end
@@ -100,7 +100,7 @@ function Policy.View(ledger, set, id, better, known, blank)
 	local live, best = values(heads), nil
 	if policy == "append" then
 		-- also one that a later one names: the first is never replaced, only removed by a mark
-		local all = values(ledger:Good(set, id))
+		local all = values(ledger:Good(set, id, good))
 		if better then table.sort(all, function(a, b) return Ledger.Newest(a, b) end) end
 		best = better and winner(all, better) or first(set, all)
 		live = {}
