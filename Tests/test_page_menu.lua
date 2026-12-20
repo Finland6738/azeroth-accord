@@ -480,7 +480,7 @@ describe("the views inside a page (SPEC-10 Q300)", function()
 	local WITH = {
 		bank = { view = "BankView", menu = "menu", sections = { "tabs", "requests", "inbox", "log", "donations", "money" } },
 		reputation = { view = "ReputationView", menu = "menu", sections = { "likes", "social", "groups", "new" } },
-		progress = { view = "ProgressView", menu = "modes", sections = { "reps", "currencies", "quests" } },
+		progress = { view = "ProgressView", menu = "modes", sections = { "reps", "currencies", "quests", "raids" } },
 		overtime = { view = "OverTimeView", menu = "modes", sections = { "gold", "played" } },
 		partners = { view = "PartnersView", menu = "modes", sections = { "guildmates", "graph", "stats" } },
 		todo = { view = "TodoView", menu = "modes", sections = { "tasks", "reminders" } },
