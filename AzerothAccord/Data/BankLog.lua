@@ -16,6 +16,11 @@
 -- guildmates, or by one guildmate in two visits, is one entry; two identical events that the game shows as two entries in
 -- one capture are two (an entry counts as often as the capture that saw it most, never the sum; Log.Merge).
 --
+-- Who saw an entry (review I-26, #521): the merge keeps, for each entry, the guildmates whose record has it (`by`, the GUIDs
+-- of the authors, from the merge itself: no new field, no new traffic). The union of the logs is trusted, and a modified
+-- client could write an entry nobody else saw; the player sees how many guildmates' clients saw each one (Log:SeenBy). One
+-- is normal for a fresh entry or for a tab that few ranks can read: the words accuse nobody.
+--
 -- Who may see what: the entries of a tab follow the rank rule of the snapshots of that tab (Bank:CanSee); the money log and
 -- the donations list are visible to every member (SPEC-10 Q5 proposal, one switch: BankLog.DONATIONS_VISIBLE_TO).
 --
@@ -132,21 +137,47 @@ local function unitOf(t)
 end
 
 -- The times of one event in two lists, both in time order: the times within one bucket are one, with the earlier time.
-local function mergeTimes(a, b)
-	local times, i, j = {}, 1, 1
+-- `aw` and `bw`, when given, are the witnesses of each time (a list of author GUIDs per time, parallel to the times); the
+-- second list is that of one author, `who`. Returns the times and, when asked, the witnesses of each. A list of witnesses
+-- is shared as long as it is not changed: the one of a single author is made once per list, a union makes a new one.
+local function withWitness(w, who)
+	for i = 1, #w do if w[i] == who then return w end end
+	local out = {}
+	for i = 1, #w do out[i] = w[i] end
+	out[#out + 1] = who
+	return out
+end
+
+local function mergeTimes(a, b, aw, who)
+	local times, wit, i, j = {}, aw and {} or nil, 1, 1
+	local single = who and { who } or nil
 	while i <= #a and j <= #b do
 		local ta, tb = a[i], b[j]
 		if math.abs(ta - tb) <= max(unitOf(ta), unitOf(tb)) then
-			times[#times + 1] = min(ta, tb); i = i + 1; j = j + 1
+			times[#times + 1] = min(ta, tb)
+			if wit then wit[#times] = withWitness(aw[i], who) end
+			i = i + 1; j = j + 1
 		elseif ta < tb then
-			times[#times + 1] = ta; i = i + 1
+			times[#times + 1] = ta
+			if wit then wit[#times] = aw[i] end
+			i = i + 1
 		else
-			times[#times + 1] = tb; j = j + 1
+			times[#times + 1] = tb
+			if wit then wit[#times] = single end
+			j = j + 1
 		end
 	end
-	while i <= #a do times[#times + 1] = a[i]; i = i + 1 end
-	while j <= #b do times[#times + 1] = b[j]; j = j + 1 end
-	return times
+	while i <= #a do
+		times[#times + 1] = a[i]
+		if wit then wit[#times] = aw[i] end
+		i = i + 1
+	end
+	while j <= #b do
+		times[#times + 1] = b[j]
+		if wit then wit[#times] = single end
+		j = j + 1
+	end
+	return times, wit
 end
 
 -- The merge of lists of entries (the same events seen in several captures, or by several guildmates): an entry counts as
@@ -154,8 +185,10 @@ end
 -- agree and their times are within one bucket (the game's own times are coarse and shift by an hour or a day from one
 -- capture to the next); the merged entry keeps the earlier time. The lists are taken in the order given, each event on its
 -- own, in one pass: the result is that of merging them two at a time, without building a whole log at each step.
--- `tab`, when given, is written in every entry returned.
-function Log.MergeAll(lists, tab)
+-- `tab`, when given, is written in every entry returned. `authors`, when given, is the author of each list (the GUID of the
+-- guildmate whose record it is): every entry returned then carries `by`, the authors of the lists that have it (each once,
+-- in the order of the lists; shared with other entries, only read), the witnesses of that event.
+function Log.MergeAll(lists, tab, authors)
 	local groups, all = {}, {}
 	for l = 1, #lists do
 		local touched = {}
@@ -173,16 +206,27 @@ function Log.MergeAll(lists, tab)
 			end
 			g.add[#g.add + 1] = e.t
 		end
+		local who = authors and authors[l]
+		local single = who and { who } or nil
 		for _, g in ipairs(touched) do
 			sort(g.add)
-			g.times = g.times and mergeTimes(g.times, g.add) or g.add
+			if g.times then
+				g.times, g.wit = mergeTimes(g.times, g.add, g.wit, who)
+			else
+				g.times = g.add
+				if who then
+					g.wit = {}
+					for k = 1, #g.add do g.wit[k] = single end
+				end
+			end
 			g.add = nil
 		end
 	end
 	local out = {}
 	for _, g in ipairs(all) do
-		for _, t in ipairs(g.times) do
-			out[#out + 1] = { tab = tab, kind = g.kind, name = g.name, itemID = g.itemID, count = g.count, t = t }
+		for k, t in ipairs(g.times) do
+			out[#out + 1] = { tab = tab, kind = g.kind, name = g.name, itemID = g.itemID, count = g.count, t = t,
+				by = g.wit and g.wit[k] or nil }
 		end
 	end
 	sortNewest(out)
@@ -259,13 +303,14 @@ local function mergeRecords(records)
 	local ids, texts, list = {}, {}, {}
 	local i = 1
 	while i <= #records do
-		local tab, lists = records[i].tab, {}
+		local tab, lists, authors = records[i].tab, {}, {}
 		while records[i] and records[i].tab == tab do
 			lists[#lists + 1] = entriesOf(records[i])
+			authors[#lists] = records[i].author
 			ids[i], texts[i] = records[i].id, records[i].e
 			i = i + 1
 		end
-		for _, e in ipairs(Log.MergeAll(lists, tab)) do list[#list + 1] = e end
+		for _, e in ipairs(Log.MergeAll(lists, tab, authors)) do list[#list + 1] = e end
 	end
 	sortNewest(list)
 	return { ids = ids, texts = texts, list = list }
@@ -299,6 +344,31 @@ function Log:Entries(opts)
 	local out = {}
 	for i = 1, #held.list do out[i] = held.list[i] end
 	return out
+end
+
+-- Who saw an entry (#521): { n, names, more } for an entry of Log:Entries. `n` counts the PLAYERS, not the characters (the
+-- records of the characters of one account, Accounts:AccountKey, are one client's view); `names` are the ones the roster
+-- knows (the main of the account when it is in the guild), `more` the others (they left the guild, or the roster has not
+-- read them yet). Nothing is said of whether the entry is true: one witness is normal for a fresh entry.
+function Log.SeenBy(e)
+	local by = type(e) == "table" and e.by or nil
+	if type(by) ~= "table" then return { n = 0, names = {}, more = 0 } end
+	local R, A = ns.Roster, ns.Accounts
+	local seen, names, n, more = {}, {}, 0, 0
+	for _, guid in ipairs(by) do
+		local key = A and A:AccountKey(guid) or guid
+		if not seen[key] then
+			seen[key] = true
+			n = n + 1
+			local c = R and R:ByGUID(guid)
+			local main = c and A and A:MainOf(guid)
+			if main and not main.hint and main.guid ~= guid then c = R:ByGUID(main.guid) or c end
+			local name = c and not c.notInGuild and (c.short or c.name) or nil
+			if name then names[#names + 1] = name else more = more + 1 end
+		end
+	end
+	sort(names, function(x, y) return ns.Normalize.Collate(x, y) < 0 end)
+	return { n = n, names = names, more = more }
 end
 
 ---------------------------------------------------------------------------------------------------------------------

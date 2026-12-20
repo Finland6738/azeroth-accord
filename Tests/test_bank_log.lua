@@ -255,6 +255,48 @@ describe("the merged log of the guild", function()
 		eq(entries[1].name, "Cat"); eq(entries[1].tab, 1)
 	end)
 
+	it("says which guildmates' records have each entry (#521)", function()
+		local t = math.floor((GetServerTime() - 10 * HOUR) / HOUR) * HOUR
+		logRec(BOB, 1, { entry("deposit", "Bob", LINEN, 20, t), entry("withdraw", "Ann", POTION, 3, t - 5 * HOUR) })
+		logRec(ANN, 1, { entry("deposit", "Bob", LINEN, 20, t + HOUR), entry("deposit", "Cat", POTION, 1, t + 2 * HOUR) })
+		local byName = {}
+		for _, e in ipairs(Log():Entries()) do byName[e.name .. e.kind] = e end
+		eq(#byName["Bobdeposit"].by, 2)                 -- the same event in two records: two witnesses, one entry
+		eq(#byName["Annwithdraw"].by, 1); eq(byName["Annwithdraw"].by[1], BOB)
+		eq(#byName["Catdeposit"].by, 1); eq(byName["Catdeposit"].by[1], ANN)
+		eq(Log().SeenBy(byName["Bobdeposit"]).n, 2)
+		local one = Log().SeenBy(byName["Catdeposit"])
+		eq(one.n, 1); eq(one.names[1], "Ann")
+	end)
+
+	it("two equal events: each one has the witnesses of the lists that have it", function()
+		local t = math.floor((GetServerTime() - 10 * HOUR) / HOUR) * HOUR
+		logRec(BOB, 1, { entry("deposit", "Bob", LINEN, 5, t), entry("deposit", "Bob", LINEN, 5, t) })
+		logRec(ANN, 1, { entry("deposit", "Bob", LINEN, 5, t) })
+		local entries = Log():Entries()
+		eq(#entries, 2)
+		table.sort(entries, function(a, b) return #a.by > #b.by end)
+		eq(#entries[1].by, 2); eq(#entries[2].by, 1); eq(entries[2].by[1], BOB)
+	end)
+
+	it("the characters of one account are one witness", function()
+		account(BOB, { BOB, BOBALT }, "BOBTOKEN"); account(BOBALT, { BOBALT, BOB }, "BOBTOKEN")
+		local t = math.floor((GetServerTime() - 10 * HOUR) / HOUR) * HOUR
+		logRec(BOB, 1, { entry("deposit", "Bob", LINEN, 5, t) })
+		logRec(BOBALT, 1, { entry("deposit", "Bob", LINEN, 5, t) })
+		logRec(ANN, 1, { entry("deposit", "Bob", LINEN, 5, t) })
+		local e = Log():Entries()[1]
+		eq(#e.by, 3)
+		eq(Log().SeenBy(e).n, 2)
+	end)
+
+	it("a witness the roster does not know is counted, not named", function()
+		local t = math.floor((GetServerTime() - 10 * HOUR) / HOUR) * HOUR
+		logRec("Player-1-0000FFFF", 1, { entry("deposit", "Bob", LINEN, 5, t) })
+		local seen = Log().SeenBy(Log():Entries()[1])
+		eq(seen.n, 1); eq(#seen.names, 0); eq(seen.more, 1)
+	end)
+
 	it("a log of a tab above this rank is not shown, the money log is", function()
 		logRec(OFF, 2, { entry("deposit", "Bob", LINEN, 20, 3600) }, { rank = 1, restricted = true })
 		logRec(OFF, 3, { entry("deposit", "Bob", LINEN, 20, 7200) }, { rank = 2 })
@@ -415,6 +457,25 @@ describe("the log, donations and money modes", function()
 		eq(#shown(f.table.rows), 1)
 	end)
 
+	it("the log says how many guildmates saw an entry, and which ones, without accusing anybody (#521)", function()
+		world()
+		logRec(ANN, 1, { entry("deposit", "Bob", LINEN, 20, math.floor((GetServerTime() - 3 * HOUR) / HOUR) * HOUR) })
+		A().Bus:Emit("STORE_CHANGED", "bank", ANN .. ":log:1", "remote")
+		Mock.Slash("/accord bank")
+		V():SetMode("log")
+		local f = V().modes.log.frame
+		local rows = shown(f.table.rows)
+		eq(rows[1].cells.seen:GetText(), "2")          -- Bob's deposit: in the records of Bob and of Ann
+		eq(rows[2].cells.seen:GetText(), "1")
+		local tip = A().BankLogView.SeenTip(rows[1].data)
+		eq(tip[1], "Seen by 2 guildmate(s)")
+		eq(tip[2].text, "Ann"); eq(tip[3].text, "Bob")
+		local one = A().BankLogView.SeenTip(rows[2].data)
+		eq(one[1], "Seen by 1 guildmate(s)")
+		eq(one[#one].text, "One is normal for a recent entry or a tab that few ranks can read.")
+		eq(#one, 3, "the only witness, and the note that one is normal")
+	end)
+
 	it("the donations list ranks accounts and the buttons change the window and the order", function()
 		world()
 		Mock.Slash("/accord bank")
@@ -439,7 +500,7 @@ describe("the log, donations and money modes", function()
 		local f = V().modes.log.frame
 		local titles = {}
 		for i, b in ipairs(f.table.heads) do titles[i] = b.label:GetText() end
-		deepEq(titles, { "WHEN", "TAB", "WHO", "WHAT", "ITEM OR AMOUNT" })
+		deepEq(titles, { "WHEN", "TAB", "WHO", "WHAT", "ITEM OR AMOUNT", "" })   -- the last header is an icon: who saw it (#521)
 		local who
 		for _, b in ipairs(f.table.heads) do if b.col.id == "name" then who = b end end
 		who:Click()

@@ -21,6 +21,8 @@
 --   the other flexible columns share the rest, #389; on a person column it replaces Widgets.NameWidth()) } }
 -- opts: { rowHeight (32), headerHeight (32), pool (rows made, 40), maxPool (100), emptyText, onRowClick(data, row),
 --   rowSetup(row) (a row is created), rowUpdate(row, data) (a row is filled),
+--   rowTip(data) -> a tooltip content (#521: the lines of the row's own tooltip, e.g. who saw a bank log entry; the cells that
+--   the client cut with dots follow as secondary lines) or nil,
 --   member(data) -> a GUID or a name, or a list of them (review U-06: the members the row shows or names. A left click
 --   opens the member card of the first that has one, unless onRowClick gives the row a meaning of its own; a right click
 --   opens the row's menu), menu(data, row) -> Widgets.Menu items (the row's own actions, over the card, Whisper and
@@ -489,7 +491,12 @@ function Widgets.DataTable(parent, columns, opts)
 		r:SetScript("OnEnter", function(self)
 			Widgets.SetState(self.hover, "hover")
 			local cut = t.CutTexts(self)
-			if #cut > 0 and Widgets.Tooltip then
+			local own = opts.rowTip and self.data and opts.rowTip(self.data) or nil
+			if own and Widgets.Tooltip then
+				for _, text in ipairs(cut) do own[#own + 1] = { text = text, token = "text-3" } end
+				Widgets.Tooltip.Show(self, own)
+				self.cutTip = true
+			elseif #cut > 0 and Widgets.Tooltip then
 				cut.title = false   -- the whole texts, all alike: none of them is a title (#391)
 				Widgets.Tooltip.Show(self, cut)
 				self.cutTip = true

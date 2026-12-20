@@ -49,6 +49,7 @@ local LAZY = {
 	when = function(row) return ns.Shell and ns.Shell.Ago(max(0, now() - row.t)) or "" end,
 	text = function(row) return Mode.KindText(row.kind) end,
 	detail = detailOf,
+	seen = function(row) return ns.BankLog.SeenBy(row) end,   -- #521: how many guildmates' clients saw it, and which
 }
 local lazyRow = { __index = function(row, key)
 	local make = LAZY[key]
@@ -58,7 +59,8 @@ local lazyRow = { __index = function(row, key)
 	return v
 end }
 
--- The merged log as rows: { when (text), tab, tabName, name, kind, text, detail, t, itemID, count }. opts.search filters
+-- The merged log as rows: { when (text), tab, tabName, name, kind, text, detail, t, itemID, count, by (the guildmates
+-- whose records have the entry, #521) }. opts.search filters
 -- by name, item name or kind text. `yield` (a job of the executor, M25.2): called between two entries.
 function Mode.LogRows(opts, yield)
 	opts = opts or {}
@@ -70,7 +72,7 @@ function Mode.LogRows(opts, yield)
 	local out = {}
 	for _, e in ipairs(Log:Entries()) do
 		if yield then yield() end
-		local row = setmetatable({ t = e.t, tab = e.tab, name = e.name, kind = e.kind, itemID = e.itemID, count = e.count,
+		local row = setmetatable({ t = e.t, tab = e.tab, name = e.name, kind = e.kind, itemID = e.itemID, count = e.count, by = e.by,
 			tabName = e.tab == Log.MONEY_TAB and L["BANKLOG_MONEY"] or (tabNames[e.tab] or L["BANK_TAB_N"]:format(e.tab)) }, lazyRow)
 		if query == "" or Fold(e.name):find(query, 1, true) or Fold(row.detail):find(query, 1, true)
 			or Fold(row.text):find(query, 1, true) then
@@ -78,6 +80,20 @@ function Mode.LogRows(opts, yield)
 		end
 	end
 	return out
+end
+
+-- The tooltip of a row (#521): how many guildmates saw the entry and which ones, at most SEEN_NAMES; and, for one only, that
+-- this is normal. Nothing that accuses: it counts the clients whose log this client holds.
+Mode.SEEN_NAMES = 8
+function Mode.SeenTip(row)
+	local seen = row.seen
+	if not seen or seen.n == 0 then return nil end
+	local tip = { L["BANKLOG_SEEN_N"]:format(seen.n) }
+	for i = 1, min(#seen.names, Mode.SEEN_NAMES) do tip[#tip + 1] = { text = seen.names[i], token = "text-2" } end
+	local rest = max(0, #seen.names - Mode.SEEN_NAMES) + seen.more
+	if rest > 0 then tip[#tip + 1] = { text = L["BANKLOG_SEEN_MORE"]:format(rest), token = "text-2" } end
+	if seen.n == 1 then tip[#tip + 1] = { text = L["BANKLOG_SEEN_ONE_NOTE"], token = "text-3" } end
+	return tip
 end
 
 function Mode.DonationRows()
@@ -100,7 +116,7 @@ local function listMode(def)
 		local top = 4
 		if def.toolbar then top = def.toolbar(f) end
 		f.table = Widgets.DataTable(f, def.columns, { rowHeight = View.ROW_HEIGHT, pool = 14, maxPool = 60,
-			sort = def.sort, memory = def.memory, prepare = def.prepare, onSorted = def.onSorted, emptyIcon = def.icon,
+			sort = def.sort, memory = def.memory, prepare = def.prepare, rowTip = def.rowTip, onSorted = def.onSorted, emptyIcon = def.icon,
 			member = function(d) return d.name end })   -- the three lists name who (review U-06)
 		f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -top)
 		f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
@@ -138,7 +154,14 @@ local logMode = listMode({
 			token = function(d) return d.kind == "withdraw" and "err" or (d.kind == "deposit" and "ok" or "text-3") end },
 		{ id = "detail", title = L["BANKLOG_COL_DETAIL"], flex = 1, text = field("detail"),
 			token = function() return "text-2" end },
+		-- who saw the entry (#521, review I-26): the union of the logs is trusted, so the player sees how many guildmates'
+		-- clients had it. One is normal for a fresh entry: the number stands out only by its tone, never by a word
+		{ id = "seen", title = L["BANKLOG_COL_SEEN"], tip = L["BANKLOG_SEEN_TIP"], headIcon = "visibility", width = 56,
+			align = "RIGHT", mono = true, value = function(d) return d.seen.n end, text = function(d) return tostring(d.seen.n) end,
+			token = function(d) return d.seen.n > 1 and "text-3" or "text-1" end },
 	},
+	-- the tooltip of a row says who saw the entry
+	rowTip = function(d) return Mode.SeenTip(d) end,
 	sort = { id = "when", desc = true }, memory = "bank.log", icon = "receipt_long",
 	rows = function(yield) return Mode.LogRows({ search = View.search }, yield) end,
 	empty = function() return View.search ~= "" and L["BANK_NO_MATCH"] or L["BANKLOG_EMPTY"] end,

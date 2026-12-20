@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **The bank log says how many guildmates saw each entry** ([#521](https://github.com/Finland6738/azeroth-accord/issues/521), review I-26, [SPEC-08 §8](docs/specs/SPEC-08-guild-bank.md#8-logs-donations-and-money-databanklua-uibanklua-m54)). The log is the union of what every guildmate's addon read, and a modified client could add a deposit that nobody saw. The last column of the **Log** (an eye icon) is the number of players whose record has the entry, and the row's tooltip lists them. One is shown in the plain colour and two or more in the muted one; the words accuse nobody, and the tooltip says that one is normal for a fresh entry or a tab that few ranks can read.
+  - **No new shared data and no line of the sync engine**: the witnesses were already in the records, one per author, which the engine signs. Only a client's own merge keeps who has what. A client of `v0.30.0` and the new engine are not touched.
+  - One new option for tables (`rowTip`, the row's own tooltip) and five texts in nine languages. Checklist for the game: [docs/checklists/issue-521-bank-log-seen.md](docs/checklists/issue-521-bank-log-seen.md) (rows with a guildmate are marked).
+
 ### Changed
 
 - **The shared blacklist is specified and waits for the owner** (documents and images only, [#751](https://github.com/Finland6738/azeroth-accord/issues/751), [SPEC-31](docs/specs/SPEC-31-shared-blacklist.md), [ADR 0051](docs/adr/0051-blacklist-notes-shared-with-the-guild-one-by-one.md) *Proposed*, [M33](docs/roadmap/M33-shared-blacklist.md)). Nothing in the addon changes: the blacklist is private and never sent, as [ADR 0036](docs/adr/0036-personal-extra-blacklist-and-histories-stay-on-this-computer.md) says.
