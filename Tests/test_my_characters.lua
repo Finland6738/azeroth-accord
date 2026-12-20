@@ -258,6 +258,24 @@ describe("the page", function()
 		isNil(row.mailAt, "the mail was never opened")
 	end)
 
+	it("keeps the item level of every character here, with its age, also outside the guild (#504)", function()
+		Mock.player.itemLevel = 61
+		Mock.Advance(15)
+		local row = byGUID(My():Rows())[ME]
+		eq(row.il, 61); truthy(row.ilAt)
+		eq(V().ItemLevelText(row), "61")
+		asHorde(10)
+		Mock.player.itemLevel = 30
+		Mock.Advance(15)
+		local rows = byGUID(My():Rows())
+		eq(rows[HORDE].il, 30, "an alt outside the guild has its own value")
+		eq(rows[ME].il, 61, "the first character keeps its last reading")
+		truthy(rows[ME].ilAt < rows[HORDE].ilAt, "each with its own time")
+		isNil(A().Store:Get("accounts", HORDE), "the guild's record was not written for it")
+		eq(V().ItemLevelText({}), "Never read", "never read says so, not 0")
+		eq(V().AgeToken(rows[ME].ilAt, A().Compat.ServerTime() + 8 * DAY), "warn")
+	end)
+
 	it("estimates the rest of a character not logged in", function()
 		Mock.Advance(5)
 		asHorde(10)
@@ -285,7 +303,7 @@ describe("the page", function()
 		eq(tbl:GetData()[1].guid, ME)
 		tbl:SortBy("gold", false)
 		eq(tbl:GetData()[1].guid, HORDE)
-		for _, id in ipairs({ "name", "level", "faction", "realm", "guild", "bags", "bank", "mail", "profs", "rest", "seen" }) do
+		for _, id in ipairs({ "name", "level", "il", "faction", "realm", "guild", "bags", "bank", "mail", "profs", "rest", "seen" }) do
 			tbl:SortBy(id, false)
 		end
 		eq(#Mock.errors, 0)

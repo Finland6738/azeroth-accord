@@ -7,7 +7,7 @@
 -- tooltip of a row gives the age of every part with what to do for one never read. A click selects a row: Hide (Show
 -- for a hidden one) and Delete (a second click confirms; never the logged-in character) act on it; the chip Show hidden
 -- lists the hidden ones too. Everything here stays on this computer (SPEC-23 PER-01).
---   View.NameText(row), .LevelText, .FactionText, .GuildText, .GoldText, .BagsText, .BankText, .MailText, .ProfsText, .RestText, .SeenText
+--   View.NameText(row), .LevelText, .ItemLevelText, .FactionText, .GuildText, .GoldText, .BagsText, .BankText, .MailText, .ProfsText, .RestText, .SeenText
 --   View.AgeToken(at, t)      "warn" older than 7 days, "text-3" never read, else nil
 --   View.TipLines(row)        the tooltip: race and class, then each part with its age
 --   View.TotalText(rows)      "Total: 12g 34s · 3 characters"
@@ -28,7 +28,7 @@ View.FOOT_HEIGHT = 40
 View.OLD_DAYS = 7          -- a part older than this has the warning colour (SPEC-23 §5, Q110)
 View.AGE_TICK = 60
 -- what to do for a part never read (SPEC-23 §5)
-View.HOW = { bank = "MYCH_HOW_BANK", mail = "MYCH_HOW_MAIL", recipes = "MYCH_HOW_RECIPES" }
+View.HOW = { il = "MYCH_HOW_IL", bank = "MYCH_HOW_BANK", mail = "MYCH_HOW_MAIL", recipes = "MYCH_HOW_RECIPES" }
 
 View.search = ""
 View.showHidden = false
@@ -59,6 +59,12 @@ function View.NameText(row)
 end
 
 function View.LevelText(row) return row.level and tostring(row.level) or "?" end
+
+-- The average item level read by this computer (#504); never the guild's value: it works without a guild too.
+function View.ItemLevelText(row)
+	if type(row.il) ~= "number" then return L["MYCH_NEVER"] end
+	return tostring(row.il)
+end
 
 function View.FactionText(row)
 	if row.faction == "Alliance" then return L["MYCH_ALLIANCE"] end
@@ -137,7 +143,7 @@ function View.TotalText(rows)
 	return text
 end
 
-local PART_LABEL = { money = "MYCH_PART_MONEY", slots = "MYCH_PART_SLOTS", bags = "MYCH_PART_BAGS",
+local PART_LABEL = { il = "MYCH_PART_IL", money = "MYCH_PART_MONEY", slots = "MYCH_PART_SLOTS", bags = "MYCH_PART_BAGS",
 	bank = "MYCH_PART_BANK", mail = "MYCH_PART_MAIL", profs = "MYCH_PART_PROFS", recipes = "MYCH_PART_RECIPES",
 	rest = "MYCH_PART_REST", cooldowns = "MYCH_PART_COOLDOWNS", saved = "MYCH_PART_SAVED",
 	reps = "MYCH_PART_REPS", currencies = "MYCH_PART_CURRENCIES", quests = "MYCH_PART_QUESTS" }
@@ -278,6 +284,8 @@ local function columns()
 			end }),
 		col("level", "MYCH_COL_LEVEL", { width = 48, align = "RIGHT", mono = true, text = View.LevelText,
 			value = function(r) return r.level end, token = function() return "text-1" end }),
+		col("il", "MYCH_COL_IL", { width = 72, align = "RIGHT", mono = true, text = View.ItemLevelText,
+			value = function(r) return r.il end, token = aged(function(r) return r.ilAt end, "text-1") }),
 		col("faction", "MYCH_COL_FACTION", { width = 80, text = View.FactionText, token = function() return "text-2" end }),
 		col("realm", "MYCH_COL_REALM", { width = 80, text = function(r) return escape(r.realm or "?") end,
 			value = function(r) return r.realm end, token = function() return "text-2" end }),
@@ -288,7 +296,7 @@ local function columns()
 			value = function(r) return r.money end, token = aged(function(r) return r.moneyAt end, "text-1") }),
 		col("bags", "MYCH_COL_BAGS", { width = 64, align = "RIGHT", mono = true, text = View.BagsText,
 			value = function(r) return r.free end, token = aged(function(r) return r.slotsAt end, "text-2") }),
-		col("bank", "MYCH_COL_BANK", { width = 64, align = "RIGHT", mono = true, text = View.BankText,
+		col("bank", "MYCH_COL_BANK", { width = 72, align = "RIGHT", mono = true, text = View.BankText,
 			value = function(r) return r.bankFree end, token = aged(function(r) return r.bankAt end, "text-2") }),
 		col("mail", "MYCH_COL_MAIL", { width = 84, text = function(r) return View.MailText(r) end,
 			value = function(r) return r.mailAt end, token = aged(function(r) return r.mailAt end, "text-2") }),

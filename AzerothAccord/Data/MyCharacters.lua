@@ -21,7 +21,7 @@
 --                               money, rest and all take `leaving` (logout): an empty answer never replaces a good one
 --   My:RecipesRead(read)        a profession window was read (RecipeScan): its count of learned recipes
 --   My:Rows(opts)               Characters:List(opts) with the parts: row.money, row.moneyAt, row.free, row.slots,
---                               row.slotsAt, row.bankFree, row.bankSlots, row.bankAt (the bank, only when it was read, #514), row.mailAt, row.profs = { { id, name, rank, maxRank, primary, recipes, recipesAt } },
+--                               row.slotsAt, row.bankFree, row.bankSlots, row.bankAt (the bank, only when it was read, #514), row.mailAt, row.il, row.ilAt (the average item level read here, #504), row.profs = { { id, name, rank, maxRank, primary, recipes, recipesAt } },
 --                               row.profsAt, row.rest, row.restAt, row.mailMoney, row.mailMoneyAt (#453), row.ages (Characters:Ages); the demo's invented rows
 --   My.Total(rows)              the copper of those rows, how many of them have never had their gold read, and the copper
 --                               waiting in their mail (not part of the first)
@@ -267,6 +267,9 @@ local function fill(row, R)
 				recipes = rec and num(rec.n), recipesAt = rec and num(rec.at) }
 		end
 	end
+	local il, ilAt = R:Part(row.guid, "il")   -- #504: the local reading, never the `il` of the guild's record
+	row.il = il and ns.ItemLevel and ns.ItemLevel.Valid(il.v) or nil
+	row.ilAt = row.il and ilAt or nil
 	local rest, restAt = R:Part(row.guid, "rest")
 	row.rest, row.restAt = rest, rest and restAt
 	if ns.Inventory then
@@ -308,12 +311,15 @@ local function demoRows()
 	}
 	rows[1].bankFree, rows[1].bankSlots, rows[1].bankAt = 41, 98, t - 2 * 86400
 	rows[1].mailAt = t - 3600
+	rows[1].il, rows[1].ilAt = 62, t
+	rows[2].il, rows[2].ilAt = 31, t - 3 * 86400
+	rows[3].il, rows[3].ilAt = 55, t - 12 * 86400
 	rows[3].bankFree, rows[3].bankSlots, rows[3].bankAt = 6, 98, t - 12 * 86400
 	for _, r in ipairs(rows) do
 		r.demo = true
 		r.ages = { { part = "money", at = r.moneyAt }, { part = "slots", at = r.slotsAt }, { part = "bags", at = r.slotsAt },
 			{ part = "bank", at = r.bankAt }, { part = "mail", at = nil },
-			{ part = "profs", at = r.profsAt }, { part = "rest", at = r.restAt } }
+			{ part = "profs", at = r.profsAt }, { part = "rest", at = r.restAt }, { part = "il", at = r.ilAt } }
 	end
 	return rows
 end

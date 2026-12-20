@@ -60,6 +60,7 @@ View `characters` (`UI/MyCharacters.lua`), data from `Data/MyCharacters.lua`.
 |---|---|---|
 | *Character* | the name in the class colour, "(you)" for the connected character, "(hidden)" for a hidden one | name |
 | *Level* | `level` of the entry | level |
+| *iLvl* | the average item level of what the character wears, read **on this computer** by the character itself (the `il` part, §6.3, #504), with its age in the age colour; *Never read* until the character has logged in with this version; never the guild's value | level |
 | *Faction* | Alliance or Horde; "?" for a seeded entry | faction |
 | *Realm* | `realm` (on Forever always `Forever`) | realm |
 | *Guild* | the name from the guild key; *No guild* for `""`; "?" until it is known | name (without guild at the bottom) |
@@ -457,7 +458,8 @@ Every row is a part of the registry, of its step. The APIs are all in the Foreve
 | `reps` | M19.5 | `C_Reputation.GetNumFactions`, `GetFactionDataByIndex` (`Compat.Reputation`) [to verify]: `{ list = { { f, n, h, r, c, lo, hi, w } } }` (faction, name, header, rank 1–8, reputation, rank limits, at war), without the headers (the one with a reputation of its own kept), at most 150; a faction under a closed header keeps the last value, Accord never opens a header (Q134) | login, `UPDATE_FACTION` (after 2 s, at most every 30 s), logout |
 | `currencies` | M19.5 | `C_CurrencyInfo.GetCurrencyListSize`, `GetCurrencyListInfo` (`Compat.Currency`) [to verify]: `{ list = { { i, n, h, q, m, a } } }` (currency, name, header, quantity, maximum, account-shared), at most 100; as above for closed headers | login, `CURRENCY_DISPLAY_UPDATE` (after 2 s, at most every 10 s), logout |
 | `quests` | M19.5 | the reading of the M16 diary (`QuestLog.Read`: the same rows, the same marks and limits; a quest under a closed header stays as long as `IsOnQuest` says so): `{ list = { { id, lv, g, f, z, n } }, part }`, at most 35; the reading does not shift the pace of the guild records | login, `QUEST_LOG_UPDATE` (after 5 s, at most every 30 s), logout; the page, for a character in the guild, takes the most recent between this part and its `quests` record (Q136) |
-| `il` | M19.6 | `GetAverageItemLevel` (2nd value, the worn one) | a few seconds after login (the equipment links are not ready at login), `PLAYER_EQUIPMENT_CHANGED`, `PLAYER_AVG_ITEM_LEVEL_UPDATE` |
+| `il` | #504 | the same reading as the row below, kept in the character's own entry: `{ v }` (1–1000), with its own time; only the logged-in character writes it, on every reading (a new `at` for the same value) | with the reading below |
+| `il` (the `accounts` field) | M19.6 | `GetAverageItemLevel` (2nd value, the worn one) | a few seconds after login (the equipment links are not ready at login), `PLAYER_EQUIPMENT_CHANGED`, `PLAYER_AVG_ITEM_LEVEL_UPDATE` |
 
 **The M19 extra** (M19.9–M19.14) reads almost only what the parts above already have; what it newly asks of the game:
 
@@ -497,6 +499,14 @@ The profession levels respect the order of `GetProfessions` on Forever: first pr
 - Read (`Data/ItemLevel.lua`, `Compat.Player.ItemLevel`) **10 s after login** and **2 s after** `PLAYER_EQUIPMENT_CHANGED` or `PLAYER_AVG_ITEM_LEVEL_UPDATE`; a 0 (links not yet ready) is not a value. A new publication only when the value read differs from the published one, and at most one every 10 minutes from the last publication (`Accounts.IL_MIN`); the first value after a publication without `il` goes at once (Q108, Q137). The login publication (8 s) carries the already published value until there is the reading.
 - Shown on the member card (*Equipment* section, with the provenance label) (no longer in the roster: the *iLvl* column was removed on 2026-12-02 at the owner's request, #411); read by the composition of an M10 event (`[iLvl 123]` next to every person and the raid average) and by the M18 group finder requests (next to the level and class of whoever asks).
 - It is the only datum of the section that travels (PER-01); *What I share* lists it, with a line saying that the equipment goes only to whoever asks and only with *Share*.
+
+### 6.3 The local copy: the item level of every alt in My characters (#504)
+
+The `il` field of the `accounts` record only exists for characters that publish a record, and others read it only inside the guild, so an alt outside the guild, or a player without a guild, had no value. Each time `Data/ItemLevel.lua` reads the value (§6.1), the character also writes it in its **own registry entry**, part `il` = `{ v, at }` (§3.3), on this computer only. *My characters* shows it in the *iLvl* column with the age rules of §5 (older than 7 days in the warning colour, never read in the secondary colour: *Never read*, never 0) and the tooltip lists the part with *Play this character for a moment.* when it was never read.
+
+- **Nothing new is sent and the shared field is not touched**: `il` of `accounts` is published, paced and read exactly as in §6.1; the local part is not in a record, a summary, the backup or an export (§7).
+- The page never shows the guild's value for a row: a character that has not logged in since this version says *Never read* (a mix would give a value without its age). The part goes with the character when it is deleted (it lives in its entry); the demo writes nothing.
+- The reading is the connected character's, 10 s after login and 2 s after a change of equipment (the equipment links are not ready at login, so nothing is read at logout).
 
 ### 6.2 A companion's equipment, on request
 

@@ -3,6 +3,7 @@
 -- unchanged. One block per table, KEY = true, in the order of SPEC-27 §2.
 return {
 itIT = {
+	MYCH_COL_IL = true,   -- #504: "iLvl" in this language too
 	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true, REVF_NO = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
 	SHARE_INPUT_PAD = true,   -- "controller" is the Italian word too
@@ -77,6 +78,7 @@ itIT = {
 	GOLDT_DATE = true, GOLDT_TIP_LINE = true, GOLDT_TIP_CHANGE = true,   -- M19.11: "1 dic", "name: gold": placeholders only
 },
 frFR = {
+	MYCH_COL_IL = true,   -- #504: "iLvl" in this language too
 	ADDON_TIP_VERSION = true,   -- "Version %s": the same word
 	REVF_NOTE = true, REVF_RAID = true, REVF_CODE = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	GSK_PAGES = true,   -- #486: "Pages" is the French word too
@@ -143,6 +145,7 @@ frFR = {
 	VIEW_KUDOS = true, VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 deDE = {
+	MYCH_COL_IL = true,   -- #504: "iLvl" in this language too
 	MYCH_COL_BANK = true,   -- #514: "Bank" in German too
 	ADDON_TIP_VERSION = true,   -- "Version %s": the same word
 	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true, REVF_CODE = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
@@ -214,6 +217,7 @@ deDE = {
 	VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 esES = {
+	MYCH_COL_IL = true,   -- #504: "iLvl" in this language too
 	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true, REVF_NO = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
 	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
@@ -257,6 +261,7 @@ esES = {
 	VIEW_BINGO = true, VIEW_BK_BUILDS = true, VIEW_BUILDS = true, VIEW_KUDOS = true, WINDOW_TITLE = true,
 },
 ptBR = {
+	MYCH_COL_IL = true,   -- #504: "iLvl" in this language too
 	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true, REVF_ITEM = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
 	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
@@ -304,6 +309,7 @@ ptBR = {
 	VIEW_BINGO = true, VIEW_BK_BUILDS = true, VIEW_BUILDS = true, VIEW_KUDOS = true, VIEW_QUIZ = true, WINDOW_TITLE = true,
 },
 ruRU = {
+	MYCH_COL_IL = true,   -- #504: "iLvl" in this language too
 	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
 	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder

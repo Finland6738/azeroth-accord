@@ -73,6 +73,16 @@ local function published()
 	return rec and IL.Valid(rec.il) or nil
 end
 
+-- Keeps the reading also in the character's own registry entry, on this computer only (#504, SPEC-23 §6.3): My characters
+-- shows it with its age for every character of the account, in the guild or not. The `il` field of the `accounts` record
+-- is untouched. Returns whether the part was written.
+local function keepLocal(v)
+	local R, guid = ns.Characters, me()
+	if not (R and R.Enabled() and guid) or demo() then return false end
+	if not R:Get(guid) and not R:RecordSelf() then return false end
+	return R:SetPart(guid, "il", { v = v })
+end
+
 -- Reads the game's value. A value different from the published one goes out (Accounts:ItemLevelChanged). Returns the
 -- value held after the reading.
 function IL:Read()
@@ -82,6 +92,7 @@ function IL:Read()
 	if not v then return state.il end
 	local before = state.il
 	state.il, state.readAt = v, compat().ServerTime()
+	keepLocal(v)
 	if before ~= v then emit("ITEM_LEVEL_CHANGED", v) end
 	if v ~= published() and ns.Accounts and ns.Accounts.ItemLevelChanged then
 		state.stats.changes = state.stats.changes + 1
@@ -353,6 +364,12 @@ if ns.Notify then
 					end,
 					dismiss = function(entry) IL:Decline(guidOfEntry(entry)) end } },
 		} })
+end
+
+-- The local copy of the own reading is a part of the registry (#504): its age is the time of the last reading.
+if ns.Characters then
+	ns.Characters:RegisterPart("il", { reads = "10 s after login, PLAYER_EQUIPMENT_CHANGED, PLAYER_AVG_ITEM_LEVEL_UPDATE",
+		shows = "#504 My characters" })
 end
 
 if ns.addon then

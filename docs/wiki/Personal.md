@@ -24,6 +24,7 @@ One row per character:
 | Column | What it says |
 |---|---|
 | **Character** | the name in the class colour; *(you)* for the one you play, *(hidden)* for a hidden one |
+| **iLvl** | the average item level of what the character wears, as that character last read it (with its age); *Never read* until it has logged in with this version. It stays on your computer and works without a guild |
 | **Level**, **Faction**, **Realm**, **Guild** | as the game gave them at the last login; *No guild* when it has none |
 | **Gold** | the gold of the last read |
 | **Bags** | free slots / all slots of the bags |

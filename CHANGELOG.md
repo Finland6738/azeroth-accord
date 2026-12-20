@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- **My characters shows the item level of every character** ([#504](https://github.com/Finland6738/azeroth-accord/issues/504), review I-09, [SPEC-23 §6.3](docs/specs/SPEC-23-personal.md)). A new *iLvl* column with the average item level each character read the last time you played it, with its age in the page's colours; *Never read* until that character logs in with this version. Before, the value of an alt existed only in the guild's records: nothing without a guild, nothing for an alt outside it.
+  - **The shared `il` field of `accounts` is not changed** (same value, same pace). The local copy is a part of the character's own entry in the personal file: optional, old files load unchanged, never sent, never in the backup. Nothing in `Net/` or `Engine/`. Three texts in nine languages. Checklist for the game: [docs/checklists/issue-504-alt-item-level.md](docs/checklists/issue-504-alt-item-level.md).
+
 - **My characters shows the free bank slots and the age of the mail** ([#514](https://github.com/Finland6738/azeroth-accord/issues/514), review I-19, [SPEC-23 §2.1](docs/specs/SPEC-23-personal.md#21-the-my-characters-page-m192)). Two columns, *Bank* (free / all slots of the character's own bank) and *Mail* (how long ago the mailbox was last opened), in the age colours of the page, and the note under the table now says that bank and mail are read only when you open them. A bank or a mailbox never opened says *Never read*, never "0 free". The bank's free slots are read in the reading of the bank that was already there: nothing new is asked of the game. An old saved bank without them shows *Never read* until the bank is opened again; old files load unchanged.
   - **Nothing is sent**, nothing in `Net/` or `Engine/`. Three texts in nine languages. Checklist for the game: [docs/checklists/issue-514-bank-slots.md](docs/checklists/issue-514-bank-slots.md).
 
