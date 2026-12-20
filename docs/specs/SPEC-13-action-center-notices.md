@@ -276,6 +276,7 @@ In order, each **only if non-zero**:
 | `You received 2 likes` | the entries of the like ledger addressed to a character of the account with `time` > `digest.at`: **only the number, never who** (LIKE-04) | Reputation |
 | `Bank: +120 g, 14 movements` | bank snapshots newer than `digest.at` that the player can see (SPEC-08): difference in money and number of new log entries | Bank |
 | `5 unread notices` | unread history entries with `time` > `digest.at` | Notices |
+| `3 things wait in Personal` (#506) | the cooldowns ready, the mail about to expire and the reminders due of the account's characters ([SPEC-23 §2.12](SPEC-23-personal.md)): **the number only**, and **only when another row is there** (it never makes a summary by itself) | To-do |
 
 - At most 3 names per row, then `and N more`. If more than 90 days are missing or more than 50 people joined or left, only the numbers.
 - The roster snapshot is updated after the summary and at every complete read of the roster (not after a partial read).

@@ -15,7 +15,7 @@
 --
 -- Lines, each only when it is not zero, in this order (each carries the view it opens): "joined", "left" (roster),
 -- "pending" (rows to do of the Action Center), "likes" (the NUMBER only: Likes:ReceivedSince returns nothing else),
--- "bank" (the gold and the new entries of the logs), "notices" (unread, since the last session). Things that wait are no
+-- "bank" (the gold and the new entries of the logs), "notices" (unread, since the last session), "personal" (#506: the cooldowns ready, the mail about to expire and the reminders due of the account's characters, the number only, and only when another line is there). Things that wait are no
 -- change by themselves: when nothing else changed and none of them is new or different since the last session, the digest
 -- is empty, silent and without a card (DIG-03).
 --
@@ -267,6 +267,10 @@ function Digest:Lines(base, diff, yield)
 		out[#out + 1] = { id = "notices", n = unread, view = "actions", page = "notices" }
 		changed = true
 	end
+
+	-- what waits in Personal (#506): a line only when the digest has something else to say, as the rows that wait
+	local mine = changed and ns.MyCharacters and ns.MyCharacters:Summary()
+	if mine and mine.things > 0 then out[#out + 1] = { id = "personal", n = mine.things, view = "todo" } end
 	return out, changed
 end
 

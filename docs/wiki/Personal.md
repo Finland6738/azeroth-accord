@@ -185,6 +185,10 @@ Your **average item level** (of what you wear) is the one thing of this section 
 - The **member card** has an **Equipment** section with the item level; the [[roster|Guild-Roster]] has an **iLvl** column (after Level); an [[event|Events]]'s line-up shows each person's item level and the raid's average; the [[group finder|Groups]]'s requests show the applicant's.
 - **Ask for equipment** on the card of a guildmate online with Accord asks to see what they wear. They get a notice with **Share**, every time: closing it, or no answer within 2 minutes, declines. Only after *Share* do their items (slot, item, enchanted or not) come, kept only while the card is open. One request per guildmate every 10 minutes.
 
+## The icon's tooltip
+
+Point at the **minimap icon**, the broker display or the AddOn Compartment entry and the tooltip also tells, in up to four lines, what your characters have waiting (the ones you did not hide): **the gold of all of them and how it changed in a week**, **the cooldowns that are ready**, **the mail about to expire** and **the reminders due** (full bags, a lockout about to reset, a character you have not played for a month, tasks whose date is today or past). A line with nothing to say is not there. Accord builds it from what it already knows, keeps it for a minute (or until something changes) and sends nothing. The login [summary](Action-Center.md) has a matching line, *things wait in Personal*, but only beside another line.
+
 ## Privacy
 
 The section keeps its data in a file of its own, `AzerothAccordPersonalDB`, next to `AzerothAccordDB` in your account's saved variables. It is not in any export. Your [[personal backup|Settings]] carries only the **to-do list** and the **blacklist** of it; everything else of the section stays on this computer.

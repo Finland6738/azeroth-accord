@@ -276,6 +276,30 @@ describe("the page", function()
 		eq(V().AgeToken(rows[ME].ilAt, A().Compat.ServerTime() + 8 * DAY), "warn")
 	end)
 
+	it("builds the account's summary for the icon once, and again only when something changed (#506)", function()
+		Mock.Advance(5)
+		local lines = {}
+		local tip = { AddLine = function(_, text) lines[#lines + 1] = text end }
+		local builds = My().SummaryBuilds()
+		A().Shell.FillTooltip(tip)
+		local first = My().SummaryBuilds()
+		eq(first, builds + 1, "built at the first look")
+		local joined = table.concat(lines, "\n")
+		contains(joined, "Gold of your characters: ")
+		falsy(joined:find("reminder", 1, true), "a part with nothing to say has no line")
+		A().Shell.FillTooltip(tip); A().Shell.FillTooltip(tip)
+		eq(My().SummaryBuilds(), first, "the mouse passing again computes nothing")
+		truthy(A().Todo:Add({ text = "Craft", due = A().Compat.ServerDay() }))
+		lines = {}
+		A().Shell.FillTooltip(tip)
+		eq(My().SummaryBuilds(), first + 1, "a change of the data builds it again")
+		contains(table.concat(lines, "\n"), "1 reminder due")
+		Mock.Advance(70)                   -- the time alone also renews it
+		A().Shell.FillTooltip(tip)
+		eq(My().SummaryBuilds(), first + 2)
+		eq(#Mock.errors, 0)
+	end)
+
 	it("estimates the rest of a character not logged in", function()
 		Mock.Advance(5)
 		asHorde(10)

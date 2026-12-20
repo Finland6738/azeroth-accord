@@ -1714,6 +1714,14 @@ function Shell.FillTooltip(tooltip)
 		r, g, b = Theme.GameColor("gold")
 		tooltip:AddLine(L["FLOAT_TIP_ANSWERS"]:format(answers), r, g, b, true)
 	end
+	-- the account's summary of Personal (#506): cached, a part with nothing to say has no line
+	local mine = ns.MyCharacters and ns.MyCharacters:Summary()
+	if mine then
+		for _, line in ipairs(ns.MyCharacters.SummaryLines(mine)) do
+			r, g, b = Theme.GameColor(line.token)
+			tooltip:AddLine(line.text, r, g, b, true)
+		end
+	end
 	local todo = ns.Actions and ns.Actions:Count() or 0   -- 0 while the switch `actions` is off
 	if todo > 0 then
 		r, g, b = Theme.GameColor("gold")

@@ -25,6 +25,8 @@
 --                               row.profsAt, row.rest, row.restAt, row.mailMoney, row.mailMoneyAt (#453), row.ages (Characters:Ages); the demo's invented rows
 --   My.Total(rows)              the copper of those rows, how many of them have never had their gold read, and the copper
 --                               waiting in their mail (not part of the first)
+--   My:Summary(t)               the account's gold and its change in a week, the cooldowns ready, the mail about to expire
+--                               and the reminders due, cached (#506); My.SummaryLines(data) the lines for the icon's tooltip
 --   My.RestNow(row, t)          the rested experience now, in % of a level (0-150), and whether it is an estimate;
 --                               nil for a character at the highest level or never read
 -- Switch: Core/Features.lua "personal" (off: nothing is read, written or shown).
@@ -342,11 +344,80 @@ function My.Total(rows)
 	return copper, unknown, mail
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- The account's summary for the icon's tooltip and the digest (#506, SPEC-23 §2.12)
+---------------------------------------------------------------------------------------------------------------------
+My.SUMMARY_TTL = 60          -- seconds a summary is kept: cooldowns end and mail expires with time alone
+local summary = { version = 0, builds = 0 }   -- version moves with every change of the data behind it
+function My.SummaryChanged() summary.version = summary.version + 1 end
+function My.SummaryBuilds() return summary.builds end   -- how many times it was built (the tests)
+
+-- { gold, week, cooldowns, mail, due, things } of the characters not hidden, or nil (off, demo, nothing to say). A part
+-- with nothing to say is nil or 0 and has no line. Read from what the other modules already hold: nothing is asked of
+-- the game. Cached: the same answer until the data changes or SUMMARY_TTL passes.
+function My:Summary(t)
+	if not My.Enabled() or demo() then return nil end
+	t = t or now()
+	local c = summary.cache
+	if c and c.version == summary.version and t >= c.at and t - c.at < My.SUMMARY_TTL then return c.data end
+	summary.builds = summary.builds + 1
+	local data = { cooldowns = 0, mail = 0, due = 0 }
+	if ns.GoldHistory then
+		local gold, week, any = 0, 0, false
+		for _, row in ipairs(ns.GoldHistory:Rows()) do
+			if num(row.now) then gold = gold + row.now end
+			if num(row.week) then week, any = week + row.week, true end
+		end
+		if gold > 0 then data.gold, data.week = gold, any and week or nil end
+	end
+	if ns.Timers then
+		for _, r in ipairs(ns.Timers:Rows(t)) do
+			if r.kind == "cooldown" and r.ready then data.cooldowns = data.cooldowns + 1 end
+		end
+	end
+	if ns.Todo and ns.Todo.Enabled() then
+		for _, r in ipairs(ns.Todo:Reminders(t)) do
+			if r.kind == "mail" then data.mail = data.mail + 1 else data.due = data.due + 1 end
+		end
+		local day = compat().ServerDay()
+		for _, task in ipairs(ns.Todo:List()) do
+			if num(task.due) and task.due <= day then data.due = data.due + 1 end
+		end
+	end
+	data.things = data.cooldowns + data.mail + data.due
+	if not data.gold and data.things == 0 then data = nil end
+	summary.cache = { at = t, version = summary.version, data = data or false }
+	return data
+end
+
+-- The lines of the tooltip, each only when it has something to say: { text, token } (token "text" or "gold").
+function My.SummaryLines(data)
+	local out = {}
+	if type(data) ~= "table" then return out end
+	local function money(c) return ns.BankView and ns.BankView.MoneyText(c) or tostring(c) end
+	local L = ns.L
+	if data.gold then
+		if data.week and data.week ~= 0 then
+			local diff = (data.week < 0 and "-" or "+") .. money(math.abs(data.week))
+			out[#out + 1] = { text = L["PERS_TIP_GOLD_WEEK"]:format(money(data.gold), diff), token = "gold" }
+		else
+			out[#out + 1] = { text = L["PERS_TIP_GOLD"]:format(money(data.gold)), token = "gold" }
+		end
+	end
+	local function counted(n, key)
+		if n > 0 then out[#out + 1] = { text = L[ns.Locales.PluralKey(n, key .. "_ONE", key)]:format(n), token = "text" } end
+	end
+	counted(data.cooldowns, "PERS_TIP_CD")
+	counted(data.mail, "PERS_TIP_MAIL")
+	counted(data.due, "PERS_TIP_DUE")
+	return out
+end
+
 -- Counts only (SPEC-09 §6): never names, GUIDs or amounts.
 function My:DebugLines()
 	local r = state.reads
-	return { ("My characters: reads money %d, slots %d, profs %d, recipes %d, rest %d; waiting for combat %d"):format(
-		r.money, r.slots, r.profs, r.recipes, r.rest, (function() local n = 0 for _ in pairs(state.pending) do n = n + 1 end return n end)()) }
+	return { ("My characters: reads money %d, slots %d, profs %d, recipes %d, rest %d; summaries built %d; waiting for combat %d"):format(
+		r.money, r.slots, r.profs, r.recipes, r.rest, summary.builds, (function() local n = 0 for _ in pairs(state.pending) do n = n + 1 end return n end)()) }
 end
 
 if ns.Characters then
@@ -371,6 +442,9 @@ end
 
 if ns.addon then
 	ns.addon.MyCharacters = My
+	if ns.Bus then
+		for _, event in ipairs({ "CHARACTERS_CHANGED", "INVENTORY_CHANGED", "TODO_CHANGED" }) do ns.Bus:On(event, My.SummaryChanged) end
+	end
 	ns.EmbedEvents(My)
 	for _, event in ipairs(My.EVENTS) do
 		pcall(My.RegisterEvent, My, event, function(ev, arg) My:OnEvent(ev, arg) end)

@@ -188,6 +188,7 @@ A few seconds after you **log in** (not after a `/reload`), the addon says what 
 | *You received 2 likes* | **the number only, never who gave them** | Reputation |
 | *Bank: +120g, 14 movements* | the change of the guild's gold and the new entries of the bank logs you may see | the Bank |
 | *5 unread notices* | the notices you have not read | the **Notices** page |
+| *3 things wait in Personal* | the cooldowns ready, the mail about to expire and the reminders due of your characters (**the number only**); it appears **only beside another line**, never alone | the **To-do** page |
 
 A line is there only when it is not zero. **When nothing changed there is nothing**: no chat line, no card, no sound. Things that were already waiting at your last session do not bring up the summary by themselves; they are counted when something is new.
 

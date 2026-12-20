@@ -350,6 +350,25 @@ Every reminder is **a notice of a type of its own** of the *Personal* module (`b
 
 **Delivery (M19.14)** ([Q201](SPEC-10-risks-open-questions.md), applied as a proposal): `Data/Todo.lua` (the entries, the reminders, the notices) and `UI/Todo.lua` (view `todo`, `order` 78.4, icon `checklist`; the modes in the `TodoView.MODE_ICON` table, `todo` prefix; the reminders in `TodoView.KIND_ICON`, `reminder` prefix: `shopping_bag`, `event_busy`, `inbox`, `lock`). The notice types are added to the `personal` module with `Notify:AddKind`; the check belongs to `Data/Todo.lua`, not to the module's `check`, because it applies also without a guild. The deletion of a character goes through the `forget` of the `money` part. `/accord debug`, *To-do* section (numbers only). `Tests/test_todo.lua`.
 
+### 2.12 The account's summary: the icon's tooltip and the digest (#506)
+
+The tooltip of the minimap icon, of the broker display and of the AddOn Compartment entry (`Shell.FillTooltip`, `UI/Shell.lua`: the one that the three share; the older review named `Core/Init.lua`, which only calls it) gets up to four more lines about the characters **not hidden**, so the player sees it without opening the window or logging in with each character:
+
+| Line | From | Example |
+|---|---|---|
+| gold and its change | the last known value of every character and its difference in 7 days (`GoldHistory:Rows`, §2.8) | *Gold of your characters: 123g 45s (+12g in a week)*; without the difference when no character had a value a week ago or it is 0 |
+| cooldowns ready | the *Cooldown* rows of the Timers page that say *Ready* (§2.4) | *2 cooldowns ready* |
+| mail about to expire | the `mail` reminders of §2.11 (within 3 days), one per character | *Mail about to expire: 1 character* |
+| reminders due | the other reminders of §2.11 (`bags`, `idle`, `lockout`) and the tasks of the To-do page whose date is today or past | *3 reminders due* |
+
+A part with nothing to say has **no line** (no "0"), and with nothing at all the tooltip is as it was. The lines read only what the modules already hold: nothing is asked of the game, nothing is sent.
+
+**Cached** (`MyCharacters:Summary`): the summary is built at the first look and kept until the data behind it changes (`CHARACTERS_CHANGED`, `INVENTORY_CHANGED`, `TODO_CHANGED` of the bus) or `SUMMARY_TTL` = 60 s pass (a cooldown ends and mail expires with time alone); passing the mouse again over the icon computes nothing. `/accord debug` counts the builds.
+
+**The digest** ([SPEC-13 §5.2](SPEC-13-action-center-notices.md)) gets a line *N things wait in Personal* (`personal`, the number of the first three lines of the table without the gold; opens the To-do page) **only when the digest already has another line**: what waits is no change by itself (DIG-03), so this line never makes a digest, a chat line or a card on its own. Nothing is added to the demo.
+
+No new switch and no new setting ([ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)); Personal off or the demo: no line.
+
 ## 3. The character registry (M19.1)
 
 ### 3.1 The `AzerothAccordPersonalDB` file
