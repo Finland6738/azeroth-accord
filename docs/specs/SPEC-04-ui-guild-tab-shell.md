@@ -119,7 +119,7 @@ From the review of 2026-12-02 (U-01, U-02, I-01, D-01; owner's decision of 2026-
 - `account.seenVersion` is the last release whose news the account has learned. A new installation receives it immediately, without a notice. When the running release is higher (or missing, for whoever updates from an earlier version), the `update.whatsnew` notice comes out **once** ([SPEC-13 §3](SPEC-13-action-center-notices.md)): *Azeroth Accord has been updated*. The click opens *Settings > Info*.
 - It follows the rules of every notice (login window, quiet hours, held in combat), has the switch *Tell me the news after an update* and needs a guild, like all the notices.
 - A build installed from a checkout (`vX.Y.Z+dev`, `tools/install_addon.py`) also counts, like the release `X.Y.Z`; `@project-version@` and the builds between two releases do not.
-- The news is a short list in the addon, `FirstRun.NEWS` (3 to 5 localization keys), shown in the second card of *Info*, *What's new*. It is rewritten at every release ([RELEASING](../RELEASING.md)). *Proposed (issue #753): a window opens once in place of the notice and the lines go to `Data/ReleaseNews.lua`: [§11](#11-the-news-window-issue-753), waiting for the owner.*
+- The news is a short list in the addon, `FirstRun.NEWS` (3 to 5 localization keys), shown in the second card of *Info*, *What's new*. It is rewritten at every release ([RELEASING](../RELEASING.md)). *Approved, not built (issue #753): a window opens once in place of the notice and the lines go to `Data/ReleaseNews.lua`: [§11](#11-the-news-window-issue-753).*
 
 ### 8.4 The dot on pages never opened
 
@@ -390,9 +390,8 @@ Recipes has a card only for the guild's recipes; its other modes (the craft sear
 
 ## 11. The news window (issue #753)
 
-> **Proposed, waiting for the owner** (2026-12-20). Documents and images only: nothing of it is in the addon. Every answer below is the **recommended** one and the
-> owner can refuse it; they are [SPEC-10 Q307 to Q314](SPEC-10-risks-open-questions.md). The look, the widths and the measured contrast are in
-> [ui-style §9.20](ui-style.md#920-the-news-window-issue-753); the images are the `news-*` previews. Not to be confused with `UI/News.lua`, which is the guild's Announcements page: the new files say *release news* (`ReleaseNews`).
+> **Approved by the owner on 2026-12-20, with every recommended answer** ([SPEC-10 Q307 to Q314](SPEC-10-risks-open-questions.md)), and the four titles of the news of `0.31.0` as drawn in the images (*Pages in a menu at the side*, *Groups is now Events*, *Availability has moved*, *Lists in a narrow window*). Documents and images only: nothing of it is in the addon yet. The look, the widths and the measured contrast are in
+> [ui-style §9.20](ui-style.md#920-the-news-window-issue-753); the images are the `news-*` previews. The German and Russian words of the images are drafts: the nine languages are written in the code step. Not to be confused with `UI/News.lua`, which is the guild's Announcements page: the new files say *release news* (`ReleaseNews`).
 
 The request (owner, 2026-12-19): a window like an announcement, with the addon's logo faded behind the text, that shows the news of a release once, in pages, when a release was installed. It upgrades the *what is new* notice of §8.3 (a chat line and a toast that open the Info page) into a window; the nine languages and short texts are the owner's decisions.
 
