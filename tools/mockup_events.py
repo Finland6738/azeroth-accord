@@ -1,4 +1,4 @@
-"""The design previews of the guild events (SPEC-30, issue #710, milestone M32): a proposal, nothing of it is built. The list of events,
+"""The design previews of the guild events (SPEC-30, issue #710, milestone M32): approved, nothing of it is built. The list of events,
 the card of an event with the sign-ups by role, the form, the line-up, the attendance and the warnings. Registered after the scenes of
 the new sync engine. Unlike the other scenes their texts are written here: the addon has no locale key for them yet, and a key is
 added only with the code. Original layout in Accord's own pieces; invented data."""
@@ -7,7 +7,7 @@ import mockup_lib as lib
 from mockup_scenes import scene
 from mockup_scenes2 import symbol
 
-NOT_BUILT = "a proposal, not built"
+NOT_BUILT = "approved, not built yet"
 WIDE = "<style>.win { left: 20px; top: 20px; width: 1160px; height: 680px; }</style>"   # the standalone window, near its default size
 EVENTS_TABS = ["Schedule", "Group finder", "Quests", "Rallies", "Availability"]
 OFFICER_TABS = ["Inactive", "Queue", "Timeline", "Trials", "Attendance", "Warnings"]
@@ -319,14 +319,14 @@ def s_warnings():
               '<div style="margin:12px 0;color:var(--text-2);line-height:1.5">Signed up and placed in group 1, did not come. No whisper, not online all evening. We started forty minutes late.</div>'
               f'<div style="display:flex;gap:8px;position:absolute;left:16px;bottom:14px">{btn("Take it back", "outlined", dense=True)}{btn("Whisper", "text", dense=True)}</div></div>')
     note = ('<div class="small" style="position:absolute;left:0;top:430px;width:660px;color:var(--text-2);line-height:1.5">A warning is never deleted by hand: an officer takes it back and writes why. '
-            'It counts for 90 days and stays in this register for 180 (proposed, question Q296).</div>')
+            'It counts for 90 days and stays in this register for 180.</div>')
     warrior = color_of("WARRIOR")
     member = (f'<div class="card" style="position:absolute;left:684px;right:0;top:0;height:230px"><div class="eyebrow" style="margin-bottom:14px;letter-spacing:.12em">What every member sees</div>'
               f'<div style="display:flex;align-items:center;gap:10px"><span class="sq lg" style="--c:{warrior}"></span><div><b style="font:600 16px/1.2 var(--body);color:{warrior}">Joren</b>'
               '<div class="small" style="color:var(--text-2)">Warrior 60, Member</div></div></div><div class="sep" style="margin:14px 0"></div>'
               f'<div style="display:flex;align-items:center;gap:8px">{ico("warning", "warn", 18)}<span style="flex:1">Warnings</span><b style="font:600 18px/1 var(--mono)">2</b></div>'
               '<div class="small muted" style="margin-top:12px;line-height:1.45">One number for each player, over all their characters. No reason, no event, no officer.</div></div>')
-    own = (f'<div class="card" style="position:absolute;left:684px;right:0;top:242px;height:186px;border:1px dashed var(--outline)"><div class="eyebrow" style="margin-bottom:14px;letter-spacing:.12em">What Joren would also see (Q295)</div>'
+    own = (f'<div class="card" style="position:absolute;left:684px;right:0;top:242px;height:186px;"><div class="eyebrow" style="margin-bottom:14px;letter-spacing:.12em">What Joren also sees</div>'
            '<div style="line-height:1.6"><b style="font-weight:600">Did not come</b>, Molten Core, 2026-12-24<br><span style="color:var(--text-2)">Signed up and placed in group 1, did not come. No whisper, not online all evening.</span></div>'
            '<div class="small muted" style="margin-top:10px">Sent by whisper from an officer\'s computer. Counts until 2027-03-24.</div></div>')
     return officers_window("Warnings", top + tbl + detail + note + member + own, searchable=False)

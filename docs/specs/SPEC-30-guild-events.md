@@ -1,6 +1,6 @@
 # SPEC-30: Guild events (sign-ups, line-up, attendance, warnings)
 
-**Status: a proposal of 2026-12-20 for issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710), milestone [M32](../roadmap/M32-guild-events.md). It waits for the owner's approval. No code, data set or text of the addon exists for it, and none is written before the approval.** Until then [SPEC-14](SPEC-14-calendar-raids-season.md) and [ADR 0022](../adr/0022-integrations-with-raid-and-loot-addons.md) stay as they are. What would replace them is in [ADR 0049](../adr/0049-guild-events-in-accord-attendance-and-warnings-by-officers.md), also a proposal. The questions for the owner are in [SPEC-10](SPEC-10-risks-open-questions.md), Q293 to Q299; §15 repeats them.
+**Status: approved by the owner on 2026-12-20, with the recommended answer to each of the seven questions** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710), milestone [M32](../roadmap/M32-guild-events.md)). **Nothing is built yet:** the code starts after the change-over of the guild to the new sync engine (M31.4). Until the new pages are released, [SPEC-14](SPEC-14-calendar-raids-season.md) describes what the addon does. The decision is [ADR 0049](../adr/0049-guild-events-in-accord-attendance-and-warnings-by-officers.md); the answers are in [SPEC-10](SPEC-10-risks-open-questions.md), Q293 to Q299, and in §15.
 
 Guild events inside the game, in the way the Discord bot Raid-Helper works: officers and members create events, members sign up with a character, an organiser makes the line-up, officers record who came and may give a warning. Everything stays in the game: no bot, no Discord, no web service ([ADR 0001](../adr/0001-client-only-addon-guild-only-data.md)).
 
@@ -90,7 +90,7 @@ So **moving the sign-ups out of the calendar costs nobody a credit.** ADR 0022 s
 | `Data/Calendar.lua` | 760 | **Removed** but for the realm's time (`Stamp`, `RealmNow`), which moves |
 | `UI/Events.lua` (Raid → Events) | 1,045 | **Replaced** by the new pages |
 | `Data/Composition.lua` | 768 | **Reused**: the target for each role, the counts of the season, the MS2 offers, *Fill line-up*, the places. The write into the calendar goes |
-| `Data/RaidHelperText.lua`, the reader of the export | 438 | **Kept**, if the import stays (Q294) |
+| `Data/RaidHelperText.lua`, the reader of the export | 438 | **Kept** (Q294) |
 | `Data/RaidHelper.lua` | 1,033 | Matching of names kept, the writes into the calendar (about a third) **removed** |
 | `Data/Season.lua`, `UI/Season.lua` | 1,220 | **Unchanged.** MS1 and MS2 choose the role at a sign-up, as today |
 | `Data/Rallies.lua`, `UI/Rallies.lua` | 1,208 | **Unchanged** |
@@ -105,7 +105,7 @@ So **moving the sign-ups out of the calendar costs nobody a credit.** ADR 0022 s
 
 | | Official event | Member run |
 |---|---|---|
-| Who creates it | officers, the Guild Master, the ranks they chose (§8) | every member, or from a rank upwards (Q297) |
+| Who creates it | officers, the Guild Master, the ranks they chose (§8) | every member; officers may set a rank from which (Q297) |
 | Who edits and cancels it | the same people, all of them | its creator. An officer may correct or cancel it |
 | Line-up | the same people | its creator |
 | Attendance, warnings | officers | never |
@@ -373,6 +373,7 @@ In the engine as it is, a list that names **one** record of a set unknown to thi
 - **EVT-48** Giving one asks for a second click, and shows first the warnings that the player has.
 - **EVT-49** A warning is not deleted by hand: an officer **takes it back** and writes why. It stops counting at once and stays in the register until its end.
 - **EVT-50** **The counter** is the number of marks (`K:`) of all the characters of one player that have not ended. It is on the member card and, as a column the player can switch on, in the Roster. Each mark ends by itself, so the number goes down on every client on the same day with no message.
+- **EVT-54** The warned player reads, of their own warnings, the kind, the event, the date and the text, never the officer's name (Q295). An officer's computer sends them by whisper when both are online, until that player's computer says that they arrived. Taken back, the player is told so. Their attendance is not shown to them.
 - **EVT-51** Warning and mark are written together, on two shelves. If one of the two is ever missing, the officers' page says *the number and the register do not agree* and puts it right with one click.
 - **Not taken from the issue**, to keep it small and fair: the severity (the counter says one number), the state *contested* (a member cannot write in the officers' register; they talk to an officer), thresholds with automatic measures and a suspension from sign-ups (EVT-08). The guild can write its rule in the handbook.
 
@@ -382,7 +383,7 @@ In the engine as it is, a list that names **one** record of a set unknown to thi
 |---|---|---|---|
 | See events, sign-ups, line-ups, the counter | yes | yes | yes |
 | Sign up | yes | yes | yes |
-| Create a member run | yes | yes | all, or from a rank (Q297) |
+| Create a member run | yes | yes | all, unless officers set a rank (Q297) |
 | Create, edit, cancel official events, repeats, templates | yes | yes | no |
 | Line-up of an official event | yes | yes | no |
 | Edit or cancel somebody else's run | yes | no | no |
@@ -397,9 +398,9 @@ In the engine as it is, a list that names **one** record of a set unknown to thi
 
 ### 9.1 Where they go (Q298)
 
-The rail has a destination **Events** since 2026-12-19, with Groups, Quests, Rallies and Availability. A page **Events** is in Raid, by the owner's choice of the same day. Nothing is moved by this document.
+The rail has a destination **Events** since 2026-12-19, with Groups, Quests, Rallies and Availability. A page **Events** is in Raid, by the owner's choice of the same day. Nothing moves before the release.
 
-**Proposed:** the new page is the first of the destination Events and is called **Schedule**; the page Events of Raid goes away with the calendar that it shows. Then the word *Events* is in one place only.
+**Decided (Q298):** the new page is the first of the destination Events and is called **Schedule**; the page Events of Raid goes away with the calendar that it shows. Then the word *Events* is in one place only.
 
 The pages this feature needs, for the side menu of [#755](https://github.com/Finland6738/azeroth-accord/issues/755):
 
@@ -441,7 +442,7 @@ All of them are worked out on this computer from the records: no message is sent
 | `events.changed` | who signed up: time changed, cancelled | on |
 | `events.place` | you have a place now; your place in the line-up changed | on |
 | `events.soon` | who has a place: 30 minutes before the start | on |
-| `events.warned` | the player (only with Q295) | on |
+| `events.warned` | the player (Q295) | on |
 
 In the Action Center: an official event of the next 7 days without an answer of yours; for officers, an attendance to confirm and a repeat that ends.
 
@@ -473,7 +474,7 @@ The form refuses a start in less than 30 minutes and offers the group finder. At
 
 ### 10.1 A guild with FDCP (Q293)
 
-Proposed: **sign-ups are in Accord for everybody; FDCP goes on deciding credits from who played**, as it does today.
+Decided: **sign-ups are in Accord for everybody; FDCP goes on deciding credits from who played**, as it does today.
 
 | Datum | Who has it |
 |---|---|
@@ -488,7 +489,7 @@ Proposed: **sign-ups are in Accord for everybody; FDCP goes on deciding credits 
 
 ### 10.2 Raid-Helper (Q294)
 
-Today an officer pastes the export of a Raid-Helper event, and Accord writes it into the game calendar. With EVT-02 that end is gone. Proposed: the paste **makes an official event of Accord**, with title, time and text; the sign-ups of matched members are shown as *From Discord* until the player answers in Accord, and can be placed in the line-up. They are in the line-up record of the officer, because nobody writes another's sign-up (EVT-06). The reader and the matching exist.
+Today an officer pastes the export of a Raid-Helper event, and Accord writes it into the game calendar. With EVT-02 that end is gone. Decided: the paste **makes an official event of Accord**, with title, time and text; the sign-ups of matched members are shown as *From Discord* until the player answers in Accord, and can be placed in the line-up. They are in the line-up record of the officer, because nobody writes another's sign-up (EVT-06). The reader and the matching exist.
 
 ## 11. Privacy
 
@@ -539,11 +540,11 @@ In the game, with two accounts and then the guild:
 9. An evening with 40 sign-ups: no slow frame caused by it, and the traffic of §6.4 in `/accord debug`.
 10. A client with the version before M32 still gets everything else.
 
-## 15. Questions for the owner
+## 15. The owner's answers (2026-12-20)
 
-The whole text is in [SPEC-10](SPEC-10-risks-open-questions.md).
+The options and their consequences are in [SPEC-10](SPEC-10-risks-open-questions.md).
 
-| # | Question | Recommended |
+| # | Question | Answer |
 |---|---|---|
 | **Q293** | How FDCP and the sign-ups in Accord live together | sign-ups in Accord; FDCP unchanged; nothing written into the calendar |
 | **Q294** | What becomes of the Raid-Helper import | the paste makes an event of Accord, in the second release |

@@ -1,10 +1,10 @@
 # M32 — Guild events: sign-ups, line-up, attendance, warnings
 
-> **A proposal, it waits for the owner's approval** (2026-12-20, issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)). No step may start before it: first the answers to Q293–Q299 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md), then the change-over.
+> **Approved by the owner on 2026-12-20** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)), with the recommended answers to Q293–Q299 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). No step is started: the code waits for the change-over.
 
 **Goal:** guild events inside the game, in the way Raid-Helper works on Discord: members sign up with a character, an organiser makes the line-up, officers record who came and may give a warning.
 
-Specification: [SPEC-30](../specs/SPEC-30-guild-events.md), with six images. Decision: [ADR 0049](../adr/0049-guild-events-in-accord-attendance-and-warnings-by-officers.md), proposed.
+Specification: [SPEC-30](../specs/SPEC-30-guild-events.md), with six images. Decision: [ADR 0049](../adr/0049-guild-events-in-accord-attendance-and-warnings-by-officers.md).
 
 **Exit criterion:** the owner's guild plans its raids for four weeks only with Accord: events, sign-ups, line-up and attendance, with no lost sign-up and no slow frame.
 
@@ -12,7 +12,7 @@ Specification: [SPEC-30](../specs/SPEC-30-guild-events.md), with six images. Dec
 
 - **The code starts only after the change-over of the guild to the new engine ([M31.4](M31-engine-changeover.md))**, because it adds shared data and is designed on that engine only.
 - **Except M32.1, which should go into `v0.31.0` itself**, or into a correction of it before the first release of M32. Without it, whoever updates later would stop receiving other data of who updated first ([SPEC-30 §6.5](../specs/SPEC-30-guild-events.md#65-found-while-reading-a-client-that-does-not-know-a-set-throws-the-whole-list-away)). It changes the engine, so it waits for the end of the seven days of M31.3.
-- The releases below are `v0.32.0` and `v0.32.1` by [ADR 0020](../adr/0020-one-version-per-milestone.md). If the owner chooses *after `v1.0.0`* (Q299, recommended), they are `v1.1.0` and `v1.2.0`.
+- **Both releases come after `v1.0.0`** (owner, Q299): `v1.1.0` and `v1.2.0`. The steps may be written before it, with the switch off, while the new engine is watched for 30 days.
 
 ## The two releases
 
@@ -51,7 +51,7 @@ All steps: the switch `schedule` stays off until M32.7; no test or text of an ea
 
 ### M32.2 — Records, rights and ends
 - Branch: `step/m32-2-records`. Size: large. Suggested: Opus, high.
-- Depends on: M31.4, M32.1, the answers to Q293–Q299.
+- Depends on: M31.4, M32.1.
 - Scope: the set `events` (`E:`, `S:`, `L:`), with its rows in `Engine/Sets.lua`, `Store.SETS` and [annex A](../specs/SPEC-29-data-sets.md); who may write each record; the choice of the ranks (`guildcfg`); the end worked out from the name; the switch `schedule`.
 - Done when: [ ] `test_events_data` is green, with every refusal of SPEC-30 §6.1 tried by a client that cheats.
 - From the game: nothing.
@@ -107,7 +107,7 @@ All steps: the switch `schedule` stays off until M32.7; no test or text of an ea
 - From the game: two weeks of a real repeat.
 
 ### M32.11 — The paste of Raid-Helper
-- Branch: `step/m32-11-raid-helper`. Size: small. Suggested: Sonnet, high. Only with answer (a) or (b) to Q294.
+- Branch: `step/m32-11-raid-helper`. Size: small. Suggested: Sonnet, high. If the guild has left Discord by then, ask the owner whether the import goes instead (Q294).
 - Scope: the paste makes an event; matched sign-ups *From Discord*; the writes into the calendar go.
 - Done when: [ ] the tests of the reader and of the matching are green on the new events.
 - From the game: one real export, which nobody has tried yet (SPEC-10 R16).

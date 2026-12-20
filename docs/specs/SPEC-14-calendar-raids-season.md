@@ -4,7 +4,7 @@ Specification of milestone M10 ([roadmap](../roadmap/M10-calendar-raids.md)): th
 
 Code names, fields and interface texts are in English (with the Italian translation in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). The times of records are server times in seconds (`Compat.ServerTime()`); the dates of events are those of the game's calendar (realm time).
 
-> A proposal would replace RAID-02, RAID-05 and §5 to §7 of this document: [SPEC-30](SPEC-30-guild-events.md) (2026-12-20, issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)). Until the owner approves it, this text stays valid as it is.
+> RAID-02, RAID-05 and §5 to §7 of this document will be replaced by [SPEC-30](SPEC-30-guild-events.md) (approved 2026-12-20, issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)) when the guild events of M32 are released. Until then this text describes the addon and stays valid as it is.
 
 ## 1. Principles
 

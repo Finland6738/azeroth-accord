@@ -1,8 +1,8 @@
-# 0049. Guild events live in Accord, officers record the attendance and give warnings (would replace 0022 points 5, 6 and 15)
+# 0049. Guild events live in Accord, officers record the attendance and give warnings (replaces 0022 points 5, 6 and 15 at its release)
 
-- Status: **Proposed**. It waits for the owner's approval of [SPEC-30](../specs/SPEC-30-guild-events.md); nothing is built
+- Status: Accepted (owner, 2026-12-20, with [SPEC-30](../specs/SPEC-30-guild-events.md)); nothing is built yet (M32)
 - Date: 2026-12-20 (the owner's decisions of 2026-12-14 in issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710))
-- Would supersede: points 5, 6 and 15 of [ADR 0022](0022-integrations-with-raid-and-loot-addons.md), the parts of its points 11, 13 and 14 that speak of the game calendar, and RAID-02 and RAID-05 of [SPEC-14](../specs/SPEC-14-calendar-raids-season.md). **Until it is accepted, all of them stay valid as they are**
+- Supersedes, from the release of M32.7: points 5, 6 and 15 of [ADR 0022](0022-integrations-with-raid-and-loot-addons.md), the parts of its points 11, 13 and 14 that speak of the game calendar, and RAID-02 and RAID-05 of [SPEC-14](../specs/SPEC-14-calendar-raids-season.md). **Until that release all of them describe the addon and stay valid**
 - Related: [ADR 0001](0001-client-only-addon-guild-only-data.md), [ADR 0023](0023-officer-tools-observe-and-suggest-officer-data-stays-among-officers.md), [ADR 0031](0031-no-player-switches-for-features-and-sharing.md), [ADR 0048](0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md)
 
 ## Context
@@ -14,12 +14,12 @@ ADR 0022 made the game calendar the place of events and sign-ups, so that every 
 - only officers give warnings, and everybody sees only their number, for each player;
 - characters sign up, not accounts.
 
-Two facts were checked again for this proposal.
+Two facts were checked again for this decision.
 
 1. **The reason of point 6 does not hold.** It says that an answer kept only in Accord would cost a raider a credit in FDCP. Read in FDCP 1.0.4 (`Domain/Absence.lua`): the credit goes to who did not play, with the same amount whether they signed up, did not, or the calendar has no event. Who played never pays. What FDCP loses is a label and a hint for its bench.
 2. **Today's engine would not carry this safely.** M25 keeps one of two officers' changes and forgets deletions after 60 days. The new engine keeps both and signs them (ADR 0048). So this is designed on the new one only.
 
-## Decision (proposed)
+## Decision
 
 1. **Accord is the one place of guild events and sign-ups.** It neither reads nor writes the game calendar for them.
 2. **Official events and member runs differ in the name of the record**, which decides who may write it. A member's client cannot make an official one, whatever it shows.
@@ -28,7 +28,7 @@ Two facts were checked again for this proposal.
 5. **Officers record the attendance.** Accord prepares a list from the line-up and, only on a click, from the officer's raid group. It saves nothing that an officer did not confirm, and observes nothing by itself.
 6. **Only officers give warnings, by hand.** No automatic warning, no automatic measure. A warning is taken back with a reason, not deleted.
 7. **Everybody sees a number.** Reasons, events and kinds travel only among officers. The number is the count of small signed marks, one for each warning, so two officers can never overwrite each other's count.
-8. **Attendance and warnings end by themselves** (how soon: SPEC-10 Q296).
+8. **Attendance and warnings end by themselves** (90 and 180 days, SPEC-10 Q296).
 9. **FDCP stays as it is**, the source of its own season, line-up, bench, attendance and credits where the officers chose it. Point 1 (one source for each datum), point 2 (read-only) and the "no loot engine" of point 5 of ADR 0022 stay.
 10. **The code starts after the change-over** to the new engine (M31.4), and only when every client can keep a list that names a set it does not know (SPEC-30 §6.5).
 
