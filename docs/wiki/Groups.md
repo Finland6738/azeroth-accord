@@ -65,7 +65,7 @@ The leader's addon checks every request again (level, role, free place, the wait
 
 On the right half, all on one screen:
 
-1. **Activity**: choose the category from the menu with icons (*Dungeon, Raid, Quest, PvP, Other*) and, beside it, the instance with its level band (those for your level first): **type a few letters** in the menu to shorten the list, Enter takes the first one. For the others type a few words (a quest, a zone, a battleground...). With *Other* a second menu chooses the kind. The menus grow with the panel.
+1. **Activity**: choose the category from the menu with icons (*Dungeon, Raid, Quest, PvP, Other*) and, beside it, the instance with its level band (those for your level first): **type a few letters** in the menu to shorten the list, Enter takes the first one. For the others type a few words (a quest, a zone, a battleground...). *(new)* For **PvP** there is also a menu of the battlegrounds that your game lists, beside the text you can still type: a pick writes its name and sets the size of the battleground (10 and 40 with their roles, any other number as Flex), and a guildmate with an older Accord sees the name as plain text. If your game lists none, you type as before. With *Other* a second menu chooses the kind. The menus grow with the panel.
 2. **Your role**: three round buttons in the role colours. You can switch on **more than one** when your class can take them (*Tank / Healer*): the group counts you in the first one and moves you to another when the group already has that role filled. Those your class cannot take are grey, and their tooltip says so in red.
 3. **Size**: chosen by itself, in round buttons. A dungeon gets **5**, a raid its own size (**10**, **20** or **40**), anything else 5; you may pick 5, 10, 20, 40 or **Flex**. The roles it looks for follow by themselves, from these templates, less your own role and the party already with you:
 
@@ -137,6 +137,7 @@ These come as an on-screen box at the bottom left and a chat line, and stay in t
 | **New group for you** | everyone, **on by default** | *New group for you: The Deadmines (Ann)*: only for a **new** group that fits your level and has a free place for one of your roles, never when a group changes, at most once every 5 minutes |
 | The lead lost | the old leader | *You no longer lead the group: your listing is closed.* |
 | The game's finder | the leader | a reminder to remove the private listing of a group that closed |
+| *(new)* **Queue ready** | you | *Your queue for Warsong Gulch is ready: accept it or leave it in the game.* A match of a battleground or arena that is ready. Accord **only tells you**: it never accepts, joins or leaves a queue, and it plays **no sound of its own** unless you turn on the sound of the Groups notices (*Settings, Notices*): the game has its own popup and sound. It waits during combat and in instances, and is not told afterwards if the popup is gone |
 
 **To stop a kind of notice**, click the button with the struck bell (*Stop these notices*) on the box itself, or on its row of the *Notices* page: the ones of that kind still waiting go too. [[Settings|Settings]], card **Notifications**, has a switch for each kind to turn it on again.
 

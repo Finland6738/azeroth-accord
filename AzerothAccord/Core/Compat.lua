@@ -1069,6 +1069,33 @@ function Compat.ZoneName()
 	return str((first("GetRealZoneText")))
 end
 
+-- The battlegrounds the client lists (#524, SPEC-22 §7.6): { { name, size (maxPlayers), mapID?, kind = gameType } ... } in the
+-- client's own order, or {} when it lists none (GetNumBattlegroundTypes and C_PvP.GetBattlegroundInfo(index), both in the
+-- Forever dump [verify on Forever: which ones it lists, and whether arenas are among them]). Names are the client's, in the
+-- player's language; a list is never kept.
+Compat.PvP = {}
+function Compat.PvP.Battlegrounds()
+	local n = first("GetNumBattlegroundTypes")
+	local out = {}
+	if type(n) ~= "number" then return out end
+	for i = 1, math.min(n, 40) do
+		local info = first("C_PvP.GetBattlegroundInfo", i)
+		if type(info) == "table" and str(info.name) then
+			out[#out + 1] = { name = info.name, size = num(info.maxPlayers), mapID = num(info.mapID), kind = str(info.gameType),
+				random = info.isRandom == true }
+		end
+	end
+	return out
+end
+
+-- The state of the battlefield queue at `index` (GetBattlefieldStatus: "queued", "confirm" = the match is ready, "active",
+-- "none", "error") and the name of the battleground, or nil.
+function Compat.PvP.QueueStatus(index)
+	local values = all("GetBattlefieldStatus", index)
+	if type(values) ~= "table" then return nil end
+	return str(values[1]), str(values[2])
+end
+
 -- The winner of the battleground the player is in, or nil while it runs or the client does not say (GetBattlefieldWinner
 -- [verify on Forever]).
 function Compat.BattlefieldWinner()

@@ -103,6 +103,19 @@ function Model.SetAct(form, act)
 	end
 end
 
+-- A battleground picked from the client's list (#524, SPEC-22 §7.6): the activity is its name, and the size is its own (10,
+-- 20 or 40 with their roles; any other number is Flex). A typed activity keeps the size as it is.
+function Model.PickBattleground(form, name)
+	if form.kind ~= "pvp" then return end
+	Model.SetAct(form, name)
+	local n = activities():PvpSize(name)
+	resetSize(form)
+	if n then
+		form.size = n
+		form.fx = G().TEMPLATES[n] == nil
+	end
+end
+
 function Model.SetKind(form, kind)
 	if form.kind == kind then return end
 	local was = form.kind
@@ -361,6 +374,12 @@ function Model.FormInfo(form)
 		info.activities = Model.ActivityList(form.kind)
 	else
 		info.text = { value = form.act or "", placeholder = L[form.kind == "help" and "GRPC_ZONE" or "GRPC_ACT_TEXT"] }
+		-- #524: the battlegrounds the client lists, to pick instead of typing; the typed text stays
+		if form.kind == "pvp" then
+			local list = {}
+			for i, bg in ipairs(activities():Pvp()) do list[i] = { id = bg.id, text = bg.name } end
+			if #list > 0 then info.pvp = list end
+		end
 	end
 
 	local can = canTake()

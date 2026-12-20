@@ -604,7 +604,7 @@ describe("the notice of a new listing", function()
 		contains(text(), "New group")
 	end)
 
-	it("has its four switches in the Notifications card of Settings (the fourth, `game`, from M9.8)", function()
+	it("has its five switches in the Notifications card of Settings (the fourth, `game`, from M9.8; the fifth, `queue`, from #524)", function()
 		local found
 		for _, def in ipairs(A().SettingsModel.NoticeModules()) do if def.id == "groups" then found = def end end
 		notNil(found)
@@ -612,7 +612,7 @@ describe("the notice of a new listing", function()
 		for _, k in ipairs(found.kinds) do
 			if A().SettingsModel.KindShown(k) then shownKinds[#shownKinds + 1] = k.id end
 		end
-		deepEq(shownKinds, { "applicant", "answer", "match", "game" }, "M18.5's two wait for the switch `groupfinder`")
+		deepEq(shownKinds, { "applicant", "answer", "match", "game", "queue" }, "M18.5's two wait for the switch `groupfinder`, and `queue` (#524) comes with the others")
 		truthy(Shell():OpenView("settings"))
 		eq(#Mock.errors, 0)
 	end)
@@ -1128,6 +1128,28 @@ describe("Create group on the right half", function()
 		eq(p.mine.empty:GetText(), "No requests yet. Members who ask to join will appear here.")
 		eq(p.mine.summary.line:GetText(), "1/5 players")
 		contains(p.mine.summary.words:GetText(), "Healer 1/1")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("lists the battlegrounds of the client for PvP: a pick is the activity and the size, the typed text stays (#524)", function()
+		Mock.pvp.Set{ battlegrounds = { { name = "Warsong Gulch", maxPlayers = 10, mapID = 489 }, { name = "Alterac Valley", maxPlayers = 40, mapID = 30 } } }
+		A().Compat.Player.Level = function() return 60 end
+		local p = half()
+		pick(p, "category", "pvp")
+		local act = p.create.activity
+		truthy(act.pvp:IsShown()); truthy(act.typed:IsShown())
+		act.pvp:Select("Warsong Gulch")
+		eq(act.typed:GetText(), "Warsong Gulch")
+		truthy(chipOf(p.create.size, 10) and chipOf(p.create.size, 10):IsSelected())
+		truthy((View():SubmitForm()))
+		eq(own().kind, "pvp"); eq(own().act, "Warsong Gulch"); eq(own().size, 10)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("a PvP form with no list from the client is the typed text of before (#524)", function()
+		local p = half()
+		pick(p, "category", "pvp")
+		falsy(p.create.activity.pvp:IsShown()); truthy(p.create.activity.typed:IsShown())
 		eq(#Mock.errors, 0)
 	end)
 
@@ -1753,7 +1775,7 @@ describe("the leader's notice of a request (M18.5)", function()
 	it("has a switch in Settings for every kind, the lost lead included", function()
 		Mock.Slash("/accord settings")
 		local kinds = A().SettingsView.frame.noticeKinds
-		for _, k in ipairs({ "applicant", "answer", "match", "game", "leader" }) do
+		for _, k in ipairs({ "applicant", "answer", "match", "game", "leader", "queue" }) do
 			notNil(kinds and kinds["groups." .. k], k)
 		end
 		isNil(kinds["groups.proposal"])

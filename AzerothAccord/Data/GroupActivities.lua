@@ -115,6 +115,28 @@ function Activities:FromClient()
 	return n
 end
 
+-- The battlegrounds of the client for a PvP listing (#524, SPEC-22 §7.6): { { id = name, name, size } ... }, in the client's
+-- order, with the random ones too; empty when the client lists none (the activity is then typed as before). The name is the
+-- listing's activity text, so a client without this list shows it as it always showed a typed one. Only what the client says
+-- is offered, nothing is added here.
+function Activities:Pvp()
+	local C = compat()
+	local out = {}
+	for _, bg in ipairs(C and C.PvP and C.PvP.Battlegrounds() or {}) do
+		out[#out + 1] = { id = bg.name, name = bg.name, size = bg.size }
+	end
+	return out
+end
+
+-- The size of the battleground a PvP listing names, or nil when the client does not list it (or lists no size).
+function Activities:PvpSize(name)
+	if type(name) ~= "string" or name == "" then return nil end
+	for _, bg in ipairs(self:Pvp()) do
+		if bg.name == name and int(bg.size, 2, 40) then return bg.size end
+	end
+	return nil
+end
+
 local function build()
 	rows = {}
 	for _, r in ipairs(Activities.BASE) do

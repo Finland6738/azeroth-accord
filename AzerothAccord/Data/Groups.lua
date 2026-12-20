@@ -1671,7 +1671,7 @@ end
 
 local function openNotice(entry)
 	local view = ns.GroupsView
-	if not view then return end
+	if not view or entry.kind == "queue" then return end   -- a queue notice has nothing to open (#524)
 	if entry.page == "mine" then return view:ShowMine() end
 	local id = type(entry.key) == "string" and entry.key:match("^%a+#([^#]+)") or nil
 	return view:ShowListing(id)
@@ -1713,6 +1713,8 @@ if ns.Notify then
 			{ id = "game", level = "alert", off = "SET_NOTICE_GROUPS_GAME", group = "GRP_NOTICE_GAME_MANY" },
 			{ id = "leader", level = "normal", off = "SET_NOTICE_GROUPS_LEADER", group = "GRP_NOTICE_LEADER_MANY",
 				feature = "groupfinder" },
+			-- #524 (Data/QueueNotice.lua): a battleground or arena queue is ready; Accord never accepts it
+			{ id = "queue", level = "alert", off = "SET_NOTICE_GROUPS_QUEUE", group = "GRP_NOTICE_QUEUE_MANY" },
 		} })
 end
 

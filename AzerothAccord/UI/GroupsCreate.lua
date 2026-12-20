@@ -208,6 +208,7 @@ local function buildBlocks(create, self)
 		end
 		b.instance:SetShown(info.activities ~= nil)
 		b.typed:SetShown(info.text ~= nil)
+		b.pvp:SetShown(info.pvp ~= nil)
 		if info.activities then
 			setChoices(b.instance, info.activities, self.form.act)
 			b.instance:SetWidth(max(width - x, 1))
@@ -215,6 +216,16 @@ local function buildBlocks(create, self)
 			return y + CHIP
 		end
 		local h = compact and CHIP or Widgets.HEIGHT.small
+		if info.pvp then   -- #524: the battlegrounds of the client in a menu, the text beside it still typed
+			local w = max(96, min(floor((width - x) * 0.45), 180))
+			local picked = false
+			for _, c in ipairs(info.pvp) do if c.id == self.form.act then picked = true end end
+			if not picked then b.pvp.value, b.pvp.key = nil, nil end   -- a typed text is not one of the list: the menu says so
+			setChoices(b.pvp, info.pvp, picked and self.form.act or nil)
+			b.pvp:SetWidth(w)
+			at(b.pvp, b, x, y)
+			x = x + w + 8
+		end
 		b.typed:SetPlaceholder(info.text.placeholder)
 		setText(b.typed, info.text.value)
 		b.typed:SetHeight(h)
@@ -226,6 +237,8 @@ local function buildBlocks(create, self)
 	-- typing filters the long list of the instances (issue #382)
 	act.instance = Widgets.Select(act, { width = View.SELECT_WIDTH, filter = true, filterHint = L["GRPC_TYPE_TO_FILTER"],
 		onSelect = function(id) change(self, M.SetAct, id) end })
+	act.pvp = Widgets.Select(act, { width = View.SELECT_WIDTH, filter = true, filterHint = L["GRPC_TYPE_TO_FILTER"],
+		placeholder = L["GRPC_PVP_PICK"], onSelect = function(id) change(self, M.PickBattleground, id) end })
 	act.typed = Widgets.EditBox(act, { dense = true, maxLetters = ns.Groups.MAX_ACT, onChange = function(value, user)
 		if user and self.form then
 			M.SetAct(self.form, value)
