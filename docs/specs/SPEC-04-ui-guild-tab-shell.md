@@ -119,7 +119,7 @@ From the review of 2026-12-02 (U-01, U-02, I-01, D-01; owner's decision of 2026-
 - `account.seenVersion` is the last release whose news the account has learned. A new installation receives it immediately, without a notice. When the running release is higher (or missing, for whoever updates from an earlier version), the `update.whatsnew` notice comes out **once** ([SPEC-13 §3](SPEC-13-action-center-notices.md)): *Azeroth Accord has been updated*. The click opens *Settings > Info*.
 - It follows the rules of every notice (login window, quiet hours, held in combat), has the switch *Tell me the news after an update* and needs a guild, like all the notices.
 - A build installed from a checkout (`vX.Y.Z+dev`, `tools/install_addon.py`) also counts, like the release `X.Y.Z`; `@project-version@` and the builds between two releases do not.
-- The news is a short list in the addon, `FirstRun.NEWS` (3 to 5 localization keys), shown in the second card of *Info*, *What's new*. It is rewritten at every release ([RELEASING](../RELEASING.md)).
+- The news is a short list in the addon, `FirstRun.NEWS` (3 to 5 localization keys), shown in the second card of *Info*, *What's new*. It is rewritten at every release ([RELEASING](../RELEASING.md)). *Proposed (issue #753): a window opens once in place of the notice and the lines go to `Data/ReleaseNews.lua`: [§11](#11-the-news-window-issue-753), waiting for the owner.*
 
 ### 8.4 The dot on pages never opened
 
@@ -387,3 +387,80 @@ A page that draws cards of its own, a card for its content or cards for its item
 | Guilds (no guild) | Discovered guilds, My applications | Discover (the guild's page has its own surfaces) |
 
 Recipes has a card only for the guild's recipes; its other modes (the craft search, the member's list) are without one, and the shell does not draw it for them either: the page is one page for the menu, with one state.
+
+## 11. The news window (issue #753)
+
+> **Proposed, waiting for the owner** (2026-12-20). Documents and images only: nothing of it is in the addon. Every answer below is the **recommended** one and the
+> owner can refuse it; they are [SPEC-10 Q307 to Q314](SPEC-10-risks-open-questions.md). The look, the widths and the measured contrast are in
+> [ui-style §9.20](ui-style.md#920-the-news-window-issue-753); the images are the `news-*` previews. Not to be confused with `UI/News.lua`, which is the guild's Announcements page: the new files say *release news* (`ReleaseNews`).
+
+The request (owner, 2026-12-19): a window like an announcement, with the addon's logo faded behind the text, that shows the news of a release once, in pages, when a release was installed. It upgrades the *what is new* notice of §8.3 (a chat line and a toast that open the Info page) into a window; the nine languages and short texts are the owner's decisions.
+
+![The window after an update: the logo behind the text, the news of 0.31.0 on its page, the arrow to the release before (design preview)](mockups/previews/news-window.webp)
+
+### 11.1 What the player sees
+
+After an update, once the player is quiet, a card opens in the middle of the screen, over the game's veil (`Widgets.Dialog`, ui-style §9.6): the name of the addon and the release, the title *What is new*, a cross, and **up to four pieces of news** on a page, each with an icon, a title, a line of words and, when the news is about a page of Accord, an icon that opens it. At the bottom, dots (one per release) and the arrows. Esc or the cross closes it. Everything is an icon with a tooltip; no worded button.
+
+### 11.2 Where the texts live, and how many (Q307)
+
+- **One data file, `Data/ReleaseNews.lua`**: `ReleaseNews.RELEASES`, newest first, `{ version = "0.31.0", items = { { icon = "tune", title = "RN_V0310_MENU_T", text = "RN_V0310_MENU", open = "settings:settings" }, … } }`. The words are locale keys written in **all nine tables** in the same pull request (the rule of M23): `RN_V<version without dots>_<ID>_T` and `RN_V<…>_<ID>`. `FirstRun.NEWS` and the five `WHATSNEW_LINE_*` keys go; the four lines of `0.30.0` become the first entries of the data, so that a player who skipped it sees them.
+- **Three releases stay in the addon**: the running one and the two before. Older news are in the changelog, which is the only place that has them (the addon cannot reach the internet). The weight: a release is about 8 keys × 9 languages, ~9 KB of source; three releases are ~28 KB of the 3.1 MB of the nine tables (0.9 %), read at login with the tables, no work of its own.
+- **A release has one to four pieces**; a piece has a **title of at most 34 characters** and **one line of at most 100** in English (the other languages at most 38 and 135, so that a line stays in two: the German page of the images is the longest case and fits). The icon is the one of what the news talk about ([ui-icons](ui-icons.md): the page it opens, or the thing: a dot, a controller), never a new one. A piece is written for a player ("Groups is now Events"), not for a developer.
+- **How a release cannot go out without its news**: `tools/release_notes.py --promote X.Y.Z` stops when `Data/ReleaseNews.lua` has no entry for `X.Y.Z`; `tools/check_docs.py` fails when the newest released section of the changelog has none; `Tests/test_release_news.lua` checks the shape (versions in descending order, one to four pieces, the keys in the nine tables with the same placeholders, the lengths, the icon in the atlas, `open` a real view). A release that has nothing to say for a player says it with an entry that has no pieces: the tool is satisfied and no window opens.
+
+### 11.3 When it opens by itself (Q308)
+
+- **Once for each version and account**: when the running release (a `+dev` build counts, as in §8.3) is higher than `account.seenVersion` and the data has pieces for it. It is marked seen **when the window opens**, so a `/reload` or an Esc never shows it twice.
+- **Never at a first install** (the new install has seen its own release, `FirstRun:Prepare`), never in the demo, never without the feature of the notices on.
+- **Only when the player is quiet**: it waits in `Notify:WhenFree` (so after the login summary and the welcome line, and never in combat, in an instance, a battleground or an arena, or in the quiet hours); then it is not opened over **another Accord window or dialog** (the Accord window, a dialog, the *Welcome* card) nor over a game window of dealing (the map, mail, trade, a merchant, the bank, the auction house, a conversation or a quest). If something is in the way it tries again every 5 s, ten times, then **leaves it for the next login** (the release is not marked seen).
+- **Several versions skipped**: every release of the three that is newer than the last seen, newest first, **one page each**; with one release there are no dots and no arrows (image `news-window-single`). Older ones than the three are not said; nothing says that something was skipped.
+
+### 11.4 What it replaces (Q309)
+
+The *what is new* notice (`Updates:WhatsNew`, the line in chat and the toast, `WHATSNEW_NOTE`) **goes**: the player is told once, by the window. The kind stays registered in the module `update` for the setting of Q310 (the code step decides whether it keeps a quiet entry in the history). The notice of a **newer version available** (`UPDATE_NOTE`) is another thing and stays.
+
+### 11.5 The setting (Q310)
+
+The existing switch **governs it**: *Tell me what is new after an update* (`SET_NOTICE_WHATSNEW`, Settings, notices). No new switch (ADR 0031). Off: no window by itself, the release is marked seen, the news stay in the Info page. The text of the setting is already true.
+
+### 11.6 Opening it again, and the Info page (Q311)
+
+![The Info page: the titles of the running release and the icon that opens the window (design preview)](mockups/previews/news-about.webp)
+
+The card *What is new* of the Info page (§7) stays where it is. Its three to five **lines of words go**; it shows instead the **icon and title of each piece of the running release**, a click on a row opens the window on that release, and an icon button at the card's right (`campaign`, tooltip *Show what is new*) opens it too. Opened by hand it shows **the three releases kept**, the running one first, whatever was seen; this is the only way to read an old one. No command and no key is added.
+
+### 11.7 The pages and how one moves (Q312)
+
+- **One page for each release** (up to four pieces on it), not one for each piece: a release is read in one look and a player who skipped two releases does three clicks, not twelve. *Not chosen*: a page for each piece (a large icon and one sentence), which would be four clicks for each release.
+- **With the mouse only**: the arrow back (`chevron_right` mirrored) and forward (`chevron_right`), the dots (one per release, the open one in the accent), and on the last page the forward arrow becomes a filled `check` (*Done*) that closes the window. The same icons as the rest of the addon, with a tooltip each. **No key is taken**: Esc closes it, like every dialog (`Widgets.HoldEscape`); the arrow keys, the letters, Enter, Tab and the wheel are left to the game, so walking and the chat never stop. A page always starts at the first.
+
+![The second page: the release before, with the way back (design preview)](mockups/previews/news-window-page-2.webp)
+
+### 11.8 A piece that opens its page (Q313)
+
+A piece may carry `open = "<view>"`; it has then an icon button `open_in_new` (*Open elsewhere*, ui-icons: already used to open a page, as `action.REV_OPEN`) with the tooltip *Open Events* (the page's own name, from one new key `RN_OPEN` with the `%s`). A click opens the page through `Shell:OpenView` and closes the window. A piece that is not about a page has no button. The pieces of `0.31.0` open Settings, Events, Availability and Recipes.
+
+### 11.9 The logo (Q314)
+
+The logo is a circle of 540 points behind the 640-wide card, whole to 78 % of its radius and fading to nothing at its edge, drawn at **10 % opacity in the three themes**. The measured contrast is in [ui-style §9.20](ui-style.md#920-the-news-window-issue-753). The addon has the logo only as a square, opaque texture (`logo_256`, which would show as a dark square at 10 %): the step makes **one texture more**, `logo_news_256.tga` (256 KB, the same drawing, the circle and its edge in the alpha channel), with `tools/make_media.py`, like the guild-finder illustration of #529. No new art.
+
+### 11.10 What is remembered
+
+Nothing new: `account.seenVersion` (§8.3). Not remembered: the page (it starts at the first), the window's place (it is centred, like every dialog).
+
+### 11.11 Tests
+
+`Tests/test_release_news.lua` and `Tests/test_release_news_window.lua`, in the style of the others:
+
+- the data: shape, order, lengths, keys in nine tables, icons, `open` views; every release of the changelog has an entry (the check of the tool, run on the repository);
+- when: due once per version and account (`seenVersion`), not at a first install, not in the demo, not with the notices off (and then marked seen), waits in combat, in an instance and in the quiet hours, not over another window, ten tries then the next login, not twice after `/reload`, one page per release newer than the last seen with the three kept at most, the running release first by hand;
+- the window: the pages, the dots, the arrows (the first has no back, the last has *Done*), one release has neither dots nor arrows, Esc closes, no key is bound, `open` opens the page and closes the window, the tooltip names the page, a long German and Russian text stays inside the card, `Theme.ScalePopup` at 80 % and 130 %;
+- the look: the logo at 0.10, the texture's two extreme pixels give at least 4.5:1 for `text-1`, `text-2` and `accent-text` in the three themes (the numbers of ui-style §9.20), the colour-vision modes unchanged (the window uses no `ok`, `warn` or `err`), Normal untouched;
+- the Info card: the titles, the click, the button and its tooltip; the old `WHATSNEW_*` keys are gone from the nine tables; `Tests/test_first_run.lua` and `Tests/test_ui_about.lua` say the new thing; the icon row of `campaign` in ui-icons.
+
+### 11.12 The steps of the code
+
+**One pull request**, about 1,100 lines, of which ~450 are the tests and ~100 the nine tables: (1) `Data/ReleaseNews.lua` and its model (what is due, the three kept, seen), `Updates:WhatsNew` changed, the check in `release_notes.py` and `check_docs.py`; (2) `UI/ReleaseNewsWindow.lua` (the card, the rows, the dots and arrows, the waiting for a quiet moment) and the texture of `make_media.py`; (3) the Info card; (4) the texts of `0.31.0` and `0.30.0` in nine languages; (5) the tests, the wiki (*Action Center*, *Settings*, *About*), `docs/RELEASING.md` (the step *replace the news* becomes *add the release to `Data/ReleaseNews.lua`*), the CHANGELOG and a checklist for the game. Opening the window costs one frame of 640 × 470 once per update; nothing runs at other times. Nothing is installed in the game before the trial of M31.3 ends (the owner's rule): the code can be written and tested offline, not tried.
+
+**To look at in the game** (not possible here): the logo's edge and its 10 % on the real card, the veil, the tooltips, that it never comes in combat or over a window, the Esc, the interface size 80 % and 130 %, the nine languages on the long pieces.
