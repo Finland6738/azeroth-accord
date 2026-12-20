@@ -165,7 +165,12 @@ local function deepCopy(t, depth)
 	return out
 end
 
-local function str(v) return type(v) == "string" and v ~= "" and v or nil end
+-- A non-empty string, or nil. A secret value (a field of a table the client handed over) is nil: it must never be
+-- compared (issue #799: "attempt to compare ... a secret string value").
+local function str(v)
+	if IsSecret(v) then return nil end
+	return type(v) == "string" and v ~= "" and v or nil
+end
 
 -- "Name", "Name-Realm", "Name Surname" or "Name Surname-Realm" (a Forever full name may have a space) -> name, realm
 -- (nil without a realm part). The realm starts after the LAST hyphen (SPEC-11 §6.6); a name without one is of the
@@ -201,7 +206,10 @@ function Compat.LinkName(fullName)
 	return out
 end
 
-local function num(v) return type(v) == "number" and v == v and v or nil end
+local function num(v)
+	if IsSecret(v) then return nil end
+	return type(v) == "number" and v == v and v or nil
+end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Guild
@@ -242,7 +250,7 @@ function Guild.GuildName()
 	local clubId = guildClubId()
 	if clubId then
 		local info = first("C_Club.GetClubInfo", clubId)
-		if type(info) == "table" and str(info.name) then return info.name end
+		if type(info) == "table" and not IsSecret(info) and str(info.name) then return info.name end
 	end
 	return nil
 end
@@ -251,13 +259,15 @@ end
 function Guild.TwoNames()
 	local name, clubId = first("GetGuildInfo", "player"), guildClubId()
 	local info = clubId and str(name) and first("C_Club.GetClubInfo", clubId) or nil
-	return type(info) == "table" and str(info.name) ~= nil and info.name ~= name
+	-- A secret name on either side is "unknown", not "different" (issue #799).
+	return type(info) == "table" and not IsSecret(info) and str(info.name) ~= nil and str(name) ~= nil
+		and info.name ~= name
 end
 
 -- guildName, rankName, rankIndex (0 = Guild Master), or nil.
 function Guild.PlayerRank()
 	local values = all("GetGuildInfo", "player")
-	if values and type(values[1]) == "string" then return values[1], values[2], values[3] end
+	if values and str(values[1]) then return values[1], str(values[2]), num(values[3]) end
 	return nil
 end
 

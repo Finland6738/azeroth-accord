@@ -115,6 +115,26 @@ describe("guild helpers", function()
 		notNil(key, "the guild key is known, so the guild's data can be saved and shared")
 	end)
 
+	it("a secret club name is unknown, never different, and never raises (issue #799)", function()
+		local C = compat()
+		Mock.guild.Set{ name = "Test Guild", myRank = 0 }
+		local club = C_Club.GetClubInfo
+		local oldSecret = issecretvalue
+		issecretvalue = function(v) return v == Mock.SECRET or (oldSecret and oldSecret(v)) end
+		C_Club.GetClubInfo = function(id) local info = club(id) if info then info.name = Mock.SECRET end return info end
+		local ok, torn = pcall(C.Guild.TwoNames)
+		local ok2, name = pcall(C.Guild.GuildName)
+		C_Club.GetClubInfo = club
+		local ok3, torn2 = pcall(C.Guild.TwoNames)
+		issecretvalue = oldSecret
+		truthy(ok, "TwoNames does not raise")
+		eq(torn, false)
+		truthy(ok2, "GuildName does not raise")
+		eq(name, "Test Guild")
+		truthy(ok3)
+		eq(torn2, false, "readable and equal again: not torn")
+	end)
+
 	it("reads guild, rank and roster from the classic API", function()
 		local C = compat()
 		Mock.guild.Set{ name = "Test Guild", myRank = 0, members = { { name = "Bob", level = 40, rank = 2, online = false,
