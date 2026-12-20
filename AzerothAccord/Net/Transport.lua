@@ -1179,7 +1179,7 @@ end
 
 -- true when `sender` ("Name" or "Name-Realm", as the client gives it) is this character.
 function Transport.IsSelf(sender)
-	if type(sender) ~= "string" then return false end
+	if type(sender) ~= "string" or compat().IsSecret(sender) then return false end   -- a secret name is nobody's yet
 	local C = compat()
 	-- WoW Forever: no realm, and the surname may come as "Name Surname" or "Name-Surname"
 	local low = sender:lower()

@@ -301,8 +301,9 @@ end
 
 function D:OnInspectReady(guid)
 	local i = state.inspect
-	if not i or i.done or guid ~= i.guid then return end
 	local C = compat()
+	guid = C.Readable(guid)   -- a secret GUID is "not the one asked for", never compared
+	if not i or i.done or guid == nil or guid ~= i.guid then return end
 	local u = C.Unit.Player(i.unit)
 	if u and u.guid == guid then
 		local info = C.Unit.InspectGuild(i.unit)

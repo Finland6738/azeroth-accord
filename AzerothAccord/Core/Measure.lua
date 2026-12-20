@@ -436,7 +436,9 @@ function M.StopListening()
 end
 
 function M.OnMessage(prefix, text, dist, sender)
-	if prefix ~= M.PREFIX or type(text) ~= "string" or (compat().IsSecret and compat().IsSecret(text)) then return end
+	local secret = compat().IsSecret
+	if secret and (secret(prefix) or secret(text) or secret(dist) or secret(sender)) then return end   -- never compared (secret values)
+	if prefix ~= M.PREFIX or type(text) ~= "string" then return end
 	local kind, id, rest = text:match("^(.)|(%x+)|?(.*)$")
 	if not kind then return end
 	local run, l = state.run, state.listening
@@ -649,7 +651,8 @@ if ns.addon then
 	if ns.EmbedEvents then
 		ns.EmbedEvents(M)
 		M:RegisterEvent("CHAT_MSG_ADDON", function(_, prefix, text, dist, sender)
-			if prefix == M.PREFIX then M.OnMessage(prefix, text, dist, sender) end
+			local secret = compat().IsSecret
+			if not (secret and secret(prefix)) and prefix == M.PREFIX then M.OnMessage(prefix, text, dist, sender) end
 		end)
 		M:RegisterEvent("PLAYER_LOGOUT", function() M.StopNoise() end)
 		M:RegisterEvent("PLAYER_ENTERING_WORLD", function() if state.watch then state.watch.world = now() end end)

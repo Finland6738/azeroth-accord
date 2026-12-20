@@ -407,8 +407,10 @@ end
 
 -- ENCOUNTER_END and BOSS_KILL: a raid boss, or a world boss (an encounter in a raid group outside instances).
 function Legacy:OnEncounter(encounterID, name, success)
+	local C = compat()
+	if C.IsSecret(success) then return false end   -- a kill the client hides is not known to be one, and is never compared
+	encounterID, name = C.Readable(encounterID), C.Readable(name)
 	if not ready() or success == false or success == 0 then return false end
-	encounterID, name = compat().Readable(encounterID), compat().Readable(name)
 	if not (int(encounterID, 1, 999999999) and type(name) == "string") then return false end
 	local inside, kind = compat().InInstance()
 	if inside and kind ~= "raid" then return false end

@@ -805,3 +805,110 @@ describe("capability probe and /accord debug", function()
 		contains(debugText(), "sending: held (lockdown yes")
 	end)
 end)
+
+-- Secret values (issue #799 and its sweep): a value the client hides is "not known", never "different" or "empty", and
+-- never compared, used as a key or measured. The mock cannot make a secret string that raises, so these tests mark
+-- ordinary values as secret (issecretvalue answers true for them) and check that the answers treat them as unknown.
+describe("secret game values are unknown, never compared (after #799)", function()
+	local SECRET_S, SECRET_N = "SecretText", 424242
+
+	-- Runs fn with SECRET_S and SECRET_N marked secret; the client function is put back afterwards.
+	local function withSecrets(fn)
+		local old = issecretvalue
+		issecretvalue = function(v) return v == SECRET_S or v == SECRET_N or (old ~= nil and old(v)) or false end
+		local ok, err = pcall(fn)
+		issecretvalue = old
+		if not ok then error(err, 0) end
+	end
+
+	it("the name helpers say 'no' to a secret name", function()
+		local C = compat()
+		truthy(C.PlainName("Testchar"))
+		eq(C.SplitName("Testchar-Realm"), "Testchar")
+		withSecrets(function()
+			falsy(C.PlainName(SECRET_S))
+			eq(C.SplitName(SECRET_S), nil)
+			eq(C.Guild.MemberRankIndex(SECRET_S), nil)
+			eq(C.LinkName(SECRET_S), nil)
+		end)
+	end)
+
+	it("the transport does not take a secret sender for the player", function()
+		local own = compat().Player.Name()
+		truthy(AzerothAccord.Transport.IsSelf(own))
+		local old = issecretvalue
+		issecretvalue = function(v) return v == own or (old ~= nil and old(v)) or false end
+		local ok, result = pcall(AzerothAccord.Transport.IsSelf, own)
+		issecretvalue = old
+		truthy(ok)
+		eq(result, false)
+	end)
+
+	it("a quest row keeps only its readable fields, and the log title is unknown, not wrong", function()
+		local C = compat()
+		local info = { title = SECRET_S, questID = SECRET_N, level = 12, isHeader = false }
+		local get = C_QuestLog.GetInfo
+		C_QuestLog.GetInfo = function() return info end
+		withSecrets(function()
+			local row = C.Quest.Info(1)
+			eq(row.title, nil)
+			eq(row.questID, nil)
+			eq(row.level, 12)
+			eq(C.Quest.LogTitle(SECRET_N), nil)
+		end)
+		C_QuestLog.GetInfo = get
+	end)
+
+	it("a class with a secret id is skipped, not used as a key", function()
+		local get = C_CreatureInfo.GetClassInfo
+		C_CreatureInfo.GetClassInfo = function(id)
+			if id == 3 then return { className = "Hunter", classFile = "HUNTER", classID = SECRET_N } end
+			return get(id)
+		end
+		withSecrets(function()
+			local list = compat().Classes()
+			for _, c in ipairs(list) do falsy(c.id == SECRET_N, "the secret id is not listed") end
+			truthy(#list > 3, "the others are")
+		end)
+		C_CreatureInfo.GetClassInfo = get
+	end)
+
+	it("the guild tabard keeps only readable fields", function()
+		Mock.guild.Set{ name = "Test Guild", myRank = 0, tabard = { backgroundColor = SECRET_N, borderColor = 255, emblemStyle = 2 } }
+		withSecrets(function()
+			local info = compat().Guild.TabardInfo("player")
+			eq(info.backgroundColor, nil)
+			eq(info.borderColor, 255)
+			eq(info.emblemStyle, 2)
+		end)
+	end)
+
+	it("a rank whose flags are hidden is not an officer rank", function()
+		local get = C_GuildInfo.GuildControlGetRankFlags
+		C_GuildInfo.GuildControlGetRankFlags = function() return { true, true, Mock.SECRET, false } end
+		local C = compat()
+		local ok, officer = pcall(C.Guild.RankIsOfficer, 3)
+		C_GuildInfo.GuildControlGetRankFlags = get
+		truthy(ok)
+		eq(officer, false)
+	end)
+
+	it("a guild recipe answer with a hidden entry is no answer at all", function()
+		local old = GetGuildMemberRecipes
+		GetGuildMemberRecipes = function() return 164, { 1, SECRET_N, 3 } end
+		withSecrets(function() eq(compat().TradeSkill.GuildMemberRecipes("Player-1-0000A001", 164), nil) end)
+		GetGuildMemberRecipes = function() return 164, { 1, 2, 3 } end
+		local line, list = compat().TradeSkill.GuildMemberRecipes("Player-1-0000A001", 164)
+		GetGuildMemberRecipes = old
+		eq(line, 164)
+		eq(#list, 3)
+	end)
+
+	it("a blocked-action event of a hidden addon is nobody's refusal", function()
+		local C = compat()
+		local _, before = C.LastBlocked()
+		withSecrets(function() falsy(C.ActionBlocked("ADDON_ACTION_BLOCKED", SECRET_S, "fn")) end)
+		local _, after = C.LastBlocked()
+		eq(after, before)
+	end)
+end)

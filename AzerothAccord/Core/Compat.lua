@@ -176,7 +176,7 @@ end
 -- (nil without a realm part). The realm starts after the LAST hyphen (SPEC-11 §6.6); a name without one is of the
 -- player's realm. Every module splits names with this one function.
 function Compat.SplitName(name)
-	if type(name) ~= "string" then return nil, nil end
+	if type(name) ~= "string" or IsSecret(name) then return nil, nil end
 	local short, realm = name:match("^(.-)%-([^%-]+)$")
 	if short and short ~= "" then return short, realm end
 	return name, nil
@@ -185,7 +185,7 @@ end
 -- true for a character name the addon may hand to the client (a whisper, an invitation): no escape sequence, no control
 -- character, no space at either end or twice in a row. One space inside is a Forever full name ("Name Surname").
 function Compat.PlainName(name)
-	return type(name) == "string" and name ~= "" and #name <= 64 and not name:find("[|%c]") and not name:find("^%s")
+	return type(name) == "string" and not IsSecret(name) and name ~= "" and #name <= 64 and not name:find("[|%c]") and not name:find("^%s")
 		and not name:find("%s$") and not name:find("%s%s") and true or false
 end
 
@@ -335,7 +335,7 @@ end
 -- when the client gives none (no guild, no tabard, or not loaded yet: GUILDTABARD_UPDATE). Read only (M20.3).
 function Guild.TabardInfo(unit)
 	local v, state = first("C_GuildInfo.GetGuildTabardInfo", unit or "player")
-	if state == AVAILABLE and type(v) == "table" then return v end
+	if state == AVAILABLE and type(v) == "table" then return readableCopy(v) end   -- a secret field is left out, never compared
 	return nil
 end
 
@@ -551,7 +551,7 @@ end
 -- realm and the case), or nil while the roster is not loaded or has no such member. The trust rules of SPEC-02 §6
 -- read ranks from here, never from a message.
 function Guild.MemberRankIndex(name)
-	if type(name) ~= "string" or name == "" or not Guild.InGuild() then return nil end
+	if type(name) ~= "string" or IsSecret(name) or name == "" or not Guild.InGuild() then return nil end
 	local want = shortName(name)
 	local total = Guild.RosterCount()   -- (two results: tonumber would read the second as a base)
 	total = min(tonumber(total) or 0, Guild.MAX_ROSTER)
@@ -571,7 +571,7 @@ function Guild.RankIsOfficer(rankIndex)
 	if rankIndex == 0 then return true end
 	local flags, state = first("C_GuildInfo.GuildControlGetRankFlags", rankIndex + 1)
 	if state ~= AVAILABLE or type(flags) ~= "table" then return nil end
-	return flags[Guild.OFFICER_LISTEN_FLAG] == true
+	return Readable(flags[Guild.OFFICER_LISTEN_FLAG]) == true
 end
 
 -- true when the client has told the permissions of rank `rankIndex`: at least one is on. A table with everything off is
@@ -581,7 +581,7 @@ function Guild.RankTold(rankIndex)
 	if type(rankIndex) ~= "number" then return false end
 	local flags, state = first("C_GuildInfo.GuildControlGetRankFlags", rankIndex + 1)
 	if state ~= AVAILABLE or type(flags) ~= "table" then return false end
-	for _, on in pairs(flags) do if on == true then return true end end
+	for _, on in pairs(flags) do if Readable(on) == true then return true end end
 	return false
 end
 
@@ -808,8 +808,8 @@ end
 -- the Forever dump; the fields of its LFGRoles answer are not documented there: tank, healer, dps [verify]). nil when
 -- the client does not say or nothing is saved. SPEC-13 §6.10.
 function Player.SavedRoles()
-	local v = first("C_LFGListRoles.GetSavedRoles")
-	if type(v) ~= "table" then return nil end
+	local v = readableCopy((first("C_LFGListRoles.GetSavedRoles")))
+	if not v then return nil end
 	local out = {}
 	if v.tank == true then out.t = true end
 	if v.healer == true then out.h = true end
@@ -862,10 +862,11 @@ function Compat.Classes()
 	if type(count) == "number" and count > limit and count <= 40 then limit = count end
 	local list, seen = {}, {}
 	for id = 1, limit do
-		local info = first("C_CreatureInfo.GetClassInfo", id)
-		if type(info) == "table" and type(info.classID) == "number" and not seen[info.classID] then
-			seen[info.classID] = true
-			list[#list + 1] = { id = info.classID, name = str(info.className), file = str(info.classFile) }
+		local info = readableCopy((first("C_CreatureInfo.GetClassInfo", id)))
+		local classID = info and num(info.classID)
+		if classID and not seen[classID] then
+			seen[classID] = true
+			list[#list + 1] = { id = classID, name = str(info.className), file = str(info.classFile) }
 		end
 	end
 	if #list == 0 then return nil end
@@ -1018,8 +1019,8 @@ function LFG.ActivityFor(mapID)
 	for _, category in ipairs(type(categories) == "table" and categories or {}) do
 		local activities = first("C_LFGList.GetAvailableActivities", category)
 		for _, activityID in ipairs(type(activities) == "table" and activities or {}) do
-			local a = first("C_LFGList.GetActivityInfoTable", activityID)
-			if type(a) == "table" and a.mapID == mapID and type(activityID) == "number" then found = activityID break end
+			local a = readableCopy((first("C_LFGList.GetActivityInfoTable", activityID)))
+			if a and a.mapID == mapID and type(activityID) == "number" then found = activityID break end
 		end
 		if found then break end
 	end
@@ -1089,8 +1090,8 @@ function Compat.PvP.Battlegrounds()
 	local out = {}
 	if type(n) ~= "number" then return out end
 	for i = 1, math.min(n, 40) do
-		local info = first("C_PvP.GetBattlegroundInfo", i)
-		if type(info) == "table" and str(info.name) then
+		local info = readableCopy((first("C_PvP.GetBattlegroundInfo", i)))
+		if info and str(info.name) then
 			out[#out + 1] = { name = info.name, size = num(info.maxPlayers), mapID = num(info.mapID), kind = str(info.gameType),
 				random = info.isRandom == true }
 		end
@@ -1186,6 +1187,15 @@ end
 function TradeSkill.GuildMemberRecipes(guid, skillLineID)
 	local values, count = all("GetGuildMemberRecipes", guid, skillLineID)
 	if not values then return nil end
+	-- A list with a secret entry is not a list the addon can read: the whole answer is unknown (never half of it).
+	for i = 1, count do
+		local v = values[i]
+		if type(v) == "table" then
+			for key, item in pairs(v) do
+				if IsSecret(key) or IsSecret(item) then return nil end
+			end
+		end
+	end
 	return unpack(values, 1, count)
 end
 
@@ -1208,8 +1218,8 @@ function TradeSkill.OwnProfessions()
 	local count = first("C_SkillInfo.GetNumSkillLines")
 	if type(count) == "number" and count > 0 then
 		for i = 1, math.min(count, 200) do
-			local line = first("C_SkillInfo.GetSkillLineInfo", i)
-			if type(line) == "table" and not line.isHeader and TradeSkill.PRIMARY_LINES[num(line.skillID) or -1] and str(line.name) then
+			local line = readableCopy((first("C_SkillInfo.GetSkillLineInfo", i)))
+			if line and not line.isHeader and TradeSkill.PRIMARY_LINES[num(line.skillID) or -1] and str(line.name) then
 				out[#out + 1] = { name = line.name, rank = num(line.rank), maxRank = num(line.maxRank), skillLine = line.skillID,
 					source = "skills" }
 				if #out == 2 then break end
@@ -1248,8 +1258,8 @@ function TradeSkill.OwnSkills()
 	local count = first("C_SkillInfo.GetNumSkillLines")
 	if type(count) == "number" and count > 0 then
 		for i = 1, math.min(count, 200) do
-			local line = first("C_SkillInfo.GetSkillLineInfo", i)
-			local id = type(line) == "table" and not line.isHeader and num(line.skillID) or nil
+			local line = readableCopy((first("C_SkillInfo.GetSkillLineInfo", i)))
+			local id = line and not line.isHeader and num(line.skillID) or nil
 			if id and (TradeSkill.PRIMARY_LINES[id] or TradeSkill.SECONDARY_LINES[id]) and str(line.name) then
 				out[#out + 1] = { skillLine = id, name = line.name, rank = num(line.rank), maxRank = num(line.maxRank),
 					primary = TradeSkill.PRIMARY_LINES[id] == true }
@@ -2119,7 +2129,8 @@ function Container.Item(bag, slot)
 	if type(v) == "table" and not IsSecret(v) then
 		local id, n = num(v.itemID), num(v.stackCount)
 		local bound = nil
-		if type(v.isBound) == "boolean" then bound = v.isBound end
+		local isBound = Readable(v.isBound)
+		if type(isBound) == "boolean" then bound = isBound end
 		if id and n then return id, n, bound end
 		return nil
 	end
@@ -2261,7 +2272,8 @@ function AuctionHouse.BrowseRows()
 	local list = first("C_AuctionHouse.GetBrowseResults")
 	if type(list) ~= "table" then return out end
 	for _, r in ipairs(list) do
-		local key = type(r) == "table" and r.itemKey or nil
+		r = readableCopy(r)
+		local key = r and r.itemKey or nil
 		local id, price = type(key) == "table" and num(key.itemID) or nil, num(r and r.minPrice)
 		if id and price then out[#out + 1] = { itemID = id, minPrice = price } end
 	end
@@ -2275,7 +2287,7 @@ function AuctionHouse.CommodityLowest(itemID)
 	local low
 	for i = 1, min(n, 200) do
 		local r = first("C_AuctionHouse.GetCommoditySearchResultInfo", itemID, i)
-		local unit = type(r) == "table" and num(r.unitPrice) or nil
+		local unit = type(r) == "table" and not IsSecret(r) and num(r.unitPrice) or nil
 		if unit and unit > 0 and (low == nil or unit < low) then low = unit end
 	end
 	return low
@@ -2532,7 +2544,7 @@ local blocked = { listeners = {}, calling = nil, count = 0, last = nil }
 
 -- The handler of both events. true when the refusal was Accord's.
 function Compat.ActionBlocked(event, addon, fn)
-	if addon ~= ADDON_NAME then return false end
+	if IsSecret(addon) or addon ~= ADDON_NAME then return false end
 	fn = fn ~= nil and not IsSecret(fn) and tostring(fn) or nil
 	blocked.count = blocked.count + 1
 	blocked.last = { event = event, fn = fn, at = Compat.Now() }
@@ -2875,11 +2887,11 @@ local INFO_FIELDS = { "title", "questID", "level", "difficultyLevel", "suggested
 -- One row of the log: a copy of the fields Accord reads from the QuestInfo structure, or nil.
 function Quest.Info(index)
 	local info = first("C_QuestLog.GetInfo", index)
-	if type(info) ~= "table" then return nil end
+	if type(info) ~= "table" or IsSecret(info) then return nil end
 	local out = {}
 	for _, k in ipairs(INFO_FIELDS) do
 		local ok, v = pcall(function() return info[k] end)
-		if ok then out[k] = v end
+		if ok and not IsSecret(v) then out[k] = v end   -- a secret field is left out: "not known", never compared
 	end
 	return out
 end
@@ -2891,7 +2903,7 @@ function Quest.IsElite(id)
 	local elite = first("C_QuestLog.IsEliteQuest", id)
 	if elite == true then return true end
 	local tag = first("C_QuestLog.GetQuestTagInfo", id)
-	return type(tag) == "table" and tag.isElite == true
+	return type(tag) == "table" and not IsSecret(tag) and Readable(tag.isElite) == true
 end
 
 function Quest.GroupSize(id) return num((first("C_QuestLog.GetSuggestedGroupSize", id))) end

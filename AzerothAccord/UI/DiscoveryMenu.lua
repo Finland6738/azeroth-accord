@@ -34,7 +34,7 @@ local function inGuild() return ns.GuildKey ~= nil and ns.GuildKey:Current() ~= 
 -- The target of a menu from its context: { unit } for a unit that is a player, else { name, server } (a chat name);
 -- nil when there is none. A secret field counts as missing: it is never compared (API-02).
 function M.Spec(ctx)
-	if type(ctx) ~= "table" then return nil end
+	if type(ctx) ~= "table" or compat().IsSecret(ctx) then return nil end
 	local R = compat().Readable
 	local unit, chatTarget, ctxName, server = R(ctx.unit), R(ctx.chatTarget), R(ctx.name), R(ctx.server)
 	if type(unit) == "string" and unit ~= "" then   -- a unit menu: only a unit that is another player

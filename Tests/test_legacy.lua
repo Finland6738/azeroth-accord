@@ -117,6 +117,17 @@ describe("a first kill (SPEC-19 §4.2, §4.3)", function()
 		eq(S():Count("legacy"), 2)
 	end)
 
+	it("a result the client hides is not a kill and is never compared (secret values)", function()
+		raid(Mock, { { "Bob", BOB } }, 2)
+		local old = issecretvalue
+		issecretvalue = function(v) return v == 777 or (old and old(v)) or false end
+		local ok, result = pcall(G().OnEncounter, G(), 9, "Boss", 777)
+		issecretvalue = old
+		truthy(ok, "no error")
+		eq(result, false, "unknown is not a kill")
+		truthy(G():OnEncounter(9, "Boss", 1), "the same boss is still counted when the client says so")
+	end)
+
 	it("is one entry when it arrived while this client waited, and once for BOSS_KILL and ENCOUNTER_END", function()
 		raid(Mock, { { "Bob", BOB } })
 		kill(Mock, 672)

@@ -41,7 +41,7 @@ end
 -- The GUID of the guildmate a menu is for, or nil. A unit is a player (Compat.Unit.Player); a name of the chat or of the
 -- communities roster is looked up in the roster; the context's own GUID (a club member) is taken when it is a string.
 function M.Who(ctx)
-	if type(ctx) ~= "table" or not inGuild() then return nil end
+	if type(ctx) ~= "table" or compat().IsSecret(ctx) or not inGuild() then return nil end
 	local R = ns.Roster
 	if not R then return nil end
 	local C = compat()
