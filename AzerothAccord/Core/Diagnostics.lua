@@ -210,6 +210,10 @@ local function engineLines()
 	local node, officer = state.node, state.node ~= nil and state.node:IsOfficer()
 	local function mine(set) local def = Sets.Get(set) return officer or not (def and def.shelf == "officer") end   -- not told to a member
 	local lines = { state.session:DebugLine(), state.roster:DebugLine() }
+	-- the guild's number is in every signature: two clients of one guild must show the same mark, or neither can read the other (M31.8)
+	local number = state.session:Key()
+	lines[#lines + 1] = "guild number: " .. (number and "here, mark " .. ns.Engine.Bytes.ToText(ns.Engine.Seal.Guild(number)):sub(1, 4) .. " (the same on every client of the guild)"
+		or ns.GuildKey.Number() and "here, the guild is not certain yet" or "not given by the game")
 	local t = ns.Compat.Now()
 	local first = not state.node and "the guild's file is not open yet" or state.ready and ("ready %.0f s after the login"):format(state.readyAfter or 0)
 		or ("not ready yet, waiting for %.0f s"):format(t - (state.openAt or t))

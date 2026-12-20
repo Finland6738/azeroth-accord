@@ -10,7 +10,7 @@ local function guild(n, officers)
 	return sim
 end
 local function live(c) return c:addon().Engine.Live end
-local function file(c, key) return c.E.AzerothAccordVaultDB.guilds[key or c:addon().GuildKey:Current()] end
+local function file(c, key) return c.E.AzerothAccordVaultDB.guilds[key or live(c).state.session:Key()] end
 local function count(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
 -- the values in a table, at any depth: the new node leaves empty tables of its own where the old file had content
 local function leaves(t) local n = 0 for _, v in pairs(t) do n = n + (type(v) == "table" and leaves(v) or 1) end return n end

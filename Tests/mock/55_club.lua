@@ -10,6 +10,9 @@
 -- Accord hopes for is the open question of M0 check S2, so it is a switch (kept across Mock.Reload):
 --   Mock.club.fill = { professions = false, discord = false, guid = true, bnet = false }
 --   Mock.club.fill.rankOne = true   every profession rank is 1 (what WoW Forever's server gives, found in game 2026-11-26)
+--   Mock.guild.club          the guild's number: made from its name by Mock.guild.Set, or its `club`. It stays when a test changes only
+--                            Mock.guild.name (a guild that changes name); Mock.guild.clubName is the name that the club gives meanwhile
+--   Mock.club.noGuildId = true   the client does not give the number
 --   Mock.club.friendRequests   member ids passed to SendBattleTagFriendRequest
 local Mock, H = ...
 local W = Mock.world
@@ -18,19 +21,18 @@ W.club = W.club or { fill = { professions = false, discord = false, guid = true,
 local club = W.club
 Mock.club = club
 
-local GUILD_CLUB_ID = 9001
 local CLASS_IDS = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, DEATHKNIGHT = 6, SHAMAN = 7, MAGE = 8,
 	WARLOCK = 9, MONK = 10, DRUID = 11, DEMONHUNTER = 12, EVOKER = 13 }
 
 C_Club = {}
 
 function C_Club.GetGuildClubId()
-	if not IsInGuild() then return nil end
-	return GUILD_CLUB_ID
+	if not IsInGuild() or Mock.guild.hidden or Mock.club.noGuildId then return nil end
+	return Mock.guild.club
 end
 
 function C_Club.GetClubInfo(clubId)
-	if clubId ~= GUILD_CLUB_ID or not IsInGuild() then return nil end
+	if clubId ~= Mock.guild.club or not IsInGuild() then return nil end
 	local roster = Mock.guild.Roster()
 	return { clubId = clubId, name = Mock.guild.ClubName(), description = "", broadcast = "", clubType = 2, avatarId = 0,
 		memberCount = #roster }
@@ -38,14 +40,14 @@ end
 
 -- Member ids are 1..n, the roster order.
 function C_Club.GetClubMembers(clubId)
-	if clubId ~= GUILD_CLUB_ID or not IsInGuild() then return {} end
+	if clubId ~= Mock.guild.club or not IsInGuild() then return {} end
 	local ids = {}
 	for i in ipairs(Mock.guild.Roster()) do ids[i] = i end
 	return ids
 end
 
 function C_Club.GetMemberInfo(clubId, memberId)
-	if clubId ~= GUILD_CLUB_ID then return nil end
+	if clubId ~= Mock.guild.club then return nil end
 	local m = Mock.guild.Roster()[memberId]
 	if not m then return nil end
 	local fill = club.fill

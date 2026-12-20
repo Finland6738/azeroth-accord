@@ -247,6 +247,13 @@ function Guild.GuildName()
 	return nil
 end
 
+-- true while GetGuildInfo and the guild club give two different names: one of them is late (a change of guild, or of the guild's name).
+function Guild.TwoNames()
+	local name, clubId = first("GetGuildInfo", "player"), guildClubId()
+	local info = clubId and str(name) and first("C_Club.GetClubInfo", clubId) or nil
+	return type(info) == "table" and str(info.name) ~= nil and info.name ~= name
+end
+
 -- guildName, rankName, rankIndex (0 = Guild Master), or nil.
 function Guild.PlayerRank()
 	local values = all("GetGuildInfo", "player")

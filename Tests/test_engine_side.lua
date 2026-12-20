@@ -89,7 +89,7 @@ describe("side by side", function()
 		contacts(a, 1)
 		sim:advance(60)
 		eq(data.likes.given.acc1, 100)
-		local real, n = a:addon().GuildKey:Current(), 0
+		local real, n = state(a).session:Key(), 0
 		for key, g in pairs(a.E.AzerothAccordVaultDB.guilds) do
 			n = n + 1
 			ne(key, real) isNil(g.forgot) truthy(next(g.revs))

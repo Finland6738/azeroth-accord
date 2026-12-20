@@ -11,12 +11,14 @@ The new sync engine ([SPEC-29](../specs/SPEC-29-sync-engine.md)) runs beside tod
 3. Do not let the CurseForge app update Accord during the seven days: it would put the published package back, and the new engine would stop.
 4. Start the game (**restart**, not `/reload`: there is a new file).
 
+5. **The guild's number, one minute, with any guildmate** (it needs no Accord and no second account of yours): both type `/run print(C_Club.GetGuildClubId())` and read the number aloud. **It must be the same.** The new engine signs with it ([SPEC-29 §10.2](../specs/SPEC-29-sync-engine.md#102-the-guild)); with two different numbers, or *nil* after some minutes of play, it could exchange nothing: stop here and say so.
+
 ## 2. Switch it on (on O and on M)
 
 1. `/accord measure side on`. The chat says it starts at the next `/reload`.
 2. `/reload`.
 3. Play. The computer makes its key by itself in some minutes; there is no page and no button for it.
-4. After about five minutes: `/accord debug`. The section *Side by side* says *the new one: running*. If it still says *no key yet*, move the mouse and look again later.
+4. After about five minutes: `/accord debug`. The section *Side by side* says *the new one: running*. If it still says *no key yet*, move the mouse and look again later. The line *guild number* shows a mark of four characters: the same one on O and on M.
 
 ## 3. Each day
 

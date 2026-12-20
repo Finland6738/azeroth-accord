@@ -82,7 +82,7 @@ end
 -- The records of M25 as they are in its file: Store:Records would make a table for a set that has none.
 local function oldSets()
 	local key = ns.GuildKey and ns.GuildKey:Current()
-	if not key or Live.Named(key) ~= live.guild then return nil end
+	if not key or not live.guild or key ~= live.session.name then return nil end
 	local db = ns.Config and ns.Config.db and ns.Config.db.account
 	local data = type(db) == "table" and type(db.guilds) == "table" and db.guilds[key]
 	return type(data) == "table" and type(data.store) == "table" and type(data.store.sets) == "table" and data.store.sets or {}

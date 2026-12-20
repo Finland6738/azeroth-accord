@@ -70,12 +70,24 @@ It was *Old data of absent authors*: officers confirming old records for 30 days
   - [ ] In the game: the line *first data* and the slowest steps of `/accord debug`, with the engine side by side ([the checklist of M31.3](../checklists/M31-side-by-side.md)).
 - Suggested: Opus, high.
 
+## M31.8 — A guild that changes its name
+- Branch: `step/m31-8-guild-rename`
+- Depends on: M31.1. It comes before M31.4: afterwards the guild's data would have to be signed again.
+- Asked by the owner on 2026-12-20 (the list of what comes before M31.4); ENG-R8 of SPEC-29.
+- Scope ([SPEC-29 §10.2](../specs/SPEC-29-sync-engine.md#102-the-guild)): the engine knows the guild by the number that the game's server gives it, in its file and in every signature, and no longer by its name. A rename, its refund or two in a row change nothing; another guild with the same name is another guild. The modules' own data of the guild follow the new name. No statement of the Guild Master, no button, no new message. Nothing of today's sync changes.
+- Done when:
+  - [x] `Tests/test_engine_rename.lua` and the new cases of `Tests/test_engine_guild.lua`: clients with the old and the new name at once, one away since before, a new member, a `/reload` and a crash in the middle, a late number, who leaves, another guild with the old name, a modified client.
+  - [x] `Engine/` 8,605 lines, 11,916 with everything counted ([SPEC-29 §7.2](../specs/SPEC-29-sync-engine.md#72-simpler-measured)).
+  - [ ] In the game, **before M31.4**: two members read the same number ([the checklist, §1](../checklists/M31-side-by-side.md#1-before-you-begin)). At a real rename, if one ever comes: the number stays.
+- Suggested: Opus, high.
+
 ## M31.4 — Change-over, `v0.31.0`
 - Branch: `step/m31-4-changeover`
 - Depends on: M31.3 **and the owner's word, given for this step alone**
 - Scope: the new engine on for everybody; clients of M25 see the notice of a newer version that they already have; checklist, wiki, release notes: *the whole guild updates together, and starts from zero*. The checklist has what to close and what to note down before the day (above), which officers still have no confirmed key (the Guild Master's page *Officers' keys*), and the order of the first evening: officers first, then the copy of M31.1, then everybody. Written way back: the previous version finds its own file as it was on that day; what was written with the new engine is lost going back.
 - Done when:
   - [ ] The owner has a copy of the `SavedVariables` folders, the day is chosen, the guild is told.
+  - [ ] Two members of the guild read the same number (M31.8).
   - [ ] Full tests and CI green; `docs/checklists/M31.md` run on two accounts.
 - Suggested: Opus, high.
 

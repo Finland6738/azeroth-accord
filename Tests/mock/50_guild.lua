@@ -66,6 +66,9 @@ end
 function Mock.guild.Set(config)
 	resetData()
 	guild.name = config.name or "Test Guild"
+	local id = 9001                          -- the guild's number (Tests/mock/55_club.lua): the same on every client, another for another name
+	for i = 1, #guild.name do id = (id * 31 + guild.name:byte(i)) % 100000000 end
+	guild.club = config.club or tostring(id)
 	guild.hidden = config.late == true or nil
 	guild.realm = config.realm
 	guild.ranks = config.ranks or DEFAULT_RANKS
@@ -110,7 +113,7 @@ function IsInGuild() return guild.name ~= nil end
 function Mock.guild.Roster() return guild.name and not guild.hidden and roster() or {} end
 
 -- The guild's name as the guild club gives it (C_Club.GetClubInfo, Tests/mock/55_club.lua); nil while it is not known.
-function Mock.guild.ClubName() return not guild.hidden and guild.name or nil end
+function Mock.guild.ClubName() return not guild.hidden and (guild.clubName or guild.name) or nil end
 
 function GetGuildInfo(unit)
 	if unit ~= "player" or not guild.name or guild.hidden then return nil end

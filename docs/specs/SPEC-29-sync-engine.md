@@ -285,7 +285,7 @@ Rules of the facade, each with a test (`engine_facade`, `engine_live`); what the
 - **What is shown does not go back while a version is missing.** The list that names a newer version comes before its content. Until the content is here, the version before stays, and `State` says that one is missing. This is the only case in which what is shown depends on what was shown before; it ends when the content comes, and at the next login.
 - **"Not known yet" is never a no.** Many rules ask whether two characters are one player's. While the list of characters that could say so is not here, the record waits. A *no* for that reason is kept like one about a right, and looked at again when such a list changes; before, it was remembered for 30 days.
 - **A deletion mark has no content.** Where a module judges a deletion by the fields of the record, it gets those of what the mark deletes.
-- **The modules learn the guild when its data can be read:** the lists read, every record ready, the first picture of the roster there and a key to write with. Without one of the last two it goes on after 60 seconds. This work is also done inside an instance, so that a `/reload` in a raid does not leave the player without the guild's data. Nothing is written into today's tables meanwhile. ESTIMATE for 5,379 records: 3 to 4 seconds of work, about half a minute at 2 ms per frame. Today there is no such wait. **Measured offline in M30.6: 19 s; since M31.7 about 8 s** ([annex C §9](SPEC-29-m30-report.md#9-after-m317-2026-12-20)): the fingerprints of the others' lists, two thirds of that wait, are compared after it (§8.8).
+- **The modules learn the guild when its data can be read:** the guild's number given (§10.2), the lists read, every record ready, the first picture of the roster there and a key to write with. Without one of the last two it goes on after 60 seconds. This work is also done inside an instance, so that a `/reload` in a raid does not leave the player without the guild's data. Nothing is written into today's tables meanwhile. ESTIMATE for 5,379 records: 3 to 4 seconds of work, about half a minute at 2 ms per frame. Today there is no such wait. **Measured offline in M30.6: 19 s; since M31.7 about 8 s** ([annex C §9](SPEC-29-m30-report.md#9-after-m317-2026-12-20)): the fingerprints of the others' lists, two thirds of that wait, are compared after it (§8.8).
 - **A bid is heard live only if it comes at once** (M30.6). The auctions count a bid heard from its own bidder more than 30 s after the click at its arrival (AUC-05). A version counts as heard live only if it comes within 25 s of its writing (`Facade.LIVE`): a packet that got lost and was asked for comes later, and must not turn a bid made in time into one made after the end. Until M30.6 the limit was 120 s, and such a bid was lost for the seller. **Today's engine can lose it too:** there a lost packet is recovered after some minutes, past the settling of the auction. **The cost:** a modified addon that dates the signed time of its bid back by more than 25 s (120 s before M30.6) is no longer counted at its arrival, but at the time it signed, so a bid made after the end can pass as one made in time. A date moved back by 25 to 120 s was caught before M30.6 and is not now.
 - **An error in the rule of a module** costs the record that it was about; the others are shown.
 - **Records that wait for each other** (a sold auction for the bid that won it, and that bid for its auction): a module that asks for a record that is here and waits for another one gets it. Who comes later sees both.
@@ -380,6 +380,8 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 
 **After the sets of a later version (M32.1, 2026-12-20): 11,902**, with `Engine/` at 8,591 (longest file 567): 98 lines are left. The line that counts them in `/accord debug` is in `Core/Diagnostics.lua`, outside the count.
 
+**After the guild that changes its name (M31.8, 2026-12-20): 11,916**, with `Engine/` at 8,605 (longest file 567): 84 lines are left. What moves the modules' own tables to the new name is in `Data/GuildKey.lua`, outside the count.
+
 **The limit since 2026-12-15: 12,000 lines, with everything counted.** The owner's decision is to raise it; the number was chosen by the session that asked. The limits of time per frame, memory and traffic (§5.3) are not raised: more lines are more to read, not more work in a frame.
 
 | What is counted (`wc -l`, at `cf2c0a06`, M30.5) | Lines |
@@ -425,7 +427,7 @@ Its **leaf** is SHA-256 of the canonical form of all these fields, cut to 16 byt
 
 | Field | Bytes | Content |
 |---|---:|---|
-| guild, shelf, writer | 9 + 1 | the guild is in the signed text, not on the wire |
+| guild, shelf, writer | 9 + 1 | the guild (its number, not its name: §10.2) is in the signed text, not on the wire |
 | `stamp`, `session` | 8 | the seal's own moment |
 | `count`, pages | 3 | |
 | signature | 64 | Ed25519 on all of it, on one fingerprint of the list pages and on one of the sessions known |
@@ -575,7 +577,7 @@ One new file, `AzerothAccordVaultDB` (PROPOSAL). The engine does not write the p
 ```text
 vault = { format = 1,
   key = { secret, public },                       -- plain text (ENG-X7)
-  guilds = { [key] = {
+  guilds = { [the guild's number] = {                -- "#123": §10.2
     seals   = { [writer] = { [shelf] = { open seals with their lists } } },
     revs    = { [leaf] = revision },
     writers = { [writer] = { public key, characters, how it is known } },
@@ -886,13 +888,17 @@ flowchart LR
 
 ### 10.2 The guild
 
+**A guild is its number** (M31.8): the id that the game's server gives to the guild's club (`C_Club.GetGuildClubId`). The key of the engine's file and the guild in every signed text come from it. The name is only what the modules and the pages call it. How a change of name goes is at the end of this section.
+
 | Reading, with guild K known | State | It ends |
 |---|---|---|
-| K | confirmed | – |
-| in a guild, no name | uncertain | never by time: it is never an exit |
+| K, by its number; or no number and the same name with its realm | confirmed | – |
+| in a guild, no name, or another name and no number | uncertain | never by time: it is never an exit |
 | not in a guild | uncertain | *none* after `EXIT_CONFIRM` with every source agreeing |
-| another name | uncertain | a change after two equal readings and the player's own GUID in the new roster |
-| same name, other realm | uncertain | as above; the same club id means the same guild **[game]** |
+| another number, also with the same name | uncertain | another guild, after two equal readings and the player's own GUID in the new roster |
+| K's number and another name | uncertain | **the same guild with a new name**, after the same two proofs |
+| the client gives two names at once (its two sources disagree) | uncertain | as the two rows above, after 60 s instead of 5 |
+| K's number, the same name with another realm | confirmed | connected realms: nothing changes |
 
 With no guild known yet in this login the state is *unknown*.
 
@@ -905,11 +911,38 @@ With no guild known yet in this login the state is *unknown*.
 
 `EXIT_CONFIRM` is 60 s, PROPOSAL, to be set from the losses measured in M26.6. The roster answers *officer, member, unknown, gone*; "gone" needs two complete pictures at least 60 s apart.
 
-**In the code** (`Engine/Guild.lua`, M28.1): "two equal readings" are 5 s in a row with the same answer, another answer in between starts the count again, and so does a loading screen. The first name of a login is believed at once, because there is no known guild to protect. Nothing calls it yet.
+**In the code** (`Engine/Guild.lua`, M28.1): "two equal readings" are 5 s in a row with the same answer, another answer in between starts the count again, and so does a loading screen. The first name of a login is believed at once, because there is no known guild to protect. `Engine/Live.lua` calls it at each event of the guild, and every second while it is not certain.
 
 `Engine/Roster.lua` (M28.2) builds the picture 10 rows at a time. A picture is **complete** when the client gave every row it counts, each member once, the player's own among them; one with less than 90% of the members before is believed only when a second one says the same 60 s later. "Gone" also needs that no picture between the two has the member.
 
-**A guild that changes name** would make every seal worthless, because the guild is in the signed text, and absent authors could not sign again. **[game]** whether it can happen on Forever at all. If it can, the Guild Master's client signs one statement, "this guild was K until now", and the old seals count under the new name. **Not written:** nobody knows yet whether the game allows it, so no form of that statement was fixed in M28.1 (ENG-R8).
+**A guild that changes name** (M31.8, built; ENG-R8). Until M31.8 the guild's **name** was in every signed text, so a rename would have made every seal worthless, and authors who are away could not sign again.
+
+*What is known, and what is not.* The API of WoW Forever has the rename: the functions `RequestGuildRename`, `RequestRenameNameCheck`, `RequestRenameStatus` and `RequestGuildRenameRefund`, the events `GUILD_RENAME_STATUS_UPDATE`, `GUILD_RENAME_REQUIRED` and the results of each request, and the structure `GuildRenameStatus` with `isNameChangeEnabled`, `nextRenameTime`, `refundEligibleEndTime` and `oldGuildName`. So the game may allow it, with a price, a refund and, it seems, also a forced one. Whether it is switched on in Forever has **not** been tried. Accord calls none of these functions: the answers about a rename go to who asked for it, not to every member, and the number below says more.
+
+*The decision: sign with the number, not with the name.* The first idea (M28.1) was a statement signed by the Guild Master, "this guild was K until now". It is dropped, because it would have needed an answer to each of these, and the number needs none:
+
+| With a statement | With the number |
+|---|---|
+| who may say it, also when the Guild Master has no key or changed on the same day | nobody says anything: the server gives the number to each client |
+| how somebody who was away for weeks, or a new member, can trust it | they read the same number, and the old seals are good as they are |
+| a chain of statements after two renames, or a rename and its refund | one number from the first day to the last |
+| another guild that claims the old name, or takes it when it is free | it has another number: its signatures are not good here, and ours not there |
+| a guild closed and founded again with the same name | another number: another guild. Nothing of the old one is taken |
+| every old list checked against two names | one text, one check, as before |
+
+The form on the wire and in the file does not change: the same 9 bytes in the signed text, made from `#<number>` instead of `<realm>/<name>`. It costs nothing to change it now, because no guild has data of this engine yet; after M31.4 it would.
+
+*During the change.* Who reads the new name first and who still reads the old one go on exchanging everything: for the engine nothing happened. No list is signed again, no file is made, moved or swept. A client that sees the new name holds its messages for about five seconds (a minute, if its two sources of the name disagree), until the same answer has lasted and its own character is in the roster. A `/reload`, a crash or a first login in the middle finds the same file under the same number.
+
+*The player's own data of the guild* (settings of the modules, notes, read marks, the bank's history, drafts; `AzerothAccordDB.guilds[<realm>/<name>]`) are kept by the name, because the modules of today's sync do it so. While the engine runs, `GuildKey.Follow` keeps the number beside them (`club`) and moves the table to the new name in one step, with what the account and the character that plays keep by that name elsewhere: the guild of the own characters, the hidden guilds and the partners of the Personal section, the draft of the guild page. If the new name is already taken there by another guild, that one's table goes aside with its number in its key, and comes back when that guild is met again.
+
+*What does not follow:* a personal backup made before the change (its text has the old name: it is restored under the old name); the draft of the guild page on a character that does not play at that moment; a whisper that was waiting to be sent in those seconds; the card of the bingo, which is drawn from the name, so the week's card changes once for everybody.
+
+*Who leaves for another guild* has another number, so nothing of K is shown, sent or moved. For some moments after a change of guild the client may give the new name with the old number: then its two sources of the name disagree, and a minute of the same answer is asked before anything is believed. If even that were wrong, the tables are put right by their numbers as soon as the right one is read: nothing is deleted at any point.
+
+*When the number is missing.* A login waits for it as it waits for the name. After 60 s with the name alone, the guild is the one that had this name on this computer last; a computer that never knew the guild goes on waiting, and says so in `/accord debug`. During a session the name alone is enough.
+
+**[game] Not tried, and the design rests on it:** that every member of a guild reads the same number, and that a rename keeps it. The first is likely: the game's own structures carry a club's id from one player to another (`RecruitingClubInfo.clubId`, `CalendarGuildEventInfo.clubID`), and Accord reads the guild's name and members through it on Forever since 2026-11-27. It has to be looked at **before the change-over**, and needs no new addon: two members type `/run print(C_Club.GetGuildClubId())` and compare ([the checklist](../checklists/M31-side-by-side.md#1-before-you-begin)). `/accord debug` shows a mark of the number, the same on every client of a guild. If it were not the same, the engine would exchange nothing, and the key goes back to the name in one function (`GuildKey.Number`). The second can be seen only at a real rename. If the number changed, the guild would start from zero as at the change-over, with the old data parked and not deleted.
 
 ### 10.3 Keys
 
@@ -1227,6 +1260,7 @@ So the change-over is the one step with a price, and it needs the owner's word g
 | **T35** | 1,000 clients logging in together | the limits of the long test | M29.5 | the long tests |
 | **T36** | An evening of 4 hours with the engine on | limit N11, read in `/accord debug` | M31.3 | real client |
 | **T37** | Clients of two versions, the newer with two sets more: lists, contents, an update, a way back, forged numbers | §9.8: the same sums everywhere, everything else arrives, nothing asked in vain | M32.1 | `events_unknown_set` |
+| **T38** | The guild changes name: half of the clients first, one away since before, a new member with an empty file, `/reload`, crash, a late number, the refund, two in a row; who leaves; another guild with the old name; a modified client that claims the name or the number | the same lists and files, nothing signed, deleted or written twice; the own data under the new name; nothing of one guild in another | M31.8 | `engine_rename`, `engine_guild` |
 
 **Property checks in every simulator run:** at the end all the clients that may see a shelf agree; no record of another guild; nothing signed whose signature was not checked; no officers' data on `GUILD`; no request repeated without its wait.
 
@@ -1293,7 +1327,7 @@ The work stops and comes back to the owner if:
 | **ENG-R5** | **Traffic while people log in and out all the time** (§9.5) | B-C first, then T30 | The gates stop the work; the choice is then the owner's: fewer sets in `now`, or longer waits |
 | **ENG-R6** | A rewrite loses rules that M25 learned in the field | The lists of [annex B](SPEC-29-tests-of-m25.md) | M27 does not start |
 | **ENG-R7** | Months with two engines in the source | The milestones have an end for the old one | Stop and compare the costs at each milestone |
-| **ENG-R8** | A guild that is renamed, or closed and founded again with the same name: no unique id in the API dump | **[game]** | The statement of §10.2, by hand |
+| **ENG-R8** | A guild that is renamed, or closed and founded again with the same name. **Answered in M31.8:** the guild is known by the number of its club (§10.2). What is left: that the number is the same for every member, and that a rename keeps it | **[game]**: two members compare it before M31.4; the second at a real rename | Not the same for all: the name again, in one function. Changed by a rename: the guild starts from zero, the old data stay parked |
 | **ENG-R9** | The rules of validity. The first version was wrong, and its own model did not see it | T34, and the review of M27.7 | M28 does not start |
 | **ENG-R10** | Officers have no key, or none that is confirmed, and their changes do not count where they were not heard | the Guild Master's page *Officers' keys*, and the checklist of M31.4 with the roster beside it | The change-over waits until every active officer has a confirmed key |
 

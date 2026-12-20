@@ -6,7 +6,8 @@
 -- It gives the engine's parts what they ask of the game (Core/Compat.lua) and of the modules (Store.SETS), and gives the modules
 -- the facade in place of the records of Net/Store.lua:
 --
---   guild session  (Engine/Guild.lua)   looks at the guild's events, and every second while it is not certain
+--   guild session  (Engine/Guild.lua)   looks at the guild's events, and every second while it is not certain. The engine's guild is its
+--                                       NUMBER (Data/GuildKey.lua), in the file and in every signature: a change of name is nothing here
 --   key            (Engine/Keys.lua)    made when there are enough readings, officers' too; pasting one is optional. Without one: listens only
 --   node           (Engine/Node.lua)    one for the known guild; another guild is another node with data of its own
 --
@@ -98,7 +99,7 @@ function Live.Mode()
 	return db and (db.run == "on" or db.run == "side") and db.run or nil
 end
 local function bus() return not state.side and ns.Bus or nil end
--- The guild's name for the file and the signatures: side by side it is another one, so that nothing of the trial is ever good for the guild.
+-- The guild's key for the file and the signatures: side by side it is another one, so that nothing of the trial is ever good for the guild.
 Live.SIDE = " (side by side)"
 function Live.Named(key) return state.side and key and key .. Live.SIDE or key end
 
@@ -115,6 +116,12 @@ end
 -- true while the engine should answer and cannot yet: the guild is not certain, its file is being read, or nobody knows yet who is an
 -- officer, and what officers wrote would look as if it were not there.
 function Live.Opening() return Live.Mode() == "on" and not state.ready and not (ns.Demo and ns.Demo:IsActive()) end
+
+-- The guild's name for the modules: the one that the guild session is sure of, and nil until its file is read.
+function Live.Name(key)
+	if Live.Mode() ~= "on" or ns.Demo and ns.Demo:IsActive() then return key end
+	return state.ready and state.session.name or nil
+end
 
 -- An error in the rule of a module: told like one in a listener of the Bus, and the engine goes on.
 function Live.Failed(err)
@@ -146,10 +153,10 @@ local function send(prefix, text, dist, target)
 end
 
 local function read()
-	local G, P = compat().Guild, compat().Player
+	local G, P, name = compat().Guild, compat().Player, ns.GuildKey.Compute()
 	local me, picture = nil, state.roster and state.roster:Current()
 	if picture and P.GUID() then me = picture.members[P.GUID()] ~= nil end
-	return { inGuild = G.InGuild(), name = G.GuildName(), realm = G.GuildRealm() or P.Realm(), key = ns.GuildKey.Compute(), club = G.ClubId(), me = me }
+	return { inGuild = G.InGuild(), name = name, key = ns.GuildKey.Number(), kept = ns.GuildKey.NumberOf(name), torn = G.TwoNames(), me = me }
 end
 
 -- A player's name in one way, as AceComm gives a sender to the rest of the addon: without the player's own realm, and a realm without
@@ -303,6 +310,7 @@ local function open()
 	if again and not state.side then ns.Role:Refresh(true) end
 	local g = Eng.Vault.Guild(key, true)
 	if not g then return end
+	if not state.side then ns.GuildKey.Follow(state.session.name, key) end
 	local C, me = compat(), compat().Player.GUID()
 	state.g, state.guild, state.here, state.spelled, state.got, state.said = g, key, {}, {}, {}, nil
 	ns.Executor:Run("check", "engine file", function(yield)   -- the file first: what is damaged must not be read
@@ -355,7 +363,7 @@ end
 -- Clear guild data (M30.5, Data/GuildKey.lua): what runs for the guild stops after what waits was written, `wipe()` empties its file, and it
 -- begins again from nothing. The key stays (SPEC-29 §10.3).
 function Live.Clear(key, wipe)
-	local running = state.g ~= nil and state.guild == Live.Named(key)
+	local running = state.g ~= nil and state.guild == key
 	if running then stop() end
 	wipe()
 	if running then open() end
@@ -421,11 +429,15 @@ function Live.Start()
 	db.key = type(db.key) == "table" and db.key or {}
 	local C = compat()
 	state.here, state.spelled, state.keys, state.startedAt = {}, {}, Eng.Keys.New(db.key), clock()
-	state.session = Eng.Guild.New({ read = read, clock = clock, told = function(event, key)
+	state.session = Eng.Guild.New({ read = read, clock = clock, told = function(event, key, old)
 		if event == "changed" then
 			stop()
+			if old and not state.side then ns.Role:Refresh(true) end   -- the modules have no guild until the other one's file is read
 			state.roster:Reset()
 			state.rosterAt = 0
+		elseif event == "renamed" and not state.side then   -- the same guild: only the modules' own tables follow its name
+			ns.GuildKey.Follow(state.session.name, key)
+			ns.Role:Refresh(true)
 		end
 		if key and state.session:State() == "confirmed" then open() buildRoster() end
 	end })

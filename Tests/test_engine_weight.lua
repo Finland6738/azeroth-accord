@@ -6,7 +6,7 @@ local Net = include("engine_net.lua")
 local function A() return AzerothAccord end
 local function S() return AzerothAccord.Store end
 local DAY, USERS = 86400, 400
-local KEY = "TestRealm/Accord"
+local KEY = "#9001"   -- the guild's number, as Mock.guild.Set gives it below
 local function guid(i) return ("Player-1-%08X"):format(0xA000 + i) end
 
 local function build()
@@ -15,7 +15,7 @@ local function build()
 		members[i] = { name = "C" .. i, level = 1 + i % 60, class = (i % 2 == 0) and "MAGE" or "WARRIOR", rank = i <= 5 and 1 or 2 + i % 3, online = i % 5 == 0, guid = guid(i),
 			lastOnline = { 0, 0, i % 20, 0 }, professions = { { id = 171, name = "Alchemy", rank = i % 300 }, { id = 164, name = "Blacksmithing", rank = 1 } } }
 	end
-	Mock.guild.Set{ name = "Accord", myRank = 1, members = members }
+	Mock.guild.Set{ name = "Accord", club = "9001", myRank = 1, members = members }
 end
 
 local function records(t)

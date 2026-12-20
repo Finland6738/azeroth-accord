@@ -3,7 +3,7 @@
 --
 --   { format = 1,
 --     key = { seed = text, pk = text },                        this computer's key, in plain text (ENG-X7)
---     guilds = { [guild key] = {
+--     guilds = { [the guild's number, "#123"] = {
 --       seals   = { [writer] = { [shelf] = { open lists } } }  Engine/Ledger.lua
 --       revs    = { [leaf] = revision }
 --       writer  = { last, full, part, good, past, at }         Engine/Writer.lua

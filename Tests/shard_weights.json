@@ -71,6 +71,7 @@
  "test_engine_officers.lua": 99,
  "test_engine_policies.lua": 6,
  "test_engine_review.lua": 5,
+ "test_engine_rename.lua": 22,
  "test_engine_revision.lua": 7,
  "test_engine_revoke.lua": 22,
  "test_engine_roster.lua": 7,

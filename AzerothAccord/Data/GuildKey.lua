@@ -5,6 +5,10 @@
 --
 -- The realm is the guild's own realm (the 4th result of GetGuildInfo on connected realms), else the player's realm,
 -- without spaces, dashes or apostrophes (the form the client uses in "Name-Realm").
+--
+-- The new sync engine knows a guild by its NUMBER, the id that the game's server gives the guild's club: it stays when the guild changes
+-- name, and another guild with the same name has another one (M31.8, SPEC-29 §10.2). While that engine runs each table here keeps the
+-- number (`club`), and the table follows the name. With today's sync nothing of this runs.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local GuildKey = {}
@@ -73,6 +77,49 @@ function GuildKey:Data(key)
 	return data
 end
 
+-- The number of the player's guild as the client tells it now, "#123", or nil.
+function GuildKey.Number()
+	local id = ns.Compat and ns.Compat.Guild.ClubId()
+	return id and "#" .. tostring(id) or nil
+end
+
+-- The number that the guild with this name had here last, or nil.
+function GuildKey.NumberOf(key)
+	local db = ns.Config and ns.Config.db.account
+	local data = key and type(db) == "table" and type(db.guilds) == "table" and db.guilds[key]
+	return type(data) == "table" and data.club or nil
+end
+
+-- What names a guild by its key, as a value or as the key of a table, names it by the new one.
+local function rename(t, old, key)
+	for k, v in pairs(t) do
+		if v == old then t[k] = key elseif type(v) == "table" then rename(v, old, key) end
+	end
+	if t[old] ~= nil and t[key] == nil then t[key], t[old] = t[old], nil end
+end
+
+-- The new engine is sure that the guild with the number `club` is called `key` now. Its table comes from the name that it had, with what
+-- this account and this character keep about it elsewhere. A table that is here under `key` and is another guild's goes aside with its own
+-- number in its key, and comes back when that guild is met again. Returns the old name, or nil when it did not change.
+function GuildKey.Follow(key, club)
+	local db, old = ns.Config and ns.Config.db.account, nil
+	if not (key and club) or type(db) ~= "table" or type(db.guilds) ~= "table" then return nil end
+	local here = type(db.guilds[key]) == "table" and db.guilds[key] or nil
+	if here and here.club == club then return nil end
+	for k, t in pairs(db.guilds) do if type(t) == "table" and t.club == club then old = k end end
+	if here and (old or here.club) then
+		db.guilds[("%s %s"):format(key, here.club or "#" .. tostring(here.firstSeen))] = here
+		db.guilds[key] = nil
+	end
+	if old then
+		db.guilds[key], db.guilds[old] = db.guilds[old], nil
+		for part, t in pairs(db) do if part ~= "guilds" and type(t) == "table" then rename(t, old, key) end end
+		for _, scope in ipairs({ "personal", "char" }) do if type(ns.Config.db[scope]) == "table" then rename(ns.Config.db[scope], old, key) end end
+	end
+	GuildKey:Data(key).club = club
+	return old
+end
+
 -- WoW Forever (no realm): builds of 2026-11-27 keyed a guild by "<surname>/<guild>". The first time the right key
 -- "Forever/<guild>" is used, the one table of that guild under another prefix becomes it (when there is exactly one).
 function GuildKey.AdoptNoRealm(db, key)
@@ -104,18 +151,26 @@ function GuildKey:Known()
 	return keys
 end
 
+-- The key of a guild in the file of the new sync engine: its number; side by side the trial's, never the guild's.
+local function engineKey(key)
+	local live = ns.Engine and ns.Engine.Live
+	local session = live and live.state.session
+	if not session then return key end
+	return live.Named(session.name == key and session:Key() or GuildKey.NumberOf(key))
+end
+
 -- The file of the new sync engine for this guild while the engine answers for the modules (M30.5), else nil. Read only.
 local function engineFile(key)
 	if not (key and ns.Store and ns.Store:OnEngine() and ns.Engine and ns.Engine.Vault) then return nil end
-	return (ns.Engine.Vault.Guild(key, false))
+	key = engineKey(key)
+	return key and ns.Engine.Vault.Guild(key, false) or nil
 end
 
 -- Clear guild data on the new engine (M30.5): the guild's file loses every table and has its parts again, empty. Its key is not in a
 -- guild's table: it stays (SPEC-29 §10.3).
 local function wipeEngine(key)
-	local V, live = ns.Engine and ns.Engine.Vault, ns.Engine and ns.Engine.Live
-	if live and live.Named(key) ~= key then key = live.Named(key) end   -- side by side: the trial's table, never the guild's
-	local g = V and V.Guild(key, false)
+	local V = ns.Engine and ns.Engine.Vault
+	local g = V and key and V.Guild(key, false)
 	if not g then return end
 	for k in pairs(g) do g[k] = nil end
 	V.Guild(key, true)
@@ -206,12 +261,13 @@ function GuildKey:Clear(key, keep)
 	if ns.Config:IsReadOnly("account") then return false, "read-only" end
 	local data = db.guilds[key]
 	if type(data) ~= "table" then return 0 end
-	local live, file = ns.Engine and ns.Engine.Live, ns.Engine and ns.Engine.Vault and ns.Engine.Vault.Guild(key, false)
+	local live, own = ns.Engine and ns.Engine.Live, engineKey(key)
+	local file = own and ns.Engine and ns.Engine.Vault and ns.Engine.Vault.Guild(own, false)
 	local before = ns.Config.EstimateSize(data) + (file and ns.Config.EstimateSize(file) or 0)
 	local kept = {}
 	for _, name in ipairs(keep or GuildKey.KEEP_ON_CLEAR) do kept[name] = true end
 	for name in pairs(data) do
-		if not kept[name] and name ~= "firstSeen" then
+		if not kept[name] and name ~= "firstSeen" and name ~= "club" then
 			data[name] = nil
 		elseif GuildKey.TRIM_ON_CLEAR[name] and type(data[name]) == "table" then
 			data[name] = GuildKey.TRIM_ON_CLEAR[name](data[name])
@@ -219,9 +275,9 @@ function GuildKey:Clear(key, keep)
 	end
 	data.lastSeen = now()
 	-- the new sync engine's file of this guild too, and what runs on it (M30.5): the key stays, the data come back from the guild
-	if live and live.Clear then live.Clear(key, function() wipeEngine(key) end) else wipeEngine(key) end
+	if live and live.Clear then live.Clear(own, function() wipeEngine(own) end) else wipeEngine(own) end
 	if ns.Bus then ns.Bus:Emit("GUILD_CHANGED", key, key) end
-	file = ns.Engine and ns.Engine.Vault and ns.Engine.Vault.Guild(key, false)
+	file = own and ns.Engine and ns.Engine.Vault and ns.Engine.Vault.Guild(own, false)
 	return before - ns.Config.EstimateSize(data) - (file and ns.Config.EstimateSize(file) or 0)
 end
 

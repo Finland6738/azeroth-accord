@@ -103,11 +103,18 @@ local function endDoubt(key)
 	doubt.since, doubt.epoch = nil, doubt.epoch + 1
 end
 
+-- The new sync engine answers for the modules and is not certain of the guild now (Engine/Guild.lua).
+local function engineUnsure()
+	local live = ns.Engine and ns.Engine.Live
+	local session = live and not live.state.side and live.state.session
+	return session and session:State() == "uncertain" and not (ns.Demo and ns.Demo:IsActive()) or false
+end
+
 -- true while the client does not give the known guild key and the loss is not confirmed yet (#683). It asks the client
 -- too: a module may read the guild before the event that tells Role.
 function Role:Unsure()
 	if doubt.since == nil and current.guildKey ~= nil and ns.Compat and not ns.Compat.Guild.InGuild() then Role:Refresh() end
-	return doubt.since ~= nil
+	return doubt.since ~= nil or engineUnsure()
 end
 
 -- A loading screen during a doubt: the guild may arrive after it, so the reads start again.
@@ -124,9 +131,10 @@ end
 function Role:Refresh(final)
 	local role, key = Role.Compute()
 	-- the new sync engine (Engine/Live.lua) opens its file some seconds after the login: for the modules the guild is known from then
-	-- on, or they would find no record and write their own once more
+	-- on, or they would find no record and write their own once more. It also says whether another name is another guild, or this one
+	-- with a new name (M31.8): until it does, the guild is the one of before, in doubt
 	local live = ns.Engine and ns.Engine.Live
-	if key and live and live.Opening() then key = nil end
+	if key and live then key = live.Name(key) end
 	local why = not final and doubtful(key)
 	if why and (doubt.since or startDoubt(why)) then return false end
 	endDoubt(key)

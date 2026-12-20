@@ -22,7 +22,7 @@ end
 -- The guild's table of the old file (AzerothAccordDB), as the old sync left it.
 local function oldData(c)
 	local a = c:addon()
-	local key = a.Engine.Live.state.guild
+	local key = a.GuildKey.Compute()
 	local db = c.E.AzerothAccordDB
 	db.guilds[key] = db.guilds[key] or {}
 	return db.guilds[key], key
@@ -74,7 +74,7 @@ local function fill(c, edit)
 	rec("gapp", { id = "A:1", who = "Declined", st = "declined", at = t, su = t })
 	rec("news", { id = "N:1", title = "Old news", body = "x" })
 	rec("polls", { id = "Q:1", q = "Old poll?" })
-	c.E.AzerothAccordSyncDB = c.E.AzerothAccordSyncDB or { guilds = { [a.Engine.Live.state.guild] = { leaves = { L1 = "abc" }, vouched = { { "x", 1 } } } } }
+	c.E.AzerothAccordSyncDB = c.E.AzerothAccordSyncDB or { guilds = { [a.GuildKey.Compute()] = { leaves = { L1 = "abc" }, vouched = { { "x", 1 } } } } }
 end
 
 -- A text of a table, its keys in order: equal texts are equal bytes.

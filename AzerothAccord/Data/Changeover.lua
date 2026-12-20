@@ -55,7 +55,7 @@ local function g() return engine() and state.g or nil end
 -- The old records of a set, read only: { [id] = record } or an empty table.
 local function old(set)
 	local db = ns.Config and ns.Config.db and ns.Config.db.account
-	local data = type(db) == "table" and type(db.guilds) == "table" and state.guild and db.guilds[state.guild]
+	local data = type(db) == "table" and type(db.guilds) == "table" and state.guild and db.guilds[state.session.name]
 	local sets = type(data) == "table" and type(data.store) == "table" and type(data.store.sets) == "table" and data.store.sets
 	return type(sets) == "table" and type(sets[set]) == "table" and sets[set] or {}
 end
@@ -211,7 +211,7 @@ function Copy.Forget()
 	if not (vault and state.guild) or vault.forgot then return false end
 	vault.forgot = now()
 	local db = ns.Config and ns.Config.db and ns.Config.db.account
-	local data = type(db) == "table" and type(db.guilds) == "table" and db.guilds[state.guild]
+	local data = type(db) == "table" and type(db.guilds) == "table" and db.guilds[state.session.name]
 	if type(data) ~= "table" then return true end   -- this computer never had old data of this guild
 	for _, path in ipairs(Copy.FORGET) do
 		local t = type(data[path[1]]) == "table" and data[path[1]][path[2]]
