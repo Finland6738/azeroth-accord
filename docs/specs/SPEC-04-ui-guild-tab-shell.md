@@ -273,12 +273,35 @@ from the chat. The global search (§9) is the way to reach any page with the key
 
 Each is one pull request. None touches the sync engines or shared data, but nothing is installed in the game before the trial of M31.3 ends.
 
-1. **The widget.** `Widgets.SideMenu`: headings that close, the colours of ui-style §9.11.1 for the menu that asks for them (the page whose view is open too), the dot of a new page, the click on the open row. The other side menus and the shell do not change.
+1. **The widget. Done (2026-12-20, branch `step/755-1-side-menu-widget`; the options are in §10.6.1).** `Widgets.SideMenu`: headings that close, the colours of ui-style §9.11.1 for the menu that asks for them (the page whose view is open too), the dot of a new page, the click on the open row. The other side menus and the shell do not change. Nothing visible changes in the game: no view asks for the options yet.
 2. **The shell.** `Shell.CATEGORIES`, the setting and its card, the menu beside `buildTabs` (one of the two shows; a change of the setting redraws the shell without `/reload`), the three forms, what is remembered, counts and dots, the new least width and the new default width of the window (1600, Q302); the category names in the nine languages; the comments of `UI/Shell.lua`. The tabs, *More* and `TabReserve` stay; `Widgets.Tabs` gets the icons alone with a tooltip (`opts.iconOnly`), and the open page's name after them.
 3. **Views into the menu** (Q300): a view tells the shell its `sections()` and shows its own menu only with the tabs at the top; Bank, Reputation, Progress, Over time, Played with, To-do, then Market, whose three views need an icon each from the atlas (ui-icons). Released together with step 2: alone, that one would show two menus side by side.
 4. **Lists in a narrow page**: Recipes, Levelling, Diary and the steps of the public profile become a menu in the toolbar under 700.
 5. **The card around every page** (Q303), drawn by the shell in one place; a page with cards of its own has none.
 6. **The manual**: the wiki, `ui-style.md` §3 and §9.11, §2, §8.4 and §9 here, SPEC-30 §9.1, the images, the checklist for the game.
+
+#### 10.6.1 The widget as built (step 1)
+
+`Widgets.SideMenu(parent, onSelect, opts)` with **`opts.pageMenu = true`** is the menu of pages; without it the widget is exactly the side menu that the Bank and the others have (a test builds the same items with and without the option). The widget shows no word of its own: names, the tooltip's *new* and the button's tooltip come from the caller, so this step adds no locale key and no icon (`expand_more` and `chevron_right` of [ui-icons](ui-icons.md) already mean *open* and *closed*).
+
+| Option or call | What it does |
+|---|---|
+| `opts.pageMenu` | 208 wide (`Widgets.PAGE_MENU_WIDTH`, `opts.width` still wins); the list scrolls by itself (`opts.scroll` is implied); as icons always 64 wide (`SIDE_NARROW_SCROLL`) |
+| item `heading = true`, `text` | a category: a row of 28 (`SIDE_HEAD_ROW`), the name in capitals (`ns.Normalize.Upper`, so accents and Cyrillic too), `expand_more` or `chevron_right` at the left, 2 more points of room above it unless it is the first row |
+| item `group = <heading id>` | the page belongs to that heading, wherever it stands in the list; an item without `group` is never hidden. **A heading without a page does not show** |
+| item `closed = true \| false` on a heading | sets its state; without the key the widget keeps what it has (what the player closed survives a new `SetItems`) |
+| `opts.onToggle(id, closed)` | told after a click on a heading, once the menu is drawn again. Saving the state is the owner's (step 2: `account.settings.menuClosed`) |
+| `:SetClosed(id, bool)` (silent), `:IsClosed(id)`, `:ClosedIds()` (a copy), `:Toggle(id)` (what a click does) | the state, taken and given |
+| item `parent = <page id>` | a view: a child row (28, indent 16, icon 16, *Label medium*) shown only while its page is open or holds the open view. The pill is on the open view and the page has no pill; its name and icon are `accent-text` and the icon is filled |
+| item `badge`, `new = true` | the count (red, `99+` over 99) and the dot of a new page (the small `accent` badge); the dot is at the right of the row, at the icon's corner as icons, and never over a count. The widget never clears it |
+| a closed heading | shows the sum of the `badge` of the pages it hides and the dot if one of them is `new`; the open page (and its views) stays in sight under it and is not counted. A **view's** count is added to nobody: the owner puts the count on the page when its views do not show |
+| `opts.onReselect(id)` | a click on the open row (a page or a view); no `onSelect`. A click on the page whose view is open is an ordinary choice of that page, and the owner answers with `SetItems(items, view)` |
+| `:SetNarrow(true)` | no headings, every page shows (also of a closed heading), the open page's views too, and a line (the `divider`) where one category ends; the tooltip is the item's `tip` (or its name) and, under it, the name of its category |
+| `:Items()` | the items last given, all of them; `.ids` and `.buttons` are the rows that show |
+
+Colours, the three themes and every colour-vision mode: **the open row** is the `secondary-container` pill with name and icon in `accent-text`; **under the pointer** (and a heading too) name and icon in `accent-text` and a layer of the same colour, `Widgets.SIDE_TINT`, none on the open row; **a heading** is `accent-text` when it holds the open page, else `text-2` open and `text-3` closed; the others `text-2`. Every colour is a token, so `Theme.Apply` repaints it; none is a colour-vision token (the count badge is, and changes as in every list), so the menu is the same in the three modes and **adds no mark**. The widget takes **no key** (§10.5): no arrow, Enter or Esc.
+
+Choices that the specification left open, taken from ui-style and the existing widgets: the heading's chevron is 16 points at the left and its name starts at 32 (the Bank's rows have the icon at 24 and the name at 46); a heading under the pointer is orange with the same layer as a page, because it is clickable; the dot of a heading that hides a new page uses the dot of a page, and goes away under a count as the dot of a tab does; in the narrow form the line is also drawn before a page without a category that follows one with a category.
 
 ### 10.7 Tests
 
@@ -286,7 +309,7 @@ Each is one pull request. None touches the sync engines or shared data, but noth
 - the pages: every registered view has a destination, and a category where its destination has some; the list of §10.1, for a member, an officer, the Guild Master and without a guild; no page twice, none lost with any switch off;
 - the categories: all open at first, saved per account, sum of the counts and dot of what is hidden, the open page in sight in a closed one, no heading for an empty one;
 - the forms: 1100 and 1099 points, the guild window, the least width; closed by hand and remembered for that destination only; over the page: every way of closing of §10.2, and that the click beside it does not reach the page;
-- the colours: one pill only, `accent-text` on the open row, on its category and under the pointer, in the three themes and after `Theme.Apply`; the icon filled; computed contrast; the colour-vision modes of ui-style §10;
+- the colours: one pill only, `accent-text` on the open row, on its category and under the pointer, in the three themes and after `Theme.Apply`; the icon filled; computed contrast; the colour-vision modes of ui-style §10 (the widget, `Tests/test_widgets.lua`: done in step 1);
 - every way in of §10.4, the views included; the last page; an old id; `seenPages`;
 - with the tabs at the top: icons alone, every tab with its name in the tooltip (also the dot's *new* and the count), the open name after them, *More* with icon and name; the rest as today;
 - the pages at 624 points and the page in the guild window: nothing over anything else (`Tests/test_window.lua`, the tests of each view);

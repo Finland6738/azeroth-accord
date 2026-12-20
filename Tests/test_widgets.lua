@@ -105,6 +105,11 @@ local function builders()
 			m:SetItems({ { id = "a", text = "QZ1", icon = "inbox" }, { id = "b", text = "QZ2", icon = "paid" } }, "a")
 			return m
 		end },
+		{ "SideMenu pages", true, function(p)
+			local m = Widgets().SideMenu(p, nil, { pageMenu = true })
+			m:SetItems({ { id = "h", heading = true, text = "QZ3" }, { id = "a", text = "QZ1", icon = "inbox", group = "h", new = true }, { id = "b", text = "QZ2", icon = "paid", group = "h" } }, "a")
+			return m
+		end },
 		{ "Card", false, function(p) return Widgets().Card(p, { hover = true, shadow = true }) end },
 		{ "Badge", true, function(p) return Widgets().Badge(p, "QZ1", "ok") end },
 		{ "Tabs", true, function(p)
@@ -823,6 +828,372 @@ describe("filter chip (ui-style §9.6)", function()
 		inks(menu.buttons[2].label, "on-secondary-container", "a reused child row is a class row again")
 		isNil(menu.buttons[2].over._stateAlpha); falsy(two.hot)
 		inks(menu.buttons[3].label, "control-active")
+	end)
+
+	-- --- the menu of pages (issue #755, step 1: SPEC-04 §10, ui-style §9.11.1) ---------------------------------------------
+
+	-- ten items: two headings with pages and views, an empty heading, a page that has no heading
+	local function pagesItems()
+		return {
+			{ id = "h1", heading = true, text = "Characters" },
+			{ id = "a", text = "QZ1", icon = "grid_view", group = "h1", badge = 2 },
+			{ id = "b", text = "QZ2", icon = "inbox", group = "h1", new = true },
+			{ id = "b1", text = "QZ6", icon = "paid", parent = "b" },
+			{ id = "b2", text = "QZ7", icon = "paid", parent = "b", badge = 4 },
+			{ id = "h2", heading = true, text = "History" },
+			{ id = "c", text = "QZ3", icon = "inbox", group = "h2", badge = 3, new = true },
+			{ id = "d", text = "QZ4", icon = "paid", group = "h2", badge = 120 },
+			{ id = "h3", heading = true, text = "Empty" },
+			{ id = "e", text = "QZ5", icon = "inbox" },
+		}
+	end
+	local function pageMenu(opts, active, items)
+		local o = { pageMenu = true }
+		for k, v in pairs(opts or {}) do o[k] = v end
+		local menu = Widgets().SideMenu(CreateFrame("Frame"), o.onSelect, o)
+		menu:SetHeight(900)
+		menu:SetItems(items or pagesItems(), active or "a")
+		return menu
+	end
+	local function rowOf(menu, id)
+		for i = 1, menu.count do if menu.buttons[i].id == id then return menu.buttons[i] end end
+	end
+	local function pills(menu)
+		local n = 0
+		for i = 1, menu.count do if menu.buttons[i].pill:IsShown() then n = n + 1 end end
+		return n
+	end
+	-- the opacity a row's state layer has now (it fades in Motion.FAST: what counts is the state it was given)
+	local function layer(row) return ((row.over._stateAlpha or Th().STATE)[row.over._state]) or 0 end
+	local function filled(row) return row.icon._texCoord[1] == (AzerothAccord.Assets.IconCoords(row.iconName, true)) end
+
+	it("a menu of pages is 208 wide and its headings close and open, tell their owner and keep what the player closed", function()
+		local told = {}
+		local menu = pageMenu({ onToggle = function(id, closed) told[#told + 1] = id .. (closed and ":closed" or ":open") end })
+		eq(menu:GetWidth(), 208); eq(menu:GetWidth(), Widgets().PAGE_MENU_WIDTH)
+		truthy(menu.scrollbar, "the list scrolls without being asked")
+		deepEq(menu.ids, { "h1", "a", "b", "h2", "c", "d", "e" }, "the empty heading does not show; a page without heading stays")
+		local head = rowOf(menu, "h1")
+		eq(head:GetHeight(), Widgets().SIDE_HEAD_ROW); eq(head:GetHeight(), 28)
+		eq(head.label:GetText(), "CHARACTERS")
+		eq(rowOf(menu, "a"):GetHeight(), 40)
+		local l = AzerothAccord.Assets.IconCoords("expand_more")
+		near(head.icon._texCoord[1], l, 1e-6, "open: expand_more")
+		falsy(head.badge and head.badge:IsShown(), "an open heading shows no count")
+		head:Click()
+		deepEq(told, { "h1:closed" }); truthy(menu:IsClosed("h1"))
+		deepEq(menu.ids, { "h1", "a", "h2", "c", "d", "e" }, "closed: the open page stays in sight, the others go")
+		near(menu.buttons[1].icon._texCoord[1], (AzerothAccord.Assets.IconCoords("chevron_right")), 1e-6, "closed: chevron_right")
+		-- the heading went on being the first row: click it again
+		menu.buttons[1]:Click()
+		deepEq(told, { "h1:closed", "h1:open" }); falsy(menu:IsClosed("h1"))
+		deepEq(menu.ids, { "h1", "a", "b", "h2", "c", "d", "e" })
+		-- the owner's own calls are silent; a heading item may say how it is, and without it the menu keeps what it has
+		menu:SetClosed("h2", true)
+		deepEq(told, { "h1:closed", "h1:open" }, "SetClosed does not report")
+		deepEq(menu:ClosedIds(), { h2 = true })
+		local items = pagesItems()
+		menu:SetItems(items, "a")
+		truthy(menu:IsClosed("h2"), "a list that says nothing keeps the state")
+		items[1].closed = true; items[6].closed = false
+		menu:SetItems(items, "a")
+		truthy(menu:IsClosed("h1")); falsy(menu:IsClosed("h2"), "the state the owner gives wins")
+		deepEq(menu:Items()[1].id, "h1"); eq(#menu:Items(), 10)
+	end)
+
+	it("a closed heading shows the sum of the counts and the dot of what it hides, and keeps the open page in sight", function()
+		local menu = pageMenu(nil, "a")
+		menu:SetClosed("h2", true)
+		local head = rowOf(menu, "h2")
+		truthy(head.badge:IsShown()); eq(head.badge.label:GetText(), "99+", "3 and 120")
+		falsy(head.mark and head.mark:IsShown(), "no dot under a count")
+		menu:SetClosed("h1", true)   -- hides b: no count, but new
+		local one = rowOf(menu, "h1")
+		falsy(one.badge and one.badge:IsShown()); truthy(one.mark:IsShown(), "the dot of a hidden new page")
+		-- the open page of a closed heading is not hidden, so its count and its dot are not added
+		menu:Select("d")
+		deepEq(menu.ids, { "h1", "h2", "d", "e" }, "a is open no more: it goes with its heading; d stays in its closed one")
+		local h2 = rowOf(menu, "h2")
+		eq(h2.badge.label:GetText(), "3", "only c is hidden now"); truthy(h2.badge:IsShown())
+		menu:SetClosed("h2", false)
+		falsy(rowOf(menu, "h2").badge and rowOf(menu, "h2").badge:IsShown(), "open again: no sum")
+		-- the views of a page that stays in sight stay with it
+		menu:Select("b2")
+		deepEq(menu.ids, { "h1", "b", "b1", "b2", "h2", "c", "d", "e" })
+		-- a heading whose pages all closed away no row of theirs
+		eq(pills(menu), 1)
+	end)
+
+	it("the views of a page show only under the open page, as child rows, and the page keeps no pill of its own", function()
+		local menu = pageMenu(nil, "a")
+		isNil(rowOf(menu, "b1"), "no views under a page that is not open")
+		menu:Select("b")
+		deepEq(menu.ids, { "h1", "a", "b", "b1", "b2", "h2", "c", "d", "e" })
+		local v = rowOf(menu, "b1")
+		eq(v:GetHeight(), Widgets().SIDE_CHILD_ROW); truthy(v.compact); eq(v.indent, 16)
+		eq(v.icon:GetWidth(), Widgets().SIDE_CHILD_ART)
+		eq(pills(menu), 1); truthy(rowOf(menu, "b").pill:IsShown())
+		menu:Select("b2")
+		eq(pills(menu), 1, "one pill only: the view's")
+		truthy(rowOf(menu, "b2").pill:IsShown()); falsy(rowOf(menu, "b").pill:IsShown())
+		inks(rowOf(menu, "b").label, "accent-text", "the page whose view is open")
+		truthy(filled(rowOf(menu, "b")), "its icon is filled")
+		inks(rowOf(menu, "b2").label, "accent-text")
+		inks(rowOf(menu, "a").label, "text-2"); falsy(filled(rowOf(menu, "a")))
+		-- the views' own count shows on the view, and is added to nobody
+		eq(rowOf(menu, "b2").badge.label:GetText(), "4")
+		menu:SetClosed("h1", true)
+		eq(rowOf(menu, "h1").badge.label:GetText(), "2", "only a is hidden: the open page's views are never added")
+		menu:Select("c")
+		deepEq(menu.ids, { "h1", "h2", "c", "d", "e" }, "a closed heading with nothing open in it: only the heading")
+		isNil(rowOf(menu, "b1"))
+	end)
+
+	it("a menu of pages has one pill, orange text on it, orange for its heading and under the pointer, in the three themes", function()
+		local menu = pageMenu(nil, "b2")
+		for _, id in ipairs(Th().List()) do
+			Th().Apply(id)
+			eq(pills(menu), 1, id)
+			shows(rowOf(menu, "b2").pill, "secondary-container", id .. " pill")
+			inks(rowOf(menu, "b2").label, "accent-text", id .. " the open row")
+			inks(rowOf(menu, "b").label, "accent-text", id .. " its page")
+			inks(rowOf(menu, "h1").label, "accent-text", id .. " the category that holds it")
+			inks(rowOf(menu, "h2").label, "text-2", id .. " another category, open")
+			inks(rowOf(menu, "a").label, "text-2", id)
+			inks(rowOf(menu, "e").label, "text-2", id)
+			shows(rowOf(menu, "b").icon, "accent-text", id .. " the page's icon")
+		end
+		menu:SetClosed("h2", true)
+		for _, id in ipairs(Th().List()) do
+			Th().Apply(id)
+			inks(rowOf(menu, "h2").label, "text-3", id .. " a closed category")
+			shows(rowOf(menu, "h2").icon, "text-3", id .. " its chevron")
+		end
+		-- the pointer: name, icon and a layer of the same orange (16 %, 24 % pressed); the open row has no layer
+		local a = rowOf(menu, "a")
+		a._mouseOver = true
+		Mock.RunScript(a, "OnEnter")
+		inks(a.label, "accent-text"); shows(a.icon, "accent-text")
+		shows(a.over, "accent-text", "the layer under the pointer")
+		eq(a.over._stateAlpha, Widgets().SIDE_TINT); near(layer(a), 0.16, 1e-6)
+		near(Widgets().SIDE_TINT.pressed, 0.24, 1e-6)
+		Mock.RunScript(a, "OnMouseDown", "LeftButton")
+		near(layer(a), Widgets().SIDE_TINT.pressed, 1e-6)
+		Mock.RunScript(a, "OnMouseUp", "LeftButton")
+		a._mouseOver = false
+		Mock.RunScript(a, "OnLeave")
+		inks(a.label, "text-2"); near(layer(a), 0, 1e-6)
+		local open = rowOf(menu, "b2")
+		open._mouseOver = true
+		Mock.RunScript(open, "OnEnter")
+		near(layer(open), 0, 1e-6, "no layer on the open row: it would take the contrast under 4.5")
+		inks(open.label, "accent-text")
+		Mock.RunScript(open, "OnMouseDown", "LeftButton")
+		near(layer(open), 0, 1e-6, "nor pressed")
+		Mock.RunScript(open, "OnMouseUp", "LeftButton")
+		-- a heading under the pointer too
+		local head = rowOf(menu, "h2")
+		head._mouseOver = true
+		Mock.RunScript(head, "OnEnter")
+		inks(head.label, "accent-text"); near(layer(head), 0.16, 1e-6)
+		head._mouseOver = false
+		Mock.RunScript(head, "OnLeave")
+		inks(head.label, "text-3")
+	end)
+
+	it("a menu of pages keeps its look when the theme or the colour-vision mode changes", function()
+		-- without counts: a count is the red badge of the kit, a colour-vision colour that changes in its own way
+		local plain = pagesItems()
+		for _, it in ipairs(plain) do it.badge = nil end
+		local menu = pageMenu(nil, "b2", plain)
+		menu:SetClosed("h2", true)
+		local want = {}
+		for _, id in ipairs(Th().List()) do
+			Th().Apply(id)
+			want[id] = snapshot(menu)
+		end
+		ne(want.nebula, want.aurora); ne(want.nebula, want.accord)
+		for _, id in ipairs({ "aurora", "accord", "nebula" }) do
+			Th().Apply(id)
+			eq(snapshot(menu), want[id], id .. " repainted as it was built")
+			local fresh = pageMenu(nil, "b2", plain)
+			fresh:SetClosed("h2", true)
+			eq(snapshot(fresh), want[id], id .. ": a menu made now looks the same")
+		end
+		-- none of its colours is a colour-vision colour: in every mode it is the same, with no mark added (Normal untouched)
+		for _, id in ipairs(Th().List()) do
+			Th().Apply(id)
+			local normal, words = snapshot(menu), table.concat(texts(menu), "|")
+			for _, mode in ipairs({ "rg", "by", "normal" }) do
+				truthy(Th().ApplyVision(mode))
+				eq(snapshot(menu), normal, id .. " " .. mode)
+				eq(table.concat(texts(menu), "|"), words, id .. " " .. mode .. ": no text was added")
+			end
+			eq(Th().VisionOn(), false)
+		end
+	end)
+
+	it("the orange of the menu of pages reaches the contrasts of ui-style §9.11.1 in the three themes", function()
+		local function lin(c) return c <= 0.03928 and c / 12.92 or ((c + 0.055) / 1.055) ^ 2.4 end
+		local function lum(c) return 0.2126 * lin(c[1]) + 0.7152 * lin(c[2]) + 0.0722 * lin(c[3]) end
+		local function ratio(a, b)
+			local la, lb = lum(a), lum(b)
+			if la < lb then la, lb = lb, la end
+			return (la + 0.05) / (lb + 0.05)
+		end
+		local function tok(name, id) return { Th().Color(name, id) } end
+		local function over(fg, bg, alpha)
+			return { fg[1] * alpha + bg[1] * (1 - alpha), fg[2] * alpha + bg[2] * (1 - alpha), fg[3] * alpha + bg[3] * (1 - alpha) }
+		end
+		for _, id in ipairs(Th().List()) do
+			local orange, card = tok("accent-text", id), tok("surface-1", id)
+			local pill = ratio(orange, tok("secondary-container", id))
+			local hover = ratio(orange, over(orange, card, Widgets().SIDE_TINT.hover))
+			local plain = ratio(orange, card)
+			local closed = ratio(tok("text-3", id), card)
+			truthy(pill >= 5.0, ("%s on the pill %.2f"):format(id, pill))
+			truthy(hover >= 5.5, ("%s under the pointer %.2f"):format(id, hover))
+			truthy(plain >= 7.1, ("%s on the card %.2f"):format(id, plain))
+			truthy(closed >= 6.09, ("%s a closed heading %.2f"):format(id, closed))
+			truthy(ratio(tok("text-2", id), card) >= 7.1, id .. " an open heading and a page")
+		end
+	end)
+
+	it("a page that is new has a dot unless a count takes its place; the widget never clears it", function()
+		local menu = pageMenu(nil, "a")
+		local b, c = rowOf(menu, "b"), rowOf(menu, "c")
+		truthy(b.mark:IsShown()); eq(b.mark:GetWidth(), 6, "the small badge")
+		falsy(c.badge == nil or not c.badge:IsShown(), "c has a count")
+		falsy(c.mark:IsShown(), "no dot under a count")
+		falsy(rowOf(menu, "e").mark, "a page that is not new never makes one")
+		eq(b.mark.tone, "accent")
+		b:Click()
+		truthy(rowOf(menu, "b").mark:IsShown(), "opening it does not clear it: the owner does")
+		local items = pagesItems()
+		items[3].new = false
+		menu:SetItems(items, "b")
+		falsy(rowOf(menu, "b").mark:IsShown(), "the owner cleared it")
+		menu:SetNarrow(true)
+		local narrowDot = rowOf(menu, "c")
+		falsy(narrowDot.mark:IsShown(), "still under its count")
+		local items2 = pagesItems()
+		items2[7].badge = nil
+		menu:SetItems(items2, "b")
+		truthy(rowOf(menu, "c").mark:IsShown())
+		local _, to = rowOf(menu, "c").mark:GetPoint(1)
+		eq(to, rowOf(menu, "c").icon, "as icons the dot is at the icon's corner")
+	end)
+
+	it("the click on the open row goes to the owner of the menu of pages; any other row is a choice", function()
+		local chosen, again = {}, {}
+		local menu = pageMenu({ onSelect = function(id) chosen[#chosen + 1] = id end,
+			onReselect = function(id) again[#again + 1] = id end }, "a")
+		rowOf(menu, "a"):Click()
+		deepEq(again, { "a" }); deepEq(chosen, {}, "not a choice: the pill and the view stay where they are")
+		eq(menu.active, "a"); eq(pills(menu), 1)
+		rowOf(menu, "c"):Click()
+		deepEq(chosen, { "c" }); deepEq(again, { "a" }); eq(menu.active, "c")
+		-- a page whose view is open: a choice of that page; the open view: the open row
+		menu:Select("b2")
+		rowOf(menu, "b"):Click()
+		deepEq(chosen, { "c", "b" }); eq(menu.active, "b")
+		menu:Select("b2")
+		rowOf(menu, "b2"):Click()
+		deepEq(again, { "a", "b2" })
+		-- the row clicked was the one chosen even though the rows above it moved when the old page's views went
+		menu:Select("b2")
+		rowOf(menu, "d"):Click()
+		eq(chosen[#chosen], "d"); eq(menu.active, "d")
+		-- a menu that did not ask for the options still ignores the click on the open row
+		local old = Widgets().SideMenu(CreateFrame("Frame"), function(id) chosen[#chosen + 1] = "old:" .. id end,
+			{ onReselect = function() again[#again + 1] = "old" end })
+		old:SetItems({ { id = "x", text = "QZ1", icon = "inbox" } }, "x")
+		old.buttons[1]:Click()
+		eq(#again, 2); eq(chosen[#chosen], "d")
+	end)
+
+	it("as icons the menu of pages is 64 wide, has no headings, shows every page and says name and category in the tooltip", function()
+		local menu = pageMenu(nil, "a")
+		menu:SetClosed("h2", true)
+		menu:SetNarrow(true)
+		eq(menu:GetWidth(), 64, "always, so that the page beside it does not move when a bar comes")
+		deepEq(menu.ids, { "a", "b", "c", "d", "e" }, "no headings; the closed one shows its pages too")
+		falsy(rowOf(menu, "a").label:IsShown())
+		truthy(rowOf(menu, "c").divider and rowOf(menu, "c").line:IsShown(), "a line where a category ends")
+		falsy(rowOf(menu, "b").divider)
+		truthy(rowOf(menu, "e").divider, "and before the page without one")
+		local row = rowOf(menu, "d")
+		row._mouseOver = true
+		Mock.RunScript(row, "OnEnter")
+		eq(Widgets().Tooltip.Owner(), row)
+		deepEq(Widgets().Tooltip.Lines(), { "QZ4", "History" })
+		Mock.RunScript(row, "OnLeave")
+		local own = pagesItems()
+		own[2].tip = { "QZ1 (2)", { text = "new", token = "text-2" } }
+		menu:SetItems(own, "a")
+		Mock.RunScript(rowOf(menu, "a"), "OnEnter")
+		deepEq(Widgets().Tooltip.Lines(), { "QZ1 (2)", "new", "Characters" }, "the owner's lines, then the category")
+		Mock.RunScript(rowOf(menu, "a"), "OnLeave")
+		Mock.RunScript(rowOf(menu, "e"), "OnEnter")
+		deepEq(Widgets().Tooltip.Lines(), { "QZ5" }, "no category, no line")
+		Mock.RunScript(rowOf(menu, "e"), "OnLeave")
+		-- the views of the open page show as icons too
+		menu:Select("b")
+		deepEq(menu.ids, { "a", "b", "b1", "b2", "c", "d", "e" })
+		menu:SetNarrow(false)
+		eq(menu:GetWidth(), 208)
+		eq(menu.ids[1], "h1"); truthy(menu:IsClosed("h2"), "what the player closed is kept through the narrow form")
+	end)
+
+	it("a menu of pages takes no key: the arrows, Enter and Esc stay with the game and the chat", function()
+		local menu = pageMenu(nil, "a")
+		falsy(menu:IsKeyboardEnabled())
+		isNil(menu:GetScript("OnKeyDown")); isNil(menu:GetScript("OnKeyUp")); isNil(menu:GetScript("OnChar"))
+		for i = 1, menu.count do
+			local b = menu.buttons[i]
+			falsy(b:IsKeyboardEnabled(), b.id)
+			isNil(b:GetScript("OnKeyDown"), b.id)
+		end
+		for _, key in ipairs({ "UP", "DOWN", "ENTER", "ESCAPE", "SPACE" }) do
+			falsy(menu:IsKeyboardEnabled(), key)
+		end
+	end)
+
+	it("a menu of pages scrolls when it is too long and brings the open page into view", function()
+		local items = {}
+		items[1] = { id = "h", heading = true, text = "Many" }
+		for i = 1, 20 do items[#items + 1] = { id = i, text = "QZ" .. i, icon = "inbox", group = "h" } end
+		local menu = pageMenu(nil, 1, items)
+		menu:SetHeight(328)
+		menu:Layout()
+		truthy(menu.overflow and menu.scrollbar:IsShown())
+		truthy(rowOf(menu, "h"):IsShown(), "the heading is the first row")
+		menu:Select(20)
+		falsy(rowOf(menu, "h"):IsShown()); truthy(rowOf(menu, 20):IsShown())
+		eq(menu:GetWidth(), 208)
+		menu:SetNarrow(true)
+		eq(menu:GetWidth(), 64)
+	end)
+
+	it("a menu that does not ask for the menu of pages is as it was: no headings, no orange, no dot, no reselect", function()
+		local chosen, again = {}, 0
+		local menu = Widgets().SideMenu(CreateFrame("Frame"), function(id) chosen[#chosen + 1] = id end,
+			{ onReselect = function() again = again + 1 end, onToggle = function() again = again + 1 end })
+		menu:SetHeight(900)
+		local items = pagesItems()
+		menu:SetItems(items, "a")
+		eq(menu:GetWidth(), 188); isNil(menu.scrollbar); falsy(menu.pageMenu)
+		eq(menu.count, 10); eq(menu.buttons[1].label:GetText(), "Characters", "a heading is a row like another here")
+		eq(menu.buttons[1]:GetHeight(), 40); eq(menu.buttons[3]:GetHeight(), 40)
+		inks(menu.buttons[2].label, "on-secondary-container"); inks(menu.buttons[3].label, "text-2")
+		falsy(menu.buttons[3].mark, "no dot")
+		menu.buttons[2]:Click()
+		eq(again, 0); deepEq(chosen, {})
+		menu.buttons[3]:Click()
+		deepEq(chosen, { "b" })
+		menu:SetNarrow(true)
+		eq(menu:GetWidth(), 56)
+		eq(menu:Items(), items)
 	end)
 
 	it("a compact button of a row has a small icon and can show it alone", function()

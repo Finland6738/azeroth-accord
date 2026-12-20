@@ -984,6 +984,8 @@ Not tried in the real client.
 > **Approved by the owner on 2026-12-20, with every recommended answer. Nothing of it is built:** until then the row of tabs above describes
 > the addon. Behaviour, the list of the pages, the steps and the tests: [SPEC-04 §10](SPEC-04-ui-guild-tab-shell.md#10-the-side-menu-of-pages-issue-755-approved-not-built-yet).
 > The answers: [SPEC-10 Q300 to Q304](SPEC-10-risks-open-questions.md).
+>
+> **Step 1 is built (2026-12-20): the widget.** `Widgets.SideMenu` draws everything of this section for a menu made with `opts.pageMenu = true` (headings that close, the pill and the orange, the dot, the icons form); no view asks for it yet, so nothing shows in the game. The options and the choices taken where this section was silent are in [SPEC-04 §10.6.1](SPEC-04-ui-guild-tab-shell.md#1061-the-widget-as-built-step-1). A menu without the option, as the Bank's, is unchanged.
 
 Decided by the owner: the menu takes the place **only of the row of tabs**, the rail stays as it is (2026-12-19). **Every player chooses** between the
 menu at the side and the tabs at the top, in *Settings → Appearance* (2026-12-20). **The tabs at the top show only their icon**, the name is in the tooltip (2026-12-20). **Nothing new is

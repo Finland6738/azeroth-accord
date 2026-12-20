@@ -1887,29 +1887,70 @@ end
 -- onSelect but leaves the pill where it is, so the active row stays the one that opened it), `picked` (its name and icon
 -- in control-active: it is the chosen one; a click on it does nothing; a scrolling menu brings it into view) and
 -- `tint` (the mouse over paints a light wash of control-active, Widgets.SIDE_TINT).
+--
+-- THE MENU OF PAGES (issue #755, SPEC-04 §10, ui-style §9.11.1; step 1: the widget alone, the shell asks for it later).
+-- opts.pageMenu = true is the one switch: a menu that does not ask for it is drawn and behaves exactly as above. With it:
+--  * Width 208 (Widgets.PAGE_MENU_WIDTH, `opts.width` still wins) and the list always scrolls (`opts.scroll` is implied);
+--    as icons it is always SIDE_NARROW_SCROLL (64) wide, so that the page beside it never moves when a bar appears.
+--  * HEADINGS (categories). An item with `heading = true` is a row of SIDE_HEAD_ROW (28): the name in capitals (Label medium,
+--    ns.Normalize.Upper: accents and Cyrillic too) and `expand_more` (open) or `chevron_right` (closed) at the left; a click
+--    closes or opens it. The pages of a heading are the items with `group = <the heading's id>`, wherever they stand in the
+--    list (the owner puts the items of a heading after it; an item without a group is never hidden and goes where it is
+--    given). A heading without a page does not show. Closed: its pages are not drawn, except the one that is open (or
+--    whose view is open), which stays in sight under the heading, with its views. A heading that holds the open page is in
+--    `accent-text`; the others are `text-2` (open) and `text-3` (closed). The widget TAKES the state (a heading item may
+--    say `closed = true | false`, which sets it; without the key the widget keeps what it has) and REPORTS a click:
+--    opts.onToggle(id, closed). Saving it is the owner's. :SetClosed(id, bool) (silent), :IsClosed(id), :ClosedIds() (a
+--    set copy). A closed heading shows the SUM of the `badge` of the pages it hides (99+ over 99) and the dot if one of them
+--    is `new`; an open heading shows neither. As icons there are no headings and all the pages show, a line (the divider of
+--    the narrow form) between two categories.
+--  * VIEWS. An item with `parent = <a page's id>` is a view of it: a child row (compact, indent 16, SIDE_CHILD_ROW) that
+--    shows only while its page is the open one or holds the open view. A page whose view is open has no pill (there is ONE
+--    pill in the menu, on the open row, the view): its name and icon are `accent-text` and the icon is filled.
+--    A view's count is not added to anything: the owner puts the count on the page when its views do not show.
+--  * COLOURS, only here: the open row is the `secondary-container` pill with name and icon in `accent-text` and the icon
+--    filled; the row under the pointer has name and icon in `accent-text` and a layer of the same colour (SIDE_TINT:
+--    16 %, 24 % pressed), but none on the open row; the others `text-2` (`dim`: `text-3`). Every colour is a token, so
+--    Theme.Apply and a change of colour-vision mode repaint it (none of these tokens is a colour-vision token).
+--  * The DOT of a new page: an item with `new = true` has the small accent dot at the right of its row (at the icon's
+--    corner as icons) unless a count takes its place. The widget never clears it: the owner does when it opens the page.
+--  * The CLICK on the open row (a page or a view) is not ignored: opts.onReselect(id). Any other row: opts.onSelect(id),
+--    after the widget made it the open one. A click on the page whose view is open is an ordinary choice of that page.
+--  * The tooltip of a row as icons: its `tip` (or its name) and, under it, the name of its category.
+--  * The keyboard: the widget takes none, no arrow, Enter or Esc (a menu that took them while the pointer is over it would
+--    take them from walking and from the chat, SPEC-04 §10.5). Esc is the shell's (Widgets.HoldEscape).
+-- :Items() returns the items last given (every one, also the hidden ones); `.ids` and `.buttons` are the ROWS that show.
 Widgets.SIDE_TINT = { hover = Theme.STATE.dragged, focus = Theme.STATE.dragged, pressed = Theme.CONTROL_ROW_ALPHA }
 Widgets.SIDE_CHILD_ROW, Widgets.SIDE_CHILD_ART = 28, 16
 Widgets.SIDE_WIDTH, Widgets.SIDE_NARROW = 188, 56
 Widgets.SIDE_ROW, Widgets.SIDE_GAP, Widgets.SIDE_PAD = 40, 6, 8
 Widgets.SIDE_MIN_ROW, Widgets.SIDE_SCROLL_GAP, Widgets.SIDE_DIVIDER = 32, 2, 9
 Widgets.SIDE_ART, Widgets.SIDE_NARROW_SCROLL = 22, 64
+Widgets.PAGE_MENU_WIDTH, Widgets.SIDE_HEAD_ROW, Widgets.SIDE_HEAD_LEAD = 208, 28, 2
+-- The state layer of the open row of a menu of pages: none (a pointer over it, a press, changes nothing: ui-style §9.11.1).
+local NO_LAYER = { hover = 0, focus = 0, pressed = 0 }
 function Widgets.SideMenu(parent, onSelect, opts)
 	opts = opts or {}
-	local wide = opts.width or Widgets.SIDE_WIDTH
+	local pageMenu = opts.pageMenu == true
+	local scrolls = opts.scroll == true or pageMenu   -- the menu of pages always scrolls when the list is too long
+	local wide = opts.width or (pageMenu and Widgets.PAGE_MENU_WIDTH or Widgets.SIDE_WIDTH)
 	local menu = CreateFrame("Frame", nil, parent)
 	menu.parts = Theme.Panel(menu, { radius = "medium", fill = "surface-1", border = false })
 	menu.ids, menu.buttons, menu.count, menu.narrow = {}, {}, 0, false
 	menu.offset, menu.shown, menu.overflow = 0, 0, false
+	menu.entries, menu.closed, menu.pageMenu = {}, {}, pageMenu
 	menu:SetWidth(wide)
 
+	-- the space above a row: the line of a divider, or the little room above a heading that is not the first row
 	local function dividers(self)
 		local n = 0
-		for i = 1, self.count do if self.buttons[i].divider then n = n + 1 end end
-		return n * Widgets.SIDE_DIVIDER
+		for i = 1, self.count do n = n + (self.buttons[i].lead or 0) end
+		return n
 	end
 
-	-- the height of row `b` when the rows are `row` high: a child row is lower (#372)
+	-- the height of row `b` when the rows are `row` high: a child row and a heading are lower (#372)
 	local function rowHeight(b, row)
+		if b and b.heading then return min(row, Widgets.SIDE_HEAD_ROW) end
 		if b and b.compact then return min(row, Widgets.SIDE_CHILD_ROW) end
 		return row
 	end
@@ -1929,9 +1970,9 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		local room = h - 2 * pad - dividers(self)
 		if n > 1 then gap = max(0, min(gap, floor((room - rowsHeight(self, row)) / (n - 1)))) end
 		if rowsHeight(self, row) > room then
-			local least = opts.scroll and Widgets.SIDE_MIN_ROW or 1
+			local least = scrolls and Widgets.SIDE_MIN_ROW or 1
 			row = max(least, floor(room / n))
-			if opts.scroll and n * row > room then gap = Widgets.SIDE_SCROLL_GAP end
+			if scrolls and n * row > room then gap = Widgets.SIDE_SCROLL_GAP end
 		end
 		return row, gap
 	end
@@ -1939,6 +1980,18 @@ function Widgets.SideMenu(parent, onSelect, opts)
 	local function paint(b)
 		local on = b.id == menu.active
 		local ink = on and "on-secondary-container" or b.picked and "control-active" or b.dim and "text-3" or "text-2"
+		local filled = on
+		if pageMenu then
+			-- the menu of pages: orange (`accent-text`) says where one is; a heading is never the open row
+			on = on and not b.heading
+			local holder = not b.heading and not on and b.id == menu.openPage   -- its view is the open row: no pill
+			if b.heading then
+				ink = (b.holds or b.hot) and "accent-text" or b.closed and "text-3" or "text-2"
+			else
+				ink = (on or holder or b.hot) and "accent-text" or b.dim and "text-3" or "text-2"
+			end
+			filled = on or holder
+		end
 		b.active = on
 		b.pill:SetShown(on)
 		if b.atlas and b.art.SetAtlas then
@@ -1953,7 +2006,8 @@ function Widgets.SideMenu(parent, onSelect, opts)
 			if b.art.SetDesaturated then b.art:SetDesaturated(b.dim == true) end
 			b.art:SetAlpha(b.dim and not on and 0.5 or 1)
 		else
-			Assets.SetIcon(b.icon, b.iconName, on)
+			if b.heading then Assets.SetIcon(b.icon, b.closed and "chevron_right" or "expand_more")
+			else Assets.SetIcon(b.icon, b.iconName, filled) end
 			Theme.Tint(b.icon, ink)
 		end
 		local picture = b.texture ~= nil or (b.atlas ~= nil and b.art.SetAtlas ~= nil)
@@ -1964,6 +2018,12 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		if b.note then Theme.Text(b.note, on and "on-secondary-container" or "text-3") end
 		Widgets.SetStateColor(b.over, b.tint and "control-active" or ink)
 		b.over._stateAlpha = b.tint and Widgets.SIDE_TINT or nil
+		if pageMenu then
+			-- under the pointer: a layer of the row's own orange; the open row takes none
+			Widgets.SetStateColor(b.over, "accent-text")
+			b.over._stateAlpha = on and NO_LAYER or Widgets.SIDE_TINT
+			Widgets.SetState(b.over, Widgets.StateOf(b))
+		end
 	end
 
 	-- puts row `b` at `y` under the top, its right edge `right` points inside the menu
@@ -1976,11 +2036,12 @@ function Widgets.SideMenu(parent, onSelect, opts)
 			picture:ClearAllPoints()
 			local size = picture == b.art and Widgets.SIDE_ART or 20
 			if b.compact then size = Widgets.SIDE_CHILD_ART end
+			if b.heading then size = 16 end
 			picture:SetSize(size, size)
 			if self.narrow then picture:SetPoint("CENTER", b, "CENTER", 0, 0)
-			else picture:SetPoint("LEFT", b, "LEFT", 24 - size / 2 + (b.indent or 0), 0) end
+			else picture:SetPoint("LEFT", b, "LEFT", (b.heading and 16 or 24) - size / 2 + (b.indent or 0), 0) end
 		end
-		b.label:SetPoint("LEFT", b, "LEFT", (b.compact and 40 or 46) + (b.indent or 0), 0)
+		b.label:SetPoint("LEFT", b, "LEFT", (b.heading and 32 or b.compact and 40 or 46) + (b.indent or 0), 0)
 		b.label:SetShown(not self.narrow)
 		local room = 8   -- what the name leaves free at the right
 		if b.note then
@@ -1994,6 +2055,13 @@ function Widgets.SideMenu(parent, onSelect, opts)
 			else b.badge:SetPoint("RIGHT", b, "RIGHT", -10, 0) end
 			if b.badge:IsShown() then room = 50 end
 		end
+		if b.mark then   -- the dot of a new page: where the count goes, and never over one
+			b.mark:ClearAllPoints()
+			if self.narrow then b.mark:SetPoint("BOTTOMLEFT", b.icon, "TOPRIGHT", -4, -4)
+			else b.mark:SetPoint("RIGHT", b, "RIGHT", -14, 0) end
+			b.mark:SetShown(b.isNew == true and not (b.badge and b.badge:IsShown()))
+			if b.mark:IsShown() and not self.narrow then room = max(room, 30) end
+		end
 		b.label:SetPoint("RIGHT", b, "RIGHT", -room, 0)
 	end
 
@@ -2001,8 +2069,7 @@ function Widgets.SideMenu(parent, onSelect, opts)
 	local function fromEnd(self, room, row, gap)
 		local used, n = 0, 0
 		for i = self.count, 1, -1 do
-			used = used + rowHeight(self.buttons[i], row) + (n > 0 and gap or 0)
-				+ (self.buttons[i].divider and Widgets.SIDE_DIVIDER or 0)
+			used = used + rowHeight(self.buttons[i], row) + (n > 0 and gap or 0) + (self.buttons[i].lead or 0)
 			if used > room then break end
 			n = n + 1
 		end
@@ -2013,9 +2080,9 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		local row, gap = self:Metrics()
 		local n, h, pad = self.count, self:GetHeight() or 0, Widgets.SIDE_PAD
 		local room = h - 2 * pad
-		local over = opts.scroll == true and h > 0 and rowsHeight(self, row) + max(n - 1, 0) * gap + dividers(self) > room
+		local over = scrolls and h > 0 and rowsHeight(self, row) + max(n - 1, 0) * gap + dividers(self) > room
 		self.overflow = over
-		local width = self.narrow and (over and Widgets.SIDE_NARROW_SCROLL or Widgets.SIDE_NARROW) or wide
+		local width = self.narrow and ((over or pageMenu) and Widgets.SIDE_NARROW_SCROLL or Widgets.SIDE_NARROW) or wide
 		if self:GetWidth() ~= width then self:SetWidth(width) end
 		local last = over and n - fromEnd(self, room, row, gap) or 0   -- the furthest it scrolls
 		local focus = self.focus or self.active
@@ -2027,8 +2094,7 @@ function Widgets.SideMenu(parent, onSelect, opts)
 						-- down the least that shows it whole
 						local used, first = 0, i
 						for j = i, 1, -1 do
-							used = used + rowHeight(self.buttons[j], row) + (j < i and gap or 0)
-								+ (self.buttons[j].divider and Widgets.SIDE_DIVIDER or 0)
+							used = used + rowHeight(self.buttons[j], row) + (j < i and gap or 0) + (self.buttons[j].lead or 0)
 							if used > room then break end
 							first = j
 						end
@@ -2042,7 +2108,7 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		local y, shown, full = -pad, 0, false
 		for i = 1, n do
 			local b = self.buttons[i]
-			local lead = b.divider and Widgets.SIDE_DIVIDER or 0
+			local lead = b.lead or 0
 			local high = rowHeight(b, row)
 			local fits = i > self.offset and not full and (not over or -y - pad + lead + high <= room)
 			if i > self.offset and not fits then full = true end
@@ -2081,26 +2147,123 @@ function Widgets.SideMenu(parent, onSelect, opts)
 		if b.label.SetWordWrap then b.label:SetWordWrap(false) end
 		b.label.tipsWhenCut = true   -- a name the client cuts is said whole by the tooltip below (SPEC-27 LANG-60)
 		b:SetScript("OnClick", function(self)
-			if self.id == menu.active or self.picked then return end
-			if not self.keep then menu:Select(self.id) end
-			if onSelect then onSelect(self.id) end
+			local id = self.id   -- drawing the menu again may give this button to another row
+			if self.heading then   -- a category: closes or opens, and tells its owner
+				menu:Toggle(id)
+				return
+			end
+			if id == menu.active or self.picked then
+				-- the open row: the menu of pages tells its owner (a failed view, a page's own "back to the start")
+				if pageMenu and id == menu.active and opts.onReselect then opts.onReselect(id) end
+				return
+			end
+			if not self.keep then menu:Select(id) end
+			if onSelect then onSelect(id) end
 		end)
+		if pageMenu then
+			-- the orange under the pointer is the colour of the name and the icon too: they repaint with it
+			b:HookScript("OnEnter", function(self) paint(self) end)
+			b:HookScript("OnLeave", function(self) paint(self) end)
+		end
 		-- the tooltip names a row that shows no name
 		if Widgets.Tooltip then
 			Widgets.Tooltip.Attach(b, function(self)
-				if menu.narrow then return self.tip or self.text end
+				if menu.narrow then
+					local tip = self.tip or self.text
+					if pageMenu and self.category and self.category ~= "" then   -- the name, then the category it belongs to
+						local lines = {}
+						if type(tip) == "table" then
+							for k, v in pairs(tip) do lines[k] = v end
+						else
+							lines[1] = tip
+						end
+						lines[#lines + 1] = { text = self.category, token = "text-2" }
+						return lines
+					end
+					return tip
+				end
 				if self.label.IsTruncated and self.label:IsTruncated() then return self.text end
 			end, "RIGHT")
 		end
 		return b
 	end
 
-	function menu:Select(id)
-		self.active = id
+	local function paintAll(self)
 		for i = 1, self.count do paint(self.buttons[i]) end
 	end
 
-	function menu:SetItems(items, active)
+	-- The rows that show, for the menu of pages: the headings (none as icons) with their sum and dot, the pages of the
+	-- open headings, the open page of a closed one, and the views of the open page. See the comment above the widget.
+	local function pageRows(self)
+		local items, active, narrow = self.entries, self.active, self.narrow
+		local found
+		for _, it in ipairs(items) do
+			if not it.heading and it.id == active then found = it break end
+		end
+		local page = found and (found.parent or found.id) or nil
+		self.openPage = page
+		local openGroup
+		for _, it in ipairs(items) do
+			if not it.heading and not it.parent and it.id == page then openGroup = it.group break end
+		end
+		local members, names = {}, {}
+		for _, it in ipairs(items) do
+			if it.heading then names[it.id] = it.text or "" end
+			if not it.heading and not it.parent and it.group then
+				members[it.group] = (members[it.group] or 0) + 1
+			end
+		end
+		local children = {}
+		for _, it in ipairs(items) do
+			if not it.heading and it.parent then
+				children[it.parent] = children[it.parent] or {}
+				children[it.parent][#children[it.parent] + 1] = it
+			end
+		end
+		local rows, started, previous = {}, false, nil
+		local function copy(it, extra)
+			local row = {}
+			for k, v in pairs(it) do row[k] = v end
+			for k, v in pairs(extra or {}) do row[k] = v end
+			return row
+		end
+		for _, it in ipairs(items) do
+			if it.heading then
+				if not narrow and (members[it.id] or 0) > 0 then
+					local closed = self.closed[it.id] == true
+					local sum, dot = 0, false
+					if closed then
+						for _, p in ipairs(items) do
+							if not p.heading and not p.parent and p.group == it.id and p.id ~= page then
+								sum = sum + (tonumber(p.badge) or 0)
+								dot = dot or p.new == true
+							end
+						end
+					end
+					rows[#rows + 1] = copy(it, { heading = true, closed = closed, holds = openGroup == it.id,
+						badge = closed and sum or 0, new = closed and dot or false })
+				end
+			elseif not it.parent then
+				local hidden = not narrow and it.group and self.closed[it.group] == true and it.id ~= page
+				if not hidden then
+					local extra = { category = it.group and names[it.group] or nil }
+					-- as icons a line shows where one category ends and the next begins
+					if narrow and started and it.group ~= previous then extra.divider = true end
+					started, previous = true, it.group
+					rows[#rows + 1] = copy(it, extra)
+					if it.id == page then
+						for _, child in ipairs(children[it.id] or {}) do
+							rows[#rows + 1] = copy(child, { compact = true, indent = 16, category = extra.category })
+						end
+					end
+				end
+			end
+		end
+		return rows
+	end
+
+	-- puts `rows` (what shows) on the buttons: the old body of :SetItems
+	local function apply(self, items)
 		self.ids, self.count, self.focus = {}, #items, nil
 		for i, item in ipairs(items) do
 			local b = self.buttons[i]
@@ -2113,14 +2276,19 @@ function Widgets.SideMenu(parent, onSelect, opts)
 			b.atlas, b.coords, b.rgb = item.atlas, item.coords, item.rgb
 			b.indent = item.indent or 0
 			b.keep, b.picked, b.tint = item.keep == true, item.picked == true, item.tint == true
+			-- headings, categories and the dot are the menu of pages's; another menu draws such an item as any row
+			b.heading, b.closed, b.holds = pageMenu and item.heading == true, item.closed == true, item.holds == true
+			b.category, b.isNew = pageMenu and item.category or nil, pageMenu and item.new == true
 			if b.picked then self.focus = b.id end
 			local compact = item.compact == true
-			if compact ~= (b.compact == true) then
-				b.label:SetFontObject(Theme.Font(compact and "label-medium" or "label-large"))
+			local font = b.heading and "label-medium" or compact and "label-medium" or "label-large"
+			if font ~= (b.fontId or "label-large") then
+				b.label:SetFontObject(Theme.Font(font))
 			end
+			b.fontId = font
 			b.compact = compact
 			self.ids[i] = item.id
-			b.label:SetText(item.text or "")
+			b.label:SetText(b.heading and ns.Normalize.Upper(item.text or "") or item.text or "")
 			if item.note and not b.note then
 				b.note = Theme.NewText(b, "label-medium", "text-3")
 				b.note:SetPoint("RIGHT", b, "RIGHT", -10, 0)
@@ -2128,6 +2296,7 @@ function Widgets.SideMenu(parent, onSelect, opts)
 			end
 			if b.note then b.note:SetText(item.note or "") end
 			b.divider = item.divider == true
+			b.lead = b.divider and Widgets.SIDE_DIVIDER or (b.heading and i > 1 and Widgets.SIDE_HEAD_LEAD) or 0
 			if b.divider and not b.line then
 				b.line = b:CreateTexture(nil, "ARTWORK")
 				Theme.Fill(b.line, "border")
@@ -2148,10 +2317,14 @@ function Widgets.SideMenu(parent, onSelect, opts)
 			elseif b.badge then
 				b.badge:Hide()
 			end
+			if b.isNew and not b.mark then
+				b.mark = Widgets.Badge(b, "", "accent")
+				b.mark:SetFrameLevel((b:GetFrameLevel() or 1) + 2)
+			end
 			b:Show()
 		end
 		for i = #items + 1, #self.buttons do self.buttons[i]:Hide() end
-		self:Select(active)
+		paintAll(self)
 		self:Layout()
 		-- the rows moved: no row keeps the hover of the one that was under the pointer (#372)
 		for i = 1, #self.buttons do
@@ -2159,17 +2332,66 @@ function Widgets.SideMenu(parent, onSelect, opts)
 			b.pressed = false
 			b.hot = i <= self.count and b:IsShown() and b.IsMouseOver ~= nil and b:IsMouseOver() == true or false
 			if b._statePaint then b._statePaint(b) end
+			if pageMenu and i <= self.count then paint(b) end
 		end
+	end
+
+	-- the menu of pages draws again from its items: the open row or a heading changed what shows
+	local function refresh(self)
+		apply(self, pageRows(self))
+	end
+
+	function menu:Select(id)
+		self.active = id
+		if pageMenu then refresh(self) else paintAll(self) end
+	end
+
+	function menu:SetItems(items, active)
+		self.entries, self.active = items, active
+		if pageMenu then
+			for _, it in ipairs(items) do   -- a heading may say how it is; without it the menu keeps what it has
+				if it.heading and it.closed ~= nil then self.closed[it.id] = it.closed == true or nil end
+			end
+			refresh(self)
+		else
+			apply(self, items)
+		end
+	end
+
+	-- The items last given, all of them (`.ids` and `.buttons` are only the rows that show).
+	function menu:Items() return self.entries end
+
+	-- A heading closed or open. Silent: the owner's own call, as :Select.
+	function menu:SetClosed(id, closed)
+		if not pageMenu then return end
+		closed = closed == true
+		if (self.closed[id] == true) == closed then return end
+		self.closed[id] = closed or nil
+		refresh(self)
+	end
+	function menu:IsClosed(id) return self.closed[id] == true end
+	function menu:ClosedIds()
+		local out = {}
+		for id in pairs(self.closed) do out[id] = true end
+		return out
+	end
+	-- A click on a heading: the other state, drawn at once, then told to the owner (which saves it).
+	function menu:Toggle(id)
+		if not pageMenu then return end
+		local closed = self.closed[id] ~= true
+		self.closed[id] = closed or nil
+		refresh(self)
+		if opts.onToggle then opts.onToggle(id, closed) end
 	end
 
 	function menu:SetNarrow(narrow)
 		narrow = narrow and true or false
 		if narrow == self.narrow then return end
 		self.narrow = narrow
-		self:Layout()
+		if pageMenu then refresh(self) else self:Layout() end   -- as icons there are no headings: other rows show
 	end
 
-	if opts.scroll then
+	if scrolls then
 		menu.scrollbar = scrollBar(menu, function() return menu.count, menu.count - (menu.last or 0), menu.offset end,
 			function(offset)
 				menu.offset = offset
