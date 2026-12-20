@@ -232,12 +232,61 @@ local function boxed(cp)
 	end
 	return false
 end
+-- Mock.coverage = true: the width of a letter depends on the file that draws it. A font object is a plain file or a family
+-- (_members: one file per alphabet, picked per letter); a letter the file has measures 6 points a byte, one it has not is a
+-- box of 10 (as for the missing scripts). The files of Media/Fonts say which scripts they have; any game file only Latin.
+Mock.coverage = false
+local COVERS = { NotoSansKR = { cyrillic = true, hangul = true }, NotoSansSC = { cyrillic = true, han = true },
+	["NotoSans-"] = { cyrillic = true } }
+local function fileCovers(path, script)
+	if script == "latin" then return true end
+	for key, set in pairs(COVERS) do
+		if tostring(path):find(key, 1, true) then return set[script] == true end
+	end
+	return false
+end
+local function fontFile(fs, script)
+	local f, guard = fs, 0
+	while f and guard < 8 do
+		guard = guard + 1
+		if f._members then
+			local want = ({ latin = "roman", cyrillic = "russian", hangul = "korean", han = "simplifiedchinese" })[script]
+			for _, m in ipairs(f._members) do
+				local name = m.alphabet
+				if type(name) == "number" and Enum and Enum.FontAlphabet then
+					for k, v in pairs(Enum.FontAlphabet) do
+						if v == name then name = ({ latin = "roman", cyrillic = "russian" })[k:lower()] or k:lower() end
+					end
+				end
+				if name == want then return m.file end
+			end
+			return nil
+		end
+		if f._font then return f._font[1] end
+		f = f._fontObject
+	end
+end
+local function scriptOf(cp)
+	if cp >= 0x400 and cp <= 0x4FF then return "cyrillic" end
+	if cp >= 0xAC00 and cp <= 0xD7AF then return "hangul" end
+	if cp >= 0x4E00 and cp <= 0x9FFF then return "han" end
+	return "latin"
+end
 function Widget:GetStringWidth()
 	local t = self._text or ""
-	if not t:find("[\128-\255]") then return #t * 6 end
+	-- Mock.widthFactor[object] stretches what a font object measures (a family that does not draw Latin like its file)
+	local k = self._fontObject and Mock.widthFactor[self._fontObject] or 1
+	if not t:find("[\128-\255]") then return #t * 6 * k end
 	local w = 0
 	for ch in t:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
-		w = w + (boxed(codepoint(ch)) and 10 or #ch * 6)
+		local cp = codepoint(ch)
+		local box = boxed(cp)
+		if Mock.coverage and not box then
+			local script = scriptOf(cp)
+			local file = fontFile(self, script)
+			box = file == nil or not fileCovers(file, script)
+		end
+		w = w + (box and 10 or #ch * 6) * k
 	end
 	return w
 end
@@ -330,14 +379,21 @@ end
 -- Text, colour, font and focus state that tests look at (dump: UI-Widgets-Frames, FontString, Texture, EditBox).
 function Widget:SetClipsChildren(on) self._clips = on and true or false end
 function Widget:DoesClipChildren() return self._clips == true end
-function Widget:SetFontObject(font) self._fontObject = font end
+-- A font object that inherits from another one (a family) has no file of its own any more, like in the client.
+function Widget:SetFontObject(font)
+	self._fontObject = font
+	if self._isFont then self._font = nil end
+end
 function Widget:GetFontObject() return self._fontObject end
 function Widget:SetFont(path, size, flags)
 	if Mock.missingFonts and Mock.missingFonts[path] then return false end
 	self._font = { path, size, flags }
 	return true
 end
-function Widget:GetFont() if self._font then return self._font[1], self._font[2], self._font[3] end end
+function Widget:GetFont()
+	if self._font then return self._font[1], self._font[2], self._font[3] end
+	if self._fontObject and self._fontObject.GetFont then return self._fontObject:GetFont() end
+end
 function Widget:SetJustifyH(j) self._justifyH = j end
 function Widget:SetTextColor(r, g, b, a) self._textColor = { r, g, b, a or 1 } end
 function Widget:GetTextColor() local c = self._textColor or { 1, 1, 1, 1 }; return c[1], c[2], c[3], c[4] end
@@ -386,8 +442,30 @@ Mock.missingTextures = {}      -- path or fileID -> true: Texture:SetTexture ans
 STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
 UISpecialFrames = {}
 function CreateFont(name)
-	local font = setmetatable({ _name = name }, { __index = Widget })
+	local font = setmetatable({ _name = name, _isFont = true }, { __index = Widget })
 	if name then _G[name] = font end
+	return font
+end
+-- CreateFontFamily(name, members): one font object with a member per alphabet (dump: CreateFontFamilyMemberInfo). The
+-- value of `alphabet` is a string, or a value of Enum.FontAlphabet when the test defines it (Mock.familyAlphabets).
+-- Mock.familyMode: nil = works; "missing" = the client has no function (set _G.CreateFontFamily = nil); "error" = it raises;
+-- "strings only" = it raises for a number. Mock.families lists what was made.
+Mock.families = {}
+Mock.widthFactor = setmetatable({}, { __mode = "k" })
+function CreateFontFamily(name, members)
+	if Mock.familyMode == "error" then error("CreateFontFamily: bad argument") end
+	assert(type(name) == "string" and type(members) == "table", "CreateFontFamily: bad arguments")
+	local roman
+	for _, m in ipairs(members) do
+		assert(type(m.file) == "string" and type(m.height) == "number" and m.flags ~= nil, "CreateFontFamily: bad member")
+		if Mock.familyMode == "strings only" and type(m.alphabet) ~= "string" then error("bad alphabet") end
+		if Mock.familyMode == "numbers only" and type(m.alphabet) ~= "number" then error("bad alphabet") end
+		if m.alphabet == "roman" or (Enum and Enum.FontAlphabet and m.alphabet == Enum.FontAlphabet.Roman) then roman = m end
+	end
+	local font = CreateFont(name)
+	font._members = members
+	if roman then font._font = { roman.file, roman.height, roman.flags } end
+	Mock.families[#Mock.families + 1] = font
 	return font
 end
 -- The game's font objects: families with a file per alphabet [verify on Forever], used by Core/Locales.lua for the

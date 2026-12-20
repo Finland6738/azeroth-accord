@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-04 (owner's decision on issue #605)
 - Amends: [ADR 0039](0039-nine-interface-languages-client-language-or-account-setting.md), decision 5
+- Amended by: [ADR 0050](0050-one-font-family-for-every-alphabet.md) (what is "not covered" below, for a Latin interface, is covered by a font family, to verify in the game)
 
 ## Context
 

@@ -575,10 +575,109 @@ Theme.TYPE_ROLES = {
 function Theme.FontId(idOrRole) return Theme.TYPE_ROLES[idOrRole] or idOrRole end
 Theme.fontStatus = {}   -- id -> "addon" | "game"
 Theme.fontObjects = {}  -- id -> font object
+Theme.fontPaths = {}    -- id -> the file of its Latin letters
 
 local function gameFontPath(key)
 	if key == "FRIZQT" then return _G.UNIT_NAME_FONT or "Fonts\\FRIZQT__.TTF" end
 	return _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+end
+
+-- --- font families: one face for every alphabet (issue #605, ADR 0050) -----------------------------------------------------
+-- A WoW font object holds one file, and the file of Accord's Latin faces has no Cyrillic, Hangul or Han: a name typed by a
+-- player in one of those scripts showed as boxes under a Latin interface on a Latin client. CreateFontFamily (in the API dump,
+-- with CreateFontFamilyMemberInfo and FontAlphabet) makes one font object with a member file per alphabet. Every Accord font
+-- object inherits from such a family (SetFontObject), so no view changes: the Latin member is the face the object has always
+-- had, the others are the bundled Noto files (or, on a client of that script, the game's own file). Nothing is added to
+-- the objects when the client has no CreateFontFamily or refuses the call: they keep their single file, as before.
+Theme.family = { made = 0, objects = {}, byId = {}, form = nil, disabled = nil }
+local FAMILY_PREFIX = "AzerothAccordFamily"
+-- the alphabets of a family and the names the dump's enum may give them (FontAlphabet has no values in the dump: read at run time)
+local ALPHABETS = { "roman", "russian", "korean", "simplifiedchinese", "traditionalchinese" }
+local ALIASES = {
+	roman = { roman = true, latin = true }, russian = { russian = true, cyrillic = true }, korean = { korean = true },
+	simplifiedchinese = { simplifiedchinese = true }, traditionalchinese = { traditionalchinese = true },
+}
+
+-- The value of `name` in the form the client takes: "enum" (a value of Enum.FontAlphabet) or "string" (the name itself).
+local function alphabetValue(name, form)
+	if form == "string" then return name end
+	local E = _G.Enum and _G.Enum.FontAlphabet
+	if type(E) ~= "table" then return nil end
+	for k, v in pairs(E) do
+		if type(k) == "string" and ALIASES[name][k:lower()] then return v end
+	end
+end
+
+-- The file of each alphabet around the Latin one: on a client of that script the game's own file (it also has the letters
+-- of the names the game gives), otherwise the Noto file of Media/Fonts.
+local function familyFiles(primary)
+	local Locales, fonts = ns.Locales, Assets.fonts
+	local own = Locales and Locales.Script(Locales.ClientTable()) or "latin"
+	local game = _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+	local han = own == "han" and game or fonts.notoHan.path
+	return { roman = primary, russian = own == "cyrillic" and game or fonts.notoCyrillic.path,
+		korean = own == "hangul" and game or fonts.notoHangul.path, simplifiedchinese = han, traditionalchinese = han }
+end
+
+local function familyForms()
+	if Theme.family.form then return { Theme.family.form } end
+	local E = _G.Enum and _G.Enum.FontAlphabet
+	if type(E) == "table" then return { "enum", "string" } end
+	return { "string" }
+end
+
+-- The Latin look is the rule: the family must measure a Latin text like the plain file does, or it is dropped for good.
+local function familySane(family, primary, size)
+	local probe = Theme.probeFrame
+	if not probe and CreateFrame then
+		probe = CreateFrame("Frame")
+		Theme.probeFrame = probe
+		probe:Hide()
+	end
+	local a, b = probe and probe:CreateFontString(nil, "OVERLAY"), probe and probe:CreateFontString(nil, "OVERLAY")
+	if not (a and b and a:SetFont(primary, size, "")) then return true end   -- nothing to compare with
+	b:SetFontObject(family)
+	local sample = ("Mm0 "):rep(6)   -- not a word of the interface: a measuring line
+	a:SetText(sample)
+	b:SetText(sample)
+	local wa, wb = a:GetStringWidth(), b:GetStringWidth()
+	a:SetText("")
+	b:SetText("")
+	return type(wa) == "number" and type(wb) == "number" and math.abs(wa - wb) < 0.5
+end
+
+-- The family for font `id` at `size` whose Latin member is `primary` (made once per combination; sizes are few). nil when
+-- the client cannot make one: the caller keeps its single file.
+function Theme.Family(id, size, primary)
+	local fam = Theme.family
+	if fam.disabled or type(_G.CreateFontFamily) ~= "function" or type(primary) ~= "string" then return nil end
+	local key = ("%s|%s|%s|%s"):format(id, size, primary, tostring(_G.STANDARD_TEXT_FONT))
+	if fam.objects[key] then return fam.objects[key] end
+	local files = familyFiles(primary)
+	for _, form in ipairs(familyForms()) do
+		local members, complete = {}, true
+		for _, alphabet in ipairs(ALPHABETS) do
+			local value = alphabetValue(alphabet, form)
+			if value == nil then complete = false break end
+			members[#members + 1] = { alphabet = value, file = files[alphabet], height = size, flags = "" }
+		end
+		if complete then
+			fam.made = fam.made + 1
+			local ok, obj = pcall(_G.CreateFontFamily, FAMILY_PREFIX .. fam.made, members)
+			if ok and obj ~= nil then
+				if not fam.form and not familySane(obj, primary, size) then
+					fam.disabled = "the family measures Latin text differently from the plain file"
+					return nil
+				end
+				fam.form = form
+				fam.objects[key] = obj
+				return obj
+			end
+			fam.lastError = ok and "no font object" or tostring(obj):sub(1, 80)
+		end
+	end
+	if not fam.form then fam.disabled = fam.lastError or "the alphabets could not be named" end
+	return nil
 end
 
 -- Builds or refreshes every font object. `source` is "addon" (the files of Media/Fonts) or "game"; a file that does not
@@ -605,18 +704,25 @@ function Theme.SetupFonts(source)
 			Theme.fontObjects[id] = obj
 		end
 		local ok = false
-		local status
+		local status, path
 		if byScript ~= "addon" then
-			local set, from = ns.Locales.ApplyScriptFont(obj, script, size)
-			if set then ok, status = true, from end
+			local set, from, file = ns.Locales.ApplyScriptFont(obj, script, size)
+			if set then ok, status, path = true, from, file end
 		elseif source ~= "game" then
 			ok = obj:SetFont(asset.path, size, "") and true or false
 			status = ok and "addon" or nil
+			path = ok and asset.path or nil
 		end
 		if not ok then
-			obj:SetFont(gameFontPath(asset.fallback), size, "")
+			path = gameFontPath(asset.fallback)
+			obj:SetFont(path, size, "")
 			status = "game"
 		end
+		-- the same file, now for the Latin letters of a family that draws the other alphabets with their own files
+		local family = Theme.Family(id, size, path)
+		if family then obj:SetFontObject(family) end
+		Theme.family.byId[id] = family or nil
+		Theme.fontPaths[id] = path
 		Theme.fontStatus[id] = status
 		if status == "game" then fallbacks = fallbacks + 1 end
 	end
@@ -973,6 +1079,77 @@ function Theme.Probes()
 	return res
 end
 
+-- What the client does with the family (issue #605), measured on hidden font strings and only when /accord debug asks (it
+-- reads the Noto files of the three scripts, which a login does not need to). For a sample of each alphabet: the width in
+-- the Body font object (the family), in the file of the script alone and in the Latin face alone. A family that picks the
+-- member per letter gives the width of the file and not that of the Latin face; a mixed Latin-and-Cyrillic line measures
+-- like its two parts each in its own file.
+Theme.ALPHABET_SAMPLES = { cyrillic = "\208\150\208\182\208\144\208\177", hangul = "\237\149\156\234\184\128", han = "\228\184\173\230\150\135" }
+function Theme.AlphabetProbe()
+	local out = { family = Theme.family.byId.Body ~= nil, rows = {} }
+	local probe = Theme.probeFrame
+	if not probe and CreateFrame then
+		probe = CreateFrame("Frame")
+		Theme.probeFrame = probe
+		probe:Hide()
+	end
+	if not probe then return out end
+	local function width(configure, text)
+		local fs = probe:CreateFontString(nil, "OVERLAY")
+		configure(fs)
+		fs:SetText(text)
+		local w = fs:GetStringWidth()
+		fs:SetText("")
+		return type(w) == "number" and w or nil
+	end
+	local body = Theme.Font("Body")
+	local size = Theme.FontSize(Theme.fontSpecs.Body[2])
+	local latin = Theme.fontPaths.Body or Assets.fonts.text.path
+	local function ofObject(fs) fs:SetFontObject(body) end
+	local function ofFile(path) return function(fs) fs:SetFont(path, size, "") end end
+	local files = { cyrillic = Assets.fonts.notoCyrillic.path, hangul = Assets.fonts.notoHangul.path, han = Assets.fonts.notoHan.path }
+	for _, script in ipairs({ "cyrillic", "hangul", "han" }) do
+		local text = Theme.ALPHABET_SAMPLES[script]
+		local row = { script = script, family = width(ofObject, text), file = width(ofFile(files[script]), text),
+			latinOnly = width(ofFile(latin), text) }
+		if row.family and row.file and row.latinOnly then
+			if math.abs(row.family - row.file) < 0.5 and math.abs(row.family - row.latinOnly) >= 0.5 then row.verdict = "member"
+			elseif math.abs(row.family - row.latinOnly) < 0.5 and math.abs(row.family - row.file) >= 0.5 then row.verdict = "latin-face"
+			else row.verdict = "unclear" end
+		end
+		out.rows[#out.rows + 1] = row
+	end
+	local mixed = "Ab " .. Theme.ALPHABET_SAMPLES.cyrillic
+	local whole = width(ofObject, mixed)
+	local a, b = width(ofFile(latin), "Ab "), width(ofFile(files.cyrillic), Theme.ALPHABET_SAMPLES.cyrillic)
+	out.mixed = { whole = whole, parts = a and b and (a + b) or nil }
+	return out
+end
+
+-- The line of /accord debug about the font families: made or not, in which form, and what the client drew.
+function Theme.AlphabetLine()
+	local fam = Theme.family
+	local used = 0
+	for _ in pairs(fam.byId) do used = used + 1 end
+	local line = ("Alphabets: family %s (%s form, %d made, %d of %d faces use it%s)"):format(
+		used > 0 and "yes" or "no", fam.form or "-", fam.made, used, (function() local n = 0 for _ in pairs(Theme.fontSpecs) do n = n + 1 end return n end)(),
+		fam.disabled and (", not used: " .. fam.disabled) or (type(_G.CreateFontFamily) ~= "function" and ", the client has no CreateFontFamily" or ""))
+	if used == 0 then return line end
+	local ok, probe = pcall(Theme.AlphabetProbe)
+	if not ok then return line .. "; probe failed: " .. tostring(probe):sub(1, 60) end
+	local parts = {}
+	for _, row in ipairs(probe.rows) do
+		parts[#parts + 1] = ("%s %s (family %s, file %s, Latin face %s)"):format(row.script, row.verdict or "?",
+			row.family and ("%.1f"):format(row.family) or "-", row.file and ("%.1f"):format(row.file) or "-",
+			row.latinOnly and ("%.1f"):format(row.latinOnly) or "-")
+	end
+	local m = probe.mixed
+	parts[#parts + 1] = ("mixed line %s (whole %s, parts %s)"):format(
+		m and m.whole and m.parts and (math.abs(m.whole - m.parts) < 0.5 and "per letter" or "not per letter") or "?",
+		m and m.whole and ("%.1f"):format(m.whole) or "-", m and m.parts and ("%.1f"):format(m.parts) or "-")
+	return line .. "; " .. table.concat(parts, "; ")
+end
+
 -- The section "Theme" of /accord debug: the look as saved and what the client answered to the probes (text and numbers only).
 local function yesNo(v) return v and "yes" or "no" end
 function Theme.DebugLines()
@@ -986,6 +1163,7 @@ function Theme.DebugLines()
 		("Look: theme %s, effects %s, animations %s, font source %s; %d font object(s), %d use the game's font"):format(
 			current, Theme.EffectsOn() and "on" or "off", Theme.AnimationsOn() and "on" or "off",
 			(ns.Config and ns.Config.db and ns.Config:Get("account.settings.font")) or "addon", total, fallbacks),
+		Theme.AlphabetLine(),
 		("Registered regions: %d; repaint failures: %d%s"):format(Theme.Count(), Theme.applyFailures or 0,
 			Theme.lastFailure and (" (last: " .. Theme.lastFailure .. ")") or ""),
 		("Client: 9-slice %s, blend modes %s, sprite sheets %s, ScrollBox %s, DataProvider %s"):format(yesNo(p.slicing),

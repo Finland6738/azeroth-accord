@@ -202,16 +202,17 @@ end
 -- Gives `target` (a FontString or a font object) a font that draws `script` at about `size` points (LANG-41/42,
 -- ADR 0045). On a client of that script the game's own file draws it (STANDARD_TEXT_FONT): it also has the letters of
 -- the names the game gives. On any other client, the addon's Noto file of the script; if that does not load (a new file
--- needs a restart of the game, not a /reload), a game font object. Returns true and "game" or "addon" when a font was set.
+-- needs a restart of the game, not a /reload), a game font object. Returns true and "game" or "addon" when a font was set,
+-- and as a third value the file it set (nil when it was a game font object: Theme builds the font families from it).
 function Locales.ApplyScriptFont(target, script, size)
 	if Locales.Script(Locales.ClientTable()) == script then
 		local path = _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
-		return target:SetFont(path, size or 13, "") and true or false, "game"
+		return target:SetFont(path, size or 13, "") and true or false, "game", path
 	end
 	local Assets = ns.Assets
 	local key = Assets and Assets.scriptFonts and Assets.scriptFonts[script]
 	local face = key and Assets.fonts[key]
-	if face and target:SetFont(face.path, size or 13, "") then return true, "addon" end
+	if face and target:SetFont(face.path, size or 13, "") then return true, "addon", face.path end
 	local obj = Locales.GameFontObject(size)
 	if not obj then return false end
 	target:SetFontObject(obj)
