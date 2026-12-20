@@ -56,11 +56,12 @@ When a cooldown is ready you get **one notice** (module **Personal** in *Setting
 
 ## Progress
 
-Three modes in the menu at the left, your characters side by side (10 columns a page, the one you play first). With more than 10 characters, **Previous** and **Next** under the table turn the page (*11-20 of 34*); Accord remembers the page for your account. The currency **Total** and a search by character name cover the characters of the page on screen.
+Four modes in the menu at the left, your characters side by side (10 columns a page, the one you play first). With more than 10 characters, **Previous** and **Next** under the table turn the page (*11-20 of 34*); Accord remembers the page for your account. The currency **Total** and a search by character name cover the characters of the page on screen.
 
 - **Reputations**: one row per faction, each character's standing in a colour; the tooltip gives the reputation within the standing and the age.
 - **Currencies**: one row per currency, each character's quantity and the total (a currency shared by the whole account is counted once).
 - **Quests**: every quest in each character's log, with level, zone and state (*Daily*, *Ready to turn in*, *Failed*).
+- **Raids**: the weekly raid grid. One row per raid that any of your characters has been saved in (Accord remembers it after the lockout ends), one column per character: **Saved 6/10** (a lockout that still runs; the tooltip says when it resets), **Free** or **Not read**. *Free* appears only when that character was read **after the last weekly reset**; otherwise the cell says *Not read* and the tooltip says when it was last read, because Accord can only see a character while you play it. A raid appears once one of your characters has been seen saved in it.
 
 Accord never opens a header you closed in the game's windows: what is under it keeps its last value.
 

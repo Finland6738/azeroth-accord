@@ -105,7 +105,7 @@ that it is in the atlas without use.
 | `diamond` | Gem; an epic item in Personal's *Diary* (M19.13); collecting among the guild's activities (#397) | `activity.collecting`, `diary.epic` |
 | `done_all` | Mark everything as read, handed over | `action.BANKREQ_FULFILL`, `action.HANDBOOK_MARK_ALL`, `action.NEWS_MARK_ALL`, `action.NOTICE_MARK_ALL`, `action.ORD_DO_HANDED` |
 | `download` | Update available; *Load full profile*: downloads the whole profile of a catalogue guild, with the logo (M24.5) | `action.DISC_LOAD_FULL`, `notice.update` |
-| `dragon` | Raid, everywhere (our own drawing) | `activity.raids`, `buildctx.raid`, `diary.boss`, `groupkind.raid`, `legacy.boss`, `nav.raid`, `page.raid`, `profile.raids` |
+| `dragon` | Raid, everywhere (our own drawing) | `activity.raids`, `buildctx.raid`, `diary.boss`, `groupkind.raid`, `legacy.boss`, `nav.raid`, `page.raid`, `profile.raids`, `progress.raids` |
 | `eco` | Bank rank: sprout (BANK-28) | — |
 | `edit` | Edit | `action.BL_EDIT`, `action.BUILDS_EDIT`, `action.GOAL_EDIT`, `action.HANDBOOK_EDIT`, `action.LEGACY_EDIT`, `action.LOOT_CHANGE`, `action.MEN_EDIT`, `action.NEWS_EDIT`, `action.RALLY_CHANGE`, `action.SANTA_EDIT`, `action.TODO_EDIT`, `action.TRI_NOTE_WRITE` |
 | `edit_note` | Public note changed in the Timeline (#376) | `timeline.note` |

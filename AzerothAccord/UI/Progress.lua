@@ -1,5 +1,5 @@
 -- ProgressView: "Progress", the fourth page of the Personal destination (M19.5; SPEC-23 §2.5; ui-style §9.9, §9.11).
--- Lua 5.1. Three modes in a segmented button above the table (no third level of tabs):
+-- Lua 5.1. Four modes (three until #517) in a side menu (no third level of tabs):
 --   Reputations  one row per faction, one column per character side by side: its standing ("Honored") in a colour by
 --                standing; the tooltip gives the reputation within the standing and the age of the read.
 --   Currencies   one row per currency, one column per character with its quantity, and the Total (an account-wide
@@ -8,6 +8,8 @@
 -- The grids show Progress.GRID_CHARS characters side by side (the logged-in one first); with more, Previous and Next
 -- under the table turn the page (#456). Every column sorts; the search box filters by faction, currency, quest, zone or
 -- character (in a grid, of the page on screen).
+--   Raids        one row per raid some character was seen saved in, one column per character: Saved 6/10, Free, or Not
+--                read (#517; "Free" only when that character was read after the weekly reset).
 -- Everything here stays on this computer (SPEC-23 PER-01).
 --   View.StandingText(cell), .CellText(kind, cell), .TipLines(kind, row, chars), .QuestTipLines(row), .StateText(row),
 --   View:SetMode(id),
@@ -25,13 +27,13 @@ local type, ipairs, tostring, floor, max, lower = type, ipairs, tostring, math.f
 View.ROW_HEIGHT = 32
 View.PAGER_HEIGHT = 36         -- the room under a grid of more than one page
 View.PAGER_LABEL = 96
-View.MODES = { "reps", "currencies", "quests" }
-View.MODE_LABEL = { reps = "PRG_MODE_REPS", currencies = "PRG_MODE_CURR", quests = "PRG_MODE_QUESTS" }
-View.MODE_ICON = { reps = "military_tech", currencies = "paid", quests = "assignment" }
+View.MODES = { "reps", "currencies", "quests", "raids" }
+View.MODE_LABEL = { reps = "PRG_MODE_REPS", currencies = "PRG_MODE_CURR", quests = "PRG_MODE_QUESTS", raids = "PRG_MODE_RAIDS" }
+View.MODE_ICON = { reps = "military_tech", currencies = "paid", quests = "assignment", raids = "dragon" }
 View.MENU_GAP = 12             -- between the side menu and the card (as the Bank)
 View.CARD_PAD = 14
 View.NARROW_WIDTH = 700        -- a narrower page shows the menu as icons only
-View.EMPTY = { reps = "PRG_EMPTY_REPS", currencies = "PRG_EMPTY_CURR", quests = "PRG_EMPTY_QUESTS" }
+View.EMPTY = { reps = "PRG_EMPTY_REPS", currencies = "PRG_EMPTY_CURR", quests = "PRG_EMPTY_QUESTS", raids = "PRG_EMPTY_RAIDS" }
 View.NONE = "-"
 
 View.mode = "reps"
@@ -64,7 +66,27 @@ function View.Within(cell)
 	return max(0, cell.c - cell.lo), cell.hi - cell.lo
 end
 
+-- The weekly raid grid (#517): saved with its bosses, free (read after the weekly reset), or not read. The word says it, the
+-- colour only helps.
+function View.RaidText(cell)
+	if type(cell) ~= "table" or cell.s == "never" then return L["MYCH_NEVER"] end
+	if cell.s == "saved" then
+		if cell.k and cell.t then return L["PRG_RAID_SAVED"]:format(cell.k, cell.t) end
+		return L["PRG_RAID_SAVED_PLAIN"]
+	end
+	if cell.s == "free" then return L["PRG_RAID_FREE"] end
+	return L["PRG_RAID_STALE"]
+end
+
+function View.RaidToken(cell)
+	if type(cell) ~= "table" then return "text-3" end
+	if cell.s == "saved" then return "warn" end
+	if cell.s == "free" then return "ok" end
+	return "text-3"
+end
+
 function View.CellText(kind, cell)
+	if kind == "raids" then return View.RaidText(cell) end
 	if type(cell) ~= "table" then return View.NONE end
 	if kind == "reps" then return View.StandingText(cell) end
 	return tostring(cell.q or 0)
@@ -94,7 +116,17 @@ function View.TipLines(kind, row, chars, t, paged)
 	for _, char in ipairs(chars or {}) do
 		local cell = row.cells[char.guid]
 		local read = type(char.at) == "number" and L["PRG_TIP_AGE"]:format(age(char.at, t)) or ""
-		if not cell then
+		if kind == "raids" then
+			local name, text = charName(char), nil
+			if not cell or cell.s == "never" then text = L["PRG_TIP_RAID_NEVER"]:format(name)
+			elseif cell.s == "saved" then
+				local left = ns.TimersView and ns.TimersView.LeftText(max(0, (cell.r or t) - t)) or ""
+				text = (cell.k and cell.t and L["PRG_TIP_RAID_SAVED"]:format(name, cell.k, cell.t, left)
+					or L["PRG_TIP_RAID_SAVED_PLAIN"]:format(name, left)) .. (cell.x and (" " .. L["TMR_EXTENDED"]) or "")
+			elseif cell.s == "free" then text = L["PRG_TIP_RAID_FREE"]:format(name, age(cell.at or t, t))
+			else text = L["PRG_TIP_RAID_STALE"]:format(name, cell.at and age(cell.at, t) or L["MYCH_NEVER"]) end
+			add(text, View.RaidToken(cell))
+		elseif not cell then
 			add(L["PRG_TIP_NONE"]:format(charName(char)) .. read, "text-3")
 		elseif kind == "reps" then
 			local into, span = View.Within(cell)
@@ -229,24 +261,26 @@ end
 
 local function gridColumns(kind, chars)
 	local cols = {
-		col("name", L[kind == "reps" and "PRG_COL_FACTION" or "PRG_COL_CURRENCY"], { flex = 1.4,
+		col("name", L[kind == "reps" and "PRG_COL_FACTION" or (kind == "raids" and "PRG_COL_RAID" or "PRG_COL_CURRENCY")], { flex = 1.4,
 			text = function(r) return escape(r.name or "?") end, value = function(r) return r.name or "" end,
 			token = function() return "text-1" end }),
 	}
 	for _, c in ipairs(chars) do
 		local guid = c.guid
-		cols[#cols + 1] = col("c:" .. guid, escape(c.name or "?"), { flex = 1, align = kind == "reps" and "LEFT" or "RIGHT",
-			mono = kind ~= "reps",
+		cols[#cols + 1] = col("c:" .. guid, escape(c.name or "?"), { flex = 1, align = (kind == "reps" or kind == "raids") and "LEFT" or "RIGHT",
+			mono = kind == "currencies",
 			text = function(r) return View.CellText(kind, r.cells[guid]) end,
 			value = function(r)
 				local cell = r.cells[guid]
 				if not cell then return nil end
 				if kind == "reps" then return (cell.r or 0) * 1e7 + (cell.c or 0) end
+				if kind == "raids" then return ({ saved = 3, free = 2, stale = 1 })[cell.s] or 0 end
 				return cell.q or 0
 			end,
 			token = function(r)
 				local cell = r.cells[guid]
 				if kind == "reps" then return View.StandingToken(cell) end
+				if kind == "raids" then return View.RaidToken(cell) end
 				return cell and "text-1" or "text-3"
 			end })
 	end

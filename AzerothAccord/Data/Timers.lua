@@ -11,7 +11,9 @@
 --             stays in the list once seen with a cooldown: ended, it shows "Ready". Only the window's read shortens a
 --             cooldown or makes it ready; the spell's read confirms or lengthens it (PER-02).
 --   saved     { list = { { n = instance, d = difficulty, r = server time of its reset, raid, x = extended, k = killed,
---             t = bosses, b = { { n = boss, k = true }, ... } } } }
+--             t = bosses, b = { { n = boss, k = true }, ... } }, rs = { { n = raid, d = difficulty } } }
+--             `rs` (#517) remembers the raids this character was ever seen saved in, so the raid grid keeps their column
+--             after the lockout ended; only what the client itself listed, never a table written by hand.
 --             RequestRaidInfo at login and DELAY.saved after BOSS_KILL; the answer UPDATE_INSTANCE_INFO is read with
 --             GetNumSavedInstances, GetSavedInstanceInfo, GetSavedInstanceEncounterInfo; again at logout. An empty read
 --             replaces lockouts that still run only after that answer came in this session (PER-06).
@@ -24,6 +26,7 @@
 --   Timers:CooldownsRead(read)             a profession window was read (RecipeScan): the cooldowns of its recipes
 --   Timers:Rows(now)       -> { { kind = "cooldown" | "lockout" | "mail", guid, char, classFile, isSelf, name, detail,
 --                              ends, ready, bosses = { { name, killed } }, killed, total, count, at }, ... }
+--   Timers:RaidGrid(page, size) -> the weekly raid grid of one page of characters (#517), the shape of Progress:Grid
 --   Timers.Resets()        -> seconds to the daily reset, to the weekly reset (each nil when the game does not say)
 --   Timers:Notices(now)    -> how many cooldown notices went: one per cooldown that ended (Notify, module
 --                              "personal", kind "cooldown"), never twice for the same end; without a guild, a chat line
@@ -47,6 +50,8 @@ Timers.SAME_END = 120       -- seconds: two reads of one cooldown whose ends dif
 Timers.COOLDOWNS_MAX = 20
 Timers.SAVED_MAX = 40
 Timers.BOSSES_MAX = 30
+Timers.RAIDS_MAX = 40       -- the raids a character remembers having been saved in (#517)
+Timers.WEEK = 7 * 86400
 Timers.NAME_MAX = 60
 Timers.MAIL_SOON = 7 * 86400   -- mail shows from this long before it returns or is deleted (Q131)
 Timers.MODULE = "personal"
@@ -238,7 +243,20 @@ function Timers:ReadSaved(leaving)
 			if type(l) == "table" and num(l.r) and l.r > t then return false end
 		end
 	end
-	return write("saved", { list = list })
+	-- the raids ever seen saved stay known after their lockout ends (#517)
+	local held, rs, have = Chars():Part(mine(), "saved"), {}, {}
+	local function remember(n, d)
+		local k = (n or "") .. "\t" .. (d or "")
+		if n and not have[k] and #rs < Timers.RAIDS_MAX then
+			have[k] = true
+			rs[#rs + 1] = { n = n, d = d }
+		end
+	end
+	for _, r in ipairs(held and type(held.rs) == "table" and held.rs or {}) do
+		if type(r) == "table" then remember(cut(r.n), cut(r.d)) end
+	end
+	for _, l in ipairs(list) do if l.raid then remember(l.n, l.d) end end
+	return write("saved", { list = list, rs = rs })
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -384,6 +402,96 @@ function Timers:Rows(t)
 	local out = {}
 	for _, row in ipairs(R:List()) do charRows(row, R, t, out) end
 	return out
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The weekly raid grid (#517, SPEC-23 §2.5): raids by character, saved / free / not read since the reset
+---------------------------------------------------------------------------------------------------------------------
+local DEMO_RAIDS = { "Molten Core (40 Player)", "Blackwing Lair (40 Player)" }
+
+local function raidKey(n, d) return (n or "") .. "\t" .. (d or "") end
+local function raidName(n, d) return d and (n .. " (" .. d .. ")") or n end
+
+local function demoRaidGrid(t)
+	local chars = {
+		{ guid = "Player-0-00DE0001", name = "Aria Dawnsong", classFile = "PALADIN", isSelf = true, at = t },
+		{ guid = "Player-0-00DE0002", name = "Grom Ashfang", classFile = "WARRIOR", at = t - 3 * 86400 },
+		{ guid = "Player-0-00DE0003", name = "Lys Moonwhisper", classFile = "PRIEST", at = t - 12 * 86400 },
+	}
+	local rows = {}
+	for i, name in ipairs(DEMO_RAIDS) do
+		local cells = {}
+		cells[chars[1].guid] = i == 1 and { s = "saved", k = 6, t = 10, r = t + 2 * 86400, at = t } or { s = "free", at = t }
+		cells[chars[2].guid] = { s = "stale", at = t - 3 * 86400 }
+		cells[chars[3].guid] = i == 1 and { s = "never" } or { s = "stale", at = t - 12 * 86400 }
+		rows[i] = { id = name, name = name, cells = cells, demo = true }
+	end
+	return { chars = chars, rows = rows, page = 1, pages = 1, first = 1, last = #chars, total = #chars }
+end
+
+-- One page of the grid of the characters not hidden: `size` characters side by side (the logged-in one first), one row
+-- per raid that any character of the account has been seen saved in (the `rs` of its `saved` part, which holds only what
+-- the client itself listed). A cell is `{ s = "saved", k, t, r, x, at }` (a lockout that runs), `{ s = "free", at }`
+-- (read after the last weekly reset and not saved then), `{ s = "stale", at }` (read before it, or the reset time is
+-- unknown: nothing can be said, never "free") or `{ s = "never" }` (no `saved` part). Same shape as Progress:Grid.
+function Timers:RaidGrid(page, size, t)
+	t = t or now()
+	if demo() then return demoRaidGrid(t) end
+	local grid = { chars = {}, rows = {}, page = 1, pages = 1, first = 0, last = 0, total = 0 }
+	local R = Chars()
+	if not (R and Timers.Enabled()) then return grid end
+	local _, weekly = Timers.Resets()
+	local lastReset = weekly and (t + weekly - Timers.WEEK) or nil
+	local all, rows, byKey = {}, {}, {}
+	local function know(n, d)
+		local k = raidKey(n, d)
+		if n and not byKey[k] then
+			byKey[k] = { id = k, name = raidName(n, d), cells = {} }
+			rows[#rows + 1] = byKey[k]
+		end
+	end
+	for _, c in ipairs(R:List()) do
+		local part, at = R:Part(c.guid, "saved")
+		local live = {}
+		if part then
+			for _, r in ipairs(type(part.rs) == "table" and part.rs or {}) do
+				if type(r) == "table" then know(cut(r.n), cut(r.d)) end
+			end
+			for _, l in ipairs(type(part.list) == "table" and part.list or {}) do
+				if type(l) == "table" and l.raid and cut(l.n) then
+					know(cut(l.n), cut(l.d))
+					if num(l.r) and l.r > t then live[raidKey(cut(l.n), cut(l.d))] = l end
+				end
+			end
+		end
+		all[#all + 1] = { c = c, part = part, at = num(at), live = live }
+	end
+	if #rows == 0 or #all == 0 then return grid end
+	table.sort(rows, function(a, b) return a.name < b.name end)
+	size = max(1, floor(num(size) or 10))
+	local pages = floor((#all - 1) / size) + 1
+	page = max(1, min(pages, floor(num(page) or 1)))
+	local first, last = (page - 1) * size + 1, min(page * size, #all)
+	for i = first, last do
+		local e = all[i]
+		grid.chars[#grid.chars + 1] = { guid = e.c.guid, name = e.c.name, classFile = e.c.classFile, isSelf = e.c.isSelf, at = e.at }
+		for _, row in ipairs(rows) do
+			local l = e.live[row.id]
+			local cell
+			if l then
+				cell = { s = "saved", k = num(l.k), t = num(l.t), r = l.r, x = l.x == true or nil, at = e.at }
+			elseif not e.part or not e.at then
+				cell = { s = "never" }
+			elseif lastReset and e.at >= lastReset then
+				cell = { s = "free", at = e.at }
+			else
+				cell = { s = "stale", at = e.at }
+			end
+			row.cells[e.c.guid] = cell
+		end
+	end
+	grid.rows, grid.page, grid.pages, grid.first, grid.last, grid.total = rows, page, pages, first, last, #all
+	return grid
 end
 
 ---------------------------------------------------------------------------------------------------------------------

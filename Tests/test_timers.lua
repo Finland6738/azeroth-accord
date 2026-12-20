@@ -253,6 +253,60 @@ describe("collecting in the background", function()
 		eq(#R():Part(ME, "saved").list, 0, "the server's answer does")
 	end)
 
+	it("the weekly raid grid says saved, free or not read since the reset, and 'free' only after a reading past it (#517)", function()
+		Mock.timers.saved = { { name = "Molten Core", reset = 3 * DAY, difficulty = "40 Player", raid = true,
+			bosses = { { "Lucifron", true }, { "Magmadar", false } } } }
+		Mock.Advance(8)
+		local g = Tm():RaidGrid(1, 10)
+		eq(#g.rows, 1); eq(g.rows[1].name, "Molten Core (40 Player)")
+		local c = g.rows[1].cells[ME]
+		eq(c.s, "saved"); eq(c.k, 1); eq(c.t, 2)
+		Mock.Reload()
+		Mock.timers.saved = {}              -- the lockout ended
+		Mock.Advance(8)
+		g = Tm():RaidGrid(1, 10)
+		eq(#g.rows, 1, "the raid stays known after its lockout ended")
+		eq(g.rows[1].cells[ME].s, "free", "read after the last weekly reset and not saved")
+		Mock.Advance(5 * DAY)               -- no reading since: the weekly reset has passed again
+		g = Tm():RaidGrid(1, 10)
+		eq(g.rows[1].cells[ME].s, "stale", "not read since the reset: never 'free'")
+		truthy(g.rows[1].cells[ME].at)
+		Mock.timers.weekly = nil            -- the client does not say when the reset is
+		Mock.Advance(8)
+		eq(Tm():RaidGrid(1, 10).rows[1].cells[ME].s, "stale", "without the reset time nothing can be said")
+		Mock.timers.weekly = 3 * DAY
+		asHorde()
+		g = Tm():RaidGrid(1, 10)
+		eq(g.total, 2); eq(#g.rows, 1)
+		eq(g.rows[1].cells[HORDE].s, "saved")
+		notNil(g.rows[1].cells[ME], "the first character is in the grid too")
+		eq(Tm():RaidGrid(2, 1).chars[1].guid ~= Tm():RaidGrid(1, 1).chars[1].guid, true, "pages of characters")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("shows the raids as a mode of Progress with the words saved, free and not read, and nothing is sent (#517)", function()
+		Mock.timers.saved = { { name = "Molten Core", reset = 3 * DAY, difficulty = "40 Player", raid = true,
+			bosses = { { "Lucifron", true }, { "Magmadar", false } } } }
+		Mock.Advance(8)
+		local PV = AzerothAccord.ProgressView
+		truthy(PV:Open("raids"))
+		Mock.Advance(1)
+		eq(PV.mode, "raids")
+		eq(#PV.rows, 1)
+		eq(PV.CellText("raids", PV.rows[1].cells[ME]), "Saved 1/2")
+		eq(PV.RaidText({ s = "free" }), "Free")
+		eq(PV.RaidText({ s = "stale" }), "Not read")
+		eq(PV.RaidText({ s = "never" }), "Never read")
+		local tip = PV.TipLines("raids", PV.rows[1], PV.grid.chars)
+		contains(tip[2].text, "saved, 1 of 2 bosses killed, resets in")
+		eq(#Mock.chat.sent, 0)
+		Mock.Reload()
+		Mock.Advance(1)
+		falsy(Mock.savedText.AzerothAccordDB:find("Magmadar", 1, true), "nothing of it in AzerothAccordDB")
+		truthy(Mock.savedText.AzerothAccordPersonalDB:find("Magmadar", 1, true))
+		eq(#Mock.errors, 0)
+	end)
+
 	it("keeps the running lockouts when the logout read is empty, even after the server answered (#563)", function()
 		Mock.timers.saved = { { name = "Molten Core", reset = 3 * DAY, raid = true, bosses = { { "Lucifron", true } } } }
 		Mock.Advance(8)

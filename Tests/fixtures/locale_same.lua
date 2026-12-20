@@ -3,6 +3,7 @@
 -- unchanged. One block per table, KEY = true, in the order of SPEC-27 §2.
 return {
 itIT = {
+	PRG_COL_RAID = true,   -- #517: "Raid" in Italian too
 	MYCH_COL_IL = true,   -- #504: "iLvl" in this language too
 	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true, REVF_NO = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
@@ -78,6 +79,7 @@ itIT = {
 	GOLDT_DATE = true, GOLDT_TIP_LINE = true, GOLDT_TIP_CHANGE = true,   -- M19.11: "1 dic", "name: gold": placeholders only
 },
 frFR = {
+	PRG_COL_RAID = true, PRG_MODE_RAIDS = true,   -- #517: "Raid", "Raids" in French too
 	MYCH_COL_IL = true,   -- #504: "iLvl" in this language too
 	ADDON_TIP_VERSION = true,   -- "Version %s": the same word
 	REVF_NOTE = true, REVF_RAID = true, REVF_CODE = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same

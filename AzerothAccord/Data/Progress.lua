@@ -22,7 +22,7 @@
 -- page shows invented rows, PER-08).
 --
 --   Progress:ReadReps(), :ReadCurrencies(), :ReadQuests()   the logged-in character (true when written)
---   Progress:Grid(kind, page)  kind "reps" | "currencies" -> { chars = { { guid, name, classFile, isSelf, at }, ... },
+--   Progress:Grid(kind, page)  kind "reps" | "currencies" | "raids" (the cells of the last are Timers:RaidGrid's) -> { chars = { { guid, name, classFile, isSelf, at }, ... },
 --                        rows = { { id, name, header, cells = { [guid] = cell }, total, accountWide }, ... },
 --                        page, pages, first, last, total }. A reps cell { r, c, lo, hi, w }; a currencies cell { q, m };
 --                        a row's `total` (currencies) adds the quantities of the page's characters, an account-wide
@@ -346,6 +346,10 @@ end
 -- One page of a grid: the GRID_CHARS characters of `page` (the remembered one by default, kept within the pages there
 -- are) in the registry's order, and the rows of those characters only: the others' lists are never walked (Q135).
 function Progress:Grid(kind, page)
+	if kind == "raids" then   -- the weekly raid grid is Data/Timers.lua's (#517), in the same shape
+		if not (ns.Timers and Progress.Enabled()) then return emptyGrid() end
+		return ns.Timers:RaidGrid(page or self:Page(), Progress.GRID_CHARS)
+	end
 	local key = KEY[kind]
 	if not key then return emptyGrid() end
 	if demo() then
