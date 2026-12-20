@@ -59,6 +59,18 @@ Click a row to open the member card. **Right-click** it for the menu: **Set labe
 
 A label records who set it and when, may have a short reason (up to 120 characters), and is seen by every officer, also after the character leaves and comes back. Removing a label is also shared. Labels, scores and facts are **never** in an export or a backup.
 
+## Account links to check
+
+*(From `v0.31.0`. Not tried in the game yet.)* *Officers → Account links* lists, for officers only, the places where Accord's way of joining characters into one player rests on little. It is **read-only**: it changes nothing about how characters are joined, sends nothing and uses only what your addon already holds. It never shows a BattleTag or an account key. Each row says which characters and what to look at; it is **a thing to check, never an accusation**.
+
+| Kind | What it means |
+|---|---|
+| **Two account keys** | Characters that confirm each other as one player, but whose addons give two different account keys. It happens with a new computer or a reinstall. |
+| **Same BattleTag only** | Characters joined only because their addons say the same BattleTag, while their own lists do not confirm each other. Accord counts them as one player (one like, one row) but never lends one's contacts or bank deliveries to the other. |
+| **One-way link** | One character lists another as its own, but the other does not list it back (or has no Accord record to say so). Accord does not join them. |
+
+Click a row to open the card of its first character; the chips and the search box filter the list. A member sees none of this: the page is not there.
+
 ## Limits
 
 - It cannot see what happens while no officer with Accord is online.

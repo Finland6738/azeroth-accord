@@ -28,7 +28,7 @@ States.CUT = 160             -- characters of a value that only a program reads
 States.SETS = {
 	news = { "news" }, motd = { "motd" }, roster = { "onotes", "accounts", "contacts" }, orders = { "orders" }, goals = { "goals" },
 	["officers:inactive"] = { "absence", "ocfg" }, ["officers:timeline"] = { "timeline" }, ["officers:trials"] = { "trials" },
-	["officers:applications"] = { "gapp", "gblock" }, ["officers:security"] = { "secwatch", "seclabel" }, ["officers:profile"] = { "gprofile", "glogo", "gcat" },
+	["officers:applications"] = { "gapp", "gblock" }, ["officers:security"] = { "secwatch", "seclabel" }, ["officers:accounts"] = { "accounts", "contacts" }, ["officers:profile"] = { "gprofile", "glogo", "gcat" },
 	["settings:community"] = { "community" }, events = { "raidev", "season", "guildcfg" },
 }
 -- Where a set is changed, when that is not the first page that shows it.

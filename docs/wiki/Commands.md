@@ -69,7 +69,7 @@ An unknown command prints one line that points to `/accord help`.
 | Builds | `build`, `talents`, `gear`, `stats`, `guides` |
 | Raid | `season`, `events`, `raid` |
 | Community | `handbook`, `polls`, `kudos`, `rares`, `legacy`, `bingo`, `quiz`, `santa` |
-| Officers | `officers` (`officers:inactive`, `officers:queue`, `officers:timeline`, `officers:applications`, `officers:trials`, `officers:profile`, `officers:security`) |
+| Officers | `officers` (`officers:inactive`, `officers:queue`, `officers:timeline`, `officers:applications`, `officers:trials`, `officers:profile`, `officers:security`, `officers:accounts`) |
 | Settings | `settings` (`settings:share`, `settings:community`, `settings:info`) |
 | Guilds (without a guild) | `discover`, `discovered`, `applications` |
 

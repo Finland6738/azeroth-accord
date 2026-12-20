@@ -44,7 +44,7 @@ describe("the pages of each destination (SPEC-04 §10.1)", function()
 		community = { "handbook", "polls", "kudos", "legacy", "bingo", "quiz" },
 		settings = { "settings:settings", "settings:share", "settings:community", "settings:info" },
 	}
-	local OFFICERS = { "officers:queue", "officers:inactive", "officers:timeline", "officers:security",
+	local OFFICERS = { "officers:queue", "officers:inactive", "officers:timeline", "officers:security", "officers:accounts",
 		"officers:applications", "officers:trials", "officers:profile" }
 
 	local function compare(want)

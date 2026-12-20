@@ -143,7 +143,7 @@ that it is in the atlas without use.
 | `inventory_2` | Archive, also the closed or done ones; search in the items; archive a closed application (M22.3) | `action.APPDESK_ARCHIVE`, `action.APPDESK_UNARCHIVE`, `action.BANKREQ_SHOW_CLOSED`, `action.ORD_SHOW_CLOSED`, `action.TODO_SHOW_DONE`, `page.search` |
 | `key` | The keys of the new sync engine: the page *Key* of Settings (M30.4) and the Guild Master's page *Officers' keys* | `page.settings:key`, `page.settings:officerkeys` |
 | `kid_star` | Likes badge | — |
-| `link` | Link | — |
+| `link` | Link; the officers' list of account links to check (#520) | `page.officers:accounts` |
 | `list` | List, roster, discovered guilds | `page.discovered`, `page.roster`, `partners.guildmates` |
 | `list_alt` | Recipe catalogue | `page.professions` |
 | `local_cafe` | Relaxed group | `groupstyle.r` |

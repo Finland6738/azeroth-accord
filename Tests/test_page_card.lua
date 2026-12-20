@@ -78,7 +78,7 @@ describe("which pages have the shell's card (SPEC-04 §10.8)", function()
 		-- the ones without a card of their own, in every destination that has some
 		for _, key in ipairs({ "roster", "characters", "search", "timers", "mentors", "availability", "orders", "shopping", "market", "goals",
 			"season", "events", "raid", "handbook", "polls", "kudos", "rares", "motd", "officers:queue", "officers:inactive", "officers:timeline",
-			"officers:security", "officers:applications", "officers:trials", "officers:toreview", "discovered", "applications" }) do
+			"officers:security", "officers:accounts", "officers:applications", "officers:trials", "officers:toreview", "discovered", "applications" }) do
 			truthy(Shell().CardAround(key), key)
 		end
 	end)

@@ -1,7 +1,7 @@
 -- Officer: who may see the officer tools, where their data lives and what happens to it (SPEC-12 §1, ADR 0023). Lua 5.1.
 --
 --   Officer.VISIBLE_TO       the one place of the visibility choices (SPEC-10 Q13, decided by the owner): feature -> "officers" |
---                            "members". Features: timeline, inactivity, absences, notes, export, trials (M12.3).
+--                            "members". Features: timeline, inactivity, absences, notes, export, trials (M12.3), accountlinks (#520).
 --   Officer.CanSee(feature)  true when the connected character may see `feature`: the officers and the Guild Master, or
 --                            everybody when the table says "members". Nothing is shown from a record a member holds: a
 --                            member's client refuses these records (OFF-01) and observes nothing (TL, §2.1).
@@ -22,7 +22,8 @@ local type, pairs, ipairs, next = type, pairs, ipairs, next
 
 -- The owner's answer to SPEC-10 Q13 (2026-11-24): only the officers and the GM see all of it. One line to change if that changes.
 Officer.VISIBLE_TO = { timeline = "officers", inactivity = "officers", absences = "officers", notes = "officers", export = "officers",
-	trials = "officers" }   -- trials (M12.3): the owner's answer to SPEC-10 Q35
+	trials = "officers",   -- trials (M12.3): the owner's answer to SPEC-10 Q35
+	accountlinks = "officers" }   -- the account links to check (#520, SPEC-05 §7): only officers, read-only
 
 -- The data sets of the officer tools, in the order they were added (a step of M8 appends its own).
 Officer.SETS = { "timeline", "absence", "onotes", "ocfg", "trials", "secwatch", "seclabel", "gapp", "gblock" }   -- M21.4: Q209; M22.1
