@@ -228,6 +228,8 @@ The owner asked to make the engine lighter before the change-over. Offline, on t
 
 So the average is **better and still over its limit of 620** on two seeds of three, and the busiest client goes over on one, as with today's sync. The reason is not waste any more: the guides of the kit (15 of 1.8 KB) are on the shelf of the pages, which a client takes whole when a page is open; today only who opens the page *Guides* asks for them. A kit costs each player about 10 KB, once. To go under the limit the guides would have to be a set of their own, asked for by their page alone. The limit is not raised.
 
+**The owner's decision (2026-12-20):** the two limits still missed, the memory and the average of this first exchange, are accepted as they are. The guides stay with the gear sets. The limits do not change.
+
 **The format.** Nothing saved or signed changed. One thing on the wire: one bit more in `CLAIM`. A copy of before M31.7 does not know it and ignores it, so the two understand each other.
 
 **Not verified.** Nothing in the game: the 7 s are of this PC, and the game's Lua may be slower. The recipes and the fullest kit on one seed. `Tests/test_sync_sim.lua`, the whole addon with 50 clients, one seed: 440 B/min against 402 on 2026-12-16 (270 against 276 with the levels), inside the 500; the short form of the engine's own test gave the same numbers as before, so it is not known whether the 440 are the seed or the earlier start of the clients. The whole suite and the long tests were not run.

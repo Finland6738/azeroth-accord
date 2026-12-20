@@ -145,7 +145,7 @@ The traffic and time limits that the tests enforce today stay. None is raised fo
 | **ENG-N4** | Cost of one login for the guild | 10 KB | today | T30 |
 | **ENG-N5** | A change reaches everybody online | 99% within 3 minutes with 1% of the packets lost | PROPOSAL; today up to 25 minutes | T30 |
 | **ENG-N6** | A newcomer sees the data of the pages they open first | 2 minutes with three peers online | PROPOSAL | T31 |
-| **ENG-N7** | Memory of the engine with 5,000 records | not over today's, measured the same way. **Missed: 1.5 times** (§7.1) | PROPOSAL | T12 |
+| **ENG-N7** | Memory of the engine with 5,000 records | not over today's, measured the same way. **Missed: 1.5 times** (§7.1), accepted by the owner on 2026-12-20 | PROPOSAL | T12 |
 | **ENG-N8** | Saved file | at most 1.5 times today's, without the 14 days of grace and the old data kept for safety | PROPOSAL | T12 |
 | **ENG-N9** | Queues, caches, waiting areas, peers | each has a number (§6.4) and a test that fills it | owner | T13, T14, T24 |
 | **ENG-N10** | Guild size: full comfort / still correct | 100 / 1,000 members | owner / today | T12, T35 |
@@ -351,7 +351,7 @@ Memory and disk, ESTIMATE: 31 bytes per record in the lists, about 90 bytes per 
 | the indexes: who lists what, where a record is, which version is shown (4.5 before M31.7) | 0.8 |
 | the rest | 1.7 |
 
-M31.7 took out what was there twice: an entry of a list is the version itself while its content is here, a record with one version has no table of its own in the index, and two indexes that nobody needed are gone. **The way out of the text was looked at and not taken:** a content that is shown as a table could be made into text again at the logout. It would save 2.9 MB and leave the goal missed (14.6 MB), and from then on the signed content would depend on a table that every module holds: one that adds a field to a record of its own would change what its author signed, and the check would throw the record away. The goal stays missed.
+M31.7 took out what was there twice: an entry of a list is the version itself while its content is here, a record with one version has no table of its own in the index, and two indexes that nobody needed are gone. **The way out of the text was looked at and not taken:** a content that is shown as a table could be made into text again at the logout. It would save 2.9 MB and leave the goal missed (14.6 MB), and from then on the signed content would depend on a table that every module holds: one that adds a field to a record of its own would change what its author signed, and the check would throw the record away. The goal stays missed, and the owner accepted it on 2026-12-20.
 
 ### 7.2 Simpler, measured
 
@@ -799,7 +799,7 @@ That run wanted the first page **only**, and the rest afterwards. In the addon a
 
 **M30.6, the whole addon on the engine** ([annex C](SPEC-29-m30-report.md)): the ordinary traffic holds (402 B/min, one seed of 50 clients); **a large publication of one officer and one login with a long recipe list exceed their limits**, and no round of tuning was spent on them. The owner accepted that for `v0.30.0` (2026-12-16); the limits stay. The long test on five seeds was not run again.
 
-**M31.7, the two that exceeded their limits** (2026-12-20, [annex C §9](SPEC-29-m30-report.md#9-after-m317-2026-12-20)): one login with a long recipe list costs 8.3 KB (limit 10), and the fullest kit of gear sets arrives. **The first exchange of the gear sets is better and still over its limit on average**: 666 B/min on three seeds (618, 752, 629; 713 before), limit 620; the busiest client 2,563 (3,078 before), limit 3,072. What is left is the guides of the kit, which every client with a page open takes: about 10 KB for each player, once.
+**M31.7, the two that exceeded their limits** (2026-12-20, [annex C §9](SPEC-29-m30-report.md#9-after-m317-2026-12-20)): one login with a long recipe list costs 8.3 KB (limit 10), and the fullest kit of gear sets arrives. **The first exchange of the gear sets is better and still over its limit on average**: 666 B/min on three seeds (618, 752, 629; 713 before), limit 620; the busiest client 2,563 (3,078 before), limit 3,072. What is left is the guides of the kit, which every client with a page open takes: about 10 KB for each player, once. **Accepted by the owner on 2026-12-20**, with the memory (§7.1): the guides stay in the same set, the limit does not change.
 
 ### 9.6 Failure and attack on the discovery
 
