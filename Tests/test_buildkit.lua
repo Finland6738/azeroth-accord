@@ -501,7 +501,7 @@ describe("the summary `bk` (SPEC-24 §7.6, §12.2)", function()
 		for k, v in pairs(msg) do if k ~= "bkb" then without[k] = v end end
 		local before = #A().Codec:Encode("BHELLO", without)
 		T.log(("buildkit: a BHELLO of 1000 authors with every summary is %d B, %d B without bkb"):format(#wire, before))
-		truthy(#wire <= 720, "BHELLO " .. #wire)
+		truthy(#wire <= 735, "BHELLO " .. #wire)   -- 735 B since the summary of the cooldowns (#522, SPEC-10 Q327); 720 B before (Q117)
 		truthy(#wire <= 765, "three AceComm pieces")
 	end)
 end)

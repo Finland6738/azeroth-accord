@@ -198,8 +198,15 @@ function View.build(f)
 	View.frame = f
 	f.resets = Widgets.Text(f, "title-medium", "text-1", "LEFT")
 	f.resets:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -12)
-	f.resets:SetPoint("RIGHT", f, "RIGHT", -4, 0)
 	f.resets:SetWordWrap(false)
+	-- the crafter's choice (#522): the cooldowns go to the guild only when this is on; only with a guild
+	f.shareSwitch = Widgets.Switch(f, { on = false, onChange = function(on) if ns.CooldownShare then ns.CooldownShare:SetOn(on) end end })
+	f.shareSwitch:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -8)
+	f.shareText = Widgets.Text(f, "Small", "text-2", "RIGHT")
+	f.shareText:SetPoint("RIGHT", f.shareSwitch, "LEFT", -8, 0)
+	f.shareText:SetWordWrap(false)
+	f.resets:SetPoint("RIGHT", f.shareText, "LEFT", -12, 0)
+	Widgets.Tooltip.Attach(f.shareSwitch, function() return { L["TMR_SHARE"], L["TMR_SHARE_TIP"], { text = L["TMR_SHARE_TIP2"], token = "text-3" } } end, "BOTTOM")
 	f.table = Widgets.DataTable(f, columns(), { rowHeight = View.ROW_HEIGHT, pool = 10, maxPool = 40,
 		memory = "personal.timers", sort = { id = "ends" }, rowSetup = setupRow })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.TOOLBAR_HEIGHT)
@@ -221,6 +228,14 @@ function View.refresh(f)
 	View.rows = list
 	local daily, weekly = T().Resets()
 	say(f.resets, View.ResetsText(daily, weekly), "text-1")
+	local C = ns.CooldownShare
+	local guild = C ~= nil and C.Enabled() and ns.GuildKey ~= nil and ns.GuildKey:Current() ~= nil
+	f.shareSwitch:SetShown(guild)
+	f.shareText:SetShown(guild)
+	if guild then
+		f.shareText:SetText(L["TMR_SHARE"])
+		f.shareSwitch:SetOn(C.On(), true)
+	end
 	local empty = #list == 0
 	f.table:SetShown(not empty)
 	f.empty:SetShown(empty)
@@ -257,5 +272,7 @@ if ns.addon then
 	if ns.Bus then
 		ns.Bus:On("CHARACTERS_CHANGED", function() View:Changed() end)
 		ns.Bus:On("INVENTORY_CHANGED", function() View:Changed() end)
+		ns.Bus:On("COOLDOWN_SHARE_CHANGED", function() View:Changed() end)   -- #522
+		ns.Bus:On("GUILD_CHANGED", function() View:Changed() end)
 	end
 end

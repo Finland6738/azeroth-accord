@@ -562,6 +562,7 @@ function View.MemberDetail(m)
 	end
 	local src = ns.RecipeModel.SourceText({ source = m.source, time = m.time }):gsub("^[^:]*:%s*", "")
 	parts[#parts + 1] = src
+	if m.cd and ns.CooldownShare then parts[#parts + 1] = L["CDSHARE_COOLDOWN"]:format(ns.CooldownShare.Text(m.cd)) end   -- #522
 	return table.concat(parts, " - ")
 end
 
@@ -905,6 +906,7 @@ if ns.addon then
 		ns.Bus:On("ROSTER_UPDATED", function() View:Changed() end)
 		ns.Bus:On("VISION_CHANGED", function() View:Changed() end)
 		ns.Bus:On("ORDERS_CHANGED", function() View:Changed() end)
+		ns.Bus:On("COOLDOWN_SHARE_CHANGED", function() View:Changed() end)   -- #522
 		ns.Bus:On("GUILD_CHANGED", function()
 			View.model = Model.new()
 			View.cat = Model.Catalogue.new()

@@ -196,7 +196,7 @@ describe("the summary of the community switches (SPEC-19 §10.2)", function()
 		for _, k in ipairs(Sy.OWN) do msg[k.bfield] = Sy:EncodeBlocks(groups, k.field) end
 		local wire = A().Codec:Encode("BHELLO", msg)
 		T.log(("community: a BHELLO with every summary and rs is %d B"):format(#wire))
-		truthy(#wire <= 720, "BHELLO " .. #wire)   -- 720 B since the summary of the Builds kit (SPEC-10 Q117)
+		truthy(#wire <= 735, "BHELLO " .. #wire)   -- 735 B since the summary of the cooldowns (#522, SPEC-10 Q327); 720 B before (Q117)
 	end)
 end)
 

@@ -14,6 +14,7 @@
 --
 -- Only members of the guild are listed (a record of somebody who left is ignored), and the player's own character is
 -- listed with its own scan. The recipe name is the name of the spell: it is the name of the item for most crafts.
+-- A member carries `cd` (Data/CooldownShare.lua) when its crafter shares the cooldown of that recipe: { ready } or { ends }.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Crafters = {}
@@ -99,6 +100,7 @@ local function crafters(id, opts)
 				guid = list.guid, name = e and (e.short or e.name) or "?", classFile = e and e.classFile, level = e and e.level,
 				online = online, source = list.source, time = list.time, rank = list.rank, maxRank = list.maxRank,
 				profession = list.name, skillLine = list.skillLine, isSelf = list.guid == me, rankName = e and e.rankName,
+				cd = ns.CooldownShare and ns.CooldownShare.For(list.guid, id) or nil,   -- #522: only a crafter who chose to share it
 			}
 			count = count + 1
 		end

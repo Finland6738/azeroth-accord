@@ -500,7 +500,11 @@ end
 local function paintCrafter(d)
 	local c = chosen(d)
 	local online = c ~= nil and c.online
-	say(d.offline, c and not online and L["ORD_OFFLINE"]:format(escape(c.name)) or "")
+	-- the lines under the crafter: offline, and (#522) the cooldown of the recipe when its crafter shares it
+	local lines = {}
+	if c and not online then lines[#lines + 1] = L["ORD_OFFLINE"]:format(escape(c.name)) end
+	if c and c.cd and ns.CooldownShare then lines[#lines + 1] = L["CDSHARE_COOLDOWN"]:format(ns.CooldownShare.Text(c.cd)) end
+	say(d.offline, table.concat(lines, " · "))
 	d.whisper:SetEnabled(online)
 	if not online then d.whisper:SetOn(false, true) end
 	d.whisperText:SetText(c and L["ORD_ALSO_WHISPER"]:format(escape(c.name)) or "")
@@ -585,7 +589,9 @@ local function setCrafters(d, list, chosenGUID)
 	d.crafters = list
 	local choices = {}
 	for i, c in ipairs(list) do
-		choices[i] = { id = c.guid, text = c.online and L["ORD_CHOICE_ONLINE"]:format(escape(c.name)) or escape(c.name) }
+		local text = c.online and L["ORD_CHOICE_ONLINE"]:format(escape(c.name)) or escape(c.name)
+		if c.cd and ns.CooldownShare then text = text .. " · " .. ns.CooldownShare.Text(c.cd) end   -- #522
+		choices[i] = { id = c.guid, text = text }
 	end
 	d.crafter:SetChoices(choices)
 	d.crafter:Select(chosenGUID or list[1].guid, true)

@@ -66,6 +66,7 @@ The end dates come from what the modules do today. **Where a set has no end toda
 | `seclabel` | `officer` | officers | review | none | endorsement | 512 |  |
 | `gapp` | `officer` | the officer who received it; any officer decides | steps | 90 days after the last step; a decline none (owner, APP-04) | endorsement | 1536 |  |
 | `gblock` | `officer` | officers | review | none until *Unblock* | endorsement | 256 |  |
+| `cdown` | `page` | the character's account, only a crafter who chose it (#522) | own | 14 days | goes at the leaving | 512 |  |
 
 In all 908 records, about 0.6 MB of text, no deletion mark. The lists of the engine would weigh about 27 KB.
 

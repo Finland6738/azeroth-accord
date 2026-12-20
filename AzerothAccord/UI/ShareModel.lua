@@ -815,6 +815,19 @@ end
 Model.Add("gstats", { set = "gstats", feature = "discovery", build = builders.gstats, title = "SHARE_GSTATS",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_GSTATS", always = true })
 
+-- the profession cooldowns (#522, SPEC-17 §3.9): a choice of the crafter, off until made on the Timers page. Which recipes
+-- are on cooldown and when they are ready, for each character of this account that is in the guild.
+builders.cdown = function()
+	local C = ns.CooldownShare
+	if not (C and C.On()) then return { L["SHARE_CDOWN_OFF"] }, {} end
+	local mine = own("cdown", me())
+	local n = 0
+	for _, rec in ipairs(mine) do if rec.del ~= true then n = n + 1 end end
+	return { L["SHARE_CDOWN_ON"], L["SHARE_CDOWN_COUNT"]:format(n) }, mine
+end
+Model.Add("cdown", { set = "cdown", feature = "personal", build = builders.cdown, title = "SHARE_CDOWN", to = "SHARE_TO_GUILD",
+	when = "SHARE_WHEN_CDOWN" })
+
 -- the realm guild catalogue (M24.5, SPEC-25 §16.8), only without a guild: what the automatic request tells the member met
 Model.Add("catalog", { feature = "catalog", guildless = true, title = "SHARE_CATALOGUE", to = "SHARE_TO_CATALOGUE",
 	when = "SHARE_WHEN_CATALOGUE", always = true,

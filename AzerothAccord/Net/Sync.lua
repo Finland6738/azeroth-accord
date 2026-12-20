@@ -460,6 +460,9 @@ Sync.OWN = {
 	-- the officers' choice of the realm guild catalogue (M24.2, SPEC-25 §16.2): one record, so one author and one block;
 	-- `sparse`: a guild that never switches it on pays nothing in its HELLO. A client up to 0.23 ignores the fields.
 	{ kind = "gcat", field = "gc", bfield = "gcb", prefix = "}", blocks = 1, sparse = true },
+	-- the cooldowns of the crafters who chose to share them (#522, SPEC-17 §3.9): few authors, so one block; `sparse`: a guild
+	-- where nobody shares pays nothing in its HELLO. A client up to 0.30 does not know the fields and ignores them.
+	{ kind = "cdown", field = "cd", bfield = "cdb", prefix = "(", blocks = 1, sparse = true },
 }
 local ownByKind, ownByField, askedBySet = {}, {}, {}
 for _, k in ipairs(Sync.OWN) do

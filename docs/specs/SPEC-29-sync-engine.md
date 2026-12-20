@@ -505,7 +505,7 @@ The 48 sets of `Net/Store.lua`, by policy. [Annex A](SPEC-29-data-sets.md) has o
 
 | Policy | Rule | Sets |
 |---|---|---|
-| **own** | one account owns the record: the newest of its revisions counts | `accounts`, `contacts`, `recipes`, `coplay`, `bank`, `addons`, `avail`, `wish`, `gstats`, `quests`, `mentor`, `timeline` |
+| **own** | one account owns the record: the newest of its revisions counts | `accounts`, `contacts`, `recipes`, `coplay`, `bank`, `addons`, `avail`, `wish`, `gstats`, `cdown`, `quests`, `mentor`, `timeline` |
 | **append** | written once: the first valid one counts, and a new one names nothing: of two who wrote without knowing of each other the first is right, not the last to arrive | `likes`, `ballots`, `quiz`, `motd`, automatic entries of `legacy` |
 | **union** | the contents are joined | `recipecat` |
 | **steps** | fixed order of states, as today | `bankreq`, `orders`, `board`, `auction`, `gapp`, `trials` |

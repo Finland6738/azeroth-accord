@@ -466,7 +466,8 @@ function Orders:CraftersOf(recipe, chosen)
 		if seen[guid] or not self:CanOrder(guid) then return end
 		seen[guid] = true
 		local e = memberNow(guid)
-		out[#out + 1] = { guid = guid, name = e.short or e.name or "?", online = e.online == true }
+		out[#out + 1] = { guid = guid, name = e.short or e.name or "?", online = e.online == true,
+			cd = ns.CooldownShare and ns.CooldownShare.For(guid, recipe) or nil }   -- #522: the crafter's choice to share it
 	end
 	for _, group in ipairs(ns.Crafters and (ns.Crafters:Who(recipe)) or {}) do
 		for _, m in ipairs(group.members) do add(m.guid) end

@@ -220,7 +220,7 @@ Shell.PAGE_SETS = {
 	addons = { "addons", "addonpins" }, profile = { "gprofile", "glogo", "gstats", "gcat" },
 	season = { "season" }, events = { "raidev", "season" }, raid = { "raidev", "season", "avail" },
 	availability = { "avail" }, quests = { "quests" },
-	professions = { "recipes", "recipecat" }, orders = { "orders", "recipecat" }, shopping = { "orders", "wish", "recipecat" },
+	professions = { "recipes", "recipecat", "cdown" }, orders = { "orders", "recipecat", "cdown" }, shopping = { "orders", "wish", "recipecat" },
 	levelling = { "recipes" }, bank = { "bank", "bankreq" }, market = { "auction", "board" }, goals = { "goals" },
 	handbook = { "handbook" }, polls = { "polls", "ballots" }, kudos = { "likes" }, legacy = { "legacy" },
 	bingo = { "bingo" }, quiz = { "quiz" }, santa = { "santa" }, builds = { "builds" },

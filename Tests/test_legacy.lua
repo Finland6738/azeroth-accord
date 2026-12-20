@@ -404,7 +404,7 @@ describe("officers, the page and the notice", function()
 		local wire = A().Codec:Encode("BHELLO", msg)
 		T.log(("legacy: a BHELLO with every summary and rs is %d B"):format(#wire))
 		truthy(msg.lgb ~= nil)
-		truthy(#wire <= 720, "BHELLO " .. #wire)   -- 720 B since the summary of the Builds kit (SPEC-10 Q117)
+		truthy(#wire <= 735, "BHELLO " .. #wire)   -- 735 B since the summary of the cooldowns (#522, SPEC-10 Q327); 720 B before (Q117)
 	end)
 end)
 

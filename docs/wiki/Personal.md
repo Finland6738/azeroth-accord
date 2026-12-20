@@ -4,7 +4,7 @@
 
 **Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, under Home). It has nine pages: **My characters**, **Search**, **Timers**, **Progress**, **Over time**, **Diary**, **Played with**, **To-do** and **Blacklist** (the last five new in `v0.19.1`).
 
-Everything on these pages **stays on your computer** and is never sent, with one exception: your **average item level** (see [below](#item-level-and-equipment)).
+Everything on these pages **stays on your computer** and is never sent, with two exceptions: your **average item level** (see [below](#item-level-and-equipment)) and, only if you turn it on, your **profession cooldowns** (see [Timers](#timers)).
 
 ## How Accord learns about your characters
 
@@ -45,7 +45,7 @@ Above the table: the **total gold** of the account and, next to it, the **gold i
 
 At the top, the time to the **daily** and **weekly** resets. Then one row for each:
 
-- **profession cooldown** (a transmutation, Mooncloth…), with the time left or *Ready*: Accord learns a cooldown when the profession window is opened once, then follows it from the spell;
+- **profession cooldown** (a transmutation, Mooncloth…), with the time left or *Ready*: Accord learns a cooldown when the profession window is opened once, then follows it from the spell. *(new)* At the right of the reset times, with a guild, a switch **Show my cooldowns when guildmates order**: **off until you turn it on**. Turned on, the addons of your guildmates receive which recipes of your characters in this guild are on cooldown and when they will be ready (the time to five minutes; nothing else, no zone, no lockout) and show it where somebody writes an order for you or chooses a crafter: *Cooldown: ready in 14 h*. Turned off, it is taken back at once. *What I share* says whether it is sent;
 - **saved instance** (lockout), with the bosses killed and the reset; the tooltip lists the bosses;
 - **mail about to return or be deleted** within 7 days, with its items and gold (also a message that carries only gold).
 

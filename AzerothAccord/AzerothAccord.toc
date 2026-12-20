@@ -119,6 +119,7 @@ Data\Recipes.lua
 Data\RecipeCatalogue.lua
 Data\RecipeScan.lua
 Data\Crafters.lua
+Data\CooldownShare.lua
 Data\Bank.lua
 Data\BankLog.lua
 Data\BankRequests.lua
