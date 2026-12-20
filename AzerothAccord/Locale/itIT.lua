@@ -5719,4 +5719,7 @@ L["FOREIGN_TEXT"] = "I dati di Accord su questo computer sono stati creati da un
 L["FOREIGN_AGAIN"] = "Ricomincia"
 L["FOREIGN_SURE"] = "Premi Conferma per cancellare i dati dell'altro giocatore da questa copia di Accord. L'interfaccia si ricarica, e la tua chiave nuova si crea in pochi minuti."
 L["PAGEHELP_SET_KEY"] = "La chiave che firma quello che scrivi, come crearla subito, e le altre chiavi del tuo personaggio. Per gli ufficiali che lo preferiscono: dove incollare una chiave creata fuori dal gioco."
+L["ITIP_CRAFT"] = "Lo creano"
+L["ITIP_WANT"] = "Lo cercano"
+L["ITIP_NEED"] = "Serve alla gilda"
 end)

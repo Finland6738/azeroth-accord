@@ -5567,4 +5567,7 @@ L["FOREIGN_TEXT"] = "Os dados do Accord neste computador foram criados por outro
 L["FOREIGN_AGAIN"] = "Recomeçar"
 L["FOREIGN_SURE"] = "Clique em Confirmar para apagar os dados do outro jogador desta cópia do Accord. A interface recarrega, e a sua chave nova é criada em poucos minutos."
 L["PAGEHELP_SET_KEY"] = "A chave que assina o que você escreve, como criá-la agora, e as outras chaves do seu personagem. Para os oficiais que preferirem: onde colar uma chave criada fora do jogo."
+L["ITIP_CRAFT"] = "Criado por"
+L["ITIP_WANT"] = "Procurado por"
+L["ITIP_NEED"] = "A guilda precisa"
 end)

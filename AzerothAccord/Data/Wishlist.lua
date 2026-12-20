@@ -22,6 +22,7 @@
 --       fit }. An item already listed keeps the larger quantity; a new one is marked "sl"; when MAX entries are not
 --       enough, the entries typed by hand stay, old "sl" entries give way and the largest quantities come first.
 --   Wishlist:Guild(search, t)             a row per item and character, by item name, online first
+--   Wishlist:Wanting(item, t)             who wishes for one item: { { guid, name, online, own, n } } (the item tooltip, #498)
 -- Switch: Core/Features.lua "econ" (store def `feature = "econ"`). Bus: WISHLIST_CHANGED(guid).
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -340,6 +341,35 @@ function Wish:Guild(search, t)
 	sort(out, function(a, b)
 		local ci = ns.Normalize.Collate(a.itemName, b.itemName) if ci ~= 0 then return ci < 0 end
 		if a.item ~= b.item then return a.item < b.item end
+		if a.online ~= b.online then return a.online end
+		local c = ns.Normalize.Collate(a.name, b.name) if c ~= 0 then return c < 0 end
+		return a.guid < b.guid
+	end)
+	return out
+end
+
+-- Who wishes for one item, as every member sees it on the Wishlist page (#498, the item tooltip): { { guid, name, online,
+-- own, n } }, online first, then by name. It reads the same live entries as Wish:Guild and asks the game for nothing (no
+-- item name), so a tooltip can use it. A character that left the guild is not listed once the roster was read.
+function Wish:Wanting(item, t)
+	local out = {}
+	if not (Wish.Enabled() and inGuild() and int(item, 1, 2147483647)) then return out end
+	t = t or now()
+	local read = ns.Roster ~= nil and ns.Roster:Count() > 0
+	for id, rec in pairs(store():Records(Wish.SET)) do
+		local guid = Wish.CharOf(id)
+		local e = guid and entryOf(guid)
+		if guid and not (read and not e) then
+			for _, w in ipairs(Wish.Live(rec, t)) do
+				if w.item == item then
+					out[#out + 1] = { guid = guid, name = e and (e.short or e.name) or "?", online = e ~= nil and e.online == true,
+						own = own(guid), n = w.n }
+					break
+				end
+			end
+		end
+	end
+	sort(out, function(a, b)
 		if a.online ~= b.online then return a.online end
 		local c = ns.Normalize.Collate(a.name, b.name) if c ~= 0 then return c < 0 end
 		return a.guid < b.guid

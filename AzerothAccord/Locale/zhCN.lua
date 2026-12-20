@@ -5731,4 +5731,7 @@ L["FOREIGN_TEXT"] = "这台电脑上的 Accord 数据是另一名玩家生成的
 L["FOREIGN_AGAIN"] = "重新开始"
 L["FOREIGN_SURE"] = "按“确认”从这份 Accord 副本中删除另一名玩家的数据。界面会重新载入，你的新密钥将在几分钟内生成。"
 L["PAGEHELP_SET_KEY"] = "为你所写内容签名的密钥、如何立即生成，以及你角色的其他密钥。愿意的官员可在此粘贴在游戏外生成的密钥。"
+L["ITIP_CRAFT"] = "可制作"
+L["ITIP_WANT"] = "想要者"
+L["ITIP_NEED"] = "公会需求"
 end)

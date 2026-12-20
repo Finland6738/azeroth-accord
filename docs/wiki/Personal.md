@@ -44,6 +44,8 @@ Above the table: the **total gold** of the account and, next to it, the **gold i
 
 **Every item tooltip** of the game also lists the characters that hold it, with their places (*Aria 27 (Bags 20, Bank 7)*) and the age of an old read, the account bank, the total and the guild bank. For a material your [[shopping list|Professions-and-Recipes]] still misses it adds *Shopping list: N more needed*. Hidden characters are left out.
 
+**Guild lines in the tooltip.** Under those, a tooltip can add up to three short lines about your **guild**, from what every member already sees: **Guild crafters** (members who know a recipe that makes the item, at most three names then *+N*, online first), **Guild wants it** (members who have the item on their [[wishlist|Professions-and-Recipes]]) and **Guild needs** (the amount the Demand page sums). Your own characters and wishes are never listed, and an item nobody makes, wants or needs gets no line. There is no switch for them. In combat and inside an instance Accord adds only what it had already worked out, so a tooltip never slows the fight. A recipe is linked to the item it makes only once the game has given its materials, so a rare item may show no crafter until someone opens that profession.
+
 ## Timers
 
 At the top, the time to the **daily** and **weekly** resets. Then one row for each:

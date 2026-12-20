@@ -5731,3 +5731,6 @@ L["FOREIGN_TEXT"] = "The data of Accord on this computer were made by another pl
 L["FOREIGN_AGAIN"] = "Start again"
 L["FOREIGN_SURE"] = "Press Confirm to delete the other player's data from this copy of Accord. The interface loads again, and your new key is made in a few minutes."
 L["PAGEHELP_SET_KEY"] = "The key that signs what you write, how to make it now, and the other keys of your character. For officers who prefer it: where to paste a key made outside the game."
+L["ITIP_CRAFT"] = "Guild crafters"
+L["ITIP_WANT"] = "Guild wants it"
+L["ITIP_NEED"] = "Guild needs"

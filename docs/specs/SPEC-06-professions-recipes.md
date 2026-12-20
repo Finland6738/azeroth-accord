@@ -83,6 +83,8 @@ Verified in game on WoW Forever by the owner (2026-11-27): with a profession win
 
 - **Look (M6.13, [`ui-style.md`](ui-style.md) §3).** The two modes have the same header (*Back*, *Who can craft* and the title, with the source below) and the same table. In a member's list the bar has the category `Widgets.Select`; in "who can craft" the **chip** *Online only*. The text in place of the rows (no list, loading, no result) is the table's empty text. The list keeps its scroll point when the data change (the table does not go back to the top), and goes back to the top with another member, another search or another filter. The row buttons *Request craft* (`handyman`) and *Add to list* (`add_shopping_cart`) are `Widgets.IconButton`, icon only (#442), in the last column, narrow and without a title; each one's tooltip has the action's name and a line on what happens; a recipe's tooltip remains the game's for the spell link (`Widgets.Tooltip.Item`), a crafter's is the addon's tooltip.
 
+- **In the item tooltip (#498).** The game's tooltip of an item also names, in a line *Guild crafters*, up to three online-first members who know a recipe that makes it (and `+N`), from this same index; see [SPEC-23 §2.3.1](SPEC-23-personal.md). The player's own characters are left out and nothing is searched in combat or in an instance.
+
 ### 2.3 Craft request (M3.6, PRO-05)
 
 - A **Request craft** button appears on every recipe of a member's list and on every person under a recipe of "who can craft", **only if the member is online** and is not the player. It does not appear on the recipe's header row, on offline members (a whisper would not reach them) or on one's own recipes.

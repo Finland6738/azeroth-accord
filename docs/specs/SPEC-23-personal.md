@@ -104,6 +104,22 @@ Every game tooltip that shows an item receives, after the game's lines, those of
 
 The lines are kept 10 s per item and are redone when the inventory, the registry, the shopping list or the bank photo change. No line for an item that nobody holds.
 
+#### 2.3.1 Who in the guild crafts it and who wants it (#498)
+
+After those lines the same hook adds, from `Data/ItemGuild.lua`, up to three short lines about the **guild** (not the account). Only what every member already sees; nothing is read that a member could not open on its page, and nothing is sent.
+
+| Line | Source | Example |
+|---|---|---|
+| *Guild crafters* | the characters that know a recipe the materials cache says makes the item (`Reagents:Makers`, then `Crafters:Who`; PRO-04). The player's own characters are left out | `Bob, Cid, Dan +1` |
+| *Guild wants it* | the live entries of the guild's wishlist for the item (`Wishlist:Wanting`, the page of SPEC-17 §4.2). The player's own wishes are left out | `Eve, Ann +2` |
+| *Guild needs* | what the **Demand** page sums for the item (open orders' materials and open goals, SPEC-17 §4.1) | `40` |
+
+- At most **3 names** per line, online first and then by name, then `+N`. A line without anyone is not drawn; an item nobody makes, wants or needs adds nothing. A recipe whose result the game has not given yet (the materials cache has no `out` for it) cannot say which item it makes: its crafters appear once the cache knows it.
+- **Cache.** The answer is kept per item (at most 300 items) and dropped when the data it reads change (`RECIPES_UPDATED`, `ROSTER_UPDATED`, `REAGENTS_CHANGED`, `WISHLIST_CHANGED`, `DEMAND_CHANGED`, `GOALS_CHANGED`, `ACCOUNTS_UPDATED`, `GUILD_CHANGED`): a tooltip shown 1,000 times over the same item does **one** lookup (`Tests/test_item_guild.lua`).
+- **Combat and instances.** In combat or inside an instance nothing is searched: a ready cache still answers, an item without one shows no line.
+- **Taint.** Text is only added (`AddDoubleLine`) by a post call; no game function is replaced, no game table written, no protected function called; an item id the game gives as a secret value or not as a number skips the lines; a failing source leaves the tooltip as the game made it (`pcall`).
+- No switch of its own (ADR 0031): the lines follow the data's switch (`econ`). It needs a guild.
+
 ### 2.4 The Timers page (M19.4)
 
 View `timers` (`UI/Timers.lua`), data from `Data/Timers.lua`. Above the table, the **time to the resets**: "Daily reset in 5 h 20 min · Weekly reset in 3 d 4 h" (`C_DateAndTime.GetSecondsUntilDailyReset`, otherwise `GetQuestResetTime`; `C_DateAndTime.GetSecondsUntilWeeklyReset`), read when the page is drawn, never saved; *unknown* when the game does not say. Then one row for everything that expires, of every character that is not hidden (Q131):

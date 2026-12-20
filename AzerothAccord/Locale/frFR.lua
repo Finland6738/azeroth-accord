@@ -5568,4 +5568,7 @@ L["FOREIGN_TEXT"] = "Les données d'Accord sur cet ordinateur ont été créées
 L["FOREIGN_AGAIN"] = "Recommencer"
 L["FOREIGN_SURE"] = "Appuyez sur Confirmer pour effacer les données de l'autre joueur de cette copie d'Accord. L'interface se recharge, et votre nouvelle clé est créée en quelques minutes."
 L["PAGEHELP_SET_KEY"] = "La clé qui signe ce que vous écrivez, comment la créer tout de suite, et les autres clés de votre personnage. Pour les officiers qui le préfèrent : où coller une clé créée hors du jeu."
+L["ITIP_CRAFT"] = "Fabriqué par"
+L["ITIP_WANT"] = "Recherché par"
+L["ITIP_NEED"] = "Besoin de la guilde"
 end)

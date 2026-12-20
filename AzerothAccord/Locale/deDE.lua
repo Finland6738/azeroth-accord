@@ -5568,4 +5568,7 @@ L["FOREIGN_TEXT"] = "Die Daten von Accord auf diesem Computer wurden von einem a
 L["FOREIGN_AGAIN"] = "Neu anfangen"
 L["FOREIGN_SURE"] = "Drück Bestätigen, um die Daten des anderen Spielers aus dieser Kopie von Accord zu löschen. Die Oberfläche lädt neu, und dein neuer Schlüssel wird in wenigen Minuten gemacht."
 L["PAGEHELP_SET_KEY"] = "Der Schlüssel, der unterschreibt, was du schreibst, wie du ihn sofort machst, und die anderen Schlüssel deines Charakters. Für Offiziere, die es lieber so wollen: wo ein außerhalb des Spiels gemachter Schlüssel eingefügt wird."
+L["ITIP_CRAFT"] = "Hergestellt von"
+L["ITIP_WANT"] = "Gesucht von"
+L["ITIP_NEED"] = "Gildenbedarf"
 end)
