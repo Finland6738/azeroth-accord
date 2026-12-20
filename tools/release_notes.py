@@ -10,10 +10,14 @@ The changelog follows Keep a Changelog: a `## [Unreleased]` section and one `## 
 
   python -I -X utf8 tools/release_notes.py --promote 1.0.0 [--date 2026-12-01]
       Rewrites CHANGELOG.md: `## [Unreleased]` becomes `## [1.0.0] - <date>` and a new empty `## [Unreleased]` goes on
-      top. Run it in the release pull request, before the tag. It refuses a version that is already there.
+      top. Run it in the release pull request, before the tag. It refuses a version that is already there, and a version
+      that has no entry in AzerothAccord/Data/ReleaseNews.lua: the news window of the release (SPEC-04 section 11.2) needs
+      one (an entry with no pieces says that the release has nothing to tell a player).
 
-Also called by tools/check_docs.py: `check(problems)` runs a self-test on made-up text and checks CHANGELOG.md has an
-Unreleased section.
+Also called by tools/check_docs.py: `check(problems)` runs a self-test on made-up text, checks CHANGELOG.md has an
+Unreleased section, that the newest released section of the changelog has its news in Data/ReleaseNews.lua, and the shape
+of that file (at most three releases, newest first, no version twice). A version in the data that the changelog has not
+released yet is the news of the next release: it is not a problem.
 """
 import argparse
 import datetime
@@ -23,6 +27,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHANGELOG = os.path.join(ROOT, "CHANGELOG.md")
+NEWS = os.path.join(ROOT, "AzerothAccord", "Data", "ReleaseNews.lua")
+NEWS_KEEP = 3   # ReleaseNews.KEEP: the releases the addon keeps
+RELEASED = re.compile(r"^\d+\.\d+\.\d+$")
+NEWS_VERSION = re.compile(r'^\t\{ version = "(\d+\.\d+\.\d+)"', re.M)
 HEADING = re.compile(r"^## \[([^\]]+)\](.*)$", re.M)
 TAG = re.compile(r"^v(\d+\.\d+\.\d+)(-(?:alpha|beta|rc)(?:\.\d+)?)?$")
 
@@ -49,6 +57,19 @@ def notes_for(tag, text):
         if body:
             return body + "\n", name
     return f"See [CHANGELOG.md](https://github.com/Finland6738/azeroth-accord/blob/main/CHANGELOG.md) for what changed.\n", None
+
+
+def news_versions(text):
+    """The versions of the entries of Data/ReleaseNews.lua, in the order of the file (newest first)."""
+    return NEWS_VERSION.findall(text)
+
+
+def newest_released(text):
+    """The newest `## [x.y.z]` section of the changelog (the file lists them newest first), or None."""
+    for name in sections(text):
+        if RELEASED.match(name):
+            return name
+    return None
 
 
 def promote(text, version, date):
@@ -94,10 +115,26 @@ def check(problems):
             pass
     except Exception as e:  # noqa: BLE001 - a self-test that crashes is a problem, not a crash
         problems.append(f"tools/release_notes.py: self-test crashed: {e}")
+    sample_news = 'ReleaseNews.RELEASES = {\n\t{ version = "0.31.0", items = {\n\t} },\n\t{ version = "0.30.0", items = {\n\t} },\n}\n'
+    if news_versions(sample_news) != ["0.31.0", "0.30.0"] or newest_released(sample) != "0.9.0":
+        problems.append("tools/release_notes.py: the news versions or the newest released section are not read")
     if os.path.isfile(CHANGELOG):
         with open(CHANGELOG, encoding="utf-8") as f:
-            if "Unreleased" not in sections(f.read()):
-                problems.append("CHANGELOG.md has no `## [Unreleased]` section")
+            changelog = f.read()
+        if "Unreleased" not in sections(changelog):
+            problems.append("CHANGELOG.md has no `## [Unreleased]` section")
+        if os.path.isfile(NEWS):
+            with open(NEWS, encoding="utf-8") as f:
+                versions = news_versions(f.read())
+            newest = newest_released(changelog)
+            if newest and newest not in versions:
+                problems.append(f"AzerothAccord/Data/ReleaseNews.lua has no entry for {newest}, the newest release of the changelog "
+                                f"(docs/RELEASING.md)")
+            if len(versions) > NEWS_KEEP:
+                problems.append(f"AzerothAccord/Data/ReleaseNews.lua keeps {len(versions)} releases, at most {NEWS_KEEP}")
+            if len(set(versions)) != len(versions) or versions != sorted(versions, key=lambda v: tuple(map(int, v.split("."))),
+                                                                          reverse=True):
+                problems.append("AzerothAccord/Data/ReleaseNews.lua: the releases are not newest first, or one is twice")
 
 
 def main():
@@ -112,6 +149,12 @@ def main():
     if a.promote:
         date = a.date or datetime.date.today().isoformat()
         try:
+            if os.path.isfile(NEWS):
+                with open(NEWS, encoding="utf-8") as f:
+                    known = news_versions(f.read())
+                if a.promote not in known:
+                    raise ValueError(f"AzerothAccord/Data/ReleaseNews.lua has no entry for {a.promote}: add its news first "
+                                     f"(docs/RELEASING.md)")
             new = promote(text, a.promote, date)
         except ValueError as e:
             print(f"Not promoted: {e}")

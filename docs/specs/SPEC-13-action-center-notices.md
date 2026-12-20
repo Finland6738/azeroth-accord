@@ -168,7 +168,7 @@ A module publishes with `Notify:Post(module, kind, n)`, `n = { key, level, text,
 | `board.want`, `.confirm`, `.expired` | `normal` | the buy/sell board ([SPEC-17 §6.4](SPEC-17-guild-economy.md#64-the-board-notices)) | chat, toast | `notify.board.off.<kind>` |
 | `auctions.bid`, `.outbid`, `.won`, `.ended` (M13.10) | `normal` | auctions ([SPEC-17 §9.5](SPEC-17-guild-economy.md#95-the-page-and-the-notices)) | chat, toast | `notify.auctions.off.<kind>` |
 | `update.new` | `normal` | anyone: a newer version of Accord (§3.8) | chat, toast | `notify.update.off.new` |
-| `update.whatsnew` (#451) | `normal` | anyone, after an update: what's new ([SPEC-04 §8.3](SPEC-04-ui-guild-tab-shell.md#83-the-news-after-an-update)) | chat, toast | `notify.update.off.whatsnew` |
+| `update.whatsnew` (#451) | `normal` | no notice is posted since issue #753: the kind stays for its switch, which governs the news window that opens once after an update ([SPEC-04 §11.5](SPEC-04-ui-guild-tab-shell.md#115-the-setting-q310)) | none | `notify.update.off.whatsnew` |
 | `mentors.removed` (M12.5, `recruit` switch) | `alert` | the one who had volunteered: an officer removed them from the mentors ([SPEC-16 MEN-05](SPEC-16-recruitment-trials-mentors.md#61-the-mentor-set)) | chat, toast | `notify.mentors.off.removed` |
 | `officer.back` | `quiet` | officers: an absence ended | — | — |
 | `likes.received` | `quiet` | whoever receives a like (only the number) | — | — |
@@ -233,7 +233,7 @@ An addon has no access to the internet: the newer version is learned from the gu
 - **Newer protocol**: a message of a protocol version this one cannot read, arrived on `GUILD` or `OFFICER` (`PROTOCOL_NEWER(dist)`, never from a whisper), gives the notice without a number, once per own version. If in the same check the notice with the number goes out, that one is enough.
 - **Once per version per account**: `account.versionTold` (the last one announced) and `account.protocolTold` (the own version at the time of the protocol notice).
 - **Text**: "Azeroth Accord vX.Y.Z is available: update it from CurseForge". Only the site's name, **no link or address**. The click opens *Settings → About*.
-- The same module has the kind `whatsnew`, the news after an own update ([SPEC-04 §8.3](SPEC-04-ui-guild-tab-shell.md#83-the-news-after-an-update)).
+- The same module has the kind `whatsnew`, which only holds the switch of the news window after an own update ([SPEC-04 §8.3](SPEC-04-ui-guild-tab-shell.md#83-the-news-after-an-update), §11): until issue #753 it posted a notice, now the window is opened by the same check (`Updates:WhatsNew`) when the player is quiet, through `Notify:WhenFree`.
 - Module `update`, kind `new`, switch *Notify me of new versions* (on); the check is the `check` of `Notify` (at start and every 60 s). In demo there is no check.
 
 ## 4. Quiet hours (M9.4)

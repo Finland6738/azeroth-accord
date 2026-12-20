@@ -116,7 +116,9 @@ From `v0.19.0` the module **Personal** has a switch for **A profession cooldown 
 
 ## What is new
 
-The **Info** page has a **What is new** card with a few lines about the latest release. After you update Accord, a notice opens it ([[Action Center|Action-Center]]); *Tell me what is new after an update*, in the Notifications card, switches that notice off.
+The **Info** page has a **What is new** card with the title of each piece of news of the latest release, each with its icon. A click on a title, or on the megaphone at the top right of the card, opens the **news window** with the news of the last three releases, whatever you have seen. After you update Accord that window opens by itself, once ([[Action Center|Action-Center]]); *Tell me what is new after an update*, in the Notifications card, switches that off, and the news stay on the Info page.
+
+![The Info page: the titles of the news of the release and the icon that opens the news window (design preview)](../specs/mockups/previews/news-about.webp)
 
 ## Roster columns
 

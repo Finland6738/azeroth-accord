@@ -104,6 +104,7 @@ Data\Todo.lua
 Data\Progress.lua
 Data\ItemLevel.lua
 Data\Updates.lua
+Data\ReleaseNews.lua
 Data\InputDevice.lua
 Data\Contacts.lua
 Data\Reach.lua
@@ -346,5 +347,6 @@ UI\KeyPage.lua
 UI\OfficerKeys.lua
 UI\Changeover.lua
 UI\CopyWindow.lua
+UI\ReleaseNewsWindow.lua
 UI\CommunitySettings.lua
 UI\About.lua

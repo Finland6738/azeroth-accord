@@ -136,12 +136,34 @@ function About.Build(holder, f)
 	info.purpose = c1:Add(text(c1, "Body", "text-2", t.purpose), 16)
 	info.purpose2 = c1:Add(text(c1, "Body", "text-2", t.purpose2), 8)
 
-	-- what changed with this release (Data/FirstRun.lua): the notice after an update opens here
+	-- what changed with this release (Data/ReleaseNews.lua, SPEC-04 §11.6): the title of each piece with its icon, a click on
+	-- a row and the icon at the right open the window of the news again, with the releases the addon keeps
 	local news = stackCard(page)
 	info.newsTitle = news:Add(text(news, "H2", "text-1", L["ABOUT_WHATSNEW"]), 0)
+	local release = ns.ReleaseNews and ns.ReleaseNews.Newest()
+	local function showNews() if ns.ReleaseNewsWindow then ns.ReleaseNewsWindow:OpenAll(1) end end
+	info.newsButton = Widgets.IconButton(news, { icon = "campaign", dense = true, ink = "accent-text", tooltip = L["RN_SHOW"],
+		onClick = showNews })
+	info.newsButton:SetPoint("TOPRIGHT", news, "TOPRIGHT", -12, -8)
+	info.newsVersion = Widgets.Text(news, "Small", "text-3", "RIGHT")
+	info.newsVersion:SetPoint("RIGHT", info.newsButton, "LEFT", -8, 0)
+	info.newsVersion:SetText(release and L["ABOUT_VERSION"]:format(release.version) or "")
 	info.news = {}
-	for i, key in ipairs(ns.FirstRun and ns.FirstRun.NEWS or {}) do
-		info.news[i] = news:Add(text(news, "Body", "text-2", L[key]), i == 1 and 12 or 8)
+	for i, item in ipairs(release and release.items or {}) do
+		local row = CreateFrame("Button", nil, news)
+		row:SetSize(INNER, 34)
+		Widgets.RowHover(row)
+		row.icon = Widgets.Icon(row, nil, 20, "accent-text", "ARTWORK")
+		Assets.SetIcon(row.icon, item.icon, true)
+		row.icon:SetPoint("LEFT", row, "LEFT", 4, 0)
+		row.label = Widgets.Text(row, "Body", "text-2", "LEFT")
+		row.label:SetPoint("LEFT", row.icon, "RIGHT", 12, 0)
+		row.label:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+		row.label:SetWordWrap(false)
+		row.label:SetText(L[item.title])
+		row:SetScript("OnClick", showNews)
+		row.fitWidth = setWidth
+		info.news[i] = news:Add(row, i == 1 and 8 or 0)
 	end
 
 	-- 2. who made it

@@ -83,7 +83,7 @@ that it is in the atlas without use.
 | `build` | Builds destination and build kits | `nav.build`, `notice.buildkit`, `page.build` |
 | `calendar_add_on` | Create an event | `action.EVENTS_CREATE` |
 | `calendar_month` | Calendar, events, dates; the Events destination of the rail (id `groups`, owner, 2026-12-19) | `action.LINEUP_WRITE`, `action.RH_PUSH`, `activity.events`, `home.events`, `nav.groups`, `page.events`, `profile.activity` |
-| `campaign` | Announcements, asking the whole guild, publishing; in *Find a guild* a guild that came from the realm catalogue, with the word *Catalogue* (M24.5) | `action.RECRUIT_BUTTON`, `action.SHOP_ASK_GUILD`, `find.catalog`, `notice.news`, `page.news`, `profile.publish` |
+| `campaign` | Announcements, asking the whole guild, publishing; in *Find a guild* a guild that came from the realm catalogue, with the word *Catalogue* (M24.5); the button of the Info page that shows the news of the releases again (#753) | `action.RECRUIT_BUTTON`, `action.RN_SHOW`, `action.SHOP_ASK_GUILD`, `find.catalog`, `notice.news`, `page.news`, `profile.publish` |
 | `cancel` | Cancel a request (of the bank); withdraw an application, and the *Withdrawn* state (M22.2); take a key back (M30.4) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL`, `action.KEY_TAKE_BACK` |
 | `celebration` | Community; roleplay among the guild's activities (#397) | `activity.roleplay`, `nav.community`, `page.settings:community` |
 | `chat` | Whisper, write to someone; whisper the candidate from the officers' table (M22.3) | `action.APPDESK_REPLY_SEND`, `action.APPDESK_WHISPER`, `action.NEW_WHISPER` |
@@ -158,7 +158,7 @@ that it is in the atlas without use.
 | `money_bag` | Bank rank: bag of coins (BANK-28) | — |
 | `notifications` | Notices; the *To-do* reminders (M19.14) | `action.SET_TOAST_SAMPLE`, `notice.other`, `page.actions:notices`, `todo.reminders` |
 | `notifications_off` | Mute the notices | — |
-| `open_in_new` | Open elsewhere, Detach | `action.EVENTS_OPEN_GAME`, `action.FDCP_OPEN`, `action.OPS_OPEN_GUILD`, `action.POP_OUT`, `action.REV_OPEN`, `action.TRK_OPEN` |
+| `open_in_new` | Open elsewhere, Detach; the piece of news that opens the page it talks about (#753) | `action.EVENTS_OPEN_GAME`, `action.FDCP_OPEN`, `action.OPS_OPEN_GUILD`, `action.POP_OUT`, `action.REV_OPEN`, `action.RN_OPEN`, `action.TRK_OPEN` |
 | `paid` | Coins, currencies, FDCP points | `bankmode.money`, `card.fdcp`, `overtime.gold`, `progress.currencies` |
 | `palette` | Colours, theme | — |
 | `park` | Talent trees | `page.talents` |
@@ -247,6 +247,6 @@ until the owner chooses.
 
 ## 5. The logo
 
-The **logo** of Azeroth Accord (`Media/logo_64`, `logo_256`) is not an atlas icon: it says "Azeroth Accord" and nothing else, and nothing else uses it. It is the icon of the **minimap button** and of the **broker object** (#451), of the addon list (`## IconTexture` of the TOC), of the Accord tab of the guild window, of the title bar and of the About page. The minimap button is LibDBIcon's, with the game's border: no new file.
+The **logo** of Azeroth Accord (`Media/logo_64`, `logo_256`) is not an atlas icon: it says "Azeroth Accord" and nothing else, and nothing else uses it. It is the icon of the **minimap button** and of the **broker object** (#451), of the addon list (`## IconTexture` of the TOC), of the Accord tab of the guild window, of the title bar and of the About page. The minimap button is LibDBIcon's, with the game's border: no new file. The one other use is the **news window** (#753), which draws the same logo at 10 % behind its text from one more texture, `Media/logo_news_256` (the drawing opaque, a circle with a soft edge in the alpha channel, made by `tools/make_media.py`).
 
 The **Guild Finder icon** (`Media/guild_finder_128`, `guild_finder_64`; issue #529) is neither an atlas icon nor the logo: it is the illustration supplied by the owner (a tower with three banners on dark teal, source `assets/guild-finder-icon.webp`, outside the package), cropped to a circle with a soft edge by `tools/make_media.py` so that it reads at small sizes. It says "Guild Finder: find a guild" and is used only for those who have **no guild**: it is the icon of the **Guilds** destination of the reduced rail (in place of the `groups` glyph, which stays in the table above for the guild and as the place of the badge) and the face of the **on-screen icon** without a guild ([SPEC-25 §9.4](SPEC-25-guild-discovery.md#94-the-on-screen-icon-529)). It is an image with its own colours: it is never tinted, in any theme and in any colour mode. The officers' face of the same on-screen icon is the **guild crest** in miniature (guild data, not an icon).

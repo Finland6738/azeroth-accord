@@ -10,8 +10,8 @@
 --   set the guild up (the public profile, the source of the season roster, the community switches) that this account has
 --   never opened and that the guild has not filled in. It goes when none is left, when the guild has both a public
 --   profile and a chosen roster source, or with Done. Per guild (GuildKey:Data().setupDone).
--- * FirstRun.NEWS: the 3 to 5 lines of "what is new" of the Info page (UI/About.lua). Replace them before a release
---   (docs/RELEASING.md).
+-- * The news of a release are in Data/ReleaseNews.lua, shown once by the window of UI/ReleaseNewsWindow.lua (issue #753);
+--   add a release there before tagging (docs/RELEASING.md).
 --
 --   FirstRun:Prepare()   at login: decides whether the welcome line is due and, for a new install, that nothing is new
 --   FirstRun:Greet()     says the welcome line if it is due. True when it said it.
@@ -19,7 +19,7 @@
 --   FirstRun:SetupStep() the next setup page for this officer, or nil
 -- Bus: PAGE_SEEN(key) the first time a page is opened.
 -- AUTO is false in the offline tests that do not ask for it (Tests/lib/harness.lua): then no line, no row and no
--- "what is new" notice.
+-- "what is new" window.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local FirstRun = {}
@@ -30,9 +30,6 @@ local type, ipairs = type, ipairs
 
 FirstRun.AUTO = true
 FirstRun.WELCOME_WAIT = 5   -- seconds after the login, past the first chat lines of the game
-
--- locale-key: WHATSNEW_LINE_CATALOG WHATSNEW_LINE_LISTING WHATSNEW_LINE_SEARCH WHATSNEW_LINE_FONTS WHATSNEW_LINE_MINIMAP
-FirstRun.NEWS = { "WHATSNEW_LINE_ADDONDOT", "WHATSNEW_LINE_INPUT", "WHATSNEW_LINE_ENGINE", "WHATSNEW_LINE_NEXT", "WHATSNEW_LINE_SIDEMENU" }
 
 local function config() return ns.Config and ns.Config.db and ns.Config.db.account and ns.Config or nil end
 

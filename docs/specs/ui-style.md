@@ -1298,7 +1298,7 @@ Not tried in the real client.
 
 ### 9.20 The news window (issue #753)
 
-> **Approved by the owner on 2026-12-20, with every recommended answer.** Nothing is built yet. Behaviour, texts, tests and steps: [SPEC-04 §11](SPEC-04-ui-guild-tab-shell.md#11-the-news-window-issue-753); the answers: [SPEC-10 Q307 to Q314](SPEC-10-risks-open-questions.md). No new pattern of widget: it is a `Widgets.Dialog` with rows, the same pieces as the Info page and the menus.
+> **Approved by the owner on 2026-12-20, with every recommended answer, and built** (`UI/ReleaseNewsWindow.lua`; not tried in the game yet, [the checklist](../checklists/issue-753-news-window.md)). Where the code differs from this page (the title is 18 points, not 26; the open icon has the ordinary state layer): [SPEC-04 §11.13](SPEC-04-ui-guild-tab-shell.md#1113-as-built-and-what-differs). Behaviour, texts, tests and steps: [SPEC-04 §11](SPEC-04-ui-guild-tab-shell.md#11-the-news-window-issue-753); the answers: [SPEC-10 Q307 to Q314](SPEC-10-risks-open-questions.md). No new pattern of widget: it is a `Widgets.Dialog` with rows, the same pieces as the Info page and the menus.
 
 ![The news window in the light theme Aurora (design preview)](mockups/previews/news-window-aurora.webp)
 ![The news window in the theme Accord (design preview)](mockups/previews/news-window-accord.webp)
@@ -1325,7 +1325,7 @@ At 12 % the orange of Aurora and Accord would fall to 4.47 and 4.39: 10 % is the
 ![The smallest interface size, 80 %, in Russian (design preview)](mockups/previews/news-window-smallest.webp)
 ![One release: no dots, no arrows, one icon to finish (design preview)](mockups/previews/news-window-single.webp)
 
-Not tried in the real client: the edge of the logo, its look at 10 % on the real card, the veil and the tooltips.
+Not tried in the real client: the edge of the logo, its look at 10 % on the real card, the veil and the tooltips. `Tests/test_release_news_window.lua` recomputes the table above from the texture's own pixels.
 
 ### 9.7 What is not taken from M3
 

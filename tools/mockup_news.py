@@ -1,7 +1,7 @@
 """The design previews of the news window (issue #753, docs/specs/SPEC-04-ui-guild-tab-shell.md §11): the window that opens by itself once after an
-update, with the addon's logo faded behind the text and the news of each release on a page. Proposed, not built: nothing of it is in the addon
-yet, and its texts are not in the locale tables (the English, German and Russian words of the pieces of news are drafts of this file; the
-names of the pages, the title and the version line are read from the addon's tables). Registered after the scenes of the menu of pages.
+update, with the addon's logo faded behind the text and the news of each release on a page. Built (UI/ReleaseNewsWindow.lua): the pieces of news
+are read from AzerothAccord/Data/ReleaseNews.lua and their words from the locale tables, in any of the nine languages, like every other scene.
+Registered after the scenes of the menu of pages.
 
 The window is a `Widgets.Dialog` card (surface-3, radius 28, the scrim over the game); the logo is the addon's own (`assets/logo-source.webp`),
 as a circle with a soft edge, at 10 % opacity. Every choice is an icon with a tooltip. Invented nothing but the words of the news.
@@ -10,6 +10,7 @@ as a circle with a soft edge, at 10 % opacity. Every choice is an icon with a to
 """
 import math
 import os
+import re
 import sys
 
 from mockup_lib import *  # noqa: F401,F403
@@ -18,58 +19,33 @@ from mockup_scenes import scene
 from mockup_scenes2 import symbol, scard
 from mockup_sidemenu import note, in_lang, light, icon_button, count_badge  # noqa: F401
 
-PROPOSED = "proposed, not built"
 CARD_W = 640
 LOGO_ALPHA = 0.10        # the opacity of the logo behind the text (SPEC-04 §11.7)
 LOGO_SIZE = 540          # its diameter in points; the card is 640 wide and about 470 tall
 FEATHER = 0.78           # the logo is whole up to this part of its radius, then fades out to nothing at the edge
 
-# One piece of news: the icon of what it talks about (docs/specs/ui-icons.md, nothing new), the page it opens (or None), and its words.
-# title: at most 34 characters in English, text: at most 100 (SPEC-04 §11.2); the other languages are measured against 36 and 130.
-ITEMS = {
-    "0.31.0": [
-        {"icon": "tune", "open": ("NAV_SETTINGS", "settings:settings"),
-         "title": {"enUS": "Pages in a menu at the side", "deDE": "Seiten in einem Menü an der Seite", "ruRU": "Страницы в меню сбоку"},
-         "text": {"enUS": "The pages of a section are now in a menu at the side. Prefer tabs? Settings > Appearance.",
-                  "deDE": "Die Seiten eines Bereichs stehen jetzt in einem Menü an der Seite. Lieber Tabs? Einstellungen > Aussehen.",
-                  "ruRU": "Страницы раздела теперь в меню сбоку. Нужны вкладки сверху? Настройки > Внешний вид."}},
-        {"icon": "calendar_month", "open": ("NAV_GROUPS", "groups"),
-         "title": {"enUS": "Groups is now Events", "deDE": "Aus Gruppen wird Events", "ruRU": "Группы теперь называются События"},
-         "text": {"enUS": "Same place, new name and a calendar icon. Quests, Rallies and Availability are inside.",
-                  "deDE": "Gleicher Ort, neuer Name und ein Kalendersymbol. Quests, Sammelrufe und Verfügbarkeit sind dabei.",
-                  "ruRU": "То же место, новое название и значок календаря. Внутри: задания, сборы и доступность."}},
-        {"icon": "schedule", "open": ("VIEW_AVAILABILITY", "groups:availability"),
-         "title": {"enUS": "Availability has moved", "deDE": "Verfügbarkeit ist umgezogen", "ruRU": "Доступность переехала"},
-         "text": {"enUS": "It is the last page of Events now. Raid keeps Season, Events and Raid.",
-                  "deDE": "Sie ist jetzt die letzte Seite von Events. Raid behält Saison, Events und Raid.",
-                  "ruRU": "Теперь это последняя страница раздела «События». В «Рейде» остались сезон, события и рейд."}},
-        {"icon": "list_alt", "open": ("PAGE_RECIPES", "professions"),
-         "title": {"enUS": "Lists in a narrow window", "deDE": "Listen in einem schmalen Fenster", "ruRU": "Списки в узком окне"},
-         "text": {"enUS": "In a narrow window, lists become a field in the toolbar, and each page has its card.",
-                  "deDE": "In einem schmalen Fenster werden Listen zu einem Feld in der Werkzeugleiste, und jede Seite hat ihre Karte.",
-                  "ruRU": "В узком окне списки становятся полем в панели инструментов, а у каждой страницы есть своя карточка."}},
-    ],
-    # the real news of the release before (FirstRun.NEWS of v0.30.0); only the short titles are new
-    "0.30.0": [
-        {"icon": "fiber_manual_record", "open": ("VIEW_ROSTER", "guild:roster"),
-         "title": {"enUS": "A dot in the Addon column"}, "text": {"enUS": "WHATSNEW_LINE_ADDONDOT"}},
-        {"icon": "sports_esports", "open": ("VIEW_ROSTER", "guild:roster"),
-         "title": {"enUS": "Controller or mouse"}, "text": {"enUS": "WHATSNEW_LINE_INPUT"}},
-        {"icon": "info", "open": None,
-         "title": {"enUS": "The new sync engine"}, "text": {"enUS": "WHATSNEW_LINE_ENGINE"}},
-        {"icon": "groups", "open": None,
-         "title": {"enUS": "One day, all together"}, "text": {"enUS": "WHATSNEW_LINE_NEXT"}},
-    ],
-}
-OPEN_FORMAT = {"enUS": "Open %s", "deDE": "%s öffnen", "ruRU": "Открыть: %s"}
-ARROW_TIPS = {"enUS": ("Back", "Next", "Done", "Close", "Show what is new"), "deDE": ("Zurück", "Weiter", "Fertig", "Schließen", "Neuerungen zeigen"),
-              "ruRU": ("Назад", "Далее", "Готово", "Закрыть", "Показать, что нового")}
+def load_news():
+    """The releases of AzerothAccord/Data/ReleaseNews.lua, newest first: { version: [ { icon, title, text, open, name } ] }."""
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "AzerothAccord", "Data", "ReleaseNews.lua")
+    out, current = {}, None
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            m = re.match(r'\t\{ version = "([\d.]+)"', line)
+            if m:
+                current = out.setdefault(m.group(1), [])
+                continue
+            m = re.match(r'\t\t\{ icon = "(\w+)", title = "(\w+)", text = "(\w+)"(?:, open = "([^"]+)", name = "(\w+)")? \},?$', line)
+            if m and current is not None:
+                current.append({"icon": m.group(1), "title": m.group(2), "text": m.group(3), "open": m.group(4), "name": m.group(5)})
+    return out
+
+
+ITEMS = load_news()   # one piece of news: the icon of what it talks about (docs/specs/ui-icons.md), the keys of its words, the page it opens (or None)
+VERSIONS = list(ITEMS)
 
 
 def words(item, field, lang):
-    """The English word is a locale key for the real lines of v0.30.0, a text for the drafts."""
-    text = item[field].get(lang) or item[field]["enUS"]
-    return T(text, lang=lang) if text.startswith("WHATSNEW_") else text
+    return T(item[field], lang=lang)
 
 
 def ibtn(glyph, size=40, tone="text-2", back="", filled=False, mirror=False, icon=22, extra=""):
@@ -115,7 +91,7 @@ def dots(count, on):
 def news_card(versions, page=0, lang="enUS", zoom=1.0, open_tip=None, arrow_tip=None, hover_row=None, alpha=LOGO_ALPHA, title_key="ABOUT_WHATSNEW"):
     """The window: `versions` are the releases that are due, newest first, one page each; `page` the one on the screen (from 0)."""
     version = versions[page]
-    back, nxt, done, close, _ = ARROW_TIPS.get(lang, ARROW_TIPS["enUS"])
+    back, nxt, done, close = (T(k, lang=lang) for k in ("RN_BACK", "RN_NEXT", "RN_DONE", "RN_CLOSE"))
     items = ITEMS[version]
     rows = "".join(row(item, lang, hover_row == i, i == len(items) - 1) for i, item in enumerate(items))
     pages = len(versions)
@@ -160,41 +136,42 @@ def over_game(card, zoom=1.0):
     return game() + scrim + place
 
 
-def pair(lang):
-    return OPEN_FORMAT[lang]
+def open_tip(lang, item):
+    """The tooltip of the icon that opens the page of a piece: "Open Events"."""
+    return T("RN_OPEN", T(item["name"], lang=lang), lang=lang)
 
 
-@scene("news-window", f"The news window after an update, over the game: the logo faded behind the text, the news of 0.31.0 on its page, dots and an arrow for the release before ({PROPOSED})")
+@scene("news-window", f"The news window after an update, over the game: the logo faded behind the text, the news of 0.31.0 on its page, dots and an arrow for the release before")
 def s_window():
-    return light(over_game(news_card(["0.31.0", "0.30.0"], 0, open_tip=(1, pair("enUS") % T("NAV_GROUPS")), hover_row=1)))
+    return light(over_game(news_card(["0.31.0", "0.30.0"], 0, open_tip=(1, open_tip("enUS", ITEMS["0.31.0"][1])), hover_row=1)))
 
 
-@scene("news-window-page-2", f"The second page: the news of the release before, 0.30.0, that this player skipped ({PROPOSED})")
+@scene("news-window-page-2", f"The second page: the news of the release before, 0.30.0, that this player skipped")
 def s_page2():
-    return light(over_game(news_card(["0.31.0", "0.30.0"], 1, arrow_tip=("Back", 62))))
+    return light(over_game(news_card(["0.31.0", "0.30.0"], 1, arrow_tip=(T("RN_BACK"), 62))))
 
 
-@scene("news-window-single", f"A player who updates one release at a time: one page, no dots, no arrows, one icon to finish ({PROPOSED})")
+@scene("news-window-single", f"A player who updates one release at a time: one page, no dots, no arrows, one icon to finish")
 def s_single():
-    return light(over_game(news_card(["0.31.0"], 0, arrow_tip=("Done", 14))))
+    return light(over_game(news_card(["0.31.0"], 0, arrow_tip=(T("RN_DONE"), 14))))
 
 
-@scene("news-window-aurora", f"The news window in the light theme Aurora: the logo at the same 10 %, the text keeps its contrast ({PROPOSED})", theme="aurora")
+@scene("news-window-aurora", f"The news window in the light theme Aurora: the logo at the same 10 %, the text keeps its contrast", theme="aurora")
 def s_aurora():
     return light(over_game(news_card(["0.31.0", "0.30.0"], 0)))
 
 
-@scene("news-window-accord", f"The news window in the theme Accord ({PROPOSED})", theme="accord")
+@scene("news-window-accord", f"The news window in the theme Accord", theme="accord")
 def s_accord():
     return light(over_game(news_card(["0.31.0", "0.30.0"], 0)))
 
 
-@scene("news-window-german", f"The longest texts: the same page in German; every line fits in at most two lines ({PROPOSED})")
+@scene("news-window-german", f"The longest texts: the same page in German; every line fits in at most two lines")
 def s_german():
-    return light(over_game(news_card(["0.31.0", "0.30.0"], 0, lang="deDE", open_tip=(1, pair("deDE") % T("NAV_GROUPS", lang="deDE")), hover_row=1)))
+    return light(over_game(news_card(["0.31.0", "0.30.0"], 0, lang="deDE", open_tip=(1, open_tip("deDE", ITEMS["0.31.0"][1])), hover_row=1)))
 
 
-@scene("news-window-smallest", f"The smallest interface size, 80 %: Russian, the longest words in Cyrillic ({PROPOSED})")
+@scene("news-window-smallest", f"The smallest interface size, 80 %: Russian, the longest words in Cyrillic")
 def s_smallest():
     plate = ('<div style="position:absolute;left:16px;top:16px;width:520px;padding:12px 16px;border-radius:12px;background:var(--surface-1);font:400 13px/1.45 var(--body);color:var(--text-2)">'
              '<b style="display:block;font:600 14px/1.3 var(--body);color:var(--text-1);margin-bottom:4px">The smallest size</b>'
@@ -208,13 +185,13 @@ def about_news(lang="enUS", tip=False):
     rows = "".join(f'<div style="display:flex;align-items:center;gap:12px;height:34px;color:var(--text-2)"><span style="color:var(--accent-text);display:inline-flex">{symbol(i["icon"], True, 20)}</span>'
                    f'<span style="flex:1;font:500 13px/1 var(--body)">{esc(words(i, "title", lang))}</span></div>' for i in items)
     button = ibtn("campaign", 32, "accent-text", "background:color-mix(in srgb, var(--accent-text) 16%, transparent);" if tip else "", icon=20)
-    tipbox = tooltip(ARROW_TIPS[lang][4], "right:0;top:44px") if tip else ""
+    tipbox = tooltip(T("RN_SHOW", lang=lang), "right:0;top:44px") if tip else ""
     head = (f'<div style="display:flex;align-items:center"><h2 style="flex:1;font-size:15px">{esc(T("ABOUT_WHATSNEW", lang=lang))}</h2>'
             f'<span class="small muted" style="margin-right:10px">{esc(T("ABOUT_VERSION", "0.31.0", lang=lang))}</span>{button}</div>')
     return scard(f'<div style="position:relative">{head}<div style="margin-top:10px">{rows}</div>{tipbox}</div>')
 
 
-@scene("news-about", f"Settings, Info: the news of the running release as a short list of titles, and one icon that opens the window again ({PROPOSED})")
+@scene("news-about", f"Settings, Info: the news of the running release as a short list of titles, and one icon that opens the window again")
 def s_about():
     cards = [c.replace("Version 0.12.0", "Version 0.31.0") for c in lib_about_cards()]
     page = (f'<div class="rel"><div style="position:absolute;left:0;top:0;bottom:0;overflow:hidden;width:520px">{cards[0]}{about_news(tip=True)}{cards[1]}</div></div>')

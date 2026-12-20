@@ -47,6 +47,8 @@ Assets.textures = {
 Assets.logos = {
 	logo_256     = { path = "Interface\\AddOns\\AzerothAccord\\Media\\logo_256.tga",         w = 256, h = 256 },
 	logo_64      = { path = "Interface\\AddOns\\AzerothAccord\\Media\\logo_64.tga",          w = 64,  h = 64 },
+	-- the same drawing for the news window (issue #753): a circle with a soft edge in the alpha channel, drawn at 10 %
+	logo_news_256 = { path = "Interface\\AddOns\\AzerothAccord\\Media\\logo_news_256.tga",  w = 256, h = 256 },
 	-- the Guild Finder artwork (supplied by the owner, issue #529), cut to a circle: the Guilds destination of the
 	-- guild-less rail and the guild-less floating icon (UI/FloatIcon.lua; docs/specs/ui-icons.md §5)
 	guild_finder_128 = { path = "Interface\\AddOns\\AzerothAccord\\Media\\guild_finder_128.tga", w = 128, h = 128 },
@@ -290,7 +292,7 @@ Assets.ACTIONS = {
 	{ "event_available", "EVENTS_SIGN_UP RALLY_COMING" },
 	{ "help", "EVENTS_TENTATIVE" },
 	{ "event_busy", "EVENTS_DECLINE RALLY_NOT_COMING" },
-	{ "open_in_new", "EVENTS_OPEN_GAME FDCP_OPEN POP_OUT OPS_OPEN_GUILD TRK_OPEN REV_OPEN" },
+	{ "open_in_new", "EVENTS_OPEN_GAME FDCP_OPEN POP_OUT OPS_OPEN_GUILD TRK_OPEN REV_OPEN RN_OPEN" },
 	{ "close_fullscreen", "POP_IN" },
 	{ "how_to_vote", "POLL_VOTE" },
 	-- the quick actions of the Action Center (issue #490) say what their page's button says
@@ -325,7 +327,7 @@ Assets.ACTIONS = {
 	{ "person", "BANKREQ_ONLY_MINE KEY_IS_MINE" },
 	{ "inventory_2", "BANKREQ_SHOW_CLOSED ORD_SHOW_CLOSED TODO_SHOW_DONE" },
 	{ "location_on", "RALLY_CALL" },
-	{ "campaign", "SHOP_ASK_GUILD RECRUIT_BUTTON" },
+	{ "campaign", "SHOP_ASK_GUILD RECRUIT_BUTTON RN_SHOW" },
 	{ "account_balance", "SHOP_ASK_BANK" },
 	{ "manage_search", "SHOP_SCAN" },
 	{ "gavel", "AUC_START_BUTTON" },

@@ -14,8 +14,9 @@
 --   Updates:Newer()        the newest release NEEDED accounts of the guild run, when higher than the own one, or nil
 --   Updates:Latest()       the newest release this client knows, its own included, or nil
 --   Updates:Check()        posts the notices not given yet. Returns how many.
---   Updates:WhatsNew()     posts "what is new" once after the player updated (issue #451). True when it did.
+--   Updates:WhatsNew()     asks for the window of the news once after the player updated (issue #451, #753). True when it did.
 --   Updates:MarkSeen()     the news of the running release are known (account.seenVersion)
+--   Updates.Running()      the release the news belong to, as a number, or nil
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Updates = {}
@@ -61,6 +62,7 @@ local function newsRelease()
 	if type(text) ~= "string" then return nil end
 	return Updates.Number((text:gsub("%+dev$", "")))
 end
+Updates.Running = newsRelease
 
 -- Remembers that this account knows the news of the running release.
 function Updates:MarkSeen()
@@ -69,17 +71,29 @@ function Updates:MarkSeen()
 	return ns.Config:Set("account.seenVersion", Updates.Text(mine))
 end
 
--- "What is new" (issue #451, review U-02): once after the running release became higher than the last one seen, a notice
--- that opens Settings > Info. A new install has seen its own (Data/FirstRun.lua). Returns true when it posted it.
+-- "What is new" (issue #451, review U-02; the window of issue #753, SPEC-04 §11): once after the running release became
+-- higher than the last one seen, the window of the news opens (UI/ReleaseNewsWindow.lua), when the player is quiet. A new
+-- install has seen its own (Data/FirstRun.lua). The switch "Tell me what is new after an update" governs it: off, nothing
+-- opens and the release is marked seen, the news stay in the Info page. A release with nothing to tell, or no news in the
+-- data for this one, is marked seen too. Returns true when it asked for the window. Called by every check of the notices,
+-- so what it does before the answer is a few comparisons.
 function Updates:WhatsNew()
-	local F, N, C = ns.FirstRun, ns.Notify, ns.Config
-	if not (F and F.AUTO and N and N.Enabled() and C and C:Get("account.welcome") ~= nil) then return false end
+	local F, N, C, R = ns.FirstRun, ns.Notify, ns.Config, ns.ReleaseNews
+	if not (F and F.AUTO and N and N.Enabled() and C and R and C:Get("account.welcome") ~= nil) then return false end
 	if ns.Demo and ns.Demo:IsActive() then return false end
 	local mine = newsRelease()
-	if not mine or mine <= (Updates.Number(C:Get("account.seenVersion")) or 0) then return false end
-	if not N:Post(Updates.MODULE, "whatsnew", { key = "whatsnew", text = "WHATSNEW_NOTE" }) then return false end
-	self:MarkSeen()
-	return true
+	local seen = Updates.Number(C:Get("account.seenVersion")) or 0
+	if not mine or mine <= seen then return false end
+	if not N:Wanted(Updates.MODULE, "whatsnew") then
+		self:MarkSeen()
+		return false
+	end
+	local due = R.Due(seen, mine)
+	if #due == 0 then
+		self:MarkSeen()
+		return false
+	end
+	return ns.ReleaseNewsWindow ~= nil and ns.ReleaseNewsWindow:Request(due) or false
 end
 
 -- The newest release NEEDED accounts of the guild, not the own one, run, when higher than `mine`; else nil.
@@ -148,7 +162,8 @@ if ns.Notify then
 		-- the Info page, where the version and the download route are (UI-10: "settings:about" was no page)
 		open = function() if ns.Shell then ns.Shell:OpenView("settings:" .. (ns.About and ns.About.PAGE_ID or "info")) end end,
 		kinds = { { id = "new", level = "normal", off = "SET_NOTICE_UPDATE", group = "UPDATE_NOTICE_MANY" },
-			{ id = "whatsnew", level = "normal", off = "SET_NOTICE_WHATSNEW", group = "WHATSNEW_NOTICE_MANY" } } })
+			-- no notice of this kind is posted any more: the switch governs the window of the news (SPEC-04 §11.5)
+			{ id = "whatsnew", level = "normal", off = "SET_NOTICE_WHATSNEW" } } })
 end
 
 if ns.addon then

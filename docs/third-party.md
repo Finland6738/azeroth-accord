@@ -90,8 +90,8 @@ that the theme tints. GPL-3.0 like the code.
 
 ## The logos
 
-- **Azeroth Accord logo** (`Media/logo_256.tga`, `Media/logo_64.tga`): made from `assets/logo-source.webp`, the addon's own
-  logo, supplied by the repository owner. It is the icon of the AddOn Compartment and of the window. The GPL-3.0 of the code
+- **Azeroth Accord logo** (`Media/logo_256.tga`, `Media/logo_64.tga`, `Media/logo_news_256.tga`): made from `assets/logo-source.webp`, the addon's own
+  logo, supplied by the repository owner. It is the icon of the AddOn Compartment and of the window; `logo_news_256` is the same drawing with a soft circle in its alpha channel, drawn faintly behind the text of the news window. The GPL-3.0 of the code
   does not by itself grant a right to use the logo for another purpose.
 - **Guild Finder artwork** (`Media/guild_finder_128.tga`, `Media/guild_finder_64.tga`): made from
   `assets/guild-finder-icon.webp` (a tower with three banners on dark teal), **artwork supplied by the repository owner**
