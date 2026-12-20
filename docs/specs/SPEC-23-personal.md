@@ -65,6 +65,8 @@ View `characters` (`UI/MyCharacters.lua`), data from `Data/MyCharacters.lua`.
 | *Guild* | the name from the guild key; *No guild* for `""`; "?" until it is known | name (without guild at the bottom) |
 | *Gold* | the `money` part like the bank (`12g 34s 56c`) | copper |
 | *Bags* | the `slots` part: free slots / all, bags 0–5 | free slots |
+| *Bank* | free slots / all slots of the character's own bank (not the account bank), kept with the `bank` part by `Data/Inventory.lua` (`bankFree`, `bankSlots`, read with `bankAt`) and shown with the age colour of §5; **never read says *Never read*, never 0** (#514) | free slots |
+| *Mail* | the age of the last reading of the mailbox (`mailAt`): "3 days ago", *Never read* until the mailbox was opened with that character (#514) | time |
 | *Professions* | the `profs` part ("Alchemy 250 (84) · Herbalism 300"): in parentheses the recipes read (`recipes` part) | level of the first |
 | *Rested* | the `rest` part in % of a level; "~" when it is an estimate; "(inn)" if it was resting; *Max level* at the maximum level | % |
 | *Last seen* | `seen`; *Logged in* for the connected character | time |

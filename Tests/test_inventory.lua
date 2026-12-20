@@ -102,6 +102,18 @@ describe("the bags, the bank and an alt (the criterion of M13.4)", function()
 		eq(I():Count(LINEN).bank, 30)
 	end)
 
+	it("keeps the free slots of the bank with its reading, and never 0 for a bank never read (#514)", function()
+		Mock.Advance(2)
+		isNil((I():BankSpace(ME)), "never read: no value, not 0 free")
+		Mock.containers.OpenBank()
+		local free, total, at = I():BankSpace(ME)
+		eq(total, 16, "one tab with 16 slots"); eq(free, 15, "one item in it"); truthy(at)
+		Mock.containers.CloseBank()
+		Mock.containers.Set(6, {})
+		Mock.containers.Changed(); Mock.Advance(1)
+		eq((I():BankSpace(ME)), 15, "closed: stays as last read")
+	end)
+
 	it("the bank's single container when no tab has slots", function()
 		Mock.containers.bags[6] = nil
 		Mock.containers.Set(-2, { { WOOL, 7 } })

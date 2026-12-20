@@ -143,6 +143,7 @@ frFR = {
 	VIEW_KUDOS = true, VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 deDE = {
+	MYCH_COL_BANK = true,   -- #514: "Bank" in German too
 	ADDON_TIP_VERSION = true,   -- "Version %s": the same word
 	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true, REVF_CODE = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too

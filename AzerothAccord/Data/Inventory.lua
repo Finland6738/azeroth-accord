@@ -5,6 +5,7 @@
 -- Config.db.account.inventory once, at the first read, in M19.3: SPEC-23 §3.1, Q107. The demo keeps its invented one in
 -- the copy of the account table, as before; a Personal file from a newer Accord, read-only, leaves it in the account file)
 --   [realm key][GUID] = { name, faction, bags = { [item] = n }, bank = { [item] = n },
+--     bankFree, bankSlots (free and all slots of the character's bank, read with it, #514),
 --     mail = { { i = item, n, x = server time the message expires } }, mailMoney = { { c = copper, x } }, worn = { [slot] = item }, bagsAt, bankAt, mailAt,
 --     wornAt, mailPartial }
 -- inventory["*"] = { bank = { [item] = n }, bankAt }: the account bank (Accountbanktab), when the client
@@ -215,7 +216,8 @@ function Inv:ReadBank(leaving)
 	if not e then return false end
 	local C = compat().Container
 	local counts, used = C.Count(C.BANK_TABS)
-	if used == 0 then counts, used = C.Count({ C.BANK }) end
+	local space = C.BANK_TABS
+	if used == 0 then counts, used = C.Count({ C.BANK }) space = { C.BANK } end
 	if used == 0 then
 		-- no bank container has slots: the game has not loaded the bank yet. Keep the last read; try again soon.
 		state.bankUnloaded = state.bankUnloaded + 1
@@ -224,7 +226,9 @@ function Inv:ReadBank(leaving)
 	end
 	if gone(leaving, counts, e.bank) then return false end
 	local changed = not same(e.bank, counts)
-	e.bank, e.bankAt = counts, now()
+	local free, total = C.Space(space)   -- the free slots of the character's own bank (#514)
+	if e.bankFree ~= free or e.bankSlots ~= total then changed = true end
+	e.bank, e.bankAt, e.bankFree, e.bankSlots = counts, now(), free, total
 	if ns.Diary then ns.Diary:Items(guid, "bank", counts) end
 	local shared, sharedUsed = C.Count(C.ACCOUNT_TABS)
 	if sharedUsed == 0 then shared, sharedUsed = C.Count({ C.ACCOUNT }) end
@@ -512,6 +516,14 @@ end
 function Inv:PartAt(guid, part)
 	local e, field = entryOf(guid), PART_AT[part]
 	return e and field and type(e[field]) == "number" and e[field] or nil
+end
+
+-- free, total slots of the character's bank and when they were read; nil when the bank was never read (or read before
+-- Accord kept the slots): "never read" is not 0 free (#514).
+function Inv:BankSpace(guid)
+	local e = entryOf(guid)
+	if not e or type(e.bankAt) ~= "number" or type(e.bankFree) ~= "number" or type(e.bankSlots) ~= "number" then return nil end
+	return e.bankFree, e.bankSlots, e.bankAt
 end
 
 function Inv:Forget(guid)

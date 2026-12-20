@@ -27,6 +27,8 @@ One row per character:
 | **Level**, **Faction**, **Realm**, **Guild** | as the game gave them at the last login; *No guild* when it has none |
 | **Gold** | the gold of the last read |
 | **Bags** | free slots / all slots of the bags |
+| **Bank** | free slots / all slots of the character's own bank, as of the last time you opened the bank with it; *Never read* until then (never "0 free") |
+| **Mail** | how long ago you last opened the mailbox with this character; *Never read* until then |
 | **Professions** | each profession with its level, and in brackets the number of recipes read from its window |
 | **Rested** | the rested experience in % of a level; *~* when Accord estimates it from the time since the last login, *(inn)* when it was resting |
 | **Last seen** | when it last played; *Logged in* for yourself |

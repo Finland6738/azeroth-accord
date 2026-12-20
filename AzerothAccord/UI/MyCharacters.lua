@@ -7,7 +7,7 @@
 -- tooltip of a row gives the age of every part with what to do for one never read. A click selects a row: Hide (Show
 -- for a hidden one) and Delete (a second click confirms; never the logged-in character) act on it; the chip Show hidden
 -- lists the hidden ones too. Everything here stays on this computer (SPEC-23 PER-01).
---   View.NameText(row), .LevelText, .FactionText, .GuildText, .GoldText, .BagsText, .ProfsText, .RestText, .SeenText
+--   View.NameText(row), .LevelText, .FactionText, .GuildText, .GoldText, .BagsText, .BankText, .MailText, .ProfsText, .RestText, .SeenText
 --   View.AgeToken(at, t)      "warn" older than 7 days, "text-3" never read, else nil
 --   View.TipLines(row)        the tooltip: race and class, then each part with its age
 --   View.TotalText(rows)      "Total: 12g 34s · 3 characters"
@@ -81,6 +81,18 @@ end
 function View.BagsText(row)
 	if type(row.slots) ~= "number" then return L["MYCH_NEVER"] end
 	return L["MYCH_BAGS"]:format(row.free or 0, row.slots)
+end
+
+-- The bank is read only when it is opened: never read says so, it is never 0 free (#514).
+function View.BankText(row)
+	if type(row.bankSlots) ~= "number" then return L["MYCH_NEVER"] end
+	return L["MYCH_BAGS"]:format(row.bankFree or 0, row.bankSlots)
+end
+
+-- How old the last reading of the mailbox is; the mail is read only when the mailbox is opened (#514).
+function View.MailText(row, t)
+	if type(row.mailAt) ~= "number" then return L["MYCH_NEVER"] end
+	return age(row.mailAt, t)
 end
 
 -- "Alchemy 250 (84) · Herbalism 300": the recipes read in brackets; secondary professions after the primary ones.
@@ -276,6 +288,10 @@ local function columns()
 			value = function(r) return r.money end, token = aged(function(r) return r.moneyAt end, "text-1") }),
 		col("bags", "MYCH_COL_BAGS", { width = 64, align = "RIGHT", mono = true, text = View.BagsText,
 			value = function(r) return r.free end, token = aged(function(r) return r.slotsAt end, "text-2") }),
+		col("bank", "MYCH_COL_BANK", { width = 64, align = "RIGHT", mono = true, text = View.BankText,
+			value = function(r) return r.bankFree end, token = aged(function(r) return r.bankAt end, "text-2") }),
+		col("mail", "MYCH_COL_MAIL", { width = 84, text = function(r) return View.MailText(r) end,
+			value = function(r) return r.mailAt end, token = aged(function(r) return r.mailAt end, "text-2") }),
 		col("profs", "MYCH_COL_PROFS", { flex = 1.6, text = function(r) return View.ProfsText(r) end,
 			value = function(r) return r.profs and r.profs[1] and r.profs[1].rank end,
 			token = aged(function(r) return r.profsAt end, "text-2") }),

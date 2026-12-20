@@ -2103,6 +2103,20 @@ function Container.BagSpace()
 	return free, total
 end
 
+-- free, total slots of some bags and how many of them had slots (#514: the free slots of the bank).
+function Container.Space(bags)
+	local free, total, used = 0, 0, 0
+	for _, bag in ipairs(bags) do
+		local slots = Container.Slots(bag)
+		if slots > 0 then
+			used = used + 1
+			total = total + slots
+			free = free + math.min(slots, Container.FreeSlots(bag))
+		end
+	end
+	return free, total, used
+end
+
 -- { [itemID] = n } of some bags, and how many of them had slots.
 function Container.Count(bags, into)
 	local out, used = into or {}, 0

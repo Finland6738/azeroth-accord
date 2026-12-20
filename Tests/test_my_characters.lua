@@ -243,6 +243,21 @@ describe("the page", function()
 		eq(V().SeenText(row), "10 d ago")
 	end)
 
+	it("says the bank and the mail were never read, then shows the free bank slots and the age of the mail (#514)", function()
+		Mock.Advance(5)
+		local row = byGUID(My():Rows())[ME]
+		eq(V().BankText(row), "Never read", "never 0 free")
+		eq(V().MailText(row), "Never read")
+		Mock.containers.Set(6, { { 2589, 1 } })
+		Mock.containers.OpenBank()
+		Mock.containers.CloseBank()
+		Mock.Advance(3 * DAY)
+		row = byGUID(My():Rows())[ME]
+		eq(V().BankText(row), "15/16")
+		truthy(row.bankAt)
+		isNil(row.mailAt, "the mail was never opened")
+	end)
+
 	it("estimates the rest of a character not logged in", function()
 		Mock.Advance(5)
 		asHorde(10)
@@ -270,7 +285,7 @@ describe("the page", function()
 		eq(tbl:GetData()[1].guid, ME)
 		tbl:SortBy("gold", false)
 		eq(tbl:GetData()[1].guid, HORDE)
-		for _, id in ipairs({ "name", "level", "faction", "realm", "guild", "bags", "profs", "rest", "seen" }) do
+		for _, id in ipairs({ "name", "level", "faction", "realm", "guild", "bags", "bank", "mail", "profs", "rest", "seen" }) do
 			tbl:SortBy(id, false)
 		end
 		eq(#Mock.errors, 0)
