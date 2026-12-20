@@ -13,7 +13,7 @@ Members read them, copy the talent code and see which recommended items they alr
 
 ## The Builds destination
 
-Open it with the **Builds** icon of the rail (a wrench, after Community), or with `/accord builds`, which opens *Talent trees*. It has five pages, as tabs: **Builds**, **Talent trees**, **Equipment**, **Stats** and **Guides**.
+Open it with the **Builds** icon of the rail (a wrench, after Community), or with `/accord builds`, which opens *Talent trees*. It has five pages, in the menu at the left: **Builds**, **Talent trees**, **Equipment**, **Stats** and **Guides**.
 
 All five share one choice, kept until you log out:
 

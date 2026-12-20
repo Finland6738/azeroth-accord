@@ -34,13 +34,10 @@ def rail_builds():
 
 
 def builds_window(page, body):
-    """The standalone window on a page of the Builds destination: the row has the destination's name and its five tabs."""
-    tabs = '<div class="dest">Builds</div>' + "".join(f'<div class="tab{" on" if p == page else ""}">{esc(label)}</div>' for p, label in PAGES)
-    top = (f'<div class="tbar">{logo(30)}<span class="ttl">{esc(T("WINDOW_TITLE"))}</span><span class="sub">{esc(status_text(9, 2))}</span><span class="grow"></span>'
-           f'{btn(T("POP_IN"), "text", dense=True)}<span class="xbtn">{lib._X}</span></div>')
-    wide = "<style>.win { left: 20px; top: 20px; width: 1160px; height: 680px; }</style>"
-    return (f'{wide}<div class="win">{top}<div class="inner"><div class="pn">{rail_builds()}<div class="tabbar">{tabs}</div>'
-            f'<div class="pbody" style="bottom:16px"><div class="rel">{body}</div></div></div></div></div>')
+    """The standalone window on a page of the Builds destination: the menu of its five pages at the side, open (issue #755)."""
+    import mockup_sidemenu as sm
+    card = f'<div style="position:absolute;inset:0;overflow:hidden"><div class="rel">{body}</div></div>'
+    return sm.window(1380, 720, "build", sm.open_menu(sm.BUILDS, page), sm.page_bar(T("NAV_BUILD"), dict((p, T(k)) for p, k, _ in sm.BUILDS[0][1])[page], width=240), card, zoom=0.85)   # the default width, drawn smaller
 
 
 CLASS_COUNTS = {"WARRIOR": 7, "PALADIN": 5, "HUNTER": 3, "ROGUE": 4, "PRIEST": 6, "SHAMAN": 2, "MAGE": 5, "WARLOCK": 0, "DRUID": 6}

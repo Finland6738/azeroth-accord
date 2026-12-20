@@ -84,7 +84,7 @@ Other ways to open the window:
 - a **key binding**: *Options → Keybindings → AddOns → Azeroth Accord*, "Open or close Azeroth Accord";
 - the **Accord tab** of the guild window, then **Pop out** for the larger window; **Guild window**, in the title bar of that window, takes you back to the game's guild window.
 
-`/accord <view>` opens the window on that view's tab (or switches the tab, if the panel is already open in the guild window). Esc closes the window.
+`/accord <view>` opens the window on that view's page (or switches the page, if the panel is already open in the guild window). Esc closes the window.
 
 ## Demo mode
 

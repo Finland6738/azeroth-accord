@@ -15,7 +15,7 @@
 | I want to… | Read |
 |---|---|
 | Install the addon | [Installation](Installation) |
-| Find my way around | [Interface Tour](Interface-Tour) |
+| Find my way around, or put the pages back in a row at the top *(new)* | [Interface Tour](Interface-Tour) |
 | See what waits for me (from `v0.9.0`) | [Action Center](Action-Center) |
 | Find or create a guild group (from `v0.9.0`; simple like the game's from `v0.18.0`) | [Groups](Groups) |
 | See the quests your guildmates have (from `v0.16.0`) | [Quests](Quests) |

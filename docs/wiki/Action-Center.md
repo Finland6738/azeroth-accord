@@ -17,13 +17,13 @@ It keeps nothing of its own and decides nothing for you. Every line is read from
 | *… has your … ready* and *Confirm the delivery of …* *(from `v0.13.0`)* | the buyer when it is ready; whoever still has to confirm | the order in **Orders** | the delivery is confirmed or the order closes |
 | *Your order was declined: …* and *Your order expired: …* *(from `v0.13.0`)* | the buyer, once | the order in **Orders** | you press **Done** |
 | *Open your … window once* *(from `v0.15.0`)* | you, for each of your main professions whose recipes Accord has never read | the game's profession window, when the game allows it | you open that profession window once, or press **Done** |
-| *3 promotions to do in the game* (also demotions, removals and notes) | officers and the Guild Master | the **Queue** page of the [Officers tab](Guild-Roster) | nothing of that kind is left in the queue |
+| *3 promotions to do in the game* (also demotions, removals and notes) | officers and the Guild Master | the **Queue** page of **Officers** (*Open work*, [Guild Roster](Guild-Roster)) | nothing of that kind is left in the queue |
 | *… is back (away until …)* | officers and the Guild Master, from the return day to three days after | the **Inactive** page | three days after the return |
 | *Your absence ends on …* | you, within three days of the end | the **Absence** card of [Settings](Settings) | after the return |
 | *… wants to join as …* | you, as the leader of a [group](Groups) | your group's requests, on the right half of the Groups page | you accept or decline, or the group closes |
 | *PvP rally: …* and *World rally: …* *(from `v0.10.0`)* | everybody, while the [rally](Events) is open | the **Rallies** page of Events | the rally ends or is closed |
 | *Vote: …* *(from `v0.14.0`)* | everybody who has not voted an open [poll](Polls) | the poll in **Polls** | you vote, or the poll closes |
-| *Trial of … ended on …: decide* and *… left the guild during the trial* *(from `v0.12.0`)* | officers and the Guild Master, from the end day | the **Trials** page of the [Officers tab](Guild-Roster), on that trial | an officer closes or extends the trial |
+| *Trial of … ended on …: decide* and *… left the guild during the trial* *(from `v0.12.0`)* | officers and the Guild Master, from the end day | the **Trials** page of **Officers** (*Recruitment*, [Guild Roster](Guild-Roster)), on that trial | an officer closes or extends the trial |
 | *Welcome checklist: 2 of 4 done* *(from `v0.12.0`)* | you, as a new member | the [welcome checklist](#welcome-checklist), on top of the same page | every item is done, you press **Dismiss**, or 30 days after you joined |
 | *Guild applications waiting for an answer: 2* *(next version)* | officers and the Guild Master, while applications wait | the **Applications** page of the Officers destination ([Guild applications](Guild-Applications)) | no application waits any more |
 | *3 members still use the old version of Accord* *(from `v0.25.0`)* | officers and the Guild Master, while guildmates are heard on the old sync protocol in this session; the names are in the line, and one notice comes when the first of them are heard (again only when more are) | the Action Center itself: tell them to update | they update (their next message uses the new protocol), or `/accord sync reset` |
@@ -79,7 +79,7 @@ Each line has the icon of the module it comes from, and before it a mark for its
 - **To do** (a triangle in the accent colour): it is your turn;
 - **Reminder** (no mark): you are waiting for others, or it is just worth remembering.
 
-The most urgent come first; among equals, what has been waiting longest. The number on the tab counts the lines that are **Now** or **To do**, and the tooltip of the addon in the AddOn Compartment says *Action Center: N to do*.
+The most urgent come first; among equals, what has been waiting longest. The number on the page (and on a closed category that hides it) counts the lines that are **Now** or **To do**, and the tooltip of the addon in the AddOn Compartment says *Action Center: N to do*.
 
 The chips on top show **All** lines or those of one kind: *Groups*, *Bank*, *Crafting*, *Orders* (from `v0.13.0`), *Polls* (from `v0.14.0`), *Officers and absences* (and *Rallies*, from `v0.10.0`). When one kind has more than 50 lines, a last line says *and N more*; the list holds at most 200. With nothing to show it says *Nothing waits for you.*
 

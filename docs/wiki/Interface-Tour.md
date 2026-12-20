@@ -4,9 +4,9 @@
 
 Open the guild window (default key `J`). Under the four tabs of the game (Chat, Roster, Guild Benefits, Guild Info) there is a fifth one with the Accord logo: **Accord**. Its tooltip says *Azeroth Accord*.
 
-![The guild window with the Accord tab selected: a fifth tab under the game's four, the panel with the navigation rail at the left, the Guild row of pages at the top, the filters and the Roster](../specs/mockups/previews/accord-tab-roster.webp)
+![The guild window with the Accord tab selected: a fifth tab under the game's four, the panel with the navigation rail at the left, the Guild row at the top with the menu of pages under it, the filters and the Roster](../specs/mockups/previews/accord-tab-roster.webp)
 
-![The same screen with numbered notes: the tab, the sync state, the navigation, the filters, the sortable columns, a row, and Pop out](../specs/mockups/img/01-accord-tab.webp)
+![The same screen with numbered notes: the tab, the sync state, the navigation and the menu of pages, the filters, the sortable columns, a row, and Pop out](../specs/mockups/img/01-accord-tab.webp)
 
 *Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items, because the addon has not been run in the game yet ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
 
@@ -28,31 +28,34 @@ At the first login with Accord one line in the chat tells you the ways in: this 
 The panel has **two levels of navigation**, the same in the guild window and in the standalone window *(from `v0.13.0`)*:
 
 - **The rail** down the left side: one icon per place of the addon. Point at an icon and its name shows beside it, in the icon's colour (*Settings → Appearance → Names in the side bar* writes the names under the icons instead). Click an icon to go there. With the icons alone they sit closer together than with their names. The open one has its icon filled and in the accent colour of the theme (orange in Nebula, blue in Aurora, gold in Accord); a soft rounded shape shows only behind the icon under your mouse. An icon carries a small red number when something waits there (the bank requests on *Economy*, the things to do on *Home*). **Settings** is at the bottom. Officers and the Guild Master also have **Officers**; members do not see that icon.
-- *(new)* The pages of each place are in **a menu at its left**, with their names: *Settings → Appearance → Pages of a section* puts them back in a row at the top, as icons with the name under your mouse. The arrow before the place's name closes the menu to icons and opens it again. The rest of this page still describes and shows the tabs at the top as they were.
-- **One row of tabs** at the top of each place: its name first, then one tab per page, each with an icon (filled on the open page; a narrow window drops the icons before it hides tabs); the open page is bright with a short line under it, which slides to the tab you click. A place with a single page shows only its name. At the right end of the row, always in the same place, the **?** button says in a sentence what the open page is for (point at it or click it); the **Search** box, on the pages that have one, is just left of it. Inside a page there is never a second row of tabs: what you see in it is chosen with the filters or a **Show** menu (for example the Market's Wishlist, Demand, Board…). The Bank, the Reputation and the Recipes and Levelling pages of Professions are the exceptions: the Bank's Tabs, Requests, Inbox…, the Reputation's Likes, Social… and the professions are a menu at the left of the page (icons only in the guild window and in a narrow window; for the professions of Recipes and Levelling, the characters of the Diary and the steps of the public profile it is a field at the top of the page instead).
-- A tab with a small **dot** is a page you have never opened; the dot goes the first time you open it. A tab behind *More* says *(new)* in its menu.
-- The page you opened last is remembered for each character, and the rail opens each place on the page you left it on.
+- *(new)* The pages of each place are in **a menu at its left**, with their icons and names (*Settings → Appearance → Pages of a section*: **At the side**, the default, or **At the top**). A place with many pages groups them under headings, the **categories**: click a heading to close or open it, and a closed one still shows the page you have open. Personal has *Characters*, *History* and *Players*; Community has *Guild life* and *Games*; Officers has *Open work*, *Members* and *Recruitment*; the other places have no headings.
+- *(new)* **The row at the top** says where you are: an arrow, the name of the place and the name of the open page. The arrow **closes the menu to icons** and opens it again (it remembers this for each place). In a wide window (the standalone window opens at 1600 × 720) the menu stays open. In a narrower one, and always in the guild window, the menu is **icons only**, a thin line between the categories and the name in the tooltip, and the arrow opens it **over the page**: it closes when you choose a page, with **Esc**, or with a click beside it. A page with views of its own (the Bank's Tabs, Requests, Inbox…, the Reputation's Likes, Social…, Progress, Over time, Played with, To-do, the Market's Wishlist, Demand and Board) shows them in the menu **under the open page**.
+- *(new)* While the menu is open, every page sits on **a soft card**. In a narrow page (under about 700 points, and in the guild window) the lists of **Recipes**, **Levelling**, the **Diary** and the steps of the **Public profile** are **a field at the top of the page** (the professions, the characters, the steps) in place of a column of icons.
+- **At the top** *(Settings → Appearance → Pages of a section → At the top)*: one row of tabs at the top of each place, as before, but with **the icon alone** and the name under your mouse, and the open page's name after the icons. The place's name comes first; the open page is bright with a short line under it. A narrow window drops the name of the open page, then makes the icons smaller, and then puts the last ones behind **More**. The views of a page are a menu at the left of the page, as in the old versions.
+- At the right end of the row, in both forms and always in the same place: the **Search** box on the pages that have one, the **refresh** icon and the **?** button, which says in a sentence what the open page is for (point at it or click it). Inside a page there is never a second row of tabs: what you see in it is chosen with the filters or a **Show** menu. Where a page has a list of what it shows (the professions of Recipes, the characters of the Diary) the list is at its left, or the field at its top in a narrow page.
+- A page with a small **dot** is a page you have never opened; the dot goes the first time you open it (a closed category shows the dot, and the number, of the pages it hides). With the tabs at the top, a page behind *More* says *(new)* in its menu.
+- The page you opened last is remembered for each character (the Personal pages *Played with* and *Blacklist* too, *(new)*: before, they were forgotten), and the rail opens each place on the page you left it on. The categories you closed, and the places whose menu you closed to icons, are remembered too.
 
 | Icon | Place | Pages |
 |---|---|---|
 | Home | **Home** | [Action Center](Action-Center), Notices, [Announcements](Announcements), [MOTD history](MOTD-History) (the last two from `v0.14.0`) |
-| Person | **Personal** | [My characters, Search, Timers, Progress](Personal) (from `v0.19.0`); [Over time, Diary, Played with, To-do, Blacklist](Personal) (from `v0.19.1`) |
+| Person | **Personal** | *Characters*: [My characters, Search, Timers, Progress, To-do](Personal); *History*: [Over time, Diary](Personal); *Players*: [Played with, Blacklist](Personal) (the first four from `v0.19.0`, the others from `v0.19.1`) |
 | Guild | **Guild** | [Roster](Guild-Roster), [Reputation](Likes-and-Social-Index), Mentors, [Guild addons](Guild-Addons), [Public profile](Guild-Discovery) (from `v0.20.0`) |
-| Group eye | **Groups** | [Group finder](Groups) (from `v0.18.0` one page: the groups and *Create group*), [Quests](Quests), Rallies (Quests from `v0.16.0`), [Availability](Availability) (in earlier versions it was under Raid) |
+| Calendar | **Events** (called *Groups* until the next release) | [Group finder](Groups) (from `v0.18.0` one page: the groups and *Create group*), [Quests](Quests), Rallies (Quests from `v0.16.0`), [Availability](Availability) (in earlier versions it was under Raid); with the guild events, a **Schedule** page comes first |
 | Construction | **Professions** | [Recipes](Professions-and-Recipes), Orders, Shopping list (these two from `v0.13.0`), Levelling (from `v0.17.0`) |
 | Bank building | **Economy** | [Bank](Guild-Bank), Market, Goals (the last two from `v0.13.0`) |
 | Wrench | **Builds** | [Builds, Talent trees, Equipment, Stats, Guides](Guild-Builds) (from `v0.18.1`; until then *Builds* was a page of Community) |
 | Dragon head | **Raid** | [Season](Season-Roster), [Events](Events), [Raid](Raid-and-Loot-Addons) |
-| Celebration | **Community** | [Handbook](Guild-Handbook), [Polls](Polls), [Kudos](Kudos), [Legacy](Guild-Legacy), [Bingo](Bingo-and-Bounties), [Quiz](Quiz-and-Secret-Santa), [Secret Santa](Quiz-and-Secret-Santa), [Sightings](Rare-Sightings) (Polls and Kudos from `v0.14.0`; Legacy to Sightings from `v0.15.0`) |
-| Shield | **Officers** (officers only) | Inactive, [Applications](Guild-Applications) (from `v0.22.0`), Queue, Timeline ([Guild Roster](Guild-Roster)), [Security](Guild-Security) (from `v0.21.0`), Trials ([Guild Roster](Guild-Roster)), [Public profile](Guild-Discovery) (from `v0.20.0`) |
+| Celebration | **Community** | *Guild life*: [Handbook](Guild-Handbook), [Polls](Polls), [Kudos](Kudos), [Legacy](Guild-Legacy), [Sightings](Rare-Sightings); *Games*: [Bingo](Bingo-and-Bounties), [Quiz](Quiz-and-Secret-Santa), [Secret Santa](Quiz-and-Secret-Santa) (Polls and Kudos from `v0.14.0`; Legacy to Sightings from `v0.15.0`) |
+| Shield | **Officers** (officers only) | *Open work*: Queue; *Members*: Inactive, Timeline ([Guild Roster](Guild-Roster)), [Security](Guild-Security) (from `v0.21.0`); *Recruitment*: [Applications](Guild-Applications) (from `v0.22.0`), Trials ([Guild Roster](Guild-Roster)), [Public profile](Guild-Discovery) (from `v0.20.0`) |
 | Gear, at the bottom | **Settings** | [General](Settings), What I share, Community (from `v0.15.0`, in a guild), [Info](About) |
 
 - **Search all** *(new)*: one search over the whole addon, see [Search everywhere](#search-everywhere).
 - The **?** icon at the right of the row says in a sentence what the open page is for (hover or click).
 - The **refresh** icon, left of **?**, reads the open page again now. On a page about the guild it also asks the other players at once (groups, rallies, new records, the recipe list or guides on screen) without waiting the usual time; it shows an hourglass and can be clicked again after 10 seconds. What you typed or chose stays. Answers come only from members online with the addon; a player on an older version may ignore a second request for groups or rallies within 5 minutes. Without a click the addon asks on its own as before.
-- At the right of the row: a **Search** box, while the open page can search (what you type goes to that page; the cross empties it), and, in the guild window, the **Pop out** icon, which moves the panel into its own, larger window. If the row is too narrow for every tab, the last ones are behind **More**.
+- At the right of the row: a **Search** box, while the open page can search (what you type goes to that page; the cross empties it), and, in the guild window, the **Pop out** icon, which moves the panel into its own, larger window.
 - In the guild window a thin line at the bottom shows the **sync state**, for example *3 guildmate(s) with Accord online · updated 2 min ago* (the standalone window shows it under its title).
-- If a page ever fails to draw, it shows a short message instead and the others keep working; clicking its tab again tries again.
+- If a page ever fails to draw, it shows a short message instead and the others keep working; clicking its page again tries again.
 - **New in `v0.9.0`:** the [[Action Center|Action-Center]], [[Groups|Groups]] and [[Guild addons|Guild-Addons]] views.
 - **From `v0.10.0`**: the [[Season|Season-Roster]], [[Events|Events]] and [[Availability|Availability]] views.
 - **From `v0.11.0`**: the [[Raid|Raid-and-Loot-Addons]] and [[Handbook|Guild-Handbook]] views.
@@ -70,7 +73,7 @@ The panel has **two levels of navigation**, the same in the guild window and in 
 
 ## Search everywhere
 
-With dozens of pages, **Search all** finds things for you. In the standalone window it is the button with a magnifier in the title bar (only the magnifier when the window is narrow); in the guild window it is the magnifier at the end of the row of tabs. A panel opens over the page: type at least two characters.
+With dozens of pages, **Search all** finds things for you. In the standalone window it is the button with a magnifier in the title bar (only the magnifier when the window is narrow); in the guild window it is the magnifier at the end of the row at the top. A panel opens over the page: type at least two characters.
 
 The results are grouped by kind, at most eight in each:
 
@@ -89,7 +92,7 @@ The **Search** box at the right of a page is another thing: it only filters the 
 
 ## Send feedback
 
-*(after `v0.17.0`)* The **bug icon**, with the tooltip *Send feedback*, is in the title bar of the standalone window, left of the close button; inside the guild window it is at the right end of the row of tabs. It opens a small window that says why your feedback matters and gives the two ways to send it:
+*(after `v0.17.0`)* The **bug icon**, with the tooltip *Send feedback*, is in the title bar of the standalone window, left of the close button; inside the guild window it is at the right end of the row at the top. It opens a small window that says why your feedback matters and gives the two ways to send it:
 
 1. **GitHub Issues**, the main and faster way: `https://github.com/Finland6738/azeroth-accord/issues`
 2. a **comment on CurseForge**: `https://www.curseforge.com/wow/addons/azeroth-accord/comments`
@@ -152,7 +155,7 @@ The panel comes in three themes, chosen in **Settings → Appearance** (see [[Se
 `/accord`, the minimap button, the AddOn Compartment entry, a key binding or **Pop out** open the same panel in a window of its own, in the colours of the theme:
 
 - the **title bar** at the top: the round Accord logo, **AZEROTH ACCORD**, the sync state under it, **Guild window**, **Send feedback** (the bug icon, [below](#send-feedback)) and the close button. **Guild window** is there for every character in a guild: it opens the game's guild window if it is closed (not in combat) and closes this one; with *Open Accord inside the guild window* on, the panel goes back into it. (The addon never opens the game's guild window without your click.)
-- under it, the same **rail**, **row of tabs** and **Search** box as in the guild window;
+- under it, the same **rail**, **menu of pages**, row at the top and **Search** box as in the guild window;
 - drag the title bar to move the window, and the small mark in the bottom-right corner to resize it. It opens at 1600 × 720 with the menu at the side, 1380 × 720 with the tabs at the top (smaller on a smaller screen) and cannot be made smaller than 796 × 460 (720 wide with the tabs); it remembers its place and size for each character. It always stays entirely on the screen and never grows larger than it: pushed against an edge it stops, and follows the pointer back at once. `/accord resetwindow` puts it back to its default size in the middle of the screen. Esc closes it.
 
 Clicking the Accord tab of the guild window while this window is open moves the panel there and closes the window, so the panel is never in two places. See [[Commands|Commands]].

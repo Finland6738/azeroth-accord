@@ -21,7 +21,7 @@ Accord speaks **nine languages**. By default it uses the language of your game c
 There are two ways, and they change the same setting:
 
 - **Settings → General → Language**: *Automatic (the game's language)*, or one of the languages above, each written in its own language. The line *Game: … Accord: …* says which language your client has and which one Accord uses now.
-- **The globe button** in the title bar, left of the bug (*Send feedback*) button, and in the same place of the guild window's row of tabs. It opens the same menu without going to Settings, with a check on the current choice.
+- **The globe button** in the title bar, left of the bug (*Send feedback*) button, and in the same place of the guild window's row at the top. It opens the same menu without going to Settings, with a check on the current choice.
 
 After a change, Accord asks for a reload: press **Reload now** in the globe menu, or type `/reload`.
 

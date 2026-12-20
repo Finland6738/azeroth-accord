@@ -47,7 +47,7 @@ After that day the organizer presses **Draw**, once. Each participant then reads
 
 ## The pages
 
-Open them with the **Community** icon and the **Quiz** or **Secret Santa** tab, or with `/accord quiz` and `/accord santa`. The results of the quizzes are a table that sorts by every column; pick one to see its ranking. The Secret Santa page shows while an event is open, and always for officers. Notices tell you a quiz started, a Secret Santa opened and the draw is done (the name is only on the page); their switches are in [[Settings]] and quiet hours apply.
+Open them with the **Community** icon and the **Quiz** or **Secret Santa** page, or with `/accord quiz` and `/accord santa`. The results of the quizzes are a table that sorts by every column; pick one to see its ranking. The Secret Santa page shows while an event is open, and always for officers. Notices tell you a quiz started, a Secret Santa opened and the draw is done (the name is only on the page); their switches are in [[Settings]] and quiet hours apply.
 
 ## Switching it off
 

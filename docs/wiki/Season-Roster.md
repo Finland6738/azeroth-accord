@@ -13,7 +13,7 @@ Declaring is optional.
 
 ## The Season view
 
-Open it with its tab or `/accord season`.
+Open it with its page or `/accord season`.
 
 - **At the top**: the **source** of the season roster (*Accord* or *FDCP*), the season picker and **Open FDCP** while Finland Dragon Credit Points is loaded on your computer. The source is one choice for the whole guild: officers and the Guild Master change it with a click, everybody else sees it locked (see [[Raid and loot addons|Raid-and-Loot-Addons]]).
 - **Officers and the Guild Master** write a name and press **Open season**: the season starts today, and the season open until then is closed. **Close season** (then **Confirm**) closes the current one without opening another. Nobody else opens or closes a season.

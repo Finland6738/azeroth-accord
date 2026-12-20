@@ -2,13 +2,13 @@
 
 > **New in `v0.14.0`**. Nothing of it has been checked in the real game.
 
-The **Announcements** page is a board for the guild: news that stays readable until its end date, even for members who were offline when it was written. Open it with the **Home** icon of the Accord panel and the **Announcements** tab, or with `/accord news`.
+The **Announcements** page is a board for the guild: news that stays readable until its end date, even for members who were offline when it was written. Open it with the **Home** icon of the Accord panel and the **Announcements** page, or with `/accord news`.
 
 ## Reading
 
 Every announcement is a card with its title, its author, the date, when it ends and the text. Pinned ones (at most three) stay on top.
 
-- **New** marks an announcement you have not read; **Updated** one that changed since you read it. A card that stays on screen for two seconds counts as read; **Mark all as read** reads them all. The tab and the Home icon count the unread ones.
+- **New** marks an announcement you have not read; **Updated** one that changed since you read it. A card that stays on screen for two seconds counts as read; **Mark all as read** reads them all. The page and the Home icon count the unread ones.
 - The first time, announcements older than a week count as read.
 - **Sort by** orders the cards by newest, by the one that ends soonest or by author; a second click reverses the order. The search box looks in titles, texts and authors.
 - An announcement **disappears by itself** the day after its end. At most 30 are shown.

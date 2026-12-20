@@ -21,7 +21,7 @@ If the person is offline, your addon tries again every 15 minutes, for **14 days
 
 ## The notes you received
 
-Open them with the **Community** icon of the Accord panel and the **Kudos** tab, or with `/accord kudos`. The table has the **Date**, the **Note** and **From** (*Anonymous*, or the name in its class colour when the sender signed it). Click a column title to sort by it. Each new note also comes as one notice.
+Open them with the **Community** icon of the Accord panel and the **Kudos** page, or with `/accord kudos`. The table has the **Date**, the **Note** and **From** (*Anonymous*, or the name in its class colour when the sender signed it). Click a column title to sort by it. Each new note also comes as one notice.
 
 They are kept **only on this computer** (and in your [[personal backup|Settings]], so a new computer gets them back). Select one and press **Delete**, then **Confirm**, or **Delete all**. You cannot answer a note: a note with a reply would be an anonymous chat.
 

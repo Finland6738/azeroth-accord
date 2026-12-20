@@ -29,11 +29,12 @@ REP_BADGES = ((0, "heart_broken"), (4, "kid_star"), (10, "military_tech"), (20, 
 
 
 def rep_frame(on, inner, **kw):
-    # the side menu of the modes (Widgets.SideMenu, as in the Bank) and the card of the open one
-    menu = side_menu([(m, key, icon) for m, key, icon in REP_MODES], on)
-    body = f'<div class="card" style="position:absolute;left:200px;right:0;top:0;bottom:0;padding:14px;overflow:hidden">{inner}</div>'
-    wide = "<style>.win { left: 20px; top: 20px; width: 1160px; height: 680px; }</style>"
-    return wide + standalone("reputation", f'<div class="rel">{menu}{body}</div>', **kw)
+    # the standalone window with the menu of pages at its side open (issue #755): the views of Reputation are under its page, and the card of the open one
+    import mockup_sidemenu as sm
+    menu = sm.open_menu(sm.GUILD_PAGES, "reputation", sm.REP_VIEWS, on)
+    body = f'<div class="card" style="position:absolute;inset:0;padding:14px;overflow:hidden">{inner}</div>'
+    bar = sm.page_bar(T("NAV_GUILD"), T("VIEW_REPUTATION"), searchable=kw.get("searchable", True), text=kw.get("search_text") or "")
+    return sm.window(1160, 680, "guild", menu, bar, body, left=20, top=20)
 
 
 def tinted(glyph, filled, color):
@@ -244,6 +245,7 @@ BANK_MODES = [("tabs", "BANK_MODE_TABS", "grid_view"), ("requests", "BANK_MODE_R
 def symbol(glyph, filled=False, size=20):
     """An icon of the addon's own atlas (Media/symbols.tga) in the colour of the text around it. Standard library only:
     tools/check_docs.py builds the scenes without Pillow."""
+    filled = filled and glyph in make_icons.FILLED   # an icon without a filled form stays as it is, as in the addon
     index = len(make_icons.GLYPHS) + make_icons.FILLED.index(glyph) if filled else make_icons.GLYPHS.index(glyph)
     col, row, cell = index % make_icons.PER_ROW, index // make_icons.PER_ROW, make_icons.CELL
     with open(os.path.join(make_icons.MEDIA, make_icons.ATLAS_NAME), "rb") as f:
@@ -294,11 +296,12 @@ def bank_menu(on, badge_n=None):
 
 
 def bank_frame(on, inner, badge_n=None, **kw):
-    # every mode sits in one card beside the menu
-    body = f'<div class="card" style="position:absolute;left:200px;right:0;top:0;bottom:0;padding:14px;overflow:hidden">{inner}</div>'
-    # the standalone window: inside the guild window the menu shows its icons only
-    wide = "<style>.win { left: 20px; top: 20px; width: 1160px; height: 680px; }</style>"   # the window is 1380 wide by default
-    return wide + standalone("bank", f'<div class="rel">{bank_menu(on, badge_n)}{body}</div>', badge=badge_n, **kw)
+    # the standalone window with the menu of pages open (issue #755): the views of the Bank are under its page, every one in one card
+    import mockup_sidemenu as sm
+    menu = sm.open_menu(sm.ECONOMY, "bank", sm.BANK_VIEWS, on, badges={"inbox": badge_n} if badge_n else None)
+    body = f'<div class="card" style="position:absolute;inset:0;padding:14px;overflow:hidden">{inner}</div>'
+    bar = sm.page_bar(T("NAV_ECONOMY"), T("VIEW_BANK"), searchable=kw.get("searchable", True), text=kw.get("search_text") or "")
+    return sm.window(1160, 680, "economy", menu, bar, body, left=20, top=20, rail_badges={"economy": badge_n} if badge_n else None)
 
 
 QUALITY_COLOR = {1: "#ffffff", 2: "#1eff00", 3: "#4a9bff", 4: "#c46bff"}

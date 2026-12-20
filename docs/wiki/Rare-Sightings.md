@@ -23,7 +23,7 @@ It goes in whispers to at most **25** guildmates who also switched it on and are
 
 ## The Sightings page
 
-Open it with the **Community** icon and the **Sightings** tab, or with `/accord rares`. The table has **Rare**, **Zone**, **Seen**, **By** and **State** (*Alive* or *Dead*); click a column title to sort. Hover a row to see who else saw it. A notice tells you about a rare a guildmate saw (its switch is in [[Settings|Settings]]; quiet hours apply).
+Open it with the **Community** icon and the **Sightings** page, or with `/accord rares`. The table has **Rare**, **Zone**, **Seen**, **By** and **State** (*Alive* or *Dead*); click a column title to sort. Hover a row to see who else saw it. A notice tells you about a rare a guildmate saw (its switch is in [[Settings|Settings]]; quiet hours apply).
 
 Sightings stay **two hours**, only in memory: they are never saved, not even in the notice history after you log out, and they are not in your backup.
 

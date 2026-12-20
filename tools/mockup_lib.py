@@ -585,11 +585,11 @@ def tabbar(view, badge=None, search_text=None, searchable=True, popout=True, pop
 
 
 def panel(view, body, badge=None, search_text=None, popout=True, peers=7, ago=2, searchable=True):
-    """The Accord panel inside the guild window: the rail at the left, the row on top, the body, the sync state in the
-    footer. A bank count (`badge`) is on the Economy icon."""
+    """The Accord panel inside the guild window (a narrow panel, so the pages are the menu at the side closed to icons: SPEC-04 §10, issue #755):
+    the rail at the left, the row on top with the menu under it, the body, the sync state in the footer. A bank count (`badge`) is on the Economy icon."""
+    import mockup_sidemenu as sm   # at the call: the module needs this one loaded first
     badges = {"economy": badge} if badge else None
-    return (f'<div class="pn">{rail(view, badges, officer=bool(badge))}{tabbar(view, badge, search_text, searchable, popout)}<div class="pbody">{body}</div>'
-            f'<div class="pfoot">{esc(status_text(peers, ago))}</div></div>')
+    return f'<div class="pn">{sm.shell_inner(view, body, rail_badges=badges, search_text=search_text, searchable=searchable, popout=popout, foot=status_text(peers, ago), officer=bool(badge))}</div>'
 
 
 def full(view, body, active_tab="accord", badge=None, **kw):

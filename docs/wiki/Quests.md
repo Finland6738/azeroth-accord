@@ -2,7 +2,7 @@
 
 > **New in `v0.16.0`**. Nothing on it has been checked in the real game.
 
-The **Quests** page lists the quests in the quest logs of your guildmates with Accord, **online and offline**, one row per quest. Open it with the **Events** icon of the rail (the calendar) and the **Quests** tab, or with `/accord quests`. A text after the command searches for it: `/accord quests deadmines`.
+The **Quests** page lists the quests in the quest logs of your guildmates with Accord, **online and offline**, one row per quest. Open it with the **Events** icon of the rail (the calendar) and the **Quests** page, or with `/accord quests`. A text after the command searches for it: `/accord quests deadmines`.
 
 ## The list
 

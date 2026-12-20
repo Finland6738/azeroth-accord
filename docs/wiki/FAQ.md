@@ -18,6 +18,10 @@
 
 **Does "Someone new" invite people by itself?** No. It only lists guildmates; *Whisper* opens the chat box for you and *Invite* sends the invitation when you click it.
 
+**Where is the row of tabs?** *(new, from the next release)* The pages of each place are now in a menu at the left of the page, grouped under headings where there are many. If you prefer the row at the top, choose *Settings → Appearance → Pages of a section → At the top*: it shows the icons with the name under your mouse. See the [[Interface tour|Interface-Tour]].
+
+**The menu takes room. Can I make it smaller?** *(new)* Yes: the arrow before the place's name closes the menu to icons and opens it again. The menu is icons only by itself when the window is narrow, and the arrow then opens it over the page.
+
 **Is the bank always up to date?** It is as recent as the last visit of a guildmate with the addon; each tab shows its age.
 
 **Do I have to open Accord for my alts and professions to be shared?** No *(from `v0.15.0`)*. Your characters and the levels of your professions reach the guild by themselves a few seconds after you log in. Only your recipes need the game's profession window, once per profession; the Action Center reminds you which ones. See [[Guild roster|Guild-Roster]].

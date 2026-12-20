@@ -153,13 +153,13 @@ def menu_card(rows, width, extra=""):
     return f'<div class="card" style="position:absolute;left:0;top:0;bottom:0;width:{width}px;padding:8px;overflow:hidden;{extra}">{rows}</div>'
 
 
-def page_bar(dest, title, is_open=True, searchable=True, width=200, before=""):
+def page_bar(dest, title, is_open=True, searchable=True, width=200, before="", after="", text=""):
     """The row at the top as it is today, without the tabs: the button of the menu, the destination and the page, then search, refresh and help."""
     turn = "display:inline-flex;transform:scaleX(-1)" if is_open else "display:inline-flex"
     button = f'<span style="flex:none;width:32px;height:32px;margin-left:16px;border-radius:16px;display:grid;place-items:center;color:var(--text-2)"><span style="{turn}">{symbol("chevron_right", size=20)}</span></span>'
     return (f'<div style="height:48px;display:flex;align-items:center;border-bottom:1px solid var(--border)">{button}<span style="font:600 18px/1 var(--body);white-space:nowrap;margin:0 16px 0 6px">{esc(dest)}</span>'
             f'<span style="font:600 14px/1 var(--body);color:var(--text-2);white-space:nowrap;padding-top:2px">{esc(before + " · ") if before else ""}<span style="color:var(--{"text-2" if is_open else "accent-text"})">{esc(title)}</span></span>'
-            f'<span style="flex:1"></span>{search("", width) if searchable else ""}{icon_button("refresh")}{icon_button("help")}</div>')
+            f'<span style="flex:1"></span>{search(text, width) if searchable else ""}{icon_button("refresh")}{icon_button("help")}{after}</div>')
 
 
 def title_bar(short=False):
@@ -196,6 +196,47 @@ def light(html):
     urls = {}
     html = re.sub(r"url\(data:image/png;base64,[A-Za-z0-9+/=]+\)", lambda m: f"var(--i{urls.setdefault(m.group(0), len(urls))})", html)
     return "<style>:root {" + "".join(f"--i{n}: {url};" for url, n in urls.items()) + "}</style>" + html
+
+
+# =====================================================================================================================
+# The shell of the other previews (issue #755, step 6): every preview that shows a page draws the menu at the side, as the addon does
+# =====================================================================================================================
+HOME = [(None, [("inbox", "ACT_PAGE_INBOX", "checklist"), ("notices", "NOTICE_PAGE", "notifications"), ("news", "VIEW_NEWS", "campaign"), ("motd", "VIEW_MOTD", "history")])]
+EVENTS = [(None, [("list", "GRP_PAGE_LIST", "group_eye"), ("quests", "VIEW_QUESTS", "explore"), ("rallies", "EVENTS_PAGE_RALLIES", "location_on"), ("availability", "VIEW_AVAILABILITY", "schedule")])]
+BUILDS = [(None, [("build", "VIEW_BK_BUILDS", "build"), ("talents", "VIEW_BK_TALENTS", "park"), ("gear", "VIEW_BK_GEAR", "apparel"), ("stats", "VIEW_BK_STATS", "analytics"),
+                  ("guides", "VIEW_BK_GUIDES", "school")])]
+RAID = [(None, [("season", "VIEW_SEASON", "emoji_events"), ("events", "VIEW_EVENTS", "calendar_month"), ("raid", "VIEW_RAID", "dragon")])]
+SETTINGS = [(None, [("settings", "SET_PAGE_GENERAL", "tune"), ("share", "SHARE_TAB", "share"), ("key", "SET_PAGE_KEY", "key"), ("officerkeys", "SET_PAGE_OFFICERKEYS", "key"),
+                    ("changeover", "SET_PAGE_CHANGEOVER", "upload"), ("community", "SET_PAGE_COMMUNITY", "celebration"), ("info", "ABOUT_TAB", "info")])]
+NAV = {"home": ("NAV_HOME", HOME), "personal": ("NAV_PERSONAL", PERSONAL), "guild": ("NAV_GUILD", GUILD_PAGES), "groups": ("NAV_GROUPS", EVENTS), "professions": ("NAV_PROFESSIONS", PROFESSIONS),
+       "economy": ("NAV_ECONOMY", ECONOMY), "build": ("NAV_BUILD", BUILDS), "raid": ("NAV_RAID", RAID), "community": ("NAV_COMMUNITY", COMMUNITY), "officers": ("NAV_OFFICERS", OFFICERS),
+       "settings": ("NAV_SETTINGS", SETTINGS)}
+NOT_BUILT = ("attendance", "warnings")   # the pages of the guild events, which the addon does not have yet
+ENGINE = ("toreview", "key", "officerkeys", "changeover")   # off in every published version: shown only by the previews of the new engine
+REP_VIEWS = [("likes", "REP_MODE_LIKES", "favorite"), ("social", "REP_MODE_SOCIAL", "forum"), ("groups", "REP_MODE_GROUPS", "hub"), ("new", "REP_MODE_NEW", "person_search")]
+
+
+def pages_of(dest, page, engine=None):
+    """The categories and pages that `dest` shows: without the pages of the guild events, and without those of the new engine unless this preview is one of them."""
+    engine = page in ENGINE if engine is None else engine
+    return [(name_of, [p for p in pages if p[0] not in NOT_BUILT and (engine or p[0] not in ENGINE)]) for name_of, pages in NAV[dest][1]]
+
+
+def shell_inner(view, body, badges=None, rail_badges=None, search_text=None, searchable=True, popout=True, width=168, foot=None, officer=False):
+    """The rail, the row at the top and the menu as icons, with the body at their right: a narrow panel (the guild window), where the menu is closed to icons.
+    `view` is "view" or "view:page"; the page is the part after the colon."""
+    dest, page = lib.dest_of(view)
+    if dest == "groups" and page == "groups":
+        page = "list"
+    label, _ = NAV[dest]
+    groups = pages_of(dest, page)
+    title = next(label_of(k) for _, pages in groups for pid, k, _ in pages if pid == page) if any(pid == page for _, pages in groups for pid, _, _ in pages) else page
+    bar = page_bar(T(label), title, False, searchable, width, after=icon_button("open_in_new") if popout else "", text=search_text or "")
+    menu = menu_card(icon_menu(groups, page, badges=badges, high=36, gap=2), ICONS_W)
+    low = 36 if foot is not None else 16
+    return (f'{real_rail(dest, rail_badges, officer)}<div style="position:absolute;left:{RAIL_W + PAD}px;right:{PAD}px;top:4px;bottom:{low}px">{bar}'
+            f'<div style="position:absolute;left:0;right:0;top:60px;bottom:0">{menu}<div style="position:absolute;left:{ICONS_W + GAP}px;right:0;top:0;bottom:0;overflow:hidden">{body}</div></div></div>'
+            + (f'<div class="pfoot" style="left:{RAIL_W + PAD}px">{esc(foot)}</div>' if foot is not None else ""))
 
 
 # =====================================================================================================================

@@ -2,7 +2,7 @@
 
 > **New in `v0.9.0`**. Your list is always shared ([Always shared](#always-shared)). Nothing on this page has been checked in the real game.
 
-The **Guild addons** tab shows which addons the members of your guild use, with a count for each. Open it with its tab or with `/accord addons`.
+The **Guild addons** page shows which addons the members of your guild use, with a count for each. Open it with its page or with `/accord addons`.
 
 ## What is shared
 

@@ -102,7 +102,7 @@ A code holds only pixel colours: no file, no text, nothing that can run. Any pla
 
 ## If you are a member
 
-**Guild → Public profile** (the last tab) shows what players outside the guild see, read only, with *This is what players outside the guild see*; or *Not published*. Members never edit it. You do not need to do anything: your Accord answers a request about the guild, from its copy of the officers' profile, and nothing else.
+**Guild → Public profile** (the last page of Guild) shows what players outside the guild see, read only, with *This is what players outside the guild see*; or *Not published*. Members never edit it. You do not need to do anything: your Accord answers a request about the guild, from its copy of the officers' profile, and nothing else.
 
 Your Accord also counts, for your own characters, the dungeon runs, battlegrounds won, enemy players killed outside battlegrounds, quests completed and groups with players outside the guild, and shares these **numbers only** with the guild (at most every half hour), so the profile can show the guild's **Activity numbers**. It counts from the day you have this version.
 

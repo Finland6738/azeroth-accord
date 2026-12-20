@@ -65,6 +65,8 @@ character, and Accord's personal settings (notifications, Discord) are already t
 
 ## 3. The views as tabs
 
+> **Since 2026-12-20 (issue #755) the pages of a destination are, by default, a menu at the side** ([§9.11.1](#9111-the-side-menu-of-pages-issue-755)); the row of tabs described here is the setting *Pages of a section → At the top*, with the tabs showing their icon only and the name in the tooltip. In the guild window, where the panel is narrow, the menu at the side is closed to icons. The two rows of the table below that speak of tabs and of the size say both forms.
+
 The five views become the horizontal **tabs** of FDCP §6 (they replace the navigation on the left of
 [SPEC-04 §2](SPEC-04-ui-guild-tab-shell.md#2-the-panel)):
 
@@ -89,10 +91,10 @@ the badges (bank requests) sit on the title of the tab.
 | | Standalone window | Inside the Guild window |
 |---|---|---|
 | Frame | own window as FDCP §6: **52 pt title bar** (logo, "AZEROTH ACCORD" in Orbitron, synchronisation status, Guild window, feedback, close), radius 12, shadow, movable, Esc | the Guild window **dressed in the theme** while the Accord tab is open (M6.18, below): themed frame with radius 12 and shadow, the guild name in place of the title, the theme's cross, the tabs as tiles; the panel fills the content area of `CommunitiesFrame` |
-| Tabs | 48 pt tab bar under the title, with the 3 pt indicator (§9.6) | the same tab bar, at the top of the panel |
+| Pages | the menu at the side (§9.11.1), open from 1100 pt of panel; or the 48 pt tab bar under the title with the 3 pt indicator (§9.6) when the player chooses *At the top* | the same, but the menu at the side is always closed to icons (the panel is narrow) and the arrow before the name opens it over the page |
 | Page search | to the right of the tab bar | same |
-| Global search ([SPEC-04 §9](SPEC-04-ui-guild-tab-shell.md#9-global-search-486-review-u-03), #486) | button with the magnifier in the title bar | icon at the end of the tab row |
-| Size | 1380 × 720 by default since 2026-11-27 (it was 920 × 600, too narrow for the Roster in game), never wider or taller than the screen and always fully inside (2026-11-29: it moves as much as the pointer moves, stops at the edge and comes straight back; position saved from the centre); minimum 720 × 460, resizable (confirmed in M6.12; it was 640 × 400 in SPEC-04 §3) | that of Blizzard's area, without resizing |
+| Global search ([SPEC-04 §9](SPEC-04-ui-guild-tab-shell.md#9-global-search-486-review-u-03), #486) | button with the magnifier in the title bar | icon at the end of the row at the top |
+| Size | 1600 × 720 by default with the menu at the side (SPEC-10 Q302; 1380 × 720 with the tabs at the top, since 2026-11-27; it was 920 × 600, too narrow for the Roster in game), never wider or taller than the screen and always fully inside (2026-11-29: it moves as much as the pointer moves, stops at the edge and comes straight back; position saved from the centre); minimum 796 × 460 with the menu at the side (720 × 460 with the tabs at the top), resizable (confirmed in M6.12; it was 640 × 400 in SPEC-04 §3) | that of Blizzard's area, without resizing |
 | Memory | position and size per character | none |
 
 **The Guild window in the theme (M6.18, `UI/GuildSkin.lua`).** The owner asked that everything the player sees
@@ -883,7 +885,7 @@ Not tried in the real client.
 ### 9.11 Navigation: two levels (owner, 2026-11-27)
 
 - **Level 1, the views**: a **vertical navigation rail** on the left (M3's *navigation rail*), icons of 24 on elements 56 tall **with the name under the icon** (owner, 2026-11-30); with icons only the elements are **46** tall (`Shell.RAIL_ITEM_ICONS`, #393, 2026-12-02: the circle of 40 and 6 of space, like the narrow side menu). **Since 2026-12-01** (owner) by default **icons only**: the rail is 64 wide, the background under the mouse is a **circle** of 40 and the name is in the tooltip on the right, on the theme's surface, in the icon's colour (`accent-text` if active, otherwise `text-2`); *Settings → Appearance → Names in the side bar* (off by default) puts the names back under the icons and the width of 80. The active destination has the filled icon in the `accent-text` colour (that of the active tab) and **no background**; a background appears only under the mouse, on any entry, and disappears when the mouse leaves (owner, 2026-11-27: it replaces M3's pill indicator). The entries have M3's badges. The rail contains all the views, so there is no more "More".
-- **Level 2, the pages of a view**: **a single** row of tabs at the top of the content, the same in all the views (primary tabs of §9.6), with the **name of the view** on the left of the row, so one always knows where one is. A view with a single page shows only the name. Every tab has its **icon** (owner, 2026-11-30; `Shell.PAGE_ICONS`, the same as the notices where the module has one), filled on the open page; when the row is not enough the space between the tabs is removed first, then **the icons**, and only then the last tabs go behind *More*.
+- **Level 2, the pages of a view** (since #755 the default is the menu at the side of §9.11.1; what follows is the form *At the top*): **a single** row of tabs at the top of the content, the same in all the views (primary tabs of §9.6), with the **name of the view** on the left of the row, so one always knows where one is. A view with a single page shows only the name. Every tab has its **icon** (owner, 2026-11-30; `Shell.PAGE_ICONS`, the same as the notices where the module has one), filled on the open page; when the row is not enough the space between the tabs is removed first, then **the icons**, and only then the last tabs go behind *More*.
 - **No third level of navigation.** The sub-categories become **filters** (chips in the toolbar) or a **menu** "Category". The segmented selector serves only for **choices**, not for navigating. **Exceptions** (owner, 2026-11-30): the guild **Bank** and **Reputation** have their modes, and the guild **Recipes** and **Levelling** the professions, in a **side menu** on the left of the page (below).
 - It applies in the Accord window and in the panel inside the guild window.
 
@@ -924,7 +926,7 @@ a view with pages of its own gives them to the shell (`pages`, `showPage`, `page
   in a band of 9. **Low rail** (window at the minimum, guild window): the elements are lowered in equal
   parts so they do not overlap; under 56 icon and name sit closer, and under 42 only the icons remain, with the
   name in the tooltip.
-- **Row**: the name of the destination in Title large, then the primary tabs of §9.6 (with their icon since 2026-11-30),
+- **Row** (the form *At the top*; with the menu at the side the row has the arrow of the menu, the name of the destination and the name of the open page, §9.11.1): the name of the destination in Title large, then the primary tabs of §9.6 (with their icon since 2026-11-30),
   the search and *Detach* on the right. The pages with a count have the badge on their tab (My group, Queue,
   Action Centre, Notices: the count is no longer in the name). *Adaptation*: if the row has no room for all the tabs
   (the narrow panel of the Guild window), the last ones still go behind **More** (the rule removes "More" from the rail,
@@ -982,7 +984,7 @@ Not tried in the real client.
 #### 9.11.1 The side menu of pages (issue #755)
 
 > **Approved by the owner on 2026-12-20, with every recommended answer. Built the same day** (steps 1 to 5 of SPEC-04 §10.6), not tried in the game.
-> Still to do: the manual (step 6). The lists of contents that become a menu in a narrow page (rule 2 below) and the card around every page (the end of this section) are built. Behaviour, the list of the pages, the steps and the tests: [SPEC-04 §10](SPEC-04-ui-guild-tab-shell.md#10-the-side-menu-of-pages-issue-755).
+> The manual (step 6) is written: the wiki, the README, the previews, `docs/checklists/issue-755-side-menu.md`. The lists of contents that become a menu in a narrow page (rule 2 below) and the card around every page (the end of this section) are built. Behaviour, the list of the pages, the steps and the tests: [SPEC-04 §10](SPEC-04-ui-guild-tab-shell.md#10-the-side-menu-of-pages-issue-755).
 > The answers: [SPEC-10 Q300 to Q304](SPEC-10-risks-open-questions.md).
 >
 > **Step 1 is built (2026-12-20): the widget.** `Widgets.SideMenu` draws everything of this section for a menu made with `opts.pageMenu = true` (headings that close, the pill and the orange, the dot, the icons form); the shell asks for it since steps 2 and 3. The options and the choices taken where this section was silent are in [SPEC-04 §10.6.1](SPEC-04-ui-guild-tab-shell.md#1061-the-widget-as-built-step-1). A menu without the option, as the Bank's, is unchanged.

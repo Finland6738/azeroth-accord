@@ -33,7 +33,7 @@ You can have three open claims at once.
 
 ## The page
 
-Open it with the **Community** icon and the **Bingo** tab, or with `/accord bingo`. The chips switch between **Card** and **Bounties**; the bounty table sorts by every column. Notices tell you about a guildmate's bingo, a new bounty and a bounty you won; their switches are in [[Settings]] and quiet hours apply.
+Open it with the **Community** icon and the **Bingo** page, or with `/accord bingo`. The chips switch between **Card** and **Bounties**; the bounty table sorts by every column. Notices tell you about a guildmate's bingo, a new bounty and a bounty you won; their switches are in [[Settings]] and quiet hours apply.
 
 ## For officers
 

@@ -42,7 +42,7 @@ The search of the handbook also finds the names of the loot system and addon. Wh
 
 ## The Raid view
 
-Open it with its tab or `/accord raid`.
+Open it with its page or `/accord raid`.
 
 - **At the top**: the *Season roster* source (Accord or FDCP), which officers and the Guild Master change with a click and members see locked, and the guild's loot addon with the **Loot page** button. **Open FDCP** opens FDCP's own window while FDCP is loaded on your computer.
 - **FDCP's state**: its version and where its data comes from on your computer, or why there is nothing: FDCP not installed or switched off, a version of its interface this Accord does not know, FDCP still reading the guild roster, or no season data yet.

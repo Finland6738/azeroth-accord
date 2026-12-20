@@ -6,7 +6,7 @@ The handbook is a set of text pages your guild keeps in the game: information, r
 
 ## Reading
 
-Open it with the **Handbook** tab or `/accord handbook`. `/accord handbook rules` opens a page by its name (the one links use); without a name you get the last page you read.
+Open it with the **Handbook** page of **Community** or `/accord handbook`. `/accord handbook rules` opens a page by its name (the one links use); without a name you get the last page you read.
 
 - **On the left**, the pages in the order the guild gave them. Click one to read it.
 - **On the right**, the page, with when it was last changed and by whom.
@@ -21,7 +21,7 @@ The **Loot management** page also shows, above its text, the guild's loot system
 
 ## Updated pages
 
-A page that changed since you last read it is marked **Updated**, and the tab shows how many there are. The mark goes away when you keep the page open for 2 seconds, or with **Mark all as read**. The first time, every page is marked. Your own account's changes are not marked. With the [[Action Center|Action-Center]] you also get one line saying how many pages are updated.
+A page that changed since you last read it is marked **Updated**, and the page shows how many there are. The mark goes away when you keep the page open for 2 seconds, or with **Mark all as read**. The first time, every page is marked. Your own account's changes are not marked. With the [[Action Center|Action-Center]] you also get one line saying how many pages are updated.
 
 What you have read stays on your computer, shared by your characters: nobody else is told.
 

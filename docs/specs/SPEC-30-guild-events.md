@@ -404,6 +404,8 @@ The rail has a destination **Events** since 2026-12-19, with Groups, Quests, Ral
 
 **Decided (Q298):** the new page is the first of the destination Events and is called **Schedule**; the page Events of Raid goes away with the calendar that it shows. Then the word *Events* is in one place only.
 
+The side menu is built (SPEC-04 §10, not tried in the game): Events has no categories, so Schedule and Templates and repeats are rows of the menu; Officers has its three categories, and Attendance and Warnings go under *Members* (`Shell.CATEGORIES`, [SPEC-04 §10.1](SPEC-04-ui-guild-tab-shell.md#101-the-pages-of-each-destination)).
+
 The pages this feature needs, for the side menu of [#755](https://github.com/Finland6738/azeroth-accord/issues/755):
 
 | Destination | Page | Who sees it | When |

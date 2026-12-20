@@ -18,7 +18,7 @@ The same thing seen by many players is **one entry**; if two wrote it, the earli
 
 ## The Legacy page
 
-Open it with the **Community** icon and the **Legacy** tab, or with `/accord legacy`. Each card has the title, the day, the names of those who were there (a dim name is somebody no longer in the roster; "and 23 more" after eight) and an officer's text. The chips show *All*, *Raids*, *Levels*, *Professions*, *Achievements* or *Officers*; **Sort by** puts the newest or the oldest first; the search box looks at titles, texts and names. A notice tells you about a new boss, profession, achievement or officers' entry; its switch is in [[Settings]] and quiet hours apply.
+Open it with the **Community** icon and the **Legacy** page, or with `/accord legacy`. Each card has the title, the day, the names of those who were there (a dim name is somebody no longer in the roster; "and 23 more" after eight) and an officer's text. The chips show *All*, *Raids*, *Levels*, *Professions*, *Achievements* or *Officers*; **Sort by** puts the newest or the oldest first; the search box looks at titles, texts and names. A notice tells you about a new boss, profession, achievement or officers' entry; its switch is in [[Settings]] and quiet hours apply.
 
 ## For officers
 
