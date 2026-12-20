@@ -111,6 +111,7 @@ Config.defaults = {
 				addons = { chat = true, toast = true, sound = false, off = {} },    -- a request to install a pinned addon
 				apps = { chat = true, toast = true, sound = false, off = {} },      -- a new guild application, officers only (M22.3)
 				officer = { chat = true, toast = true, sound = false, off = {} },   -- members still on the old sync protocol, officers only (M25.8)
+				words = { chat = true, toast = true, sound = false, off = {} },     -- a chosen word or the character's name in guild chat (#510)
 			},
 			quiet = { on = false, from = 23, to = 8, instances = true },   -- quiet hours, local time (SPEC-13 §4)
 			toastSeconds = 6,       -- how long an on-screen notice stays (UI/Toast.lua, #491); 0: until closed
@@ -127,7 +128,8 @@ Config.defaults = {
 			floatPending = true,    -- the officers' icon only while an application waits (issue #529)
 			minimap = {},           -- LibDBIcon's own table, written by it: minimapPos and hide
 			guildPanel = false,     -- the Accord tab opens the panel inside the guild window (true) or the Accord window (false, owner 2026-11-26)
-			groupFilter = { kinds = {}, fits = true, roles = {} } },   -- the saved filters of the Groups view (SPEC-13 §6.10)
+			groupFilter = { kinds = {}, fits = true, roles = {} },   -- the saved filters of the Groups view (SPEC-13 §6.10)
+			chatWords = { words = {}, name = false } },   -- the words that give a notice in guild chat, and the character's name (Data/ChatWords.lua, #510)
 	},
 	char = {
 		schemaVersion = Config.SCHEMA_VERSION,
@@ -206,6 +208,17 @@ Config.rules = {
 	["account.prices"] = { type = "table", optional = true },   -- Accord's own auction prices, per realm and faction (Data/Prices.lua)
 	["account.prof"] = { type = "table", optional = true },   -- seen of recipes (Data/SkillThresholds.lua), nodes, boxes and skill rises (Data/ProfSeen.lua), M17
 	["account.avail"] = { type = "table", optional = true },   -- the minutes online per hour of the week (Data/Availability.lua)
+	-- the words of the chat notice (Data/ChatWords.lua, #510): a short list of short texts and one switch
+	["account.settings.chatWords"] = { type = "table", validate = function(v)
+		if v.name ~= nil and type(v.name) ~= "boolean" then return false end
+		if v.words ~= nil then
+			if type(v.words) ~= "table" or #v.words > 10 then return false end
+			for k, w in pairs(v.words) do
+				if type(k) ~= "number" or type(w) ~= "string" or #w < 1 or #w > 96 or w:find("[%c|]") then return false end
+			end
+		end
+		return true
+	end },
 	["account.settings.groupFilter"] = { type = "table", validate = function(v)
 		if v.fits ~= nil and type(v.fits) ~= "boolean" then return false end
 		if v.chosen ~= nil and type(v.chosen) ~= "boolean" then return false end   -- M18: the player chose the roles

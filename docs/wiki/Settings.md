@@ -114,6 +114,15 @@ From `v0.15.0` the **Community** page of Settings says what each community featu
 
 From `v0.19.0` the module **Personal** has a switch for **A profession cooldown of one of my characters is ready** ([[Personal|Personal]]). The **Equipment requests** of guildmates have no switch: each one asks you, with **Share**, and closing it declines.
 
+## Words in guild chat
+
+*(From `v0.31.0`.)* The card **Words in guild chat** lets you hear when something you care about is said in guild chat: add a word (*enchanter*, *summon*, your guild's raid night) with the field and **Add**, or turn on **My character's name**. When a guildmate says one of them you get a notice, like the other [[notices|Action-Center]] (a line in the chat and a box on screen, a sound if you chose it, and nothing during a fight or inside an instance). It is **off until you add a word or turn the name on**.
+
+- Only **whole words** count, in any case, also with accents and in Cyrillic: *healer* is found in *Healer?* but not in *healers*. A word in Chinese or Korean is found inside a sentence.
+- Up to **10 words** of 2 to 24 characters; remove one with the bin icon. The same word does not notify again for **2 minutes**.
+- Never for your **own messages** (any character of your account).
+- The notice names the **word** and **who said it**. The message is never saved or sent, and these notices are not kept after you log out. Nothing is sent to anyone.
+
 ## What is new
 
 The **Info** page has a **What is new** card with the title of each piece of news of the latest release, each with its icon. A click on a title, or on the megaphone at the top right of the card, opens the **news window** with the news of the last three releases, whatever you have seen. After you update Accord that window opens by itself, once ([[Action Center|Action-Center]]); *Tell me what is new after an update*, in the Notifications card, switches that off, and the news stay on the Info page.

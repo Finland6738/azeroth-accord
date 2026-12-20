@@ -355,6 +355,20 @@ local function refreshNotices(f)
 	f.toastSeconds:SetShown(on)
 end
 
+local function refreshWords(f)
+	local CW = ns.ChatWords
+	if not (CW and f.wordsCard) then return end
+	f.wordsName:SetChecked(CW:NameOn())
+	local words = CW:Words()
+	for i, row in ipairs(f.wordRows) do
+		row.word = words[i]
+		row.label:SetText(words[i] or "")
+		row:SetShown(words[i] ~= nil)
+	end
+	f.wordsAdd:SetEnabled(#words < CW.MAX_WORDS)
+	f.wordsStatus:SetShown((f.wordsStatus:GetText() or "") ~= "")
+end
+
 local function refreshColumns(f)
 	local choices = Model().ColumnChoices()
 	f.columnChoices = choices
@@ -522,6 +536,7 @@ local function refresh(f)
 	refreshMain(f)
 	refreshAbsence(f)
 	refreshNotices(f)
+	refreshWords(f)
 	refreshColumns(f)
 	refreshData(f)
 	refreshBackup(f)
@@ -617,6 +632,22 @@ function View:SaveAbsence(f, day)
 		say(f.absenceStatus, A.ErrorText(sent), "err")
 	end
 	if ok then View:Refresh() end   -- a refused date stays in the field, to be corrected
+	return ok
+end
+
+-- Adds the typed word to the chat words (#510) and says where it went.
+function View:AddWord(f)
+	f = f or self.frame
+	local CW = ns.ChatWords
+	local ok, why = CW:Add(f.wordsEdit:GetText() or "")
+	if ok then
+		f.wordsEdit:SetText("")
+		say(f.wordsStatus, L["CW_ADDED"], "ok")
+	else
+		say(f.wordsStatus, L["CW_ERR_" .. string.upper(tostring(why or "bad"))] or L["CW_ERR_BAD"], "err")
+	end
+	f.wordsEdit:ClearFocus()
+	View:Refresh()
 	return ok
 end
 
@@ -854,6 +885,40 @@ local function buildNotices(f, page)
 	return card
 end
 
+-- The chat words card (#510, SPEC-13 §7): the words that give a notice in guild chat, and the character's name. A row per
+-- word (at most ChatWords.MAX_WORDS) with an icon that removes it; the field and the Add button under the switch.
+local function buildWords(f, page)
+	local card = stackCard(page)
+	local CW = ns.ChatWords
+	f.wordsCard = card
+	f.wordsTitle = title(card, L["CW_TITLE"], "forum")
+	f.wordsText = card:Add(text(card, "Body", "text-2"), 8)
+	f.wordsText:SetText(L["CW_TEXT"])
+	f.wordsName = card:Add(switchRow(card, L["CW_NAME"], { L["CW_NAME"], L["CW_NAME_TIP"] },
+		function(on) CW:SetName(on) end), 8)
+	f.wordsBox = Widgets.EditBox(card, { width = 200, maxLetters = CW.MAX_LEN, placeholder = L["CW_HINT"],
+		onEnter = function() View:AddWord(f) end })
+	f.wordsEdit = f.wordsBox.edit
+	f.wordsAdd = Widgets.Button(card, { icon = ns.Assets.ActionIcon("CW_ADD"), text = L["CW_ADD"], style = "tonal",
+		onClick = function() View:AddWord(f) end })
+	f.wordsRow = card:Add(controlRow(card, f.wordsBox, f.wordsAdd), 8)
+	f.wordsStatus = card:Add(text(card, "Small", "text-2"), 8)
+	f.wordRows = {}
+	for i = 1, CW.MAX_WORDS do
+		local row = CreateFrame("Frame", nil, card)
+		row:SetSize(INNER, 32)
+		row.remove = Widgets.IconButton(row, { icon = ns.Assets.ActionIcon("CW_REMOVE"), dense = true, tooltip = L["CW_REMOVE"] })
+		row.remove:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+		row.label = Widgets.Text(row, "Body", "text-1", "LEFT")
+		row.label:SetPoint("LEFT", row, "LEFT", 0, 0)
+		row.label:SetPoint("RIGHT", row.remove, "LEFT", -8, 0)
+		row.fitWidth = setWidth
+		row.remove:SetScript("OnClick", function() if row.word then CW:Remove(row.word) end end)
+		f.wordRows[i] = card:Add(row, 2)
+	end
+	return card
+end
+
 local function buildColumns(f, page)
 	local card = stackCard(page)
 	f.columnsTitle = title(card, L["SET_COLUMNS_TITLE"], "view_column")
@@ -910,7 +975,7 @@ local function buildSettingsPage(holder, f)
 	f.checks, f.columnChecks, f.sizes, f.restore = {}, {}, {}, {}
 	local scroll, page = View.ScrollPage(holder, f, "pageHeight", function() if f.cards then layout(f) end end)
 	f.scroll, f.page = scroll, page
-	f.cards = { buildLook(f, page), buildContacts(f, page), buildMain(f, page), buildAbsence(f, page), buildNotices(f, page), buildColumns(f, page),
+	f.cards = { buildLook(f, page), buildContacts(f, page), buildMain(f, page), buildAbsence(f, page), buildNotices(f, page), buildWords(f, page), buildColumns(f, page),
 		buildData(f, page), buildBackup(f, page) }
 	f.lookCard, f.contactsCard, f.mainCard = f.cards[1], f.cards[2], f.cards[3]
 	f.backupCard = f.cards[#f.cards]
@@ -1032,6 +1097,7 @@ if ns.addon then
 	if ns.Bus then
 		ns.Bus:On("FEATURE_CHANGED", function(id) if id == "battleTag" then View:Refresh() end end)
 		ns.Bus:On("SETTINGS_CHANGED", function() View:Refresh() end)
+		ns.Bus:On("CHATWORDS_CHANGED", function() View:Refresh() end)
 		ns.Bus:On("SYNC_PAUSED", function() View:Refresh() end)   -- the line of the Saved data card (SPEC-02 §4.8)
 		ns.Bus:On("ROLE_CHANGED", function() View:Refresh() end)
 		ns.Bus:On("GUILD_CHANGED", function() View:Refresh() end)

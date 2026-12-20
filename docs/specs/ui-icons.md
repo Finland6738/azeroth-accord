@@ -65,7 +65,7 @@ that it is in the atlas without use.
 |---|---|---|
 | `account_balance` | Guild economy and bank | `action.SHOP_ASK_BANK`, `nav.economy`, `notice.bank`, `page.bank` |
 | `account_tree` | The guild's talent builds (saved trees) | `action.BUILDS_USE_MINE`, `community.builds`, `notice.builds`, `page.builds` |
-| `add` | New, add (a new item in a list) | `action.BANKREQ_NEW`, `action.BINGO_NEW`, `action.BL_NEW`, `action.BRD_NEW`, `action.GOAL_NEW`, `action.HANDBOOK_NEW`, `action.KEY_MAKE_NOW`, `action.KEY_NEW`, `action.LEGACY_NEW`, `action.NEWS_NEW`, `action.POLL_ADD_OPTION`, `action.POLL_NEW`, `action.SANTA_NEW`, `action.TODO_NEW`, `action.TRI_START`, `action.WISH_ADD` |
+| `add` | New, add (a new item in a list) | `action.BANKREQ_NEW`, `action.BINGO_NEW`, `action.BL_NEW`, `action.BRD_NEW`, `action.CW_ADD`, `action.GOAL_NEW`, `action.HANDBOOK_NEW`, `action.KEY_MAKE_NOW`, `action.KEY_NEW`, `action.LEGACY_NEW`, `action.NEWS_NEW`, `action.POLL_ADD_OPTION`, `action.POLL_NEW`, `action.SANTA_NEW`, `action.TODO_NEW`, `action.TRI_START`, `action.WISH_ADD` |
 | `add_circle` | Add, circled variant (in the atlas, unused today) | — |
 | `add_shopping_cart` | Add to the shopping list | `action.LVL_ADD_ROUTE`, `action.LVL_ADD_STEP`, `action.SHOP_ADD`, `action.SHOP_ADD_TO_LIST` |
 | `analytics` | Statistics (of the builds, of *Played with*, of what the guild asks for in the Market's *Demand*, #755); the activity numbers of the public profile (#400) | `marketmode.demand`, `page.stats`, `partners.stats`, `profile.numbers` |
@@ -99,7 +99,7 @@ that it is in the atlas without use.
 | `crown` | Legacy records, rare elite | `community.legacy`, `legacy.ach`, `notice.legacy`, `page.legacy`, `rares.rareelite` |
 | `dangerous` | Security's *Mean* light: octagon with a cross (M21.5) | — |
 | `database` | Saved data (Settings); a record that is only on this computer (M30.4) | `state.here` |
-| `delete` | Delete a content item (announcements, builds, pages, quizzes…) | `action.BUILDS_REMOVE`, `action.DISC_REMOVE`, `action.GPED_LOGO_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SEC_CLEAR_LABEL`, `action.TODO_REMOVE` |
+| `delete` | Delete a content item (announcements, builds, pages, quizzes…) | `action.BUILDS_REMOVE`, `action.CW_REMOVE`, `action.DISC_REMOVE`, `action.GPED_LOGO_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SEC_CLEAR_LABEL`, `action.TODO_REMOVE` |
 | `delete_sweep` | Clear all notices | `action.NOTICE_CLEAR` |
 | `difference` | Two versions of one record, and the officers' page *To review* that chooses between them (new sync engine, M30.4) | `page.officers:toreview`, `state.conflict` |
 | `diamond` | Gem; an epic item in Personal's *Diary* (M19.13); collecting among the guild's activities (#397) | `activity.collecting`, `diary.epic` |
@@ -122,7 +122,7 @@ that it is in the atlas without use.
 | `filter_alt` | Filters; recruitment open only to some classes or roles (yellow badge, #395) | `questchip.hideGray`, `recruit.selected` |
 | `flag` | Goals, milestones; the "other" group type | `action.GOAL_CREATE`, `groupkind.other`, `notice.goals`, `page.goals` |
 | `format_size` | Interface size | — |
-| `forum` | Social, contacts, messages; the ready-made reply to the candidate (M22.3) | `action.APPDESK_REPLY`, `activity.social`, `card.social`, `profile.contact`, `repmode.social` |
+| `forum` | Social, contacts, messages; the ready-made reply to the candidate (M22.3) | `action.APPDESK_REPLY`, `activity.social`, `card.social`, `notice.words`, `profile.contact`, `repmode.social` |
 | `gavel` | Auctions | `action.AUC_DO_SELL`, `action.AUC_START_BUTTON`, `notice.auctions` |
 | `grid_view` | Bingo | `bankmode.tabs`, `community.bingo`, `notice.bingo`, `page.bingo` |
 | `group` | A group, people | `action.HANDBOOK_WRITERS`, `action.NEWS_WRITERS`, `card.account`, `page.groups:mine`, `quests.group` |
