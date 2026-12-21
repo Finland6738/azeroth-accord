@@ -329,7 +329,7 @@ ESTIMATE for a guild of 100 members, 80 with Accord, 40 of them online in the ev
 | Saved file | + 0.13 MB | 4.4 MB measured offline in M30.6 |
 | Memory | **+ 1.2 MB, measured (M32.3)**; the estimate was 1.6 to 3.5 | 4 MB more (M32); the engine as a whole is over its goal already |
 | Officers, 180 days of register (about 155 records) | + 0.12 MB of file, at most 1 MB of memory | – |
-| **One login after a week away** | 30 to 35 KB for the guild; **measured 43 with 40 members online, 60 to 66 with 80** (M32.3, below) | **60 KB of its own** since 2026-12-21 (ENG-N4a, Q338): inside it with 40, **over it with 80** (Q339) |
+| **One login after a week away** | 30 to 35 KB for the guild; **measured 43 with 40 members online, 60 to 66 with 80** (M32.3, below) | **60 KB of its own** since 2026-12-21 (ENG-N4a, Q338) with up to 40 members online, 0.5 KB more for each one over 40 (Q339): inside it |
 
 Two of these are weak points, said openly:
 
@@ -367,16 +367,16 @@ Other ways that were tried, seed 7:
 
 So the step stopped here, by the rule of [M32](../roadmap/M32-guild-events.md#budget). **The owner decided the same day ([Q338](SPEC-10-risks-open-questions.md)): one record for each sign-up, and 60 KB for the whole guild as the limit of one login alone after days away (ENG-N4a).** The limits of many logins together and of each client stay. All of them, and the memory, are measured on the real records in M32.3.
 
-**MEASURED AGAIN on the real records (M32.3, 2026-12-21): inside every limit with 40 members online, over the 60 KB with 80.** `Tests/test_events_traffic.lua`: the engine's own code, 1% of the packets lost, five seeds for the network and for the texts, every record one that `Data/GuildEvents.lua` accepts, GUIDs as long as real ones. A week as above: 14 events, 9 of them changed, 28 line-ups saved, 170 sign-ups of 73 bytes, 38 of them changed. The records of the week before are there too, unless the line says no. The lines with 80 and the second one were measured with the writes 15 seconds apart, the others 8, as the test has it now: on seed 1 the two give 42.8 and 44.0. The same five seeds run again gave 43.6 KB instead of 42.9, and 391 B/min (699 the busiest) instead of 358 (586) for the evening: two runs are not the same to the byte. Not in the game.
+**MEASURED AGAIN on the real records (M32.3, 2026-12-21): inside every limit with 40 members online, over the 60 KB with 80; the owner then made that limit grow with the members online (Q339).** `Tests/test_events_traffic.lua`: the engine's own code, 1% of the packets lost, five seeds for the network and for the texts, every record one that `Data/GuildEvents.lua` accepts, GUIDs as long as real ones. A week as above: 14 events, 9 of them changed, 28 line-ups saved, 170 sign-ups of 73 bytes, 38 of them changed. The records of the week before are there too, unless the line says no. The lines with 80 and the second one were measured with the writes 15 seconds apart, the others 8, as the test has it now: on seed 1 the two give 42.8 and 44.0. The same five seeds run again gave 43.6 KB instead of 42.9, and 391 B/min (699 the busiest) instead of 358 (586) for the evening: two runs are not the same to the byte. Not in the game.
 
 | One login alone after a week away, KB sent by the whole guild | Average of five seeds | Each seed | The dearest single login | Limit |
 |---|---:|---|---:|---:|
 | **40 online** | **42.9** | 42.2 to 44.0 | 50.5 | 60 |
 | 40 online, and 30 members changed something else too | **47.5** | 46.2 to 48.8 | 53.4 | 60 |
-| 60 online, and 30 other changes (three seeds) | **50.8** | 49.0 to 52.2 | 58.2 | 60 |
-| **80 online** | **59.8** | 56.5 to 62.7: two of five over | 68.4 | 60 |
-| 80 online, and 30 other changes | **61.6: over** | 56.3 to 66.4 | 69.6 | 60 |
-| 80 online, the first week of events ever | **65.7: over** | 63.7 to 71.5 | 81.3 | 60 |
+| 60 online, and 30 other changes (three seeds) | **50.8** | 49.0 to 52.2 | 58.2 | 70 |
+| **80 online** | **59.8** | 56.5 to 62.7 | 68.4 | 80 |
+| 80 online, and 30 other changes | **61.6** | 56.3 to 66.4 | 69.6 | 80 |
+| 80 online, the first week of events ever | **65.7** | 63.7 to 71.5 | 81.3 | 80 |
 
 | The rest, 40 clients, five seeds | Measured | Limit |
 |---|---:|---:|
@@ -388,7 +388,7 @@ So the step stopped here, by the rule of [M32](../roadmap/M32-guild-events.md#bu
 | the places of 38 events, on the computer of the tests | 17 ms in all | 2 ms a frame: the page of M32.4 spreads them |
 
 - **The login grows with how many are online and wrote.** With 80, seventy of them wrote during the week. What one client sends for one such login stays low: 3 to 16 KB at most, once 22. The player is in step within six minutes.
-- **So the work stops before M32.4**, by the rule of M32. What to do is the owner's to say: [Q339](SPEC-10-risks-open-questions.md).
+- **The limit, since [Q339](SPEC-10-risks-open-questions.md)** (the owner, 2026-12-21): 60 KB with up to 40 members online, and 0.5 KB more for each one over 40. It is asked of the average of the logins, as ENG-N4 is; a single one may be over it, as 81.3 was once.
 
 **Lines.** The sync may have 12,000, everything counted; 98 are left after M32.1 (SPEC-29 §7.2), which took 10 of the 20 planned. The two sets need about 25 and the retired `raidev` gives back 8, because its line in `Engine/Sets.lua` stays: **about 17 lines**. The rest is in `Data/` and `UI/`, outside that count: about 4,400 new lines, about 2,300 removed, and 220 texts in nine languages.
 

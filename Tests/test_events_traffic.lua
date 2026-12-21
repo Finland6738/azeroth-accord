@@ -1,14 +1,15 @@
 -- What the guild events cost (M32.3; SPEC-30 §6.4; the budget and the rule of stop of docs/roadmap/M32-guild-events.md): one login after a week
--- away (ENG-N4a, 60 KB for the whole guild: the owner, Q338), many logins together (ENG-N4, 10 KB each), what one client sends in an evening with
+-- away (ENG-N4a, 60 KB for the whole guild, more with more than 40 online: the owner, Q338 and Q339), many logins together (ENG-N4, 10 KB each), what one client sends in an evening with
 -- a new event (ENG-N3, 500 B/min on average and 2,048 the busiest), and the memory (4 MB more). The engine's own code and its clients
 -- (Tests/lib/engine_net.lua), 1% of the packets lost, five seeds, for the network and for the texts. Every record is one that Data/GuildEvents.lua
 -- accepts, of the kinds and the length of a real guild; GUIDs as long as real ones. The log says the numbers (-v).
--- With --long also what does not fail and is only said: 80 clients instead of 40, which is over the 60 KB (SPEC-10 Q339, the owner's to decide).
+-- With --long also thirty members who changed something else in the same week, and 80 clients instead of 40.
 local Net = include("engine_net.lua")
 local function A() return AzerothAccord end
 local function GE() return AzerothAccord.GuildEvents end
 local SET, DAY, AWAY = "events", 86400, 10
-local LIMITS = { login = 60, together = 10, average = 500, busiest = 2048, memory = 4 }
+local function loginLimit(online) return 60 + 0.5 * math.max(0, online - 40) end   -- KB (SPEC-10 Q339)
+local LIMITS = { login = loginLimit(40), together = 10, average = 500, busiest = 2048, memory = 4 }
 
 local rng = 5
 local function rand(n) rng = rng * 16807 % 2147483647 return 1 + rng % n end
@@ -234,10 +235,12 @@ describe("the traffic of the guild events", function()
 
 	if T.long then
 		it("one login, with thirty other changes in the week", function() within((seeds(login, { other = 30 })), LIMITS.login, "with other changes") end)
-		it("one login in a guild with 80 clients online: the number (Q339)", function()
-			log(("80 clients, five seeds: %.1f KB; in the first week of events %.1f; with thirty other changes %.1f"):format((seeds(login, { clients = 80 })),
-				(seeds(login, { clients = 80, before = false })), (seeds(login, { clients = 80, other = 30 }))))
-		end)
+		for what, more in pairs({ ["80 clients online"] = {}, ["80 clients online, the first week of events"] = { before = false }, ["80 clients online, thirty other changes"] = { other = 30 } }) do
+			it("one login, " .. what .. ": at most 80 KB", function()
+				more.clients = 80
+				within((seeds(login, more)), loginLimit(80), what)
+			end)
+		end
 	end
 end)
 
