@@ -19,12 +19,14 @@ Net.__index = Net
 local Client = {}
 Client.__index = Client
 
-local function guidOf(i) return ("Player-1-%08X"):format(0xA000 + i) end
+local realm = 1
+local function guidOf(i) return ("Player-%d-%08X"):format(realm, 0xA000 + i) end
 
 -- opts: clients, officers (their indexes; the first is the Guild Master), loss, latency { min, max }, seed, wants(client, set),
 -- limit (false: no limit of the client), realm (true: a sender comes as "C1-Realm", as from the game), slices (a number: the jobs wait in one queue, as in Core/Executor.lua, and each client does
--- so many pieces of them in a step; without it a job runs at once and whole).
+-- so many pieces of them in a step; without it a job runs at once and whole), server (the number in the GUIDs: 1, or as long as a real one).
 function Net.new(opts)
+	realm = opts.server or 1
 	Mock.FastCrypto()
 	seed = (opts.seed or 1) * 7919 % 2147483646 + 1
 	local net = setmetatable({ t = 0, epoch = 1800000000, queue = {}, clients = {}, opts = opts, officers = {}, left = {}, loss = opts.loss or 0,

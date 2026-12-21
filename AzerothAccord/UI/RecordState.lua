@@ -159,7 +159,7 @@ local EVENT = {
 	{ "c", "RV_CATEGORY", function(v) return CATEGORY[v] and L[CATEGORY[v]] or escape(v) end },
 	{ "i", "RALLY_COL_WHERE", function(v) return escape(ns.Compat.MapZoneText(v) or v) end }, { "w", "RALLY_COL_WHERE", escape },
 	{ "m", "GRPF_COL_SLOTS", tostring }, { "r", "APPDESK_COL_ROLES", roles }, { "f", "REVF_FULL", function() return L["REVF_YES"] end },
-	{ "x", "REVF_CLOSE", function(v) return L["REVF_BEFORE"]:format(v) end }, { "v", "GPED_MIN_LEVEL", tostring }, { "k", "REVF_RANKS", rank },
+	{ "x", "REVF_CLOSE", function(v) return L["REVF_BEFORE"]:format(v) end }, { "z", "REVF_CLOSE", function(v) return ns.Dates.Time(v) end }, { "v", "GPED_MIN_LEVEL", tostring }, { "k", "REVF_RANKS", rank },
 	{ "o", "VIEW_HANDBOOK", pages },
 }
 local EVENT_KNOWN = { d = true, of = true }   -- `of`: an officer wrote it, and who wrote it is said above the text

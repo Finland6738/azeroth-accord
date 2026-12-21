@@ -1,6 +1,6 @@
 # M32 — Guild events: sign-ups, line-up, attendance, warnings
 
-> **Approved by the owner on 2026-12-20** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)), with the recommended answers to Q293–Q299 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). **M32.1 is done** (2026-12-20); the code of the events was to wait for the change-over. **On 2026-12-21 the owner said to start now with the switch off, and decided the limit of a login after days away ([Q338](../specs/SPEC-10-risks-open-questions.md)). M32.2 is done; nothing is shown yet.**
+> **Approved by the owner on 2026-12-20** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)), with the recommended answers to Q293–Q299 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). **M32.1 is done** (2026-12-20); the code of the events was to wait for the change-over. **On 2026-12-21 the owner said to start now with the switch off, and decided the limit of a login after days away ([Q338](../specs/SPEC-10-risks-open-questions.md)). M32.2 and M32.3 are done; nothing is shown yet. The login is over its limit when 80 members are online: the work waits for the owner's answer to [Q339](../specs/SPEC-10-risks-open-questions.md) before M32.4.**
 
 **Goal:** guild events inside the game, in the way Raid-Helper works on Discord: members sign up with a character, an organiser makes the line-up, officers record who came and may give a warning.
 
@@ -29,16 +29,19 @@ ESTIMATE, from [SPEC-30 §6](../specs/SPEC-30-guild-events.md#6-the-data). Each 
 
 | | Planned | Limit |
 |---|---:|---|
-| Lines that count for the sync | 10 used by M32.1, **12 by M32.2**; about 5 to come | 46 left of 12,000: 11,954 with M31.4 (2026-12-21) |
-| Lines of `Data/` and `UI/` | 4,400 new, 2,300 removed. M32.2: `Data/GuildEvents.lua`, 538 | none |
+| Lines that count for the sync | 10 used by M32.1, **12 by M32.2**, none by M32.3; about 5 to come | 46 left of 12,000: 11,954 with M31.4 (2026-12-21) |
+| Lines of `Data/` and `UI/` | 4,400 new, 2,300 removed. M32.2: `Data/GuildEvents.lua`, 538; M32.3: 188 more | none |
 | Texts, in nine languages | 220 | – |
-| Traffic, the worst ten minutes | 31 B/min for each client | 500 on average |
-| One login after a week away | 30 to 35 KB. **Measured (M32.2, 2026-12-21, offline): 43 to 47 KB** with one record for each sign-up, **34 to 36** with one for each player | 10 KB: over it in both shapes. **60 KB since 2026-12-21** (the owner, Q338), measured again in M32.3 |
-| Memory | 1.6 to 3.5 MB | the engine is over its goal already |
+| Traffic of one client | 31 B/min in the worst ten minutes. **Measured (M32.3): 358 on average and 586 the busiest** in an evening with a new event and 40 sign-ups, everything else of the guild counted | 500 on average, 2,048 the busiest |
+| Many logins together, after a week | **Measured (M32.3): 2.9 KB each** | 10 KB each |
+| One login after a week away | 30 to 35 KB. **Measured (M32.2, 2026-12-21, offline): 43 to 47 KB** with one record for each sign-up, **34 to 36** with one for each player | 10 KB: over it in both shapes. **60 KB since 2026-12-21** (the owner, Q338). **Measured again on the real records (M32.3, five seeds): 42.9 KB** with 40 online, 47.5 with 30 other changes; **with 80 online 59.8, 61.6 with other changes, 65.7 in the first week of events: over it** |
+| Memory | 1.6 to 3.5 MB. **Measured (M32.3): 1.2** | 4 MB more; the engine is over its goal already |
 
 **Rule of stop:** if M32.3 measures one login after a week over 60 KB for the whole guild (ENG-N4a; it was 10 until the owner's answer to Q338), many logins together over 10 KB each, a client over 500 B/min on average or 2,048 at most, or more than 4 MB of memory, the work stops before any page is written and the owner is asked. A limit is never raised by a session.
 
 **Applied on 2026-12-21, in M32.2.** The login was measured before the code, because the way out would have undone part of this step. Both shapes are over, and so is every other one that was tried; a guild without any event is at the limit too, when 30 members change one small record each. The numbers and what they contain are in [SPEC-30 §6.4](../specs/SPEC-30-guild-events.md#64-traffic-memory-time). The owner answered Q338 the same day: one record for each sign-up, and the limit above.
+
+**Applied again on 2026-12-21, in M32.3**: everything is inside with 40 members online, the number SPEC-30 §6.4 was planned with; one login is over with 80. The rules of the places do not depend on it, so the step is on `main` with the switch off, and **M32.4 waits for the owner's answer to [Q339](../specs/SPEC-10-risks-open-questions.md)**.
 
 All steps: the switch `schedule` stays off until M32.7; no test or text of an earlier step is loosened; nothing is sent by a page that is only looked at.
 
@@ -64,7 +67,10 @@ All steps: the switch `schedule` stays off until M32.7; no test or text of an ea
 ### M32.3 — Places, order, reserve, and the measure
 - Branch: `step/m32-3-places`. Size: medium. Suggested: Opus, high.
 - Scope: the rules of SPEC-30 §3.2, §3.3 and §4.2; then the traffic, the login and the memory on five seeds in the short form.
-- Done when: [ ] `test_events_places`, `test_events_sync` and `test_events_traffic` are green; the numbers are in the table above. **If one is over, the work stops here.**
+- Done when: [x] `test_events_places`, `test_events_sync` and `test_events_traffic` are green; the numbers are in the table above. **If one is over, the work stops here.** One is: one login with 80 online (Q339).
+- Built (2026-12-21): `GuildEvents:Standing(key)` says who has a place, who is on the reserve and why, who does not count; `GuildEvents.Work` is the same from the records alone, and the order in which they come changes nothing (200 random orders). *Closed when full* is asked by who signs up. A new field of the event, `z`: the moment of a closing by hand, or of a move that put the closing in the past; without it nobody could tell who had signed up before. How the rules were read where they leave something open: SPEC-30 §3.2 and §4.2, *As built*.
+- For M32.4: `Standing` gives `nil, "roster"` until the roster is here: the page says that it is loading. Asking for every event at once took 17 ms on the computer of the tests: spread it. A character under the level may still sign up: the form should say that it will not count.
+- For M32.6: the reserve of a line-up is shown in the order it was saved; an empty line-up gives the places back to the order of the sign-ups.
 - From the game: nothing.
 
 ### M32.4 — Schedule and the card

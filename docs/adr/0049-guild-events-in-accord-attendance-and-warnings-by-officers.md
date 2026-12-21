@@ -1,6 +1,6 @@
 # 0049. Guild events live in Accord, officers record the attendance and give warnings (replaces 0022 points 5, 6 and 15 at its release)
 
-- Status: Accepted (owner, 2026-12-20, with [SPEC-30](../specs/SPEC-30-guild-events.md)); the records are built with the switch off (M32.2), nothing is shown yet
+- Status: Accepted (owner, 2026-12-20, with [SPEC-30](../specs/SPEC-30-guild-events.md)); the records and the places are built with the switch off (M32.2, M32.3), nothing is shown yet
 - Date: 2026-12-20 (the owner's decisions of 2026-12-14 in issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710))
 - Supersedes, from the release of M32.7: points 5, 6 and 15 of [ADR 0022](0022-integrations-with-raid-and-loot-addons.md), the parts of its points 11, 13 and 14 that speak of the game calendar, and RAID-02 and RAID-05 of [SPEC-14](../specs/SPEC-14-calendar-raids-season.md). **Until that release all of them describe the addon and stay valid**
 - Related: [ADR 0001](0001-client-only-addon-guild-only-data.md), [ADR 0023](0023-officer-tools-observe-and-suggest-officer-data-stays-among-officers.md), [ADR 0031](0031-no-player-switches-for-features-and-sharing.md), [ADR 0048](0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md)

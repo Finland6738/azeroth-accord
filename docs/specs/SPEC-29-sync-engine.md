@@ -143,7 +143,7 @@ The traffic and time limits that the tests enforce today stay. None is raised fo
 | **ENG-N2** | Sent per client at rest, average / busiest | 100 / 200 B/min | today | T30 |
 | **ENG-N3** | Sent with logins and logouts, average / busiest | 500 / 2,048 B/min | today | T30 |
 | **ENG-N4** | Cost of one login for the guild, when many log in together | 10 KB | today | T30 |
-| **ENG-N4a** | Cost for the guild of one login alone, after days away, with the guild events of [SPEC-30](SPEC-30-guild-events.md#64-traffic-memory-time) | 60 KB | owner, 2026-12-21 (SPEC-10 Q338) | `events_traffic` (M32.3) |
+| **ENG-N4a** | Cost for the guild of one login alone, after days away, with the guild events of [SPEC-30](SPEC-30-guild-events.md#64-traffic-memory-time) | 60 KB. **Measured: 43 with 40 clients online, 60 to 66 with 80** (SPEC-10 Q339, open) | owner, 2026-12-21 (SPEC-10 Q338) | `events_traffic` (M32.3) |
 | **ENG-N5** | A change reaches everybody online | 99% within 3 minutes with 1% of the packets lost | PROPOSAL; today up to 25 minutes | T30 |
 | **ENG-N6** | A newcomer sees the data of the pages they open first | 2 minutes with three peers online | PROPOSAL | T31 |
 | **ENG-N7** | Memory of the engine with 5,000 records | not over today's, measured the same way. **Missed: 1.5 times** (§7.1), accepted by the owner on 2026-12-20 | PROPOSAL | T12 |

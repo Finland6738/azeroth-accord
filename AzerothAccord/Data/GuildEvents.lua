@@ -1,6 +1,6 @@
 -- GuildEvents: the guild's events, sign-ups and line-ups inside Accord (M32.2; SPEC-30, ADR 0049): the records, who may write each, when
 -- each ends, and the ranks that the officers chose. Lua 5.1. OFF until M32.7: Core/Features.lua `schedule`, which needs `season`; and only
--- on the new sync engine. Places, order and reserve come with M32.3, the pages with M32.4.
+-- on the new sync engine. Places, order and reserve: M32.3, below. The pages come with M32.4.
 --
 -- The KEY of an event says what it is: "<o|m><first day>:<creator GUID>:<number>", o = official, m = a member's run, the day in days
 -- since 1970 of the realm's calendar; an evening of a repeat "o<day>:<creator GUID>:r<number>". It is in the name of every record of the
@@ -8,7 +8,8 @@
 --
 -- The records of the set `events` (Net/Store.lua, Engine/Sets.lua). Fields are short because each one travels:
 --   E:<key>            an event: the FORM and s = start (realm date and time read as UTC, as Calendar.Stamp), st = nil | "c" closed by hand |
---                      "x" cancelled, y = the reason, of = true on a run that an officer changed or cancelled
+--                      "x" cancelled, y = the reason, of = true on a run that an officer changed or cancelled, z = the server time of a
+--                      closing that is not the automatic one: by hand (always with st = "c"), or at a move that put the automatic one in the past
 --   S:<character>:<key> a sign-up: a = c coming | l late | t tentative | r reserve | n not coming | w withdrawn, s = the class's tree 1-3,
 --                      r = role, n = note, p = the time of the place (c, l, r), t = the start it was given for (EVT-18)
 --   L:<key>            a line-up: p = "<group><role>[+]<GUID without Player->" with spaces between; group 1-8, 0 = reserve, 9 = not taken (a
@@ -30,8 +31,10 @@
 --   GuildEvents:Create("o" | "m", form) -> record | nil, reason        :Change(key, form)      :Close(key, true | false)
 --   GuildEvents:Cancel(key, reason)     :Delete(key) only without sign-ups (EVT-19)
 --   GuildEvents:Sign(character, key, { a, s, r, n }, change) -> record | nil, "other", character (another own one has signed: EVT-24)
---   GuildEvents:SaveLineup(key, places, discord)
+--   GuildEvents:SaveLineup(key, places, discord): "" gives the places back to the order of the sign-ups
 --   GuildEvents:Events(), :Event(key), :SignUps(key) -> { character = record }, :Lineup(key)
+--   GuildEvents:Standing(key) -> who has a place, who is on the reserve and why (see "Places" below) | nil, "missing" | "roster"
+--   GuildEvents.Work(event, signs, lineup, world): the same from the records alone; GuildEvents.Closing(event, offset), .State(event, ...)
 --   GuildEvents.CanOfficial(), .CanRun(), .CanEdit(key), GuildEvents:SetRanks(indexes, from)
 -- Reasons: "off", "demo", "guild", "roster", "player", "authority", "missing", "over", "cancelled", "start", "moved", "full", "signed",
 -- "other", "own", "rank", a field of the form (GE.WrongField), "answer", "note", "lineup", or a reason of Store:Put ("size", ...).
@@ -138,7 +141,7 @@ end
 local OWN = { id = true, author = true, rev = true, time = true }
 local FORM = { n = true, c = true, i = true, w = true, l = true, x = true, m = true, r = true, v = true, k = true, f = true, d = true, o = true }
 local MORE = {
-	E = { s = true, st = true, y = true, of = true }, R = { h = true, e = true, a = true, b = true, u = true }, T = { h = true },
+	E = { s = true, st = true, y = true, of = true, z = true }, R = { h = true, e = true, a = true, b = true, u = true }, T = { h = true },
 	S = { a = true, s = true, r = true, n = true, p = true, t = true }, L = { p = true, h = true, of = true }, K = { c = true },
 }
 local FORMED = { E = true, R = true, T = true }
@@ -214,6 +217,7 @@ local CHECK = {
 		local day = whole(rec.s, 0, 2 ^ 32) and rec.s % 60 == 0 and floor(rec.s / DAY)
 		if not day or day > x.day + GE.MOVE or day < x.day - GE.AHEAD - 1 then return false end
 		if rec.st ~= nil and rec.st ~= "c" and rec.st ~= "x" then return false end
+		if (rec.st == "c" or rec.z ~= nil) and not whole(rec.z, (x.day - GE.AHEAD - 2) * DAY, (rec.time or 0) + 300) then return false end
 		return rec.y == nil or rec.st == "x" and text(rec.y, GE.REASON_MAX)
 	end,
 	S = function(rec, x)
@@ -362,11 +366,172 @@ end
 
 function GE:SignUps(k)
 	local out = {}
-	each("S", function(rec, x) if x.key == k then out[x.char] = rec end end)
+	if not GE.Enabled() or type(k) ~= "string" then return out end
+	local t, tail = now(), ":" .. k
+	for id, rec in pairs(store():Records(GE.SET)) do   -- by the end of the name: a page asks for every event, and reading each name costs more
+		if id:sub(1, 2) == "S:" and id:sub(-#tail) == tail and live(rec, t) then out[id:sub(3, -#tail - 1)] = rec end
+	end
 	return out
 end
 
 local function over(e) return realm() >= e.s + e.l * 60 end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Places (SPEC-30 §3.2, §4.2, §5): worked out from the records by every client, never sent (EVT-10)
+---------------------------------------------------------------------------------------------------------------------
+-- Same records, same roster, same account links: same result, whatever came first. So nothing here looks at who this player is or at what
+-- was shown before, and every order ends with the character's GUID.
+--
+-- Standing: { state = "open" | "full" | "closed" | "started" | "over" | "cancelled", full = no place left, whatever the state, closes = the
+--   closing in server time, line = true when a saved line-up gives the places, free = places left (nil: no limit), roles = { [role] = { n, max } },
+--   places, reserve = rows in their order, tentative, absent (not coming, withdrawn), apart = rows that do not count, rows = { character = row } }
+-- Row: { char, rec = the sign-up (nil: only in the line-up), role, place = its number or nil, wait = its number on the reserve or nil,
+--   why = not a place because: "full", "role" (no place of that role), "answer" (said reserve), "closed" (after the closing), "line" (not in
+--   the groups of the line-up); apart because: "gone", "other" (another character of the player signed up later), "level", "rank",
+--   "nottaken", "cancelled"
+--   after = true: signed up after the closing, moved = true: for another start (EVT-18), group, hand = in the line-up (EVT-32),
+--   left = true: in the line-up and not signed up any more (EVT-38) }
+
+-- The moment from which a sign-up goes to the end of the reserve, in server time. `offset`: from the server time to the realm's clock.
+function GE.Closing(e, offset)
+	if e.st == "c" then return e.z end
+	local at = e.s - (e.x or 0) * HOUR - (offset or 0)
+	return e.z and e.z > at and e.z or at
+end
+
+function GE.State(e, full, t, realmTime, offset)
+	if e.st == "x" then return "cancelled" end
+	if realmTime >= e.s + e.l * 60 then return "over" end
+	if realmTime >= e.s then return "started" end
+	if e.st == "c" or t >= GE.Closing(e, offset) then return "closed" end
+	return full and "full" or "open"
+end
+
+local function byPlace(a, b)
+	if a.rec.p ~= b.rec.p then return a.rec.p < b.rec.p end
+	return a.char < b.char
+end
+local function byLater(a, b)
+	if a.rec.time ~= b.rec.time then return a.rec.time > b.rec.time end
+	return a.char < b.char
+end
+local function byChar(a, b) return a.char < b.char end
+
+-- `signs`: { character = sign-up }; `lineup`: the record or nil; `world`: { now, realm, offset, member(guid) -> { level, rankIndex } or nil
+-- when it is not in the guild, others(guid) -> the other characters of its player }.
+function GE.Work(e, signs, lineup, world)
+	local closes = GE.Closing(e, world.offset)
+	local out = { closes = closes, places = {}, reserve = {}, tentative = {}, absent = {}, apart = {}, rows = {}, roles = {} }
+	for role in pairs(GE.ROLES) do out.roles[role] = { n = 0, max = e.r and e.r[role] } end
+
+	-- one answer for each player, the later one (EVT-24), of who is in the guild
+	local all, speaks = {}, {}
+	for char, rec in pairs(signs) do
+		local row = { char = char, rec = rec, role = rec.r, moved = rec.t ~= e.s or nil, after = HOLDS[rec.a] and rec.p >= closes or nil }
+		out.rows[char], all[#all + 1] = row, row
+	end
+	table.sort(all, byLater)
+	for _, row in ipairs(all) do
+		local member = world.member(row.char)
+		if not member then row.why = "gone"
+		else
+			for _, other in ipairs(world.others(row.char)) do if speaks[other] then row.why = "other" end end
+			if not row.why then
+				speaks[row.char] = true
+				local a = row.rec.a
+				if (HOLDS[a] or a == "t") and e.st == "x" then row.why = "cancelled"
+				elseif (HOLDS[a] or a == "t") and e.v and member.level and member.level < e.v then row.why = "level"   -- EVT-31
+				elseif (HOLDS[a] or a == "t") and e.k and member.rankIndex and member.rankIndex > e.k then row.why = "rank" end
+			end
+		end
+	end
+
+	local seated = {}
+	local function seat(row)
+		out.places[#out.places + 1] = row
+		row.place, row.why, seated[row] = #out.places, nil, true
+		out.roles[row.role].n = out.roles[row.role].n + 1
+	end
+	local function wait(row, why)
+		out.reserve[#out.reserve + 1] = row
+		row.wait, row.why, seated[row] = #out.reserve, why, true
+	end
+
+	-- a saved line-up gives the places, and nobody moves up by themselves (EVT-30); an empty one is none
+	local line = e.st ~= "x" and lineup and lineup.p ~= "" and GE.Places(lineup.p, true) or nil
+	for _, one in ipairs(line or {}) do
+		local row = out.rows[one.char] or { char = one.char }
+		local a = row.rec and row.rec.a
+		out.rows[one.char], row.group, row.role, row.hand = row, one.group, one.role, one.hand or nil
+		row.left = (a == nil and not one.hand or a == "n" or a == "w" or row.why == "gone" or row.why == "other" or not a and not world.member(one.char)) or nil
+		if one.group == 9 then row.why, seated[row], out.apart[#out.apart + 1] = "nottaken", true, row
+		elseif one.group == 0 then wait(row, "line")
+		else seat(row) end
+	end
+	out.line = line and true or nil
+
+	-- the order of the sign-ups: who said coming or late in time has a place while there is one (EVT-27); then, on the reserve, who found
+	-- none, who said reserve, and who came after the closing. Only the first of the three get a place by themselves (EVT-29)
+	local first, second, last = {}, {}, {}
+	for _, row in ipairs(all) do
+		local a = row.rec.a
+		if seated[row] then a = nil
+		elseif row.why then a = nil out.apart[#out.apart + 1] = row
+		elseif a == "t" then out.tentative[#out.tentative + 1] = row
+		elseif not HOLDS[a] then out.absent[#out.absent + 1] = row
+		else
+			local list = row.after and last or a == "r" and second or first
+			list[#list + 1] = row
+		end
+	end
+	table.sort(first, byPlace) table.sort(second, byPlace) table.sort(last, byPlace)
+	table.sort(out.apart, byChar) table.sort(out.tentative, byChar) table.sort(out.absent, byChar)
+	local none = {}
+	for _, row in ipairs(first) do
+		local role = out.roles[row.role]
+		if line then none[#none + 1] = { row, "line" }
+		elseif e.m and #out.places >= e.m then none[#none + 1] = { row, "full" }
+		elseif role.max and role.n >= role.max then none[#none + 1] = { row, "role" }
+		else seat(row) end
+	end
+	for _, one in ipairs(none) do wait(one[1], one[2]) end
+	for _, row in ipairs(second) do wait(row, "answer") end
+	for _, row in ipairs(last) do wait(row, "closed") end
+
+	local full = true
+	for _, role in pairs(out.roles) do full = full and role.max ~= nil and role.n >= role.max end
+	out.full = full or e.m ~= nil and #out.places >= e.m
+	out.free = e.m and math.max(0, e.m - #out.places) or nil
+	out.state = GE.State(e, out.full, world.now, world.realm, world.offset)
+	return out
+end
+
+-- What this client knows of the guild. A roster that is not whole yet makes nobody "gone".
+local function world()
+	local s, whole = store(), nil
+	return { now = now(), realm = realm(), offset = ns.Dates.Offset() or 0,
+		member = function(guid)
+			local m = s:MemberByGUID(guid)
+			if m then return { rankIndex = m.rankIndex, level = (ns.Roster:Member(guid) or m).level } end
+			if whole == nil then whole = ns.Roster:IsComplete() end
+			return not whole and {} or nil
+		end,
+		others = function(guid)
+			local out, rec = {}, s:Get("accounts", guid)
+			for _, c in ipairs(rec and type(rec.chars) == "table" and rec.chars or {}) do
+				local other = type(c) == "table" and c.guid or c
+				if other ~= guid and s:SameAccount(guid, other) then out[#out + 1] = other end
+			end
+			return out
+		end }
+end
+
+function GE:Standing(k)
+	local e = self:Event(k)
+	if not e then return nil, "missing" end
+	if not store():RosterReady() then return nil, "roster" end
+	return GE.Work(e, self:SignUps(k), self:Lineup(k), world())
+end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Writing
@@ -397,8 +562,19 @@ local function editable(k)
 	if e.st == "x" then return refuse("cancelled") end
 	if over(e) then return refuse("over") end
 	local body = form(e, e.s)
-	body.st, body.of = e.st, as and true or nil
+	body.st, body.z, body.of = e.st, e.z, as and true or nil
 	return e, body
+end
+
+local function closing(e) return GE.Closing(e, ns.Dates.Offset()) end
+
+-- The `z` of an event that is not closed by hand, whose sign-ups were open until `was`: nil while the automatic closing is still to come.
+local function closed(e, was)
+	local t = floor(now()) + 1
+	e.st, e.z = nil, nil
+	if not was or closing(e) >= t then return nil end
+	was = math.min(was, t)
+	return was > closing(e) and was or nil
 end
 
 function GE:Create(kind, f)
@@ -431,21 +607,24 @@ function GE:Change(k, f)
 		if floor(start / DAY) > GE.Key(e.id).day + GE.MOVE then return refuse("moved") end   -- EVT-17: for another week it is duplicated
 	end
 	local new = form(f, start)
-	new.st, new.of = body.st, body.of
+	new.st, new.z, new.of = body.st, body.z, body.of
+	-- the automatic closing is in the past now: who had signed up until this moment was in time, and keeps the place
+	if not new.st then new.z = closed(new, closing(e)) end
 	return put(e.id, new)
 end
 
-function GE:Close(k, closed)
+function GE:Close(k, by)
 	local e, body = editable(k)
 	if not e then return nil, body end
-	body.st = closed and "c" or nil
+	if by and e.st ~= "c" then body.st, body.z = "c", math.min(closing(e), floor(now()))
+	elseif not by then body.st, body.z = nil, closed(body, e.z) end
 	return put(e.id, body)
 end
 
 function GE:Cancel(k, reason)
 	local e, body = editable(k)
 	if not e then return nil, body end
-	body.st, body.y = "x", reason ~= "" and reason or nil
+	body.st, body.y, body.z = "x", reason ~= "" and reason or nil, nil
 	if body.y ~= nil and not text(body.y, GE.REASON_MAX) then return refuse("note") end
 	return put(e.id, body)
 end
@@ -481,13 +660,22 @@ function GE:Sign(char, k, f, change)
 		if who == char then old = rec elseif store():SameAccount(me(), who) then others[#others + 1] = who end
 	end
 	if others[1] and not change then return refuse("other", others[1]) end
-	local a, place = f.a, nil
+	local a, place, same = f.a, nil, nil
 	if a == "n" and old and old.a ~= "n" then a = "w" end
 	if HOLDS[a] then
-		local same = old and old.p and old.r == f.r and (old.a == "r") == (a == "r")   -- coming and late are one place
+		same = old and old.p and old.r == f.r and (old.a == "r") == (a == "r")   -- coming and late are one place
 		place = same and old.p or floor(now())
 	end
-	local rec, no = put(GE.SignId(char, k), { a = a, s = f.s, r = f.r, n = note, p = place, t = e.s })
+	local body = { a = a, s = f.s, r = f.r, n = note, p = place, t = e.s }
+	if e.f and place and not same then   -- closed when full: no reserve to go to
+		if not store():RosterReady() then return refuse("roster") end
+		local signs = self:SignUps(k)
+		for _, who in ipairs(others) do signs[who] = nil end
+		signs[char] = { a = a, r = f.r, p = place, t = e.s, time = floor(now()) }
+		local st = GE.Work(e, signs, self:Lineup(k), world())
+		if not st.rows[char].place and (st.full or st.rows[char].why == "role") then return refuse("full") end
+	end
+	local rec, no = put(GE.SignId(char, k), body)
 	if not rec then return nil, no end
 	for _, who in ipairs(others) do put(GE.SignId(who, k), { del = true }) end
 	return rec

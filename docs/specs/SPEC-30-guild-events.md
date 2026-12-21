@@ -1,6 +1,6 @@
 # SPEC-30: Guild events (sign-ups, line-up, attendance, warnings)
 
-**Status: approved by the owner on 2026-12-20, with the recommended answer to each of the seven questions** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710), milestone [M32](../roadmap/M32-guild-events.md)). Their code was to start after the change-over of the guild to the new sync engine (M31.4). What the engine needed for them, a client that does not know a set (§6.5), was built before it (M32.1). **On 2026-12-21 the owner said to start before M31.4, with the switch `schedule` off, and gave the login of §6.4 a limit of its own (Q338). The records, the rights and the ends are built (M32.2, `Data/GuildEvents.lua`); nothing is shown yet.** Until the new pages are released, [SPEC-14](SPEC-14-calendar-raids-season.md) describes what the addon does. The decision is [ADR 0049](../adr/0049-guild-events-in-accord-attendance-and-warnings-by-officers.md); the answers are in [SPEC-10](SPEC-10-risks-open-questions.md), Q293 to Q299, and in §15.
+**Status: approved by the owner on 2026-12-20, with the recommended answer to each of the seven questions** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710), milestone [M32](../roadmap/M32-guild-events.md)). Their code was to start after the change-over of the guild to the new sync engine (M31.4). What the engine needed for them, a client that does not know a set (§6.5), was built before it (M32.1). **On 2026-12-21 the owner said to start before M31.4, with the switch `schedule` off, and gave the login of §6.4 a limit of its own (Q338). The records, the rights and the ends are built (M32.2, `Data/GuildEvents.lua`), and so are the places, the order and the reserve (M32.3); nothing is shown yet.** Until the new pages are released, [SPEC-14](SPEC-14-calendar-raids-season.md) describes what the addon does. The decision is [ADR 0049](../adr/0049-guild-events-in-accord-attendance-and-warnings-by-officers.md); the answers are in [SPEC-10](SPEC-10-risks-open-questions.md), Q293 to Q299, and in §15.
 
 Guild events inside the game, in the way the Discord bot Raid-Helper works: officers and members create events, members sign up with a character, an organiser makes the line-up, officers record who came and may give a warning. Everything stays in the game: no bot, no Discord, no web service ([ADR 0001](../adr/0001-client-only-addon-guild-only-data.md)).
 
@@ -163,6 +163,8 @@ stateDiagram-v2
 | **Cancelled** | read, with the reason if the organiser wrote one |
 
 - **EVT-15** Nobody is ever stopped from saying that they will not come.
+- **When it closes, as built (M32.3).** At the start, or so many hours before it, on the realm's clock. A closing *by hand* writes its moment in the event, so every client knows who signed up before it, also after the text was changed. Opened again, the sign-ups count by their time and the mark goes. A **move that puts the automatic closing in the past** closes the sign-ups at the moment of the move: who had signed up keeps the place.
+- *Closed when full* is asked by the client that signs up: a new *coming*, *late* or *reserve*, or another role, is refused when there is no place. It is never asked of a record that comes: two who take the last place at the same time are both there, and one waits for the next free place.
 - **EVT-16** Officers also see *attendance to confirm* on an official event that is over. Members do not: the attendance is not theirs to read (§7.1).
 
 ### 3.3 Changing, moving, cancelling, deleting
@@ -210,6 +212,15 @@ Not taken from the issue: **Invited**. It is not something the player says. Offi
 | **EVT-29** | When a place is free the first of the reserve has it, on every client at the same moment, without a message. That player's client tells them |
 | **EVT-30** | **Once a line-up is saved, the line-up gives the places**, and nobody moves up by themselves: the organiser sees the free seat and who is next |
 | **EVT-31** | A sign-up that does not meet the level or the rank does not count, and the card says why |
+
+**As built (M32.3, `GuildEvents.Work`).** One function works out the places from the event, its sign-ups, the line-up and the roster, the same on every client. What the rules above leave open:
+
+- **Who gets a place by themselves**: only who said *coming* or *late* in time. The reserve has three parts, in this order: who found no place; who said *reserve*, because they come only if needed; who signed up after the closing. The second and the third get a place only from the organiser's line-up, also when places are free.
+- A place of a role goes to the first who has that role: a tank who waits does not stop the healer behind.
+- **One character for each player**: the later answer counts, whatever it says, so *not coming* with one takes away *coming* with the other. *Later* is when the record was written, not the time of the place.
+- The sign-up of a character that is no longer in the guild does not count.
+- **With a line-up** the reserve is first the organiser's, in their order, then the rest as above. A character that the line-up names and that took the answer back or left the guild stays, marked *no longer signed up*. An empty line-up is none: saving it gives the places back to the order of the sign-ups.
+- Until the roster has come after a login there is no answer, so nobody is shown without a place for some seconds.
 
 **What nobody can guarantee:** the order rests on the time that each computer wrote. A player with a modified addon can claim to have been earlier. The organiser decides with the line-up, so nothing is won for sure. Two players who take the last place in the same second both see *coming* for some seconds; then every client shows the same one on the reserve.
 
@@ -316,13 +327,13 @@ ESTIMATE for a guild of 100 members, 80 with Accord, 40 of them online in the ev
 | Work for each client in those ten minutes (one signature each, 16 to 20 ms, in slices) | 0.8 s of 600 | 2 ms a frame |
 | Records alive at the same time | about 530 | 5,000 planned for a guild (ENG-N7) |
 | Saved file | + 0.13 MB | 4.4 MB measured offline in M30.6 |
-| Memory, at 3 to 6.7 KB for each record as M30.6 measured | + 1.6 to 3.5 MB | 35.5 MB measured, **already over its goal** |
+| Memory | **+ 1.2 MB, measured (M32.3)**; the estimate was 1.6 to 3.5 | 4 MB more (M32); the engine as a whole is over its goal already |
 | Officers, 180 days of register (about 155 records) | + 0.12 MB of file, at most 1 MB of memory | – |
-| **One login after a week away** | 30 to 35 KB for the guild; **measured 43 to 47** (below) | 10 KB (ENG-N4): over it. **60 KB of its own** since 2026-12-21 (ENG-N4a, Q338) |
+| **One login after a week away** | 30 to 35 KB for the guild; **measured 43 with 40 members online, 60 to 66 with 80** (M32.3, below) | **60 KB of its own** since 2026-12-21 (ENG-N4a, Q338): inside it with 40, **over it with 80** (Q339) |
 
 Two of these are weak points, said openly:
 
-- **The memory** of the new engine is four times today's (SPEC-29 §7.1), and this adds up to a tenth to it.
+- **The memory** of the new engine is one and a half times today's (SPEC-29 §7.1). This adds 1.2 MB to it (M32.3).
 - **The login after a week** goes over the limit of one login. It was already missed once, with a long recipe list (annex C §5.2). Step M32.3 measures it before any page is written. If it is confirmed, the way out is one record for each player with all the open sign-ups: a fifth of the records. Its price is that two computers of one player can overwrite each other's sign-up. **Measured on 2026-12-21, before M32.3: see below; that way out is not enough.**
 
 **MEASURED before building (M32.2, 2026-12-21): the login is over its limit in both shapes, so nothing was built.** The engine's own code, 40 clients all online, 1% of the packets lost (`Tests/lib/engine_net.lua`). The records are invented, of the kinds of §6.1: 14 events of 314 bytes, two line-ups saved for each (366 bytes), 170 sign-ups of 80 bytes, a quarter of them changed; the 30 members who stayed wrote them. Ten players come back one after the other; the figure is their average, everything that the whole guild sends counted. Not in the game.
@@ -355,6 +366,29 @@ Other ways that were tried, seed 7:
 - One record for each player saves a fifth to a quarter and has its price (two computers of one player can overwrite each other's sign-up). It does not solve anything.
 
 So the step stopped here, by the rule of [M32](../roadmap/M32-guild-events.md#budget). **The owner decided the same day ([Q338](SPEC-10-risks-open-questions.md)): one record for each sign-up, and 60 KB for the whole guild as the limit of one login alone after days away (ENG-N4a).** The limits of many logins together and of each client stay. All of them, and the memory, are measured on the real records in M32.3.
+
+**MEASURED AGAIN on the real records (M32.3, 2026-12-21): inside every limit with 40 members online, over the 60 KB with 80.** `Tests/test_events_traffic.lua`: the engine's own code, 1% of the packets lost, five seeds for the network and for the texts, every record one that `Data/GuildEvents.lua` accepts, GUIDs as long as real ones. A week as above: 14 events, 9 of them changed, 28 line-ups saved, 170 sign-ups of 73 bytes, 38 of them changed. The records of the week before are there too, unless the line says no. The lines with 80 and the second one were measured with the writes 15 seconds apart, the others 8, as the test has it now: on seed 1 the two give 42.8 and 44.0. The same five seeds run again gave 43.6 KB instead of 42.9, and 391 B/min (699 the busiest) instead of 358 (586) for the evening: two runs are not the same to the byte. Not in the game.
+
+| One login alone after a week away, KB sent by the whole guild | Average of five seeds | Each seed | The dearest single login | Limit |
+|---|---:|---|---:|---:|
+| **40 online** | **42.9** | 42.2 to 44.0 | 50.5 | 60 |
+| 40 online, and 30 members changed something else too | **47.5** | 46.2 to 48.8 | 53.4 | 60 |
+| 60 online, and 30 other changes (three seeds) | **50.8** | 49.0 to 52.2 | 58.2 | 60 |
+| **80 online** | **59.8** | 56.5 to 62.7: two of five over | 68.4 | 60 |
+| 80 online, and 30 other changes | **61.6: over** | 56.3 to 66.4 | 69.6 | 60 |
+| 80 online, the first week of events ever | **65.7: over** | 63.7 to 71.5 | 81.3 | 60 |
+
+| The rest, 40 clients, five seeds | Measured | Limit |
+|---|---:|---:|
+| twenty logins together after a week, each | 2.9 KB (2.4 to 3.7) | 10 KB |
+| one client in the 45 minutes of those logins | 34 B/min on average, 99 the busiest | 500 and 2,048 |
+| one client in an evening of 45 minutes with a new event and 40 sign-ups, while others log in and out and write (as T30) | 358 B/min on average, 586 the busiest | 500 and 2,048 |
+| the same evening without the event (two seeds) | 301 B/min on average, 727 the busiest: most of it is not the event | |
+| memory: 546 records, 38 events | 1.2 MB: 0.4 in the engine, 0.4 in the module, 0.4 with the places of every event worked out at once | 4 MB |
+| the places of 38 events, on the computer of the tests | 17 ms in all | 2 ms a frame: the page of M32.4 spreads them |
+
+- **The login grows with how many are online and wrote.** With 80, seventy of them wrote during the week. What one client sends for one such login stays low: 3 to 16 KB at most, once 22. The player is in step within six minutes.
+- **So the work stops before M32.4**, by the rule of M32. What to do is the owner's to say: [Q339](SPEC-10-risks-open-questions.md).
 
 **Lines.** The sync may have 12,000, everything counted; 98 are left after M32.1 (SPEC-29 §7.2), which took 10 of the 20 planned. The two sets need about 25 and the retired `raidev` gives back 8, because its line in `Engine/Sets.lua` stays: **about 17 lines**. The rest is in `Data/` and `UI/`, outside that count: about 4,400 new lines, about 2,300 removed, and 220 texts in nine languages.
 
@@ -564,14 +598,14 @@ A test is written before the code it checks, with the number of the requirement 
 |---|---|
 | `test_events_data` (written, M32.2) | validity and limits of each record; a member's official event, a line-up by somebody without the right, a sign-up for somebody else: refused; the end worked out from the name; an event cannot be moved over 3 days |
 | `test_events_cheat` (written, M32.2) | whole clients, one of which signs what its own addon refuses: the others show none of it, and take its honest records; an event before the choice of the ranks, and after it is taken away |
-| `test_events_places` | order, role limits, reserve, moving up, after the closing, one character for each player; the same result for 200 random orders of arrival |
-| `test_events_sync` | two sign-ups at once give two records and no double; two officers' changes both stay; a deleted event does not come back from a file of a month ago; a client away for a week ends like the others |
+| `test_events_places` (written, M32.3) | order, role limits, reserve, moving up, after the closing, one character for each player; the same result for 200 random orders of arrival |
+| `test_events_sync` (written, M32.3) | two sign-ups at once give two records and no double; two officers' changes both stay; a deleted event does not come back from a file of a month ago; a client away for a week ends like the others |
 | `test_events_repeat` | the same evenings with the same names on every client, also over a change of summer time; one evening changed; the end of a repeat |
 | `test_events_lineup` | one write for a save; *Fill by role*; a member without Accord; FDCP as the source: nothing written |
 | `test_events_log` | attendance prepared, confirmed, changed; nothing of it on `GUILD` or on a member's computer; a warning taken back stays; the counter over several characters, its end, the repair |
 | `test_events_unknown_set` (written, M32.1) | §6.5: an older client keeps the list, gets everything else, and its own lists stay equal to the others'; its update, the way back, deletions and ends, forged numbers |
 | `test_events_view`, `test_events_form`, `test_events_log_view` | every state, filter and text; keyboard; nothing runs while the pages are closed |
-| `test_events_traffic` | the numbers of §6.4, five seeds, short form |
+| `test_events_traffic` (written, M32.3) | the numbers of §6.4, five seeds, short form |
 
 ## 14. Acceptance
 
@@ -604,7 +638,7 @@ The options and their consequences are in [SPEC-10](SPEC-10-risks-open-questions
 
 ## 16. Not verified
 
-- Nothing of this has run in the game. Sizes and most of the traffic are worked out on paper; the login of §6.4 was measured in a simulation with invented records; the memory comes from a measure of other records.
+- Nothing of this has run in the game. The sizes and the traffic of a whole week are worked out on paper; the logins, an evening and the memory of §6.4 were measured in a simulation, on real shapes of record with invented texts.
 - FDCP was read, not run: the two addons were never tried together for this.
 - The calls that change the game's raid group, and whether officers' messages reach only officers (measure B-O of SPEC-29).
 - How Raid-Helper works comes from the owner's text in the issue. No page of it was read again for this document.
