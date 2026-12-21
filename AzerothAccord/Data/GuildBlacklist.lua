@@ -19,7 +19,7 @@
 -- disagree on which one is the eleventh.
 --
 --   GuildBlacklist.Enabled()
---   GuildBlacklist:Share(entry id)      -> record | nil, "off", "demo", "guild", "player", "missing", "roster" (not read yet), "guildmate",
+--   GuildBlacklist:Share(entry id)      -> record | nil, "off", "demo", "guild", "player", "missing", "roster" (not read yet), "guildmate", "name" (only a first name),
 --                                          "why", "long", "mine" (10 already), "full" (300), "rate", or a reason of Store:Put
 --   GuildBlacklist:Stop(entry id)       -> how many notes were taken back | nil, reason ("none")
 --   GuildBlacklist:StopNote(note id)    -> true | nil, reason: one of the own notes, also without an entry (What I share)
@@ -330,6 +330,7 @@ function GB:Share(entryId)
 	if not e then return nil, "missing" end
 	local old = about(self, e)
 	if not old[1] then
+		if not e.guid and not wholeKey(e.name, e.realm) then return refuse("name") end   -- nobody could tell who that is (Q335)
 		if #self:Own() >= GB.MINE then return refuse("mine") end
 		local n, t = 0, now()
 		for id, rec in pairs(store():Records(GB.SET)) do

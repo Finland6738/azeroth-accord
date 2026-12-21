@@ -50,6 +50,7 @@ The owner asked on 2026-12-19 for a blacklist of the whole guild: in Personal a 
 
 - **GBL-10** A member has one note for each player, whichever of their characters wrote it. The notes about one player are one row: name, number of notes, the newest one, its day. The open row shows them all, the newest first, each with its author. Nothing is added up into a score.
 - **GBL-11** **Who is who.** By the character's GUID, when the note has it (from the target, the menu, the group, the card). A note without it counts by the **whole** name and realm. Unlike the private list, the first name alone never matches here: an accusation must not fall on somebody with the same first name.
+- **GBL-11a** **A note about a player of whom only the first name is known is not shared** (owner, 2026-12-21, Q335): on Forever a whole name has two words. The entry stays private; from the target, or once the private list has learned the GUID, it can be shared.
 - **GBL-12** With a GUID a rename changes nothing, and who takes the old name later is not listed. When its author meets the player, a note without a GUID learns it, as the private list does today. Two notes, one with and one without a GUID, are the same row when the whole name is the same.
 - **GBL-13** A note is about one character. The game does not tell the other characters of a stranger, and Accord does not guess.
 
@@ -114,7 +115,7 @@ What the game allows: a frame of the addon may show at any time, but Accord keep
 | Data still coming | *Loading the guild's notes* |
 | Officer | *Take off the note of Maren?* *Nobody in the guild sees it any more. Maren reads your reason and your name.* |
 | Notice to the author | *Valdris took your note about Orgrund off the guild blacklist: reason* |
-| Refusals | *Guildmates are not on this list. Talk to an officer.* *You share 10 notes already. Take one back first.* *The guild's list is full.* |
+| Refusals | *Guildmates are not on this list. Talk to an officer.* *You share 10 notes already. Take one back first.* *The guild's list is full.* *Write the whole name, or add the player from the target.* |
 
 About 45 new texts in nine languages.
 
@@ -223,4 +224,4 @@ In the game, with a guildmate and a third character outside the guild:
 - Nothing of this has run in the game. The numbers of §9.2 come from a simulation; the notes, the network and the seeds are ours.
 - Which names and GUIDs the game gives when a group forms, and whether it hides them in some instances of Forever.
 - That an officer's *taken off* behaves in the game as in the tests: between simulated clients it stays off, also from old files, after the officer's demotion and for a newcomer (M33.1).
-- A name of one word without a GUID, on Forever a first name, is nobody's whole name: such a note is in the list and is never recognised. Whether to refuse it is asked in [SPEC-10](SPEC-10-risks-open-questions.md), Q335.
+- A note with one word for a name and no GUID can still come from a changed client: it stands alone in the list and is never recognised.

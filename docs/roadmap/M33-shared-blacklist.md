@@ -36,7 +36,7 @@ All steps: the switch `guildblacklist` (it needs `personal` and the new engine) 
 - Depends on: M31.4.
 - Scope: the set `bnotes` (number 52) with both forms of its record, its rows in `Engine/Sets.lua`, `Store.SETS` and [annex A](../specs/SPEC-29-data-sets.md); sharing and stopping from the private list; who is who; guildmates; ends and limits; the traffic, the login and the memory.
 - Done when: [x] `test_guild_blacklist_data`, `test_guild_blacklist_sync`, `test_guild_blacklist_who` and `test_guild_blacklist_traffic` are green; the test *nothing old is shared* is written first.
-- Built (2026-12-21): `Data/GuildBlacklist.lua`, called by `Data/Blacklist.lua` when an entry changes, goes or learns a GUID, and by nobody for sharing until M33.2 has its button. For M33.2: the reasons of a refusal (`Share`, `Changed`), an entry whose note has another text (`Note`), a shared entry about a player who has joined cannot be changed until sharing stops, and [Q335](../specs/SPEC-10-risks-open-questions.md).
+- Built (2026-12-21): `Data/GuildBlacklist.lua`, called by `Data/Blacklist.lua` when an entry changes, goes or learns a GUID, and by nobody for sharing until M33.2 has its button. For M33.2: the reasons of a refusal (`Share`, `Changed`), an entry whose note has another text (`Note`), a shared entry about a player who has joined cannot be changed until sharing stops, and the text for a first name alone, which is not shared ([Q335](../specs/SPEC-10-risks-open-questions.md), decided 2026-12-21).
 - From the game: nothing.
 
 ### M33.2 — The two pages
