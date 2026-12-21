@@ -163,7 +163,7 @@ Without a guild the notices are chat lines that only you see. Nothing here is ev
 - **right-click** a player (in the world, in the party or raid frames, or a name in the chat) and choose **Add to blacklist**: the page opens with the name filled in;
 - the **member card** of a guildmate: **Add to blacklist** in the row of buttons.
 
-`/accord blacklist Name` also opens the form with that name. The **reason is required** (up to 120 bytes): without one Accord refuses to save. No time to write? The arrow beside the field opens a list of **ready reasons** (*Left the group before the end*, *Did not pay what was agreed*...): pick one, change it or add to it if you want, then save. The list holds up to 500 players.
+`/accord blacklist Name` also opens the form with that name. The **reason is required** (up to 120 bytes): without one Accord refuses to save. No time to write? The menu **Ready reasons** has short facts to choose from, scroll it for more (*Left the group before the end*, *Did not pay what was agreed*...): pick one, change it or add to it if you want, then save. The list holds up to 500 players.
 
 The table shows the **Player**, the **Reason** (whole in the tooltip), the date it was **Added** and the **Last notice**. Every column sorts; the search box filters by name or reason. Click a row for **Edit** (a new reason, never empty) and **Remove** (click **Confirm**).
 

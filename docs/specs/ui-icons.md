@@ -113,7 +113,7 @@ that it is in the atlas without use.
 | `error` | Error, high urgency | `tone.err`, `urgency.3` |
 | `event_available` | Sign up, I'll be there | `action.EVENTS_SIGN_UP`, `action.RALLY_COMING` |
 | `event_busy` | I won't be there, absence; a character that has not logged in for a while | `action.EVENTS_DECLINE`, `action.RALLY_NOT_COMING`, `card.absence`, `reminder.idle` |
-| `expand_more` | Open, collapse (expanded); an open category of the menu of pages (#755); the menu of the ready reasons in the blacklist form (M33.3) | — |
+| `expand_more` | Open, collapse (expanded); an open category of the menu of pages (#755) | — |
 | `explore` | Guild quests; the Questing content of the Builds | `activity.questing`, `buildctx.level`, `page.quests` |
 | `extension` | The guild's addons; the header of the Roster's *Addon* column, in place of the word | `notice.addons`, `page.addons` |
 | `favorite` | Like, heart, reputation | `action.KUDOS_LIKE`, `card.likes`, `notice.likes`, `page.reputation`, `repmode.likes` |

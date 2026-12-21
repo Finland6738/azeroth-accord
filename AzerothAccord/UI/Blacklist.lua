@@ -17,7 +17,7 @@
 --   View.ShareState(e) -> "shared" | "differs" | "private" | nil (off), the note; :PressShared(id); :Save(mode) with "share" or "private"
 --   View.ReasonText(e), .AddedText(e), .LastText(e, t), .TipLines(e)
 --   View:Rows(), :SetSearch(text), :Select(id), :Open(id), :OpenForm({ name, guid, id }), :SetField(field, text),
---   :PickReason(key), :ShowReady(anchor): the ready reasons
+--   :PickReason(key): a ready reason in the field
 --   :UseTarget(), :Save(), :CancelForm(), :PressEdit(), :PressRemove()
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -37,13 +37,13 @@ View.NAME_WIDTH = 240
 View.ICON = "block"
 View.SHARE_HEIGHT = 56         -- the form is this much taller with the line before the click and a line for what is refused
 View.SHARED_WIDTH = 84
-View.PICK_WIDTH = 280         -- the menu of the ready reasons (the widest there is)
--- The ready reasons, for who has no time to write (owner, 2026-12-21): facts, no judgement of the player. `header`: the title of a part.
+View.PICK_WIDTH = 260
+View.PICK_ROW = 40             -- the row of the ready reasons, when they have no room beside *Use target*
+-- The ready reasons, for who has no time to write (owner, 2026-12-21): facts, no judgement of the player. In a group first, then trade and chat.
 -- A pick only writes the text in the field, in the player's language; the entry and the shared note hold a plain text as before.
-View.READY = { { header = "BL_PICK_GROUP" }, { key = "BL_READY_LEFT" }, { key = "BL_READY_SILENT" }, { key = "BL_READY_LOOT" }, { key = "BL_READY_NEED" }, { key = "BL_READY_RULES" },
-	{ key = "BL_READY_AWAY" }, { key = "BL_READY_WIPE" }, { key = "BL_READY_INSULT" }, { key = "BL_READY_KICK" },
-	{ key = "BL_READY_NOREASON" }, { key = "BL_READY_ROLE" }, { key = "BL_READY_PULL" }, { header = "BL_PICK_TRADE" }, { key = "BL_READY_GOLD" },
-	{ key = "BL_READY_PAY" }, { key = "BL_READY_BEG" }, { key = "BL_READY_RUN" }, { key = "BL_READY_CHAT" }, { key = "BL_READY_POSE" } }
+View.READY = { "BL_READY_LEFT", "BL_READY_SILENT", "BL_READY_LOOT", "BL_READY_NEED", "BL_READY_RULES", "BL_READY_AWAY", "BL_READY_WIPE", "BL_READY_INSULT",
+	"BL_READY_KICK", "BL_READY_NOREASON", "BL_READY_ROLE", "BL_READY_PULL", "BL_READY_GOLD", "BL_READY_PAY", "BL_READY_BEG", "BL_READY_RUN", "BL_READY_CHAT",
+	"BL_READY_POSE" }
 View.ICONS = { shared = "share", private = "lock" }   -- the column Shared (docs/specs/ui-icons.md)
 
 View.search = ""
@@ -199,6 +199,23 @@ function View:OpenForm(spec)
 	return shown
 end
 
+-- The key of the ready reason that `text` is, or nil.
+local function readyKey(text)
+	for _, key in ipairs(View.READY) do if L[key] == text then return key end end
+	return nil
+end
+
+-- The menu says the ready reason that is in the field, and its own name for any other text.
+local function syncPick()
+	local pick, form = View.frame and View.frame.pick, View.form
+	if not (pick and form) then return end
+	local key = readyKey(B().CleanWhy(form.why))
+	if key == pick:Selected() then return end
+	if key then return pick:Select(key, true) end
+	pick.value = nil
+	pick:SetChoices(pick.choices)
+end
+
 function View:SetField(field, text)
 	local form = self.form
 	if not form or (field ~= "name" and field ~= "why") then return end
@@ -206,12 +223,8 @@ function View:SetField(field, text)
 	if field == "name" and text ~= form.name then form.guid = nil end   -- a name typed again is not the target's any more
 	form[field] = text
 	form.error = nil
+	syncPick()
 	self:PaintCounter()
-end
-
-local function isReady(text)
-	for _, r in ipairs(View.READY) do if r.key and L[r.key] == text then return true end end
-	return false
 end
 
 -- A ready reason goes in the field: in place of nothing or of another ready one, after a text that the player wrote. Saves nothing.
@@ -219,7 +232,7 @@ function View:PickReason(key)
 	local form, text = self.form, L[key]
 	if not form or not text then return false end
 	local old = B().CleanWhy(form.why)
-	if old ~= "" and old ~= text and not isReady(old) then
+	if old ~= "" and old ~= text and not readyKey(old) then
 		text = old .. (old:find("%p$") and " " or ". ") .. text
 	end
 	self:SetField("why", text)
@@ -229,17 +242,6 @@ function View:PickReason(key)
 		f.why:SetText(text)
 		f.why:SetFocus()
 	end
-	return true
-end
-
-function View:ShowReady(anchor)
-	if not self.form then return false end
-	local items, old = {}, B().CleanWhy(self.form.why)
-	for i, r in ipairs(View.READY) do
-		if r.header then items[i] = { text = L[r.header], header = true }
-		else items[i] = { text = L[r.key], checked = L[r.key] == old, onClick = function() View:PickReason(r.key) end } end
-	end
-	Widgets.Menu.Show(anchor, items, View.PICK_WIDTH)
 	return true
 end
 
@@ -464,12 +466,13 @@ local function buildForm(f)
 	f.why = Widgets.EditBox(form, { dense = true, placeholder = L["BL_WHY_HINT"],
 		onChange = function(text, user) if user then View:SetField("why", text) end end })
 	f.why:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -8)
-	f.why:SetPoint("RIGHT", form, "RIGHT", -108, 0)
-	f.pick = Widgets.IconButton(form, { icon = "expand_more", size = Widgets.HEIGHT.dense, onClick = function(b) View:ShowReady(b) end })
-	f.pick:SetPoint("LEFT", f.why, "RIGHT", 0, 0)
-	Widgets.Tooltip.Attach(f.pick, function() return { L["BL_PICK"], { text = L["BL_PICK_TIP"], token = "text-2" } } end, "BOTTOM")
+	f.why:SetPoint("RIGHT", form, "RIGHT", -72, 0)
+	-- the ready reasons: a drop-down of the kit, five rows and a scroll bar; placed by placePick
+	local ready = {}
+	for i, key in ipairs(View.READY) do ready[i] = { id = key, text = L[key] } end
+	f.pick = Widgets.Select(form, { width = View.PICK_WIDTH, choices = ready, placeholder = L["BL_PICK"], onSelect = function(key) View:PickReason(key) end })
 	f.counter = Widgets.Text(form, "Small", "text-3", "LEFT")
-	f.counter:SetPoint("LEFT", f.pick, "RIGHT", 2, 0)
+	f.counter:SetPoint("LEFT", f.why, "RIGHT", 8, 0)
 	f.save = Widgets.Button(form, { icon = ns.Assets.ActionIcon("BL_SAVE"), text = L["BL_SAVE"], style = "filled", dense = true,
 		onClick = function() View:Save() end })
 	f.save:SetPoint("TOPLEFT", f.why, "BOTTOMLEFT", 0, -8)
@@ -503,6 +506,22 @@ local function fitCancel(f)
 	f.cancel:ClearAllPoints()
 	if tight then f.cancel:SetPoint("TOPRIGHT", f.formFrame, "TOPRIGHT", -8, -6)
 	else f.cancel:SetPoint("LEFT", f.only, "RIGHT", 8, 0) end
+end
+
+-- The ready reasons beside *Use target*, or on a row of their own in a narrow panel. Returns the height that the row adds.
+local function placePick(f)
+	local room = f:GetWidth() or 0
+	local own = room > 0 and room < 16 + View.NAME_WIDTH + 8 + (f.target:GetWidth() or 0) + 8 + View.PICK_WIDTH + 16
+	if own ~= f.pickOwn then
+		f.pickOwn = own
+		f.pick:ClearAllPoints()
+		f.why:ClearAllPoints()
+		if own then f.pick:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -8)
+		else f.pick:SetPoint("LEFT", f.target, "RIGHT", 8, 0) end
+		f.why:SetPoint("TOPLEFT", own and f.pick or f.name, "BOTTOMLEFT", 0, -8)
+		f.why:SetPoint("RIGHT", f.formFrame, "RIGHT", -72, 0)
+	end
+	return own and View.PICK_ROW or 0
 end
 
 -- The form with Save (the private list alone) or with the line and the two buttons (the shared blacklist on). Placed again only when that
@@ -597,8 +616,10 @@ function View.refresh(f)
 		f.table:SetColumns(columns())
 	end
 	f.formFrame:SetShown(form ~= nil)
-	f.formFrame:SetHeight(View.FORM_HEIGHT - 8 + (gb and View.SHARE_HEIGHT or 0))
-	local top = View.TOP_HEIGHT + (form and View.FORM_HEIGHT + (gb and View.SHARE_HEIGHT or 0) or 0)
+	local tall = View.FORM_HEIGHT + (gb and View.SHARE_HEIGHT or 0) + placePick(f)
+	syncPick()
+	f.formFrame:SetHeight(tall - 8)
+	local top = View.TOP_HEIGHT + (form and tall or 0)
 	f.table:ClearAllPoints()
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -top)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, View.FOOT_HEIGHT)
