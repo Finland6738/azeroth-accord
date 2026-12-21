@@ -160,7 +160,7 @@ Planned 2026-12-21 ([#829](https://github.com/Finland6738/azeroth-accord/issues/
 
 **Dependency on the sync engine ([M31](M31-engine-changeover.md)).** Format 2 changes the content of the officers' `secwatch` records (new trailing fields and a version in the header). Nothing about the engine itself changes, and the count of sync lines does not grow (the format lives in `Data/Security.lua` and `Data/SecurityScore.lua`, not in `Engine/`). As for guild events and the shared blacklist, the code may be built before the change-over **with its own switch off** (`securityv2`, officers' only, no player switch), but it **reaches the guild only through the new engine after M31.4**: the owner's word is needed before the switch is turned on, and a client of format 1 keeps working (it ignores the trailing fields, SEC-34).
 
-**Open questions that block the steps they name**: Q340–Q344 and Q348 before M21.7 (what the data must hold); Q345 and Q347 before M21.8 (the gate and the bank character); Q342 before M21.9; Q346 is answered by the measurement in M21.7. Each has a proposed default in [SPEC-10](../specs/SPEC-10-risks-open-questions.md), which applies if the owner does not answer.
+**The owner answered Q340–Q349 on 2026-12-21** (issue #829); the answers are in SPEC-26 and SPEC-10. Two small readings are still open, Q350 (what *verified* and *contested* mean for a declared alt, and when the new long-term score is shown), each with a default that applies until the owner answers.
 
 ## M21.7 — Data format 2: counters, version, budget
 - Branch: `step/m21-7-data-format-2`
@@ -169,7 +169,8 @@ Planned 2026-12-21 ([#829](https://github.com/Finland6738/azeroth-accord/issues/
   - the check-in day states (SEC-30), the observed-day mask, the prime-band minutes and coverage, the regularity buckets, the realm offset and the version field (SEC-31 to SEC-34), computed from the sessions the module already sees; the single-week score `sw` at the age-out of the 4th week (§4.4); the all-time `ck` and `pm`;
   - old rows readable, new fields **unavailable, not 0**; `Security.Decode` learns a string field;
   - the switch `securityv2` (off) in `Core/Features.lua`;
-  - measure the bytes per character with `Config.EstimateSize` over a simulated year and in the worst case, and the officer traffic in `Tests/test_sync_sim.lua`, against the estimate of SPEC-26 §4.5 (about 104 B; 56 → about 73 B/min); apply the ladder of §4.5 if a plausible case is over 1024 B.
+  - the **hard 1024 B limit** (SEC-35): `Security.Fit` sheds the optional data in the fixed order of SPEC-26 §4.5 and the signals that lost data become N/A; measure the bytes per character with `Config.EstimateSize` over a simulated year (about 680–735 B expected) and in the worst case, and the officer traffic in `Tests/test_sync_sim.lua` (56 → about 73 B/min expected);
+  - the epoch of the prime band (SEC-32) and the separate long-term score `L2` (§4.4).
 - Done when:
   - [ ] a simulated week gives the expected counters; a format-1 row reads without error and its new fields are `nil`; a character stays under 1024 B in the plausible case; the traffic stays under 100 B/min per officer. Tests: `Tests/test_security.lua`, `Tests/test_sync_sim.lua` (only the files touched; the full suite is deferred, ADR 0012 point 9).
 - Suggested model: Sonnet, high effort.
@@ -182,9 +183,11 @@ Planned 2026-12-21 ([#829](https://github.com/Finland6738/azeroth-accord/issues/
   - the facts text with the `n/a` lines, the isolation line, the check-in line and the "same pattern as a player with little time" sentence; the page and the tooltip tell N/A from 0; the member card and the roster column read the same result;
   - rewrite `Tests/test_security_score.lua` with the profiles A–F and the first version's profiles at the numbers of SPEC-26 §5.5 (within 0.5 point), with a fixture that gives prime-band coverage; the test that the raising weights sum to 100 stays (the new weights satisfy it);
   - the nine locale tables for every new key (`Tests/test_locales.lua`);
-  - the outcome of Q345 (the bank character), if the owner chose the yellow cap.
+  - the rule SEC-29 (3 of 5 families, 60 of 100 points computable, else the score is N/A and the light grey) and SEC-28 (a declared and verified alt is yellow at most, the raw score visible);
+  - the tooltip shows the two long-term scores apart.
 - Depends on: M21.7.
 - Done when:
+  - [ ] the **ten acceptance tests** of the owner's answer (below) pass;
   - [ ] each profile of §5.5 gives its score and light; no single family gives red; a total of 65 with one family is yellow; a declared alt cannot turn a red into a non-red; N/A and 0 look different on the page. Tests: `test_security_score.lua`, `test_security_view.lua`, `test_locales.lua`.
 - Suggested model: Opus, high effort (the gate and the profiles are subtle).
 
@@ -207,3 +210,18 @@ Planned 2026-12-21 ([#829](https://github.com/Finland6738/azeroth-accord/issues/
 - Scope: update `docs/wiki/Guild-Security.md` (English only): what is observed now (the days a login falls on, how long, the time of day in 15-minute slots, never a list of logins), the nine signals and the families, how to read yellow and red, N/A, the prime-band setting, the bank-character note; the transparency notice of SPEC-26 §9 gets the one sentence on login times of day; an addition to `docs/checklists/M21.md` for the in-game checks (the realm hour, a week of check-in counters, the prime band); README only if the status changes; the switch `securityv2` turned on **only after M31.4 and the owner's word**.
 - Depends on: M21.10 and, for the switch, M31.4.
 - Done when: [ ] `tools/check_docs.py` passes; the in-game checks of the addendum are listed and not yet run. Suggested model: Sonnet, low effort.
+
+### The ten acceptance tests (owner, 2026-12-21)
+
+They go in the steps named in brackets; each is a case of the named test file, run alone (no full suite).
+
+1. A declared and verified bank alt with a raw score of 72: light yellow, never red (`test_security_score.lua`, M21.8).
+2. A character observed for 13 days: the check-in signal is N/A, not 0 (`test_security_score.lua`, M21.8).
+3. A cohort of 9 valid characters: the social signal is N/A (`test_security_score.lua`, M21.8).
+4. A cohort of 10 with 69% social-index coverage: the social signal is N/A (`test_security_score.lua`, M21.8).
+5. Regularity at 40%, 60% and 80%: 0, 2.5 and 5 points (`test_security_score.lua`, M21.8).
+6. Three distinct companions: a deduction of at most 9; one companion: none (`test_security_score.lua`, M21.8).
+7. A change of the prime band: no retroactive reclassification, the signal is N/A until the minimums are met again (`test_security.lua`, M21.7, and `test_security_score.lua`, M21.9).
+8. Fewer than 3 evaluable families, or under 60% of the available weight: the overall score is N/A and the light grey (`test_security_score.lua`, M21.8).
+9. Data from before the change of rule are kept, shown apart and not added to the new ones as if they were alike (`test_security_score.lua`, M21.8; the fold in `test_security.lua`, M21.7).
+10. The worst-case serialisation of a character, every field full and a full label, is never above 1024 bytes after `Security.Fit`, and the shed signals read N/A (`test_security.lua`, M21.7).

@@ -1,7 +1,7 @@
 # 0053. Guild security score v2: heavy weights on session behaviour that still sum to 100, red only with two independent families
 
 - Status: Accepted (design; the code is M21.7 to M21.11, after the change-over of M31.4 for the guild)
-- Date: 2026-12-21 (issue [#829](https://github.com/Finland6738/azeroth-accord/issues/829); amends [ADR 0037](0037-guild-security-officers-observe-compact-aggregates-never-chat-text.md) points 3 and 6 and [SPEC-26](../specs/SPEC-26-guild-security.md) §3.9, §4.2, §4.5, §5)
+- Date: 2026-12-21, amended the same day by the owner's answers to Q340–Q349 (below) (issue [#829](https://github.com/Finland6738/azeroth-accord/issues/829); amends [ADR 0037](0037-guild-security-officers-observe-compact-aggregates-never-chat-text.md) points 3 and 6 and [SPEC-26](../specs/SPEC-26-guild-security.md) §3.9, §4.2, §4.5, §5)
 
 ## Context
 
@@ -15,7 +15,7 @@ The owner first asked for weights of **75** (logins under 5 minutes) and **55** 
 2. **Red needs two independent families.** Red is a total of 65 or more **and** at least two different families with 8 points or more each **and** data for every signal that counts. A total of 65 or more without the second family is shown as yellow. Two signals of one family are never two confirmations: short sessions plus check-in days (45 at most) cannot make red alone, and no family can reach 65 alone (maximum 45, 10, 27, 16, 2).
 3. **A signal without enough data is N/A, never 0**, and the interface says the difference. Coverage rules: prime time needs at least 10 observed sessions and 60% officer coverage of the band; the social signal needs 70% social-index coverage and 10 comparison characters; a check-in day needs 30 minutes of observation that day. The total is not renormalised. A companion without the addon is never evidence of "never grouped".
 4. **Capped deductions.** Time grouped with other accounts: **at most 10 points**, at most 3 per companion account, only with at least 3 distinct companion accounts that are themselves active (the cohort rule), so one accomplice cannot cancel the risk. A declared alt or alternation: **at most 5 points**, shown separately, and unable to cancel a red on its own (the red is decided before that deduction). Minutes inside a guild raid keep their deduction (maximum 20). No external main is identified and no intent is inferred.
-5. **Compact counters, a format version.** Two-bit check-in day states (14 bits a week), prime-band minutes and coverage, the four busiest 15-minute login buckets, a single-week score for aged weeks, a version field. Old rows stay readable; the new fields are *unavailable*, not 0. About 104 B more for a character against the 1024 B budget (SEC-16): inside it in the plausible case, 68 B over in the impossible full case (SPEC-26 §4.5, Q346).
+5. **Compact counters, a format version, a hard size limit.** Two-bit check-in day states (14 bits a week), prime-band minutes and coverage, the four busiest 15-minute login buckets, a single-week score for aged weeks, a version field. Old rows stay readable; the new fields are *unavailable*, not 0. About 109 B more for a character in the plausible case. **The 1024 B per character limit is hard** (SEC-35): the format-1 core with a label without its reason is 960 B, everything new is optional and is shed in a fixed order when a copy would exceed the limit, and the signals that lose their data become N/A.
 6. **Same constraints as before.** Officers observe and suggest, never act (SEC-01, SEC-02); only aggregates, never chat text; neutral wording, every tooltip ends with `A hint, not proof: check before acting.`; yellow means *review*, never guilt.
 
 ## Alternatives rejected
@@ -29,6 +29,17 @@ The owner first asked for weights of **75** (logins under 5 minutes) and **55** 
 ## Consequences
 
 - The first version's examples and profiles are replaced; the new hand-computed profiles A–F are in SPEC-26 §5.5. The honest casual player who logs in twice a day scores about 19 (green) and 64 at the adversarial worst (yellow at most); the honest night-shift player scores about 10 (green); the check-in pattern scores about 51 (yellow); a short-session isolated character about 68 (red).
-- **A known contradiction, not bent:** a bank character of a member with Accord used to score 30 (green) because a proved account link took 60 points off; with the cap of 5 it scores 72 (red) until an officer labels it *Verified* or *Legitimate*. SPEC-26 §5.5 and Q345 state it and propose the minimal adjustment; the owner decides.
+- **The bank-character contradiction is closed by the owner's answer (Q345):** a bank character of a member with Accord used to score 30 (green) because a proved account link took 60 points off; with the cap of 5 it would score 72 (red). A declared **and verified** alt now shows **yellow at most** from the behavioural score, the raw number stays visible, it is never made green automatically and *Legitimate* stays an officer's explicit decision; an unverified or contested declaration, and an alternation suggestion, get the normal score.
 - A format change of the `secwatch` records means the new score reaches the guild only through the new sync engine after its change-over (M31.4); the code is built with its own switch off until then. The 100-point scale, the labels, the page and the officers-only rule do not change.
 - Every new text (signal names, `n/a` reasons, the two-family line, the prime-band setting) needs the nine locale tables in the code steps ([ADR 0039](0039-nine-interface-languages-client-language-or-account-setting.md)).
+
+## Amendment 2026-12-21: the owner's answers (Q340–Q349)
+
+These are written into SPEC-26 and SPEC-10 and win over the defaults first proposed:
+
+- **Q340, Q341, Q343, Q344, Q348** as proposed: 14 observed days minimum; cohort of the same level class with 3 sessions each, at least 10 characters and 70% social coverage; regularity `5 × clamp((C − 0.40) / 0.40, 0, 1)`; at most 3 points per companion, at least 3 companion accounts, cap 10, raid minutes cap 20; UTC days.
+- **Q342**: a change of the prime band starts a new epoch for that signal; nothing is reclassified; the signal is N/A until it meets the minimums again.
+- **Q345**: a declared and verified alt shows yellow at most (see Consequences).
+- **Q346**: the 68 B overshoot is **not accepted**; the limit is hard and enforced by construction (point 5).
+- **Q347**: the overall score needs at least 3 of 5 families evaluable and at least 60% of the positive weight computable; N/A is never 0 and never redistributed; otherwise the score is N/A and the light grey.
+- **Q349**: the first version's long-term score is kept and never rewritten; a new long-term score starts from the weeks of format 2; the two are stored and shown apart and never mixed.
