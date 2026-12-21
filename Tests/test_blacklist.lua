@@ -368,6 +368,43 @@ describe("the page, the menu, the card and the command", function()
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
+describe("the ready reasons (owner, 2026-12-21)", function()
+	before_boot(setup())
+
+	it("a menu beside the reason writes one in the field; nothing is saved before the click on the button", function()
+		truthy(V():OpenForm({ name = "Zed Darkmoon", guid = ZED }))
+		Mock.Advance(1)
+		local f, Menu, L = V().frame, A().Widgets.Menu, LibStub("AceLocale-3.0"):GetLocale("AzerothAccord", true)
+		Mock.RunScript(f.pick, "OnEnter")
+		eq(A().Widgets.Tooltip.Lines()[1], "Ready reasons")
+		f.pick:Click()
+		truthy(Menu.IsOpen())
+		eq(#Menu.frame.items, 12)
+		eq(Menu.frame.items[1].text, "In a group") truthy(Menu.frame.items[1].header)
+		Menu.frame.rows[2]:Click()
+		falsy(Menu.IsOpen())
+		eq(f.why:GetText(), "Left the group before the end")
+		eq(V().form.why, "Left the group before the end")
+		eq(f.counter:GetText(), "29/120")
+		eq(B():Count(), 0)
+		-- another ready one takes its place, and the menu shows which one is in
+		truthy(V():PickReason("BL_READY_PAY"))
+		eq(V().form.why, "Did not pay what was agreed")
+		f.pick:Click()
+		eq(Menu.frame.items[11].checked, true)
+		Menu.Hide()
+		-- a text of the player is kept
+		V():SetField("why", "Took the key")
+		truthy(V():PickReason("BL_READY_INSULT"))
+		eq(f.why:GetText(), "Took the key. Insulted the group")
+		truthy(V():Save())
+		eq(B():List()[1].why, "Took the key. Insulted the group")
+		falsy(V():PickReason("BL_READY_PAY"), "no form, nothing to write in")
+		for _, r in ipairs(V().READY) do if r.key then truthy(#L[r.key] <= B().WHY_MAX) end end
+		eq(#Mock.errors, 0)
+	end)
+end)
+
 describe("one list for the account (Q171)", function()
 	before_boot(setup())
 

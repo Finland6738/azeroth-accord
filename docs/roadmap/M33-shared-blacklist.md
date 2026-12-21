@@ -51,6 +51,7 @@ All steps: the switch `guildblacklist` (it needs `personal` and the new engine) 
 - Scope: the box in `UI/Toast.lua`, its rules of time and place, own and shared notes together; taking off with a reason, *Taken off*, *In the guild now*, the notices, the icon in *Applications*.
 - Done when: [x] `test_guild_blacklist_box` and the officers' part of `test_guild_blacklist_view` are green.
 - Built (2026-12-21): `Data/GuildBlacklistNotices.lua` (the box and the two notices), a `box` flag for a kind in `Data/Notify.lua`, the wider box in `UI/Toast.lua`, the form *Take off*, the chips *In the guild now* and *Taken off* in `UI/GuildBlacklist.lua`, the icon in *Applications*. No line of the engine or of `Net/`. The images `blacklist-popup` and `blacklist-officers` drawn again from the real texts. [Q337](../specs/SPEC-10-risks-open-questions.md) asks the owner one small thing.
+- Added the same day, asked by the owner: the **ready reasons** in the form (SPEC-31 GBL-08a), a menu of ten facts for who has no time to write. It works in the private list too, with the switch off.
 - From the game: what a group gives to read when it forms.
 
 ### M33.4 — Release

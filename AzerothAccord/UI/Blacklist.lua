@@ -17,6 +17,7 @@
 --   View.ShareState(e) -> "shared" | "differs" | "private" | nil (off), the note; :PressShared(id); :Save(mode) with "share" or "private"
 --   View.ReasonText(e), .AddedText(e), .LastText(e, t), .TipLines(e)
 --   View:Rows(), :SetSearch(text), :Select(id), :Open(id), :OpenForm({ name, guid, id }), :SetField(field, text),
+--   :PickReason(key), :ShowReady(anchor): the ready reasons
 --   :UseTarget(), :Save(), :CancelForm(), :PressEdit(), :PressRemove()
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -36,6 +37,12 @@ View.NAME_WIDTH = 240
 View.ICON = "block"
 View.SHARE_HEIGHT = 56         -- the form is this much taller with the line before the click and a line for what is refused
 View.SHARED_WIDTH = 84
+View.PICK_WIDTH = 280         -- the menu of the ready reasons (the widest there is)
+-- The ready reasons, for who has no time to write (owner, 2026-12-21): facts, no judgement of the player. `header`: the title of a part.
+-- A pick only writes the text in the field, in the player's language; the entry and the shared note hold a plain text as before.
+View.READY = { { header = "BL_PICK_GROUP" }, { key = "BL_READY_LEFT" }, { key = "BL_READY_LOOT" }, { key = "BL_READY_NEED" }, { key = "BL_READY_RULES" },
+	{ key = "BL_READY_AWAY" }, { key = "BL_READY_WIPE" }, { key = "BL_READY_INSULT" }, { header = "BL_PICK_TRADE" }, { key = "BL_READY_GOLD" },
+	{ key = "BL_READY_PAY" }, { key = "BL_READY_BEG" } }
 View.ICONS = { shared = "share", private = "lock" }   -- the column Shared (docs/specs/ui-icons.md)
 
 View.search = ""
@@ -199,6 +206,40 @@ function View:SetField(field, text)
 	form[field] = text
 	form.error = nil
 	self:PaintCounter()
+end
+
+local function isReady(text)
+	for _, r in ipairs(View.READY) do if r.key and L[r.key] == text then return true end end
+	return false
+end
+
+-- A ready reason goes in the field: in place of nothing or of another ready one, after a text that the player wrote. Saves nothing.
+function View:PickReason(key)
+	local form, text = self.form, L[key]
+	if not form or not text then return false end
+	local old = B().CleanWhy(form.why)
+	if old ~= "" and old ~= text and not isReady(old) then
+		text = old .. (old:find("%p$") and " " or ". ") .. text
+	end
+	self:SetField("why", text)
+	self:Redraw()
+	local f = self.frame
+	if f and f.why then
+		f.why:SetText(text)
+		f.why:SetFocus()
+	end
+	return true
+end
+
+function View:ShowReady(anchor)
+	if not self.form then return false end
+	local items, old = {}, B().CleanWhy(self.form.why)
+	for i, r in ipairs(View.READY) do
+		if r.header then items[i] = { text = L[r.header], header = true }
+		else items[i] = { text = L[r.key], checked = L[r.key] == old, onClick = function() View:PickReason(r.key) end } end
+	end
+	Widgets.Menu.Show(anchor, items, View.PICK_WIDTH)
+	return true
 end
 
 -- Use target: the name and the GUID of the player targeted.
@@ -422,9 +463,12 @@ local function buildForm(f)
 	f.why = Widgets.EditBox(form, { dense = true, placeholder = L["BL_WHY_HINT"],
 		onChange = function(text, user) if user then View:SetField("why", text) end end })
 	f.why:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -8)
-	f.why:SetPoint("RIGHT", form, "RIGHT", -72, 0)
+	f.why:SetPoint("RIGHT", form, "RIGHT", -108, 0)
+	f.pick = Widgets.IconButton(form, { icon = "expand_more", size = Widgets.HEIGHT.dense, onClick = function(b) View:ShowReady(b) end })
+	f.pick:SetPoint("LEFT", f.why, "RIGHT", 0, 0)
+	Widgets.Tooltip.Attach(f.pick, function() return { L["BL_PICK"], { text = L["BL_PICK_TIP"], token = "text-2" } } end, "BOTTOM")
 	f.counter = Widgets.Text(form, "Small", "text-3", "LEFT")
-	f.counter:SetPoint("LEFT", f.why, "RIGHT", 8, 0)
+	f.counter:SetPoint("LEFT", f.pick, "RIGHT", 2, 0)
 	f.save = Widgets.Button(form, { icon = ns.Assets.ActionIcon("BL_SAVE"), text = L["BL_SAVE"], style = "filled", dense = true,
 		onClick = function() View:Save() end })
 	f.save:SetPoint("TOPLEFT", f.why, "BOTTOMLEFT", 0, -8)

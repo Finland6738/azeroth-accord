@@ -105,7 +105,7 @@ def s_share():
     form = (f'<div style="position:absolute;left:4px;right:150px;top:8px;color:var(--text-2)">{esc(T("BL_PRIVATE_SHARED"))}</div><div style="position:absolute;right:0;top:0">{button(T("BL_NEW"), "add")}</div>'
             f'<div class="card" style="position:absolute;left:0;right:0;top:48px;height:222px;padding:16px"><b style="font:600 14px/1 var(--body)">{esc(T("BL_FORM_NEW"))}</b>'
             f'<div style="display:flex;gap:8px;margin-top:14px">{edit("Lirael Duskwhisper", 260)}{btn(T("BL_USE_TARGET"), "outlined", dense=True)}</div>'
-            f'<div style="display:flex;align-items:center;gap:10px;margin-top:8px"><div style="flex:1">{edit(text, 100, extra=field)}</div><span class="small muted mono">{len(text)}/120</span></div>'
+            f'<div style="display:flex;align-items:center;gap:10px;margin-top:8px"><div style="flex:1">{edit(text, 100, extra=field)}</div>{small("expand_more")}<span class="small muted mono">{len(text)}/120</span></div>'
             f'<div style="display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--text-2)">{ico("info", "accent-text", 18)}<span>{esc(T("BL_SHARE_WARN"))}</span></div>'
             f'<div style="display:flex;gap:8px;margin-top:14px">{button(T("BL_SHARE"), "share", "filled")}{button(T("BL_ONLY_ME"), "lock")}{btn(T("BL_CANCEL"), "text", dense=True)}</div></div>')
 

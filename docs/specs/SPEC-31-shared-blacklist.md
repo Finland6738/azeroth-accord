@@ -44,6 +44,7 @@ The owner asked on 2026-12-19 for a blacklist of the whole guild: in Personal a 
 
 - **GBL-07** Every member with Accord reads every note, **with the character that wrote it and the day**. The name cannot be hidden anyway: each record of the new engine is signed ([SPEC-29 §8](SPEC-29-sync-engine.md#8-the-data)). It also makes a note worth more than a rumour: one can ask.
 - **GBL-08** The form says it before the click: *The whole guild reads a shared note, with your name. Write what happened, not what you think of the player.*
+- **GBL-08a** **Ready reasons** (owner, 2026-12-21): the arrow beside the reason opens a menu of ten short facts, in a group and in trade. A pick writes the text in the field, to be changed or completed; it saves and shares nothing by itself. A text that the player wrote is kept and the ready one goes after it. The note is that text, in the language of its author's Accord: readers with another language see it as it was written. The menu is in the form of the private list too, so it is there before the switch is on.
 - **GBL-09** The page and the box say *Nobody checked these notes*.
 
 ## 4. One player, several notes (Q318, Q319)
