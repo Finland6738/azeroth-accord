@@ -1,7 +1,8 @@
-"""The design previews of the shared blacklist (SPEC-31, issue #751, milestone M33): approved, nothing of it is built. The guild's
-page with the combined list and an open entry, the personal page with the form that asks who may read the note, the box on the screen when
-a listed player is in the group, and what an officer sees. Registered after the scenes of the news window. The words that the addon has
-are read from its locale tables; the new ones are written here, because a key is added only with the code. Invented names."""
+"""The design previews of the shared blacklist (SPEC-31, issue #751, milestone M33). Two pages are built since M33.2 (switched off until
+M33.4): the guild's page with the combined list and an open player, and the personal page with the form that asks who may read the note;
+their words are read from the addon's locale tables, so the images show the texts of the code. The box on the screen when a listed player is
+in the group, and what an officer sees, are M33.3: approved, not built, and their words that have no key yet are written here. Registered
+after the scenes of the news window. Invented names."""
 from mockup_lib import *  # noqa: F401,F403
 from mockup_events import ico
 from mockup_news import game, tooltip
@@ -10,7 +11,8 @@ from mockup_scenes2 import symbol
 from mockup_sidemenu import GUILD_PAGES, PERSONAL, icon_button, light, open_menu, page_bar, window
 
 STATUS = "approved, not built yet"
-PAGE = "Guild blacklist"
+BUILT = "built, off until M33.4"
+PAGE = T("VIEW_GBL")
 GUILD = [(None, GUILD_PAGES[0][1][:4] + [("gblacklist", ("=", PAGE), "block")] + GUILD_PAGES[0][1][4:])]
 CLASS_OF = {"Fenwick": "ROGUE", "Cora": "PRIEST", "Aldric": "WARRIOR", "Wren": "HUNTER", "Brynn": "MAGE", "Hollis": "SHAMAN", "Garrick": "HUNTER", "Maren": "PRIEST"}
 
@@ -54,7 +56,7 @@ def panel(x, w, inner):
 
 
 def listed(rows, sel, w=(176, 62, 296, 100)):
-    cols = [("Player", w[0]), ("Notes", w[1]), ("Newest note", w[2]), ("Written", w[3])]
+    cols = [(T("BL_COL_PLAYER"), w[0]), (T("GBL_COL_NOTES"), w[1]), (T("GBL_COL_NEWEST"), w[2]), (T("GBL_COL_DAY"), w[3])]
     cells = [[f'<b style="font-weight:500">{esc(n)}</b>{extra}', count(c), f'<span style="color:var(--text-2)">{esc(text)}</span>', day(d)] for n, c, text, d, extra in rows]
     return tall(table(cols, cells, sort=3, desc=True, sel=(sel,)))
 
@@ -65,7 +67,7 @@ def foot(text):
 
 def a_note(n, d, text, icons="", mine=False, last=False):
     line = "" if last else "border-bottom:1px solid var(--border-subtle);"
-    own = f' {pill("You")}' if mine else ""
+    own = f' {pill(T("GBL_YOU"))}' if mine else ""
     return (f'<div style="padding:12px 0;{line}"><div style="display:flex;align-items:center;gap:8px;height:24px">{who(n)}{own}<span class="grow"></span>{day(d)}{icons}</div>'
             f'<div style="margin-top:6px;line-height:1.5;color:var(--text-1)">{esc(text)}</div></div>')
 
@@ -79,15 +81,15 @@ def guild_window(body, officer=False):
     return light(window(1380, 720, "guild", open_menu(GUILD, "gblacklist"), page_bar(T("NAV_GUILD"), PAGE, width=240), body, zoom=0.85, officer=officer, rail_badges={"home": 4, "economy": 3}))
 
 
-@scene("blacklist-guild", f"Guild, Guild blacklist: the notes of all the members in one list, and the open player with three notes ({STATUS})")
+@scene("blacklist-guild", f"Guild, {PAGE}: the notes of all the members in one list, and the open player with three notes ({BUILT})")
 def s_guild():
-    top = tools(f'<span style="color:var(--text-2)">Notes by guildmates about players outside the guild.</span>', right=button(T("BL_NEW"), "add"))
-    left = panel(0, 664, top + listed([r + ("",) for r in LISTED], 0) + foot("9 players, 13 notes. A note goes by itself 180 days after it was written."))
-    icons = small("edit") + small("delete")
-    head = (f'<div style="display:flex;align-items:center;gap:10px;height:40px"><b style="font:600 18px/1.2 var(--body)">Grimtusk Bloodaxe</b><span class="grow"></span>{pill("3 notes")}</div>')
+    top = tools(f'<span style="color:var(--text-2)">{esc(T("GBL_INTRO"))}</span>', right=button(T("BL_NEW"), "add"))
+    chips = f'<div style="display:flex;gap:8px;margin:2px 0 8px">{chip(T("GBL_CHIP_ALL"), "sel")}{chip(T("GBL_CHIP_MINE", 1))}</div>'
+    left = panel(0, 664, top + chips + listed([r + ("",) for r in LISTED], 0) + foot(T("GBL_FOOT", 9, 13, 180)))
+    icons = small("edit") + small("cancel")
+    head = (f'<div style="display:flex;align-items:center;gap:10px;height:40px"><b style="font:600 18px/1.2 var(--body)">Grimtusk Bloodaxe</b><span class="grow"></span>{pill(T("GBL_NOTES", 3))}</div>')
     notes = "".join(a_note(n, d, text, icons if n == "Fenwick" else "", n == "Fenwick", i == 2) for i, (n, d, text) in enumerate(NOTES))
-    add = f'<div style="margin-top:6px;color:var(--text-2)" class="small">Your note is here already: change it or take it back.</div>'
-    right = panel(676, None, head + notes + add + foot("Nobody checked these notes. They say what one player saw."))
+    right = panel(676, None, head + notes + foot(T("GBL_NOBODY")))
     return guild_window(left + right)
 
 
@@ -97,25 +99,26 @@ MINE = [("Grimtusk Bloodaxe", "Rolled need on a staff he could not use, then ven
         ("Orla", "Never again as a tank for my runs.", "2026-10-04", "-", False)]
 
 
-@scene("blacklist-share", f"Personal, Blacklist: the form asks every time who may read the note, and each row says whether it is shared ({STATUS})")
+@scene("blacklist-share", f"Personal, Blacklist: the form asks every time who may read the note, and each row says whether it is shared ({BUILT})")
 def s_share():
     text = "Took 40 gold for an enchant and logged out."
     field = "height:36px;width:auto;display:flex"
-    form = (f'<div class="card" style="position:absolute;left:0;right:0;top:0;height:222px;padding:16px"><b style="font:600 14px/1 var(--body)">{esc(T("BL_FORM_NEW"))}</b>'
+    form = (f'<div style="position:absolute;left:4px;right:150px;top:8px;color:var(--text-2)">{esc(T("BL_PRIVATE_SHARED"))}</div><div style="position:absolute;right:0;top:0">{button(T("BL_NEW"), "add")}</div>'
+            f'<div class="card" style="position:absolute;left:0;right:0;top:48px;height:222px;padding:16px"><b style="font:600 14px/1 var(--body)">{esc(T("BL_FORM_NEW"))}</b>'
             f'<div style="display:flex;gap:8px;margin-top:14px">{edit("Lirael Duskwhisper", 260)}{btn(T("BL_USE_TARGET"), "outlined", dense=True)}</div>'
             f'<div style="display:flex;align-items:center;gap:10px;margin-top:8px"><div style="flex:1">{edit(text, 100, extra=field)}</div><span class="small muted mono">{len(text)}/120</span></div>'
-            f'<div style="display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--text-2)">{ico("info", "accent-text", 18)}<span>The whole guild reads a shared note, with your name. Write what happened, not what you think of the player.</span></div>'
-            f'<div style="display:flex;gap:8px;margin-top:14px">{button("Share with the guild", "share", "filled")}{button("Only for me", "lock")}{btn(T("BL_CANCEL"), "text", dense=True)}</div></div>')
+            f'<div style="display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--text-2)">{ico("info", "accent-text", 18)}<span>{esc(T("BL_SHARE_WARN"))}</span></div>'
+            f'<div style="display:flex;gap:8px;margin-top:14px">{button(T("BL_SHARE"), "share", "filled")}{button(T("BL_ONLY_ME"), "lock")}{btn(T("BL_CANCEL"), "text", dense=True)}</div></div>')
 
     def state(shared, hover=False):
         return small("share", "accent-text") if shared else small("lock", "text-3", hover)
 
     rows = [[f'<b style="font-weight:500">{esc(n)}</b>', f'<span style="color:var(--text-2)">{esc(why)}</span>', day(d), f'<span style="color:var(--text-2)">{esc(last)}</span>', state(shared, i == 1)]
             for i, (n, why, d, last, shared) in enumerate(MINE)]
-    cols = [(T("BL_COL_PLAYER"), 180), (T("BL_COL_REASON"), 400), (T("BL_COL_ADDED"), 110), (T("BL_COL_LAST"), 220), ("Shared", 90)]
-    tip_box = tooltip("Only you see this. Click to read it again and share it.", "right:14px;top:157px")
-    lst = (f'<div class="card" style="position:absolute;left:0;right:0;top:234px;bottom:0;padding:14px">{tall(table(cols, rows, sort=2, desc=True))}{tip_box}'
-           f'{foot("4 players, 2 of them shared. What you wrote before this version stays only yours until you share it.")}</div>')
+    cols = [(T("BL_COL_PLAYER"), 180), (T("BL_COL_REASON"), 400), (T("BL_COL_ADDED"), 110), (T("BL_COL_LAST"), 220), (T("BL_COL_SHARED"), 90)]
+    tip_box = tooltip(T("BL_PRIVATE_TIP"), "right:14px;top:120px")
+    lst = (f'<div class="card" style="position:absolute;left:0;right:0;top:282px;bottom:0;padding:14px">{tall(table(cols, rows, sort=2, desc=True))}{tip_box}'
+           f'{foot(T("BL_FOOT", 4))}</div>')
     bar = page_bar(T("NAV_PERSONAL"), T("VIEW_BL"), width=240)
     return light(window(1380, 720, "personal", open_menu(PERSONAL, "blacklist"), bar, form + lst, zoom=0.85, officer=False, rail_badges={"home": 4, "economy": 3}))
 

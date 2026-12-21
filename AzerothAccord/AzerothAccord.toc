@@ -347,6 +347,7 @@ UI\Diary.lua
 UI\Todo.lua
 UI\Partners.lua
 UI\Blacklist.lua
+UI\GuildBlacklist.lua
 UI\MemberCardMenu.lua
 UI\SettingsModel.lua
 UI\Settings.lua

@@ -287,7 +287,8 @@ Assets.ACTIONS = {
 	{ "file_export", "EXPORT_BUTTON SET_BACKUP_EXPORT" },
 	{ "upload_file", "RH_IMPORT_BUTTON SET_BACKUP_IMPORT RH_BOX_IMPORT BK_IMPORT" },
 	{ "select_all", "BACKUP_SELECT DIAG_SELECT" },
-	{ "share", "RARES_SHARE RARES_SHARE_TARGET BINGO_ASK_YES" },
+	{ "share", "RARES_SHARE RARES_SHARE_TARGET BINGO_ASK_YES BL_SHARE" },
+	{ "lock", "BL_ONLY_ME" },
 	{ "chat", "NEW_WHISPER" },
 	{ "event_available", "EVENTS_SIGN_UP RALLY_COMING" },
 	{ "help", "EVENTS_TENTATIVE" },
@@ -303,7 +304,7 @@ Assets.ACTIONS = {
 	{ "ballot", "ACT_OPEN_POLL" },
 	{ "check", "OPS_MARK_DONE SANTA_MARK TRI_PASSED SEASON_SAVE BANKREQ_APPROVE APP_SEND" },
 	-- the buttons of a bank request's row (owner, 2026-11-30)
-	{ "cancel", "BANKREQ_CANCEL APP_WITHDRAW KEY_TAKE_BACK" },
+	{ "cancel", "BANKREQ_CANCEL APP_WITHDRAW KEY_TAKE_BACK GBL_TAKE_BACK" },
 	{ "chat", "APPDESK_WHISPER APPDESK_REPLY_SEND" },
 	{ "group_add", "APPDESK_INVITE" },
 	{ "forum", "APPDESK_REPLY" },

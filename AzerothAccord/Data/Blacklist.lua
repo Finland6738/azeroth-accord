@@ -534,6 +534,9 @@ function B.Command(input)
 	local rest = type(input) == "string" and input:match("^%s*%S+%s+(.-)%s*$") or nil
 	local V = ns.BlacklistView
 	if not (B.Enabled() and V) then return false end
+	-- /accord blacklist guild: the guild's page (SPEC-31 §8; only while the shared blacklist is on)
+	local GV, GB = ns.GuildBlacklistView, ns.GuildBlacklist
+	if rest and rest:lower() == "guild" and GV and GB and GB.Enabled() then return GV:Open() end
 	return V:OpenForm({ name = rest ~= "" and rest or nil })
 end
 

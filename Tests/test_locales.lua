@@ -774,6 +774,59 @@ for _, client in ipairs({ "enUS", "enGB", "itIT", "frFR", "deDE", "esES", "esMX"
 	end)
 end
 
+-- The pages of the shared blacklist (M33.2) are there only while their switch is on: the same check with it on, with the form open, the
+-- guild's page with a player open, and What I share (the notes of the guild are put in the store as a member's client would take them).
+for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }) do
+	describe("a " .. client .. " client with the shared blacklist on (M33.2)", function()
+		before_boot(function(M)
+			M.player.locale = client
+			M.useEngine, M.features = true, { personal = true, guildblacklist = true }
+			M.guild.Set{ name = "Accord", myRank = 3, members = {
+				{ name = "Bob", level = 60, class = "MAGE", rank = 3, guid = "Player-1-00000B0B" },
+			} }
+		end)
+
+		it("draws the form, the guild's page, the open player and What I share, and reports the texts wider than their box", function()
+			local A = AzerothAccord
+			local Lc = A.Locales
+			local ZED = "Player-1-000002ED"
+			local id = A.Blacklist:Add({ name = "Zed Darkmoon", guid = ZED, why = "Left after the second boss and took the key with him." }).id
+			truthy(A.GuildBlacklist:Share(id))
+			Mock.Advance(3)
+			truthy(A.Store:Accept("bnotes", { id = "Player-1-00000B0B:" .. ZED, author = "Player-1-00000B0B", rev = 1, time = GetServerTime(), n = "Zed Darkmoon",
+				r = "TestRealm", g = ZED, w = "Rolled need on every item." }, { sender = "Bob", dist = "GUILD" }))
+			local wide, seen = {}, {}
+			local function look(view, step)
+				Mock.Advance(2)
+				for _, line in ipairs(overflows(view, client == "enUS")) do
+					if not seen[line] then seen[line] = true; wide[#wide + 1] = line end
+				end
+				if step then step() end
+			end
+			truthy(A.BlacklistView:OpenForm({ name = "Kel Varn", guid = "Player-1-00000CE1" }))
+			A.BlacklistView:SetField("why", "Asked for a tip, then left")
+			A.BlacklistView:Save("share")
+			Mock.Advance(2)
+			A.BlacklistView:OpenForm({ id = id })
+			look("blacklist+form")
+			A.BlacklistView:CancelForm()
+			look("blacklist+shared")
+			truthy(A.Shell:OpenView("gblacklist"))
+			look("gblacklist")
+			A.GuildBlacklistView:Select("Player-1-000002ED")
+			look("gblacklist+open")
+			A.GuildBlacklistView:SetMode("mine")
+			look("gblacklist+mine")
+			eq(#Mock.errors, 0)
+			if #wide > 0 then
+				log(("width report %s (table %s): %d texts wider than their box"):format(client, Lc.current, #wide))
+				for i = 1, math.min(#wide, 3) do log("  " .. wide[i]) end
+			end
+			if WIDTH_STRICT[Lc.current] then deepEq(wide, {}) end
+		end)
+	end)
+end
+
 describe("the keys the code reads", function()
 	it("all exist in the English table (a missing one would show the key itself)", function()
 		local en = loadLocale("enUS")

@@ -79,6 +79,7 @@ itIT = {
 	GOLDT_DATE = true, GOLDT_TIP_LINE = true, GOLDT_TIP_CHANGE = true,   -- M19.11: "1 dic", "name: gold": placeholders only
 },
 frFR = {
+	GBL_COL_NOTES = true, GBL_COL_NOTE = true, GBL_ONE_NOTE = true, GBL_NOTES = true,   -- M33.2: "Notes", "Note", "1 note", "%d notes" in French too
 	PRG_COL_RAID = true, PRG_MODE_RAIDS = true,   -- #517: "Raid", "Raids" in French too
 	MYCH_COL_IL = true,   -- #504: "iLvl" in this language too
 	ADDON_TIP_VERSION = true,   -- "Version %s": the same word

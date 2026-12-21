@@ -10,6 +10,11 @@
 -- a row: Edit (the reason only, never empty) and Remove (the icon of a person, a second click confirms). Opened from the
 -- right-click menu of a player, the member card or /accord blacklist <name>, the form comes with the name filled in.
 -- Nothing here is sent (SPEC-23 PER-01, §7). The demo shows two invented entries and changes nothing (PER-08).
+-- With the switch `guildblacklist` on (M33.2, SPEC-31 §2, §8; it is off until M33.4) the form has two buttons in place of Save, *Share with the
+-- guild* and *Only for me*, with the line of GBL-08 before the click; the table has the column *Shared*, an icon with a tooltip in each row
+-- (`share`: shared until a day, a second click stops it; `lock`: only for the player, a click opens the form to read the text again and share
+-- it, GBL-03; *differs*: the guild reads another text); and the line *It is never sent* goes. Off, nothing of this is there.
+--   View.ShareState(e) -> "shared" | "differs" | "private" | nil (off), the note; :PressShared(id); :Save(mode) with "share" or "private"
 --   View.ReasonText(e), .AddedText(e), .LastText(e, t), .TipLines(e)
 --   View:Rows(), :SetSearch(text), :Select(id), :Open(id), :OpenForm({ name, guid, id }), :SetField(field, text),
 --   :UseTarget(), :Save(), :CancelForm(), :PressEdit(), :PressRemove()
@@ -29,16 +34,27 @@ View.FORM_HEIGHT = 148
 View.FOOT_HEIGHT = 40
 View.NAME_WIDTH = 240
 View.ICON = "block"
+View.SHARE_HEIGHT = 56         -- the form is this much taller with the line before the click and a line for what is refused
+View.SHARED_WIDTH = 84
+View.ICONS = { shared = "share", private = "lock" }   -- the column Shared (docs/specs/ui-icons.md)
 
 View.search = ""
 View.selected = nil       -- the id of the selected entry
 View.armed = nil          -- "remove": the first click was made
-View.form = nil           -- { id?, name, guid?, why, error? } while the form is open
+View.form = nil           -- { id?, name, guid?, why, error?, from? } while the form is open (from: "share", the reason is a share's)
+View.message = nil        -- { text, token }: what the last click did, in the foot line, until the next one
 
 local function B() return ns.Blacklist end
 local function escape(text) return ns.Contacts and ns.Contacts.Escape(text) or (tostring(text or ""):gsub("|", "||")) end
 local function now() return ns.Compat.ServerTime() end
 local function demo() return ns.Demo ~= nil and ns.Demo:IsActive() end
+-- The shared blacklist (Data/GuildBlacklist.lua) when it is on and the page is not the demo, else nil.
+local function GB()
+	local g = ns.GuildBlacklist
+	if g and g.Enabled() and not demo() then return g end
+	return nil
+end
+View.GB = GB
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Texts
@@ -75,8 +91,30 @@ function View.TipLines(e)
 	if by and by.name then add(L["BL_TIP_BY"]:format(escape(by.name))) end
 	if View.LastNotice(e) then add(L["BL_TIP_LAST"]:format(View.LastText(e))) end
 	if not e.guid and not e.demo then add(L["BL_TIP_NO_GUID"], "text-3") end
+	local state, rec = View.ShareState(e)
+	if state then add(View.ShareText(state, rec), state == "differs" and "warn" or "text-2") end
 	return out
 end
+
+-- Is the entry in the guild's list? "shared": the guild reads this text; "differs": it reads another one (the entry was changed on a
+-- character of another guild); "private": nobody but the player. nil when the shared blacklist is off or in the demo. Second value: the note.
+function View.ShareState(e)
+	local gb = GB()
+	if not (gb and type(e) == "table" and not e.demo and type(e.name) == "string") then return nil end
+	local rec, differs = gb:Note(e)
+	if not rec then return "private" end
+	return differs and "differs" or "shared", rec
+end
+
+function View.ShareText(state, rec)
+	if state == "shared" and rec then
+		return L["BL_SHARED_TIP"]:format(ns.Dates.Day((rec.time or 0) + ns.GuildBlacklist.LIFE))
+	end
+	return L[state == "differs" and "BL_DIFFERS_TIP" or "BL_PRIVATE_TIP"]
+end
+
+local RANK = { shared = 2, differs = 1, private = 0 }
+function View.ShareRank(e) return RANK[View.ShareState(e) or "private"] end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Steps
@@ -115,7 +153,7 @@ local function selectedRow()
 end
 
 function View:Select(id)
-	if self.selected ~= id then self.selected, self.armed = id, nil end
+	if self.selected ~= id then self.selected, self.armed, self.message = id, nil, nil end
 	self:Redraw()
 end
 
@@ -144,7 +182,7 @@ function View:OpenForm(spec)
 		end
 		self.form = { name = spec.name or "", guid = spec.guid, why = "" }
 	end
-	self.armed = nil
+	self.armed, self.message = nil, nil
 	local shown = self:Open()
 	local f = self.frame
 	if f and f.why then
@@ -179,28 +217,78 @@ end
 
 function View:CancelForm()
 	self.form = nil
+	self.message = nil
 	self:Redraw()
 end
 
 -- Save: a new entry, or the new reason of the entry edited. Returns true, or false plus the reason of Data/Blacklist.lua.
-function View:Save()
+-- With the shared blacklist on there are two ways (SPEC-31 §2): mode "share" saves the entry and then shares it, "private" saves it and
+-- takes back a note the guild had (Stop comes BEFORE Edit, or Edit would write the new text in the guild). An entry that was saved and not
+-- shared stays on the list, private, and the foot line says why (a first name alone, a guildmate, ten notes already...). The first value is
+-- true then too, the second the reason of the share.
+function View:Save(mode)
 	local form = self.form
 	if not form then return false end
-	local ok, why, old
+	local gb = GB()
+	if not gb then mode = nil elseif mode ~= "share" then mode = "private" end
+	local ok, why, old, id
+	form.from = nil
 	if form.id then
+		local entry = B():Get(form.id)
+		if mode == "private" and entry and gb:Note(entry) then
+			local stopped, no = gb:Stop(form.id)
+			if not stopped then
+				form.error, form.from = no or "other", "share"
+				self:Redraw()
+				return false, no
+			end
+		end
 		ok, why = B():Edit(form.id, form.why)
+		id = form.id
 	else
 		ok, why, old = B():Add({ name = form.name, guid = form.guid, why = form.why })
-		if ok then self.selected = ok.id end
+		if ok then self.selected, id = ok.id, ok.id end
 	end
-	if ok then
-		self.form = nil
-	else
+	if not ok then
 		form.error = why
 		if why == "exists" and old then self.selected = old.id end
+		self:Redraw()
+		return false, why
+	end
+	self.form, self.message = nil, nil
+	if mode == "share" then
+		local rec, no = gb:Share(id)
+		if not rec then
+			self.message = { text = L["BL_SAVED_PRIVATE"]:format(View.ErrorText(no, "share") or L["BL_SHARE_OTHER"]), token = "warn" }
+			self:Redraw()
+			return true, no
+		end
 	end
 	self:Redraw()
-	return ok and true or false, why
+	return true
+end
+
+-- The icon of the column Shared. A note that is shared is stopped by a second click (GBL-04); an entry that nobody shares, or whose
+-- note says another text, opens the form with its text, to be read again before the click that shares it (GBL-03).
+function View:PressShared(id)
+	local gb = GB()
+	local e = gb and B():Get(id)
+	if not e then return false, "missing" end
+	local state = View.ShareState(e)
+	self.selected = id
+	if state ~= "shared" then return self:OpenForm({ id = id }) end
+	local key = "stop:" .. id
+	if self.armed ~= key then
+		self.armed, self.message = key, { text = L["BL_ASK_STOP"]:format(escape(e.name)), token = "warn" }
+		self:Redraw()
+		return "armed"
+	end
+	self.armed = nil
+	local n, why = gb:Stop(id)
+	self.message = n and { text = L["BL_STOPPED"]:format(escape(e.name)), token = "text-2" }
+		or { text = View.ErrorText(why, "share") or L["BL_SHARE_OTHER"], token = "warn" }
+	self:Redraw()
+	return n and true or false, why
 end
 
 function View:PressEdit()
@@ -218,9 +306,10 @@ function View:PressRemove()
 		self:Redraw()
 		return "armed"
 	end
-	self.armed = nil
+	self.armed, self.message = nil, nil
 	local ok, why = B():Remove(row.id)
-	if ok then self.selected = nil end
+	if ok then self.selected = nil
+	else self.message = { text = View.ErrorText(why, "share") or View.ErrorText(why) or L["BL_SHARE_OTHER"], token = "warn" } end
 	self:Redraw()
 	return ok, why
 end
@@ -228,12 +317,23 @@ end
 -- The error line of the form, from a reason of Data/Blacklist.lua.
 View.ERRORS = { name = "BL_ERR_NAME", why = "BL_ERR_WHY", long = "BL_ERR_LONG", full = "BL_ERR_FULL", exists = "BL_ERR_EXISTS",
 	self = "BL_ERR_SELF", target = "BL_ERR_TARGET", readonly = "BL_ERR_READONLY", demo = "BL_ERR_DEMO", missing = "BL_ERR_MISSING" }
+-- What the guild refuses (Data/GuildBlacklist.lua: Share, Changed; M33.2). `full` and `name` are another thing there: the guild's list is full,
+-- and Share wants a whole name (Q335).
+View.SHARE_ERRORS = { name = "BL_SHARE_NAME", guildmate = "BL_SHARE_GUILDMATE", mine = "BL_SHARE_MINE", full = "BL_SHARE_FULL",
+	rate = "BL_SHARE_RATE", roster = "BL_SHARE_ROSTER", why = "BL_ERR_WHY", long = "BL_ERR_LONG", demo = "BL_ERR_DEMO",
+	missing = "BL_ERR_MISSING" }
 
-function View.ErrorText(why)
-	local key = View.ERRORS[why]
+-- `from` "share": the reason came from the guild's side (Share, Stop); otherwise from the private list, whose Edit can also give the
+-- reasons of the guild's rules (a shared entry is written in the guild first).
+function View.ErrorText(why, from)
+	local key
+	if from == "share" then key = View.SHARE_ERRORS[why]
+	else key = View.ERRORS[why] or View.SHARE_ERRORS[why] end
+	if not key and type(why) == "string" and (from == "share" or GB()) then key = "BL_SHARE_OTHER" end
 	if not key then return nil end
-	if why == "full" then return L[key]:format(B().MAX) end
-	if why == "long" then return L[key]:format(B().WHY_MAX) end
+	if key == "BL_ERR_FULL" then return L[key]:format(B().MAX) end
+	if key == "BL_ERR_LONG" then return L[key]:format(B().WHY_MAX) end
+	if key == "BL_SHARE_MINE" then return L[key]:format(ns.GuildBlacklist.MINE) end
 	return L[key]
 end
 
@@ -259,6 +359,8 @@ local function columns()
 			token = function() return "text-2" end }),
 		col("last", "BL_COL_LAST", { width = 170, text = function(r) return View.LastText(r) end,
 			value = function(r) return select(2, View.LastNotice(r)) or 0 end, token = function() return "text-2" end }),
+		-- the icon of the column is a button of the row (setupRow, updateRow); the cell itself is empty
+		GB() and col("shared", "BL_COL_SHARED", { width = View.SHARED_WIDTH, value = View.ShareRank, render = function(cell) cell:SetText("") end }) or nil,
 	}
 end
 
@@ -267,6 +369,30 @@ local function setupRow(row)
 		if self.data then Widgets.Tooltip.Show(self, View.TipLines(self.data), "BOTTOM") end
 	end)
 	row:HookScript("OnLeave", function() Widgets.Tooltip.Hide() end)
+	row.share = Widgets.IconButton(row, { icon = View.ICONS.private, size = 28,
+		onClick = function(b) local d = b:GetParent().data if d then View:PressShared(d.id) end end })
+	row.share:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
+	Widgets.Tooltip.Attach(row.share, function(b)
+		local d = b:GetParent().data
+		local state, rec = View.ShareState(d)
+		return state and { View.ShareText(state, rec) } or nil
+	end, "BOTTOM")
+	row.share:Hide()
+end
+
+-- The icon of the column Shared: `share` for a note the guild reads, `lock` for an entry only the player reads.
+local function updateRow(row, d)
+	local state = View.ShareState(d)
+	local t = View.frame and View.frame.table
+	local p = t and t.pos and t.pos[#t.columns or 0]
+	if not (state and p and t.columns and t.columns[#t.columns].id == "shared") then
+		row.share:Hide()
+		return
+	end
+	row.share:ClearAllPoints()
+	row.share:SetPoint("LEFT", row, "LEFT", p.x + max(0, (p.w - 28) / 2), 0)
+	row.share:SetIcon(state == "private" and View.ICONS.private or View.ICONS.shared)
+	row.share:Show()
 end
 
 -- The counter of the reason: "37/120", in the error colour beyond.
@@ -283,6 +409,7 @@ local function buildForm(f)
 	form:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.TOP_HEIGHT)
 	form:SetPoint("RIGHT", f, "RIGHT", 0, 0)
 	form:SetHeight(View.FORM_HEIGHT - 8)
+	f.formFrame = form
 	form.parts = Theme.Panel(form, { radius = "medium", fill = "surface-1", border = false })
 	f.formTitle = Widgets.Text(form, "BodyMedium", "text-1", "LEFT")
 	f.formTitle:SetPoint("TOPLEFT", form, "TOPLEFT", 16, -12)
@@ -307,8 +434,64 @@ local function buildForm(f)
 	f.formError:SetPoint("LEFT", f.cancel, "RIGHT", 12, 0)
 	f.formError:SetPoint("RIGHT", form, "RIGHT", -16, 0)
 	f.formError:SetWordWrap(false)
+	-- the shared blacklist (M33.2): the line before the click, and two buttons in place of Save (placed by layoutForm)
+	f.warn = Widgets.Text(form, "Small", "text-2", "LEFT")
+	f.warn:SetWordWrap(true)
+	f.warn:SetHeight(32)
+	f.warn:SetJustifyV("TOP")
+	f.warn:SetText(L["BL_SHARE_WARN"])
+	f.share = Widgets.Button(form, { icon = ns.Assets.ActionIcon("BL_SHARE"), text = L["BL_SHARE"], style = "filled", dense = true,
+		onClick = function() View:Save("share") end })
+	f.only = Widgets.Button(form, { icon = ns.Assets.ActionIcon("BL_ONLY_ME"), text = L["BL_ONLY_ME"], style = "tonal", dense = true,
+		onClick = function() View:Save("private") end })
 	Widgets.FormKeys({ f.name, f.why }, f.save)
 	return form
+end
+
+-- The three buttons of the form are wider than a narrow panel (a long word in some language): Cancel goes to the top right corner.
+local function fitCancel(f)
+	local room = f.formFrame:GetWidth() or 0
+	local need = (f.share:GetWidth() or 0) + (f.only:GetWidth() or 0) + (f.cancel:GetWidth() or 0) + 16 + 32
+	local tight = room > 0 and need > room
+	if tight == f.cancelTight then return end
+	f.cancelTight = tight
+	f.cancel:ClearAllPoints()
+	if tight then f.cancel:SetPoint("TOPRIGHT", f.formFrame, "TOPRIGHT", -8, -6)
+	else f.cancel:SetPoint("LEFT", f.only, "RIGHT", 8, 0) end
+end
+
+-- The form with Save (the private list alone) or with the line and the two buttons (the shared blacklist on). Placed again only when that
+-- changes.
+local function layoutForm(f, gb)
+	if f.gbForm == gb then return end
+	f.gbForm = gb
+	f.save:SetShown(not gb)
+	f.warn:SetShown(gb)
+	f.share:SetShown(gb)
+	f.only:SetShown(gb)
+	f.cancel:ClearAllPoints()
+	f.formError:ClearAllPoints()
+	if gb then
+		f.warn:ClearAllPoints()
+		f.warn:SetPoint("TOPLEFT", f.why, "BOTTOMLEFT", 0, -8)
+		f.warn:SetPoint("RIGHT", f.formFrame, "RIGHT", -16, 0)
+		f.formError:SetPoint("TOPLEFT", f.warn, "BOTTOMLEFT", 0, -2)
+		f.formError:SetPoint("RIGHT", f.formFrame, "RIGHT", -16, 0)
+		f.share:ClearAllPoints()
+		f.share:SetPoint("TOPLEFT", f.formError, "BOTTOMLEFT", 0, -4)
+		f.only:ClearAllPoints()
+		f.only:SetPoint("LEFT", f.share, "RIGHT", 8, 0)
+		f.cancel:SetPoint("LEFT", f.only, "RIGHT", 8, 0)
+		f.cancelTight = false
+	else
+		f.cancel:SetPoint("LEFT", f.save, "RIGHT", 8, 0)
+		f.formError:SetPoint("LEFT", f.cancel, "RIGHT", 12, 0)
+		f.formError:SetPoint("RIGHT", f.formFrame, "RIGHT", -16, 0)
+	end
+	f.formError:SetWordWrap(gb)
+	f.formError:SetHeight(gb and 16 or 0)
+	f.cancelTight = false
+	Widgets.FormKeys({ f.name, f.why }, gb and f.only or f.save)   -- Enter never shares: only the click on Share with the guild does (GBL-03)
 end
 
 function View.build(f)
@@ -316,14 +499,14 @@ function View.build(f)
 	f.privacy = Widgets.Text(f, "Body", "text-2", "LEFT")
 	f.privacy:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -12)
 	f.privacy:SetWordWrap(false)
-	f.privacy:SetText(L["BL_PRIVATE"])
+	f.privacy:SetText(L[GB() and "BL_PRIVATE_SHARED" or "BL_PRIVATE"])
 	f.add = Widgets.Button(f, { icon = ns.Assets.ActionIcon("BL_NEW"), text = L["BL_NEW"], style = "tonal", dense = true,
 		onClick = function() View:OpenForm({}) end })
 	f.add:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -4)
 	f.privacy:SetPoint("RIGHT", f.add, "LEFT", -12, 0)
 	f.formFrame = buildForm(f)
 	f.table = Widgets.DataTable(f, columns(), { rowHeight = View.ROW_HEIGHT, pool = 10, maxPool = 40,
-		memory = "personal.blacklist", sort = { id = "added", desc = true }, rowSetup = setupRow,
+		memory = "personal.blacklist", sort = { id = "added", desc = true }, rowSetup = setupRow, rowUpdate = updateRow,
 		isSelected = function(d) return d.id == View.selected end,
 		onRowClick = function(d) View:Select(d.id) end, member = function(d) return d.guid end })
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, View.FOOT_HEIGHT)
@@ -336,7 +519,11 @@ function View.build(f)
 	f.note = Widgets.Text(f, "Small", "text-3", "LEFT")
 	f.note:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 4, 12)
 	f.note:SetPoint("RIGHT", f.edit, "LEFT", -12, 0)
-	f.note:SetWordWrap(false)
+	f.note:SetWordWrap(true)   -- a refusal of the guild takes two lines in a narrow panel
+	f.note:SetHeight(28)
+	f.note:SetJustifyV("BOTTOM")
+	f.gbColumns = GB() ~= nil
+	f:HookScript("OnSizeChanged", function() if f:IsVisible() and View.form then View:Redraw() end end)   -- the buttons of the form fit the width
 	f.emptyIcon = f:CreateTexture(nil, "ARTWORK")
 	f.emptyIcon:SetSize(32, 32)
 	f.emptyIcon:SetTexture(ns.Assets.textures.icons.path)
@@ -357,20 +544,35 @@ function View.refresh(f)
 	-- the form
 	local form = View.form
 	if isDemo then form, View.form = nil, nil end
+	local gb = GB() ~= nil
+	layoutForm(f, gb)
+	f.privacy:SetText(L[gb and "BL_PRIVATE_SHARED" or "BL_PRIVATE"])
+	if f.gbColumns ~= gb then   -- the column Shared comes and goes with the switch
+		f.gbColumns = gb
+		f.table:SetColumns(columns())
+	end
 	f.formFrame:SetShown(form ~= nil)
-	local top = View.TOP_HEIGHT + (form and View.FORM_HEIGHT or 0)
+	f.formFrame:SetHeight(View.FORM_HEIGHT - 8 + (gb and View.SHARE_HEIGHT or 0))
+	local top = View.TOP_HEIGHT + (form and View.FORM_HEIGHT + (gb and View.SHARE_HEIGHT or 0) or 0)
 	f.table:ClearAllPoints()
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -top)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, View.FOOT_HEIGHT)
 	f.emptyIcon:ClearAllPoints()
 	f.emptyIcon:SetPoint("TOP", f, "TOP", 0, -top - 48)
 	if form then
+		if gb then fitCancel(f) end
 		f.formTitle:SetText(form.id and L["BL_FORM_EDIT"]:format(escape(form.name)) or L["BL_FORM_NEW"])
 		if f.name:GetText() ~= form.name then f.name:SetText(form.name) end
 		if f.why:GetText() ~= form.why then f.why:SetText(form.why) end
 		f.name:SetEnabled(form.id == nil)
 		f.target:SetShown(form.id == nil)
-		f.formError:SetText(View.ErrorText(form.error) or "")
+		local text, token = View.ErrorText(form.error, form.from), "err"
+		local entry = gb and form.id and B():Get(form.id)
+		local rec, differs = nil, nil
+		if entry then rec, differs = ns.GuildBlacklist:Note(entry) end
+		if not text and rec and differs then text, token = L["BL_FORM_DIFFERS"]:format(escape(rec.w)), "warn" end
+		Theme.Text(f.formError, token)
+		f.formError:SetText(text or "")
 		View:PaintCounter()
 	end
 	f.add:SetShown(not isDemo and form == nil)
@@ -388,6 +590,8 @@ function View.refresh(f)
 	local note, token = L["BL_NOTE"], "text-3"
 	if View.armed == "remove" and row then
 		note, token = L["BL_ASK_REMOVE"]:format(escape(row.name)), "warn"
+	elseif View.message then
+		note, token = View.message.text, View.message.token
 	elseif not empty then
 		note = L["BL_FOOT"]:format(#list)
 	end

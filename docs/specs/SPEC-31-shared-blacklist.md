@@ -1,13 +1,13 @@
 # SPEC-31: The shared blacklist
 
-**Status: approved by the owner on 2026-12-20, with the recommended answer to each of the eleven questions** (issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751), milestone [M33](../roadmap/M33-shared-blacklist.md)). **The notes and their rules are built (M33.1, 2026-12-21), with the switch `guildblacklist` off: nothing is shown, written or sent.** The pages, the box and the officers' part come with M33.2 and M33.3; it runs only on the new sync engine (M31.4). Until it is released, [SPEC-23 §2.7](SPEC-23-personal.md#27-the-blacklist-page-m1910) and [ADR 0036](../adr/0036-personal-extra-blacklist-and-histories-stay-on-this-computer.md) describe the addon: the blacklist is private and never sent. The decision is [ADR 0051](../adr/0051-blacklist-notes-shared-with-the-guild-one-by-one.md); the answers are in [SPEC-10](SPEC-10-risks-open-questions.md), Q315 to Q325, and in §11.
+**Status: approved by the owner on 2026-12-20, with the recommended answer to each of the eleven questions** (issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751), milestone [M33](../roadmap/M33-shared-blacklist.md)). **The notes and their rules are built (M33.1, 2026-12-21) and so are the two pages (M33.2, 2026-12-21), with the switch `guildblacklist` off: nothing is shown, written or sent.** The box and the officers' part come with M33.3; it runs only on the new sync engine (M31.4). Until it is released, [SPEC-23 §2.7](SPEC-23-personal.md#27-the-blacklist-page-m1910) and [ADR 0036](../adr/0036-personal-extra-blacklist-and-histories-stay-on-this-computer.md) describe the addon: the blacklist is private and never sent. The decision is [ADR 0051](../adr/0051-blacklist-notes-shared-with-the-guild-one-by-one.md); the answers are in [SPEC-10](SPEC-10-risks-open-questions.md), Q315 to Q325, and in §11.
 
 The owner asked on 2026-12-19 for a blacklist of the whole guild: in Personal a player sees their own list, in Guild a list with the entries of everybody, and when a listed player is in the group a popup says why, with the notes that the members wrote.
 
 | Image (a drawing, not a screenshot) | What it shows |
 |---|---|
-| [blacklist-guild](mockups/previews/blacklist-guild.webp) | the guild's page, with a player open who has three notes |
-| [blacklist-share](mockups/previews/blacklist-share.webp) | the personal page: the form with its two buttons, and who reads each entry |
+| [blacklist-guild](mockups/previews/blacklist-guild.webp) | the guild's page, with a player open who has three notes (drawn from the texts of the code since M33.2) |
+| [blacklist-share](mockups/previews/blacklist-share.webp) | the personal page: the form with its two buttons, and who reads each entry (drawn from the texts of the code since M33.2) |
 | [blacklist-popup](mockups/previews/blacklist-popup.webp) | the box when a listed player is in the group |
 | [blacklist-officers](mockups/previews/blacklist-officers.webp) | an officer takes one note off with a reason |
 
@@ -99,6 +99,7 @@ What the game allows: a frame of the addon may show at any time, but Accord keep
 
 - **Guild, Guild blacklist**: a page after *Guild addons*, icon `block` (the same word, the same icon: [ui-icons](ui-icons.md)). Six pages, so the menu of Guild stays without categories ([SPEC-04 §10.1](SPEC-04-ui-guild-tab-shell.md#101-the-pages-of-each-destination)). The table at the left, the open player at the right; in a narrow panel the open player takes the page, with *Back*. Every column sorts, the search finds names, notes and authors.
 - **Add** opens the same form on the personal page. `/accord blacklist` does not change; `/accord blacklist guild` opens the guild's page.
+- **What I share** (built M33.2, Q336) is the second chip of the guild's page: the own notes, each with the day it ends and an icon (`cancel`, *Take back*; a second click confirms) that stops that one note, also when its private entry is gone. Enter in the form presses *Only for me*: only a click on *Share with the guild* shares. Saving a new entry with *Share with the guild* that the guild refuses (a first name alone, a guildmate, ten notes already...) keeps the entry private and says why in the foot line.
 - **Personal, Blacklist**: the column *Shared* has an icon with a tooltip in each row: `share` (*Shared with the guild until 2027-06-18. Click to stop*) or `lock` (*Only you see this. Click to read it again and share it*). The line *It is never sent* goes.
 - The member card, the menu of a player and the mark on a request stay as today, for the private list.
 - No state is said by colour alone. No new icon: `lock` gets a second meaning in ui-icons (*only you see it*) with the code.

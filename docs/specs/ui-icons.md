@@ -77,14 +77,14 @@ that it is in the atlas without use.
 | `back_hand` | Bank rank: open hand (BANK-28) | — |
 | `backup` | Backup copy (Backup) | — |
 | `ballot` | Polls | `action.ACT_OPEN_POLL`, `notice.polls`, `page.polls` |
-| `block` | Personal's private blacklist (M19.10): the page, the menu and card entry, the mark on a request; blocks a candidate who sends applications in bulk (M22.3) | `action.APPDESK_BLOCK`, `action.BL_ADD`, `card.blacklist`, `page.blacklist` |
+| `block` | Personal's private blacklist (M19.10): the page, the menu and card entry, the mark on a request; the Guild's *Guild blacklist* page (M33.2); blocks a candidate who sends applications in bulk (M22.3) | `action.APPDESK_BLOCK`, `action.BL_ADD`, `card.blacklist`, `page.blacklist`, `page.gblacklist` |
 | `bug_report` | Report a problem (Feedback) | — |
 | `language` | Interface language: the globe button of the title bar next to Report a problem (M23.6b) | — |
 | `build` | Builds destination and build kits | `nav.build`, `notice.buildkit`, `page.build` |
 | `calendar_add_on` | Create an event | `action.EVENTS_CREATE` |
 | `calendar_month` | Calendar, events, dates; the Events destination of the rail (id `groups`, owner, 2026-12-19) | `action.LINEUP_WRITE`, `action.RH_PUSH`, `activity.events`, `home.events`, `nav.groups`, `page.events`, `profile.activity` |
 | `campaign` | Announcements, asking the whole guild, publishing; in *Find a guild* a guild that came from the realm catalogue, with the word *Catalogue* (M24.5); the button of the Info page that shows the news of the releases again (#753) | `action.RECRUIT_BUTTON`, `action.RN_SHOW`, `action.SHOP_ASK_GUILD`, `find.catalog`, `notice.news`, `page.news`, `profile.publish` |
-| `cancel` | Cancel a request (of the bank); withdraw an application, and the *Withdrawn* state (M22.2); take a key back (M30.4) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL`, `action.KEY_TAKE_BACK` |
+| `cancel` | Cancel a request (of the bank); withdraw an application, and the *Withdrawn* state (M22.2); take a key back (M30.4); take a note back from the guild's blacklist (M33.2) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL`, `action.GBL_TAKE_BACK`, `action.KEY_TAKE_BACK` |
 | `celebration` | Community; roleplay among the guild's activities (#397) | `activity.roleplay`, `nav.community`, `page.settings:community` |
 | `chat` | Whisper, write to someone; whisper the candidate from the officers' table (M22.3) | `action.APPDESK_REPLY_SEND`, `action.APPDESK_WHISPER`, `action.NEW_WHISPER` |
 | `check` | Done, approve, confirm a choice; tick; Security's *Cleared* light, verified or lawful (M21.5); sends the confirmed application (M22.2); *Keep this one* and *Accept the change* in *To review* (M30.4) | `action.APP_SEND`, `action.AUC_DO_CONFIRM`, `action.BANKREQ_APPROVE`, `action.KEY_USE`, `action.OPS_MARK_DONE`, `action.ORD_DO_RECEIVED`, `action.REV_ACCEPT`, `action.REV_KEEP`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
@@ -148,7 +148,7 @@ that it is in the atlas without use.
 | `list_alt` | Recipe catalogue | `page.professions` |
 | `local_cafe` | Relaxed group | `groupstyle.r` |
 | `location_on` | Rallies, place | `action.RALLY_CALL`, `notice.rally`, `page.rallies`, `questchip.byZone` |
-| `lock` | Locked; a saved raid lockout in the reminders (M19.14); the professions tracker with its position locked (#419) | `reminder.lockout` |
+| `lock` | Locked; a saved raid lockout in the reminders (M19.14); the professions tracker with its position locked (#419); **only you see it**: a blacklist entry that is not shared with the guild, and the button *Only for me* (M33.2) | `action.BL_ONLY_ME`, `blacklist.private`, `reminder.lockout` |
 | `lock_open` | Unlocked: the professions tracker can be moved (#419) | — |
 | `manage_search` | Scan the prices | `action.SHOP_SCAN` |
 | `medical_services` | Healer role (always filled; outlined only for a free slot in the colour-vision modes, ui-style §9.10) | `role.healer` |
@@ -188,7 +188,7 @@ that it is in the atlas without use.
 | `send_money` | Donations to the bank (owner, 2026-12-01) | `bankmode.donations` |
 | `sensors` | Filter: online | `action.CR_ONLINE_ONLY`, `action.FILTER_ONLINE`, `questchip.online` |
 | `settings` | Settings | `nav.settings` |
-| `share` | Share | `action.BINGO_ASK_YES`, `action.RARES_SHARE`, `action.RARES_SHARE_TARGET`, `page.settings:share` |
+| `share` | Share; a blacklist entry that the guild reads, and *What I share* (M33.2) | `action.BINGO_ASK_YES`, `action.BL_SHARE`, `action.RARES_SHARE`, `action.RARES_SHARE_TARGET`, `blacklist.shared`, `page.settings:share` |
 | `shield` | Tank role (always filled, like `medical_services`); identity of the profile | `profile.identity`, `role.tank` |
 | `shield_person` | Officers, everywhere; what waits for an officer (M30.4) | `legacy.officer`, `nav.officers`, `notice.officer`, `state.officer` |
 | `show_chart` | Trends over time: Personal's *Over time* page (M19.11) | `page.overtime` |

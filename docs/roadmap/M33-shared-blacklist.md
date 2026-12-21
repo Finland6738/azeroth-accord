@@ -1,6 +1,6 @@
 # M33 — The shared blacklist
 
-> **Approved by the owner on 2026-12-20** (issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751)), with the recommended answers to Q315 to Q325 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). On 2026-12-21 the owner said to start. **M33.1 is built, with the switch off; it does nothing until the new engine runs (M31.4).**
+> **Approved by the owner on 2026-12-20** (issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751)), with the recommended answers to Q315 to Q325 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). On 2026-12-21 the owner said to start. **M33.1 and M33.2 are built, with the switch off; they do nothing until the new engine runs (M31.4) and M33.4 turns the switch on.**
 
 **Goal:** members share with the guild a short note about a player outside it, and who has that player in the group reads the notes.
 
@@ -20,7 +20,7 @@ Specification: [SPEC-31](../specs/SPEC-31-shared-blacklist.md), with four images
 |---|---:|---:|---|
 | Lines that count for the sync | 14 | **12**: 11,942 with M31.4 | 58 left of 12,000; 17 are for the guild events |
 | Lines of `Data/` and `UI/` | about 1,100 | `Data/GuildBlacklist.lua`, 460 | none |
-| Texts, in nine languages | about 45 | none yet | – |
+| Texts, in nine languages | about 45 | 41 (M33.2) | – |
 | Traffic, an hour with 40 new notes | 16 B/min for each client | **20**, 44 the busiest | 500 |
 | One login after a week, 12 new notes | 4.7 KB | **8.0 KB** on average; one alone from 6 to 11 | 10 KB on average (ENG-N4) |
 | Memory, a full list | 0.27 MB | **0.26 MB**, and 0.4 more when the page or the box asks | 1 MB |
@@ -42,7 +42,8 @@ All steps: the switch `guildblacklist` (it needs `personal` and the new engine) 
 ### M33.2 — The two pages
 - Branch: `step/m33-2-pages`. Size: medium. Suggested: Sonnet, high.
 - Scope: the two buttons of the form and the column *Shared*; the page *Guild blacklist*; *What I share*; the texts in nine languages; the images made again from them.
-- Done when: [ ] `test_guild_blacklist_view` is green, also in the narrow panel and with the tabs at the top.
+- Done when: [x] `test_guild_blacklist_view` is green, also in the narrow panel and with the tabs at the top.
+- Built (2026-12-21): the two buttons and the column *Shared* in `UI/Blacklist.lua`; the page *Guild blacklist* (`UI/GuildBlacklist.lua`, order 71, after *Guild addons*) with *What I share* as its second chip; `/accord blacklist guild`; 41 texts in nine languages; the images `blacklist-guild` and `blacklist-share` drawn again from the real texts. All of it only while the switch is on. The box and the officers' part (*Take off*, *In the guild now*, *Taken off*) are M33.3. Q336 asks the owner two small things.
 - From the game: how it looks.
 
 ### M33.3 — The box, and the officers

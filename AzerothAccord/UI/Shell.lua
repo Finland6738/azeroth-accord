@@ -104,7 +104,7 @@ Shell.DESTINATIONS = {   -- in the owner's order (2026-12-01)
 -- The destination of each view of the map; a view may say its own (`dest`). One that says nothing goes to Community.
 Shell.VIEW_DEST = {
 	actions = "home", news = "home", motd = "home",
-	roster = "guild", reputation = "guild", mentors = "guild", addons = "guild", profile = "guild",
+	roster = "guild", reputation = "guild", mentors = "guild", addons = "guild", gblacklist = "guild", profile = "guild",
 	discover = "guilds", discovered = "guilds", applications = "guilds",
 	season = "raid", events = "raid", raid = "raid",
 	groups = "groups", quests = "groups", rallies = "groups", availability = "groups",
@@ -152,7 +152,7 @@ end
 Shell.OWN_CARD = {
 	["actions:inbox"] = true, ["actions:notices"] = true, news = true,                           -- the digest, the notices, the posts
 	progress = true, todo = true, overtime = true, diary = true, partners = true, blacklist = true, -- Personal: their card beside the page
-	reputation = true, addons = true, profile = true,                                            -- Guild
+	reputation = true, addons = true, gblacklist = true, profile = true,                         -- Guild
 	["groups:list"] = true, ["groups:form"] = true, ["groups:mine"] = true, quests = true, rallies = true,
 	professions = true, levelling = true, bank = true,                                           -- a card beside their own menu
 	build = true, talents = true, gear = true, stats = true, guides = true, builds = true,       -- the Builds pages
@@ -180,7 +180,7 @@ Shell.PAGE_HELP = {
 	handbook = "PAGEHELP_HANDBOOK", builds = "PAGEHELP_BUILDS", polls = "PAGEHELP_POLLS", kudos = "PAGEHELP_KUDOS",
 	legacy = "PAGEHELP_LEGACY", bingo = "PAGEHELP_BINGO", quiz = "PAGEHELP_QUIZ", santa = "PAGEHELP_SANTA",
 	rares = "PAGEHELP_RARES", build = "PAGEHELP_BK_BUILDS", talents = "PAGEHELP_BK_TALENTS",
-	gear = "PAGEHELP_BK_GEAR", stats = "PAGEHELP_BK_STATS", guides = "PAGEHELP_BK_GUIDES", characters = "PAGEHELP_MYCH", search = "PAGEHELP_ITEMSEARCH", timers = "PAGEHELP_TIMERS", progress = "PAGEHELP_PROGRESS", overtime = "PAGEHELP_OVERTIME", diary = "PAGEHELP_DIARY", todo = "PAGEHELP_TODO", partners = "PAGEHELP_PARTNERS", blacklist = "PAGEHELP_BLACKLIST", ["officers:inactive"] = "PAGEHELP_OFF_INACTIVE",
+	gear = "PAGEHELP_BK_GEAR", stats = "PAGEHELP_BK_STATS", guides = "PAGEHELP_BK_GUIDES", characters = "PAGEHELP_MYCH", search = "PAGEHELP_ITEMSEARCH", timers = "PAGEHELP_TIMERS", progress = "PAGEHELP_PROGRESS", overtime = "PAGEHELP_OVERTIME", diary = "PAGEHELP_DIARY", todo = "PAGEHELP_TODO", partners = "PAGEHELP_PARTNERS", blacklist = "PAGEHELP_BLACKLIST", gblacklist = "PAGEHELP_GBLACKLIST", ["officers:inactive"] = "PAGEHELP_OFF_INACTIVE",
 	["officers:queue"] = "PAGEHELP_OFF_QUEUE", ["officers:timeline"] = "PAGEHELP_OFF_TIMELINE",
 	["officers:applications"] = "PAGEHELP_OFF_APPLICATIONS", ["officers:trials"] = "PAGEHELP_OFF_TRIALS", ["officers:profile"] = "PAGEHELP_OFF_PROFILE", ["officers:security"] = "PAGEHELP_OFF_SECURITY", ["officers:accounts"] = "PAGEHELP_OFF_ACCOUNTS",
 	["officers:toreview"] = "PAGEHELP_OFF_REVIEW",
@@ -195,7 +195,7 @@ Shell.PAGE_HELP = {
 -- has one (UI/Toast.lua). Every page has one: at the top a tab shows nothing else.
 Shell.PAGE_ICONS = {
 	["actions:inbox"] = "checklist", ["actions:notices"] = "notifications", news = "campaign", motd = "history",
-	roster = "list", reputation = "favorite", mentors = "school", addons = "extension",
+	roster = "list", reputation = "favorite", mentors = "school", addons = "extension", gblacklist = "block",
 	season = "emoji_events", events = "calendar_month", raid = "dragon", availability = "schedule",
 	["groups:list"] = "group_eye", ["groups:form"] = "group_add", ["groups:mine"] = "group", quests = "explore",
 	rallies = "location_on",
@@ -217,7 +217,7 @@ Shell.PAGE_ICONS = {
 -- "always" (Sync.ALWAYS) syncs by itself; a page without an entry reads only that, this computer or short-lived sets.
 Shell.PAGE_SETS = {
 	roster = { "contacts", "coplay", "likes" }, reputation = { "likes" }, mentors = { "mentor" },
-	addons = { "addons", "addonpins" }, profile = { "gprofile", "glogo", "gstats", "gcat" },
+	addons = { "addons", "addonpins" }, gblacklist = { "bnotes" }, profile = { "gprofile", "glogo", "gstats", "gcat" },
 	season = { "season" }, events = { "raidev", "season" }, raid = { "raidev", "season", "avail" },
 	availability = { "avail" }, quests = { "quests" },
 	professions = { "recipes", "recipecat", "cdown" }, orders = { "orders", "recipecat", "cdown" }, shopping = { "orders", "wish", "recipecat" },

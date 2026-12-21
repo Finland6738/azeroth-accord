@@ -50,6 +50,7 @@ local function collect()
 	-- the filters of the Quests page (issue #383), by their English label
 	for id, icon in pairs(a.QuestsView.CHIP_ICONS) do add("questchip", id, icon, L[a.QuestsView.CHIPS[id]]) end
 	each("rares", a.RaresView.ICONS)
+	each("blacklist", a.BlacklistView.ICONS)   -- the column Shared of the private blacklist (M33.2)
 	each("role", Assets.roleIcons)
 	each("state", a.RecordState.ICONS)   -- the new sync engine (M30.4)
 	for id, m in pairs(a.BankView.modes) do add("bankmode", id, m.icon) end
