@@ -153,3 +153,57 @@ The owner asked for it on 2026-12-01, with a written proposal, and answered the 
   - [x] The checklist exists ([docs/checklists/M21.md](../checklists/M21.md)); the privacy panel (the rows *What officers observe* for everybody and *Guild security* for officers) and the wiki (Privacy and data (page removed 2026-12-02), [Guild security](../wiki/Guild-Security.md)) say what the officers see. The switch `security` is on. The member's notice is in the panel and the wiki only (SPEC-10 Q223, proposed).
   - [ ] The in-game checks pass and the owner tags `v0.21.0`.
   - *Released (2026-12-01):* `v0.21.0` is tagged before the in-game checks, under the owner's standing approval for milestone tags (ADR 0020 update of 2026-11-25). The test files the switch touches and the traffic simulator passed (M21.6); the full suite and CI were not run (ADR 0012 point 9).
+
+## Follow-up: the integration score (issue #829)
+
+Planned 2026-12-21 ([#829](https://github.com/Finland6738/azeroth-accord/issues/829), [ADR 0053](../adr/0053-guild-security-score-v2-heavy-session-signals-red-needs-two-families.md), [SPEC-26](../specs/SPEC-26-guild-security.md) §3.9, §4.2, §4.5, §5). The owner wants the monitor to catch **low-integration characters**: very short logins, check-in logins, absence from the evening prime band, low play and never grouped with heavy players. The specification is written (this step, documentation only); the code follows in the steps below, **one session each, one at a time**. Not part of `v0.21.0`: it is released with the next version the owner chooses ([ADR 0020](../adr/0020-one-version-per-milestone.md): a fix or an extra raises only the last number, or goes in the next milestone's release).
+
+**Dependency on the sync engine ([M31](M31-engine-changeover.md)).** Format 2 changes the content of the officers' `secwatch` records (new trailing fields and a version in the header). Nothing about the engine itself changes, and the count of sync lines does not grow (the format lives in `Data/Security.lua` and `Data/SecurityScore.lua`, not in `Engine/`). As for guild events and the shared blacklist, the code may be built before the change-over **with its own switch off** (`securityv2`, officers' only, no player switch), but it **reaches the guild only through the new engine after M31.4**: the owner's word is needed before the switch is turned on, and a client of format 1 keeps working (it ignores the trailing fields, SEC-34).
+
+**Open questions that block the steps they name**: Q340–Q344 and Q348 before M21.7 (what the data must hold); Q345 and Q347 before M21.8 (the gate and the bank character); Q342 before M21.9; Q346 is answered by the measurement in M21.7. Each has a proposed default in [SPEC-10](../specs/SPEC-10-risks-open-questions.md), which applies if the owner does not answer.
+
+## M21.7 — Data format 2: counters, version, budget
+- Branch: `step/m21-7-data-format-2`
+- Spec: SPEC-26 §3.9, §4.2, §4.5
+- Scope:
+  - the check-in day states (SEC-30), the observed-day mask, the prime-band minutes and coverage, the regularity buckets, the realm offset and the version field (SEC-31 to SEC-34), computed from the sessions the module already sees; the single-week score `sw` at the age-out of the 4th week (§4.4); the all-time `ck` and `pm`;
+  - old rows readable, new fields **unavailable, not 0**; `Security.Decode` learns a string field;
+  - the switch `securityv2` (off) in `Core/Features.lua`;
+  - measure the bytes per character with `Config.EstimateSize` over a simulated year and in the worst case, and the officer traffic in `Tests/test_sync_sim.lua`, against the estimate of SPEC-26 §4.5 (about 104 B; 56 → about 73 B/min); apply the ladder of §4.5 if a plausible case is over 1024 B.
+- Done when:
+  - [ ] a simulated week gives the expected counters; a format-1 row reads without error and its new fields are `nil`; a character stays under 1024 B in the plausible case; the traffic stays under 100 B/min per officer. Tests: `Tests/test_security.lua`, `Tests/test_sync_sim.lua` (only the files touched; the full suite is deferred, ADR 0012 point 9).
+- Suggested model: Sonnet, high effort.
+
+## M21.8 — The score v2 and the facts
+- Branch: `step/m21-8-score-v2`
+- Spec: SPEC-26 §5
+- Scope:
+  - `SecurityScore.WEIGHTS` (nine signals, sum 100), `SecurityScore.FAMILIES`, the value functions of §5.1 and their N/A rules, the capped deductions (group time 10 with the per-companion and cohort rules, declared alt and alternation 5 shown apart, raid minutes 20), the red gate (SEC-26) and the alt rule (SEC-27), `Gm` and the cohort computed at score time;
+  - the facts text with the `n/a` lines, the isolation line, the check-in line and the "same pattern as a player with little time" sentence; the page and the tooltip tell N/A from 0; the member card and the roster column read the same result;
+  - rewrite `Tests/test_security_score.lua` with the profiles A–F and the first version's profiles at the numbers of SPEC-26 §5.5 (within 0.5 point), with a fixture that gives prime-band coverage; the test that the raising weights sum to 100 stays (the new weights satisfy it);
+  - the nine locale tables for every new key (`Tests/test_locales.lua`);
+  - the outcome of Q345 (the bank character), if the owner chose the yellow cap.
+- Depends on: M21.7.
+- Done when:
+  - [ ] each profile of §5.5 gives its score and light; no single family gives red; a total of 65 with one family is yellow; a declared alt cannot turn a red into a non-red; N/A and 0 look different on the page. Tests: `test_security_score.lua`, `test_security_view.lua`, `test_locales.lua`.
+- Suggested model: Opus, high effort (the gate and the profiles are subtle).
+
+## M21.9 — The officer setting for the prime band
+- Branch: `step/m21-9-prime-band`
+- Spec: SPEC-26 §3.9 (SEC-32)
+- Scope: one setting in the officers' settings, the start and the end hour of the band (default 20:00–24:00), saved with the officer's data and recorded in each week's header; changing it follows the rule of Q342; the Security page says which band it uses; the nine locale tables; the realm offset **[to verify]** in the game.
+- Depends on: M21.7, M21.8.
+- Done when: [ ] the band can be changed by an officer only, a member sees no trace, the signal ignores weeks recorded with another band. Tests: `test_security.lua`, `test_security_score.lua`, `test_locales.lua`.
+- Suggested model: Sonnet, medium effort.
+
+## M21.10 — Strings and wording review
+- Branch: `step/m21-10-strings`
+- Scope: check that every new text of M21.7–M21.9 exists in the **nine** languages with the same placeholders, that no text says *spy* or *suspect*, that the tooltips end with `A hint, not proof: check before acting.`, and that the wording says *Worth a look* for the check-in pattern and never implies guilt; fix what the tests do not catch (translations of the new `n/a` reasons).
+- Depends on: M21.9.
+- Done when: [ ] `test_locales.lua` passes; the wording list in SPEC-26 §5.3 and §5.4 matches the interface. Suggested model: Sonnet, low effort.
+
+## M21.11 — Wiki, checklist and release
+- Branch: `step/m21-11-release`
+- Scope: update `docs/wiki/Guild-Security.md` (English only): what is observed now (the days a login falls on, how long, the time of day in 15-minute slots, never a list of logins), the nine signals and the families, how to read yellow and red, N/A, the prime-band setting, the bank-character note; the transparency notice of SPEC-26 §9 gets the one sentence on login times of day; an addition to `docs/checklists/M21.md` for the in-game checks (the realm hour, a week of check-in counters, the prime band); README only if the status changes; the switch `securityv2` turned on **only after M31.4 and the owner's word**.
+- Depends on: M21.10 and, for the switch, M31.4.
+- Done when: [ ] `tools/check_docs.py` passes; the in-game checks of the addendum are listed and not yet run. Suggested model: Sonnet, low effort.

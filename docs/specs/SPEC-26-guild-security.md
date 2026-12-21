@@ -6,7 +6,7 @@ Specification of milestone M21 ([roadmap](../roadmap/M21-guild-security.md)): th
 
 - only for officers, in a page of the *Officers* destination and in a column of the roster's officer view;
 - a score from 0 to 100 with a green, yellow or red light, a neutral signal and the facts in a tooltip;
-- the **seven signals**: sessions, stalled levels per online hour, zones, time in a group and account, number of guild chat messages (**never the text**), alternation with a member, presence during a guild raid outside the group; bank withdrawals do not count;
+- the **seven signals** (the score of the first version; **amended on 2026-12-21 to nine weighted signals in five families**, §5.1, issue #829): sessions, stalled levels per online hour, zones, time in a group and account, number of guild chat messages (**never the text**), alternation with a member, presence during a guild raid outside the group; bank withdrawals do not count;
 - retention **forever**, but only as a **compact index**, never every raw event;
 - **only the officers' clients** observe and save;
 - four **manual labels**: *Suspected*, *Verified*, *Legitimate*, *Malicious*;
@@ -138,6 +138,17 @@ Expected levels in the window `E = H / h` (`H` = online hours observed, `h` of t
 - **Alternation** (decision 5.6). An **alternation** is: a character A leaves and a character B enters within **120 s** (or the reverse). Every observer keeps, per character, at most **3 candidate companions** with the number of alternations and the days on which they happened. A candidate is **discarded** when the two characters are seen **online together** in a read (they cannot be the same game account), or when they are already in the same proven account. A candidate becomes a **suggestion** with at least **3 alternations on at least 2 different days** in the score window. The suggestion **lowers** the score and tells officers `Probably an alt of <Name>` / `Probabilmente un alt di <Nome>`. M21.3 confirmed the numbers (Q213) and fixed the rest (Q219): only a **seen** start and end count (never a cut end, SEC-12); a start may be up to 30 s before the other end (they are estimates at the middle of the interval); an alternation is written for **both** characters; with 3 full candidates it makes room, in order, a candidate with no alternations in the window, one seen together, one with a single alternation in the window, otherwise the new alternation is lost (`dropped`). The candidates are kept **per character, not per week** (§4.2).
 - **Raid time** (decision 5.7). A **guild raid** is the time in which the observer is in a raid group with at least **10 guild members** (or at least half the group, if the group is smaller). In that time, at every read, every online guild character goes to `ri` (minutes inside the raid) if in the group, to `ro` (minutes online outside the raid) if not. A game calendar event of the guild (`calendarType` `GUILD_EVENT` with raid `eventType`) or an Accord event (`raidev`) in progress **without** an observer in the raid gives nothing: nobody sees the group (coverage, Q214). A calendar event does **not** widen the definition (Q219): with an observer in the raid the group is enough, with nobody in the raid nothing is known, and a member with no officer role reports nothing (SEC-02). The group is read from the names of the raid roster (`GetRaidRosterInfo`) and from the group read of [SPEC-07 §3.1](SPEC-07-reputation-social.md#3-social-index) (`CoPlay:GuildMembersInGroup`); if a raid slot cannot be read (a secret value, S7), in that read no minute goes to `ro`: the signal underestimates, it does not invent an absence.
 
+### 3.9 New observations of format 2 (issue #829, [ADR 0053](../adr/0053-guild-security-score-v2-heavy-session-signals-red-needs-two-families.md))
+
+The same observers read the same sources (§3.2): **nothing new is read from the game** beyond the guild-realm clock. The counters below are computed from the session starts and ends the module already sees (SEC-10 to SEC-13), so they stay compact aggregates (SEC-04): never a list of login times.
+
+- **SEC-30 Check-in day counter.** Per character and per **UTC calendar day** of the week (7 slots, the same day on every officer's client, like the ISO week, §4.3) a two-bit state: `0` no complete session; `1` one complete session under 30 min and none of 30 min or more; `2` **two or more** complete sessions under 30 min and none of 30 min or more (a **check-in day**); `3` a session of 30 min or more that day (a complete one, or a cut one whose observed minutes reach 30: its real length is at least that, so it can only disqualify, never create a check-in day). A session counts on the day of its start. Cut sessions never count as short (SEC-12). The week's seven states are one number of 14 bits.
+- **SEC-31 Observed days.** The week's record header holds a 7-bit mask `cd`: bit *k* is set when the guild coverage of day *k* is at least **30 minutes** (§3.4). A day without that coverage is not an observed day and never counts as a day without check-in.
+- **SEC-32 Prime band.** An officer setting (M21.9; default **20:00–24:00 guild-realm time**, whole hours) names the band. The module keeps per character `pm` = observed minutes inside the band, and per record header `pc` = the guild coverage minutes inside the band and `pb` = the band that was used (two hours). The guild-realm clock is `GetGameTime` (realm time) against the UTC server time, as a quarter-hour offset `tz` in the header (**[to verify]** on Forever that `GetGameTime` gives the realm hour). A week recorded with another band is not mixed with the current one: the prime-band signal is computed only from weeks with the same `pb` (Q342).
+- **SEC-33 Login regularity.** The start of every **complete** session falls in one of **96 buckets of 15 minutes** of the realm day. Per week the record keeps only the **4 busiest buckets** with their counts (`rg`, one string: per bucket two base-36 characters for the bucket and one for the count, count saturating at 35). In the window the buckets of the four weeks are added and `R` is the share of the complete sessions in the 4 largest sums; keeping only each week's top 4 can lose a bucket that is small every week, so `R` is a **lower bound**: the signal can only underestimate (Q343).
+- **SEC-34 Data-format version.** A weekly part record carries `v = 2`; a record without `v` is format 1. A format-1 row **decodes** with the new fields **absent (`nil`), not 0**; the signals that need them are N/A for that week (§5.1: they need at least 14 observed days with format-2 data), and the window mixes weeks of both formats without error. A client without format 2 ignores the trailing fields it does not know (they are appended after `zq` and after `L` in `Security.FIELDS` and `Security.LIFE`) and keeps working with the first version's score.
+- **Social and group time.** The group time and the social index are read as before (§3.8); the only addition is that the score reads the **companions one by one** (the `coplay` pair records already say which account), to apply the per-companion cap and the cohort rule of §5.1. Nothing more is recorded.
+- **Guild reference activity `Gm`** and the **comparison cohort** are computed when the score is computed, from the merged rows (§6.3): the median of the observed minutes `m` of the characters in the same level class (at maximum level or not) with at least 3 sessions in the window, the character itself excluded. Nothing is stored (Q341).
 ## 4. The compact index
 
 ### 4.1 The open session
@@ -162,6 +173,17 @@ For every week the observer keeps a **record of its own** (set `secwatch`, §6.1
 
 A row is written as a string of base-36 numbers separated by commas, in the order of the table (`Security.FIELDS`; a zero is empty and trailing zeros are omitted: about 35 bytes), with the GUID as key. The **alternation companions** are not in the weekly row but in a field **per character** (`sec.alt[GUID]`, M21.3, Q219): up to 3 candidates `key,n,t,g1.g2…` separated by `;`, with the key = the GUID without `Player-`, `n` = all-time alternations, `t` = 1 if seen together, and the day numbers (base 36, days since 1970-01-01 UTC) of the last **6** alternations. So their weight does not grow with the weeks, and `n` is also the all-time datum of §4.4. The all-time totals (§4.4) are a row of the same kind in the order of `Security.LIFE`. Until M21.4 the rows are only in the officer's data (`officer.sec`, Q218). A session that crosses midnight at the end of the week is split between the two weeks (the minutes), and counts as a session in the week of its start.
 
+**Format 2** (issue #829) appends these fields to the weekly row, **after `zq`** (`Security.FIELDS`), in this order, empty when zero and trailing empties omitted like the others:
+
+| Field | Content | Size |
+|---|---|---|
+| `d` | the seven two-bit day states (SEC-30), one number of 14 bits | up to 3 base-36 characters |
+| `pm` | observed minutes in the prime band (SEC-32) | up to 3 characters (at most 1,680 a week) |
+| `rg` | the 4 busiest 15-minute buckets with their counts (SEC-33) | 12 characters, one string field |
+| `sw` | the single-week score of the week, filled when the week leaves the score window of 4 weeks (§4.4), so the fold at the 8th week still has it | up to 2 characters |
+
+and to the weekly **record header** (once per part, not per character): `v` (= 2), `cd` (observed-day mask), `pc` (guild coverage minutes in the band), `pb` (the band), `tz` (realm offset). The **all-time row** (`Security.LIFE`) appends `ck` (check-in days, all-time) and `pm` (prime-band minutes), about 8 B more. A row of format 1 has none of these fields: they read as **unavailable**, never as 0 (SEC-34).
+
 ### 4.3 The week
 
 A week goes from **Monday 00:00 UTC** to Sunday 23:59 UTC and is written `YYYYWW` (ISO week). It is the same for every officer, in every time zone, and does not depend on a client function: so the copies of several officers merge under the same key. The game's weekly reset (`C_DateAndTime.GetSecondsUntilWeeklyReset`, in the dump) changes with region and server; M21.2 kept the ISO week in UTC (Q217): the game's reset changes with the region.
@@ -171,6 +193,7 @@ A week goes from **Monday 00:00 UTC** to Sunday 23:59 UTC and is written `YYYYWW
 - **Live window**: the current week and the **7** before it stay as weekly aggregates (8 weeks). The score uses the last **4** (§5).
 - **Fold**: when a week leaves the 8, an observer **folds** it into the **all-time totals** of its characters: the copies of the week are merged (§6.3) and the numbers are added to the character's record in the `secwatch` set (`life:<n>`, §6.1). Then the week is deleted (expiry of `Store:Prune` 9 weeks after its end, the same on every client, so the summaries converge).
 - **All-time totals** per character: weeks observed, first and last week, sessions (cut and complete), short and long sessions, online minutes, minutes per zone class, chat messages, highest level seen, `ro`, `ri`, minutes in a group with members (`gm`, added once at the fold by `SecurityCross:Fold`), the alternation companion with the most alternations and its number (the candidate with the highest `n` in `sec.alt`, §4.2), and the **long-term score**.
+- **Format 2** (§4.2): when a week leaves the 4 weeks of the score window, the module computes its single-week score `S_w` once and stores it in the field `sw`; the fold at the 8th week uses `sw` and no longer needs the counters of the new signals. A week of format 1 has no `sw` and keeps the first version's `S_w`; the long-term score `L` is not recomputed, so for about 8 weeks it mixes the two formulas (Q349).
 - **Decay**: the long-term score is an average that decays with a **half-life of 8 weeks**: at every folded week `L ← 0.917 · L + 0.083 · S_w`, where `S_w` is the score (§5.2) of the folded week alone. It is shown in the tooltip (`Long-term: 23`) and does not decide the light: the light belongs to the last 4 weeks. A week without observations of the character is not folded and decays nothing. M21.4 (Q220): `S_w` is the formula of §5.2 on the row of the week alone, with that week's minutes in a group, the account and the alternation at the end of the week; a week with fewer than 3 sessions or 30 minutes of the character has no `S_w` and decays nothing.
 - The all-time totals stay **forever** (decision 6), even for a character who left the guild (§6.5).
 
@@ -181,77 +204,129 @@ A week goes from **Monday 00:00 UTC** to Sunday 23:59 UTC and is written `YYYYWW
 - **M21.4 measurement** (`Tests/test_security_score.lua`): a *Malicious* label with 120 B of reason weighs **242 B** as a record; a character with 4 weeks and that label weighs **439 B**; the impossible worst case (every field full together) reaches **1230 B** with the label (988 B without): the 1024 B budget holds for the plausible case, and is accepted (Q220).
 - **A guild**: 300 characters active per week, 3 copies, 8 weeks: about 450 KB of aggregates, plus about 25 KB of all-time totals for 300 characters (which grow only with new characters, not with time). Only the officers' clients keep them. The measurement goes in [SPEC-10 R6](SPEC-10-risks-open-questions.md#1-risks) with M21.4.
 - **A part** of a `secwatch` record stays under the 8192 B estimated like the other officer sets: a weekly record has at most **8 parts** (about 1000 active characters; with the fuller rows of M21.4, 947 fit); beyond that, the characters with the fewest minutes are left out and counted (`dropped`, `/accord debug`). A `life:<n>` record beyond 8192 B leaves out the characters seen for the longest time (the oldest `lw`), counted too (Q220).
+- **Format 2 estimate** (issue #829; arithmetic, not measured: the code step M21.7 measures it with `Config.EstimateSize`). The fields `d`, `pm`, `rg` of a week in the 4-week score window cost at most 4 + 4 + 13 = **21 B** with their separators; the four weeks older than the window keep only `sw` (**3 B**), because the fold needs that single number and not the counters (§4.2); the all-time row grows by about **8 B**. So a character grows by 4 × 21 + 4 × 3 + 8 = **104 B**:
+  - **plausible case** (the simulated year of M21.2, 574 B; 625 B with a companion): about **680 to 730 B**, **inside 1024 B**;
+  - **full case** without a label (every field as large as a whole week, the three alternation companions): 988 B + 104 = **about 1092 B**, **68 B over** the budget. It is the case that cannot happen (a character that logs in on every quarter hour of the week, with every count at its maximum, and with three full companions); the full case with a label already exceeded the budget in M21.4 (1230 B) and was accepted (Q220).
+  - If the measured simulation exceeds 1024 B in a plausible case, the code step applies, in this order and stops at the first that fits: `rg` top 3 instead of top 4 (−3 B a week), the two all-time fields dropped (−8 B), then it asks the owner (Q346). It does **not** raise the budget by itself.
+- **Parts and traffic**: a weekly row about 21 B larger means fewer characters per 8 KB part: 947 fit in 8 parts before, about **730** with format 2 (the characters with the fewest minutes are still left out and counted, `dropped`), which is more than the owner's guild. The weekly record about 30% larger sends about **73 B/min** instead of 56 B/min per officer (§10), inside the 100 B/min budget; to be measured again in `Tests/test_sync_sim.lua` by M21.7.
 
 ## 5. The score
 
-### 5.1 The signals and the weights
+### 5.1 The signals, the families and the weights
 
-It is computed on the **window** of the last 4 weeks (the current one and the 3 before), with the merged rows of §6.3. Every signal that **raises** is worth from 0 to 1 and is multiplied by its weight; the sum of the weights that raise is 100. The signals that **lower** subtract points.
+> **Amended 2026-12-21 (issue [#829](https://github.com/Finland6738/azeroth-accord/issues/829), [ADR 0053](../adr/0053-guild-security-score-v2-heavy-session-signals-red-needs-two-families.md)).** The nine signals, their weights, the families and the red gate below replace the five raising signals of the first version (35 / 15 / 25 / 15 / 10). Until the code steps of [M21.7 to M21.11](../roadmap/M21-guild-security.md#follow-up-the-integration-score-issue-829) are released, the game still computes the first version; the old numbers stay in the git history and in `Tests/test_security_score.lua` until M21.8 rewrites it.
 
-| Signal | Direction | Weight | Value |
-|---|---|---|---|
-| Short sessions | raises | 35 | with at least 3 complete sessions: `(short / complete) · min(1, short / 6) · f`, `f` = 1 with no long sessions, 0.5 with one, 0 with two or more |
-| Stalled levels per online hour | raises | 15 (0 at maximum level) | §3.6 |
-| Stalled zones | raises | 25 (40 at maximum level) | with at least 30 minutes observed: share of the minutes in a capital and starting zone; the minutes in a starting zone count only if in the window the character gained no levels |
-| Silence in guild chat | raises | 15 | with at least 3 sessions (complete or cut): `max(0, 1 − messages / sessions)` |
-| Online during a guild raid, outside the group | raises | 10 | with at least 30 minutes of `ro`: `min(1, ro / 90)`, times 0.25 if it also has `ri` minutes |
-| Time in a group with members of other accounts | lowers | up to 40 | 1 point per 15 minutes in the window |
-| Alt declared by a member with Accord | lowers | 60 (25 if joined only by a note) | §3.8 |
-| Alternation with a member (suggestion) | lowers | 30 | §3.8 |
-| Minutes inside a guild raid | lowers | up to 20 | 1 point per 30 minutes of `ri` |
+The score is computed on the **window** of the last 4 weeks (28 days: the current week and the 3 before it), with the merged rows of §6.3. Every signal that **raises** is worth a value from 0 to 1 and is multiplied by its weight; **the weights of the raising signals sum to 100** and the scale stays 0–100. Signals **lower** the score by capped deductions. No signal is required: a character may match only some of them.
+
+A signal belongs to one **family**. Signals of one family are **never counted as two confirmations** of each other (a short-session login that is also a check-in login is one behaviour seen twice).
+
+| Signal | Family | Weight | Value (0 to 1) | Data it needs, otherwise **N/A** (never 0) |
+|---|---|---|---|---|
+| **Short sessions** (under 5 min) | A session behaviour | **30** | with at least 3 complete sessions: `(short / complete) · min(1, short / 6) · f`, `f` = 1 with no long session, 0.5 with one, 0 with two or more (unchanged from the first version; durations keep all five bins, no cut is moved) | at least 3 complete sessions |
+| **Check-in days** | A | **15** | a *check-in day* is a day with **2 or more complete sessions under 30 min and no session of 30 min or more** (§3.9). `C` = check-in days, `D` = observed days of the window. With `C ≥ 3`: `min(1, C / (0.5 · D))`, so the whole weight is at half of the observed days; with `C < 3` the value is 0 (one busy day does nothing) | `D ≥ 14` observed days with format-2 data (Q340) |
+| **Prime-time absence** | B time | **5** | `clamp(1 − P / (0.10 · T), 0, 1)`; `P` = observed minutes in the prime band (default 20:00–24:00 guild-realm time, officer setting, §3.9), `T` = total observed minutes. Never decisive alone | at least 10 observed sessions **and** officer coverage of at least **60%** of the prime band in the window (Q342) |
+| **Login-time regularity** | B | **5** | `clamp((R − 0.40) / 0.40, 0, 1)`, `R` = share of the complete sessions whose start falls in the 4 busiest 15-minute buckets of the day (§3.9) | at least 8 complete sessions with a known start (Q343) |
+| **Low activity × isolation** (one combined signal) | C guild integration | **15** | `clamp(1 − M / Gm, 0, 1) · clamp(1 − G / 60, 0, 1)`; `M` = the character's observed minutes, `Gm` = guild reference activity (median observed minutes of the comparable members), `G` = observed minutes grouped with guild members | social-index coverage of at least **70%** and at least **10** comparison characters (Q341); a companion without the addon is **never** evidence of "never grouped" |
+| **Raid avoidance** | C | **12** | with at least 30 minutes of `ro`: `min(1, ro / 90)`, times 0.25 if the character also has `ri` minutes (unchanged formula, new weight) | at least one guild raid observed in the window (any `ro` or `ri` in the guild); otherwise N/A |
+| **Stalled levels** per online hour | D character activity | **8** (0 at the maximum level) | §3.6, unchanged | off at the maximum level (shown as *not applicable*, not as 0) |
+| **Zones**: capital and starting zone | D | **8** (**16** at the maximum level, where it takes the weight of the stalled levels) | with at least 30 minutes observed: share of the minutes in a capital, plus those in a starting zone only if no level was gained | at least 30 observed minutes |
+| **Silence in guild chat** | E communication | **2** | with at least 3 sessions: `max(0, 1 − messages / sessions)` | at least 3 sessions |
+
+Weights per family at most: **A 45, B 10, C 27, D 16, E 2** (sum 100). So **no family can reach the red line (65) alone**, and E (2) can never be one of the two confirming families.
+
+**N/A is not 0.** A signal that cannot be computed adds no points, is **not** renormalised away (the total never gets "stretched" to hide the missing data), and is shown as `n/a` with the reason, for example `Prime time: n/a (officers saw 41% of the evening, 60% needed)`. The page and the tooltip tell a signal at 0 (`Prime time: 0`) from one that could not be computed. A window with several N/A signals is a lower bound: the facts say so (`3 of 9 signals could not be computed`).
+
+**Lowering signals** (the deductions), all capped:
+
+| Deduction | Cap | Rule |
+|---|---|---|
+| **Time grouped with other accounts** | **10** points in all (was 40) | one point per 15 minutes with a *companion*, at most **3 points per companion account**. It counts only with **at least 3 distinct companion accounts**, so time with a single character (the accomplice case) is worth 0. The **cohort rule**: a companion counts only if its account's own observed minutes in the window are at least `Gm`, so a group of low-integration characters does not vouch for each other (Q344) |
+| **Declared alt** (proved account link, 25 → note only) and **alternation** suggestion (M21.3) | **5** points in all (was 60 and 30) | kept for the transition, **shown separately** (`Declared alt of <Name>: −5`) and **unable to cancel a red on its own** (§5.3). No external main is ever identified and no intent is inferred |
+| **Minutes inside a guild raid** | 20 (unchanged, Q344) | 1 point per 30 minutes of `ri` |
 
 ### 5.2 The formula
 
-`S = clamp(round(Σ weight · value of the raising signals − Σ points of the lowering signals), 0, 100)`.
+- `raise = Σ weight · value` over the signals that could be computed (§5.1).
+- `S₀ = raise − group deduction − raid deduction` (the *score before the alt rule*).
+- `S = clamp(round(S₀ − alt deduction), 0, 100)`. This is the number that is shown.
+- The **family points** are the points of the raising signals of each family, **before** any deduction.
 
-Examples (to be tested in M21.4 as profiles, §5.5):
+Weights and thresholds stay in one place (`SecurityScore.WEIGHTS`, `SecurityScore.LIGHTS`, plus `SecurityScore.FAMILIES`).
 
-- 14 logins of 2 and a half minutes in 4 weeks, no levels, always in a capital, no messages, level 30: sessions 35, zones 25, chat 15; stalled levels are worth 0, because 0.6 online hours are not enough to expect a level at that band (`E` = 0.3 < 1): **75, red**. The same at level 1 (`E` = 2.3): 90. At maximum level: `35 + 40 + 15` = 90.
-- A raider at maximum level: no short sessions, 15% of the time in a capital (6), writes in chat (0), 10 hours in a group (−40), 6 hours in raids (−12): **0, green**.
-- A casual player at level 25: 12 sessions of 40–90 minutes, 3 levels in 12 hours (`E = 10`, 0.7 · 15 = 10.5), 20% in a capital (5), silent (15): **31, green**.
-- A bank character of a member with Accord: like the first example, 90 − 60 = **30, green**. The same character without Accord but with 4 alternations in 3 days with their member: 90 − 30 = **60, yellow**, with `Probably an alt of <Name>`. With neither: **red**, and it is a false positive that the *Legitimate* label closes ([SPEC-10 R52](SPEC-10-risks-open-questions.md#1-risks)).
-
-Weights and thresholds are in one place only (`SecurityScore.WEIGHTS`, `SecurityScore.LIGHTS`) and are tuned in M21.4 (Q205). **M21.4** tested them with the profiles of §5.5 on the merged rows of 4 weeks (`Tests/test_security_score.lua`) and keeps them **unchanged** (Q220): spy alt **74, red** (35 + 24.3 zones + 15 chat; the test coverage is 20 h, and with 8 h it is grey), raider **0, green**, casual **31, green**, bank character with Accord **30, green** (90 − 60), undeclared alt **60, yellow** with `Probably an alt of <Name>` (90 − 30), the same with no link and no alternation **90, red** (the R52 false positive that a label closes).
+**The first version's examples no longer apply** (the old 35 / 25 / 15 weights and the −60 and −30 deductions are gone); the profiles to test are in §5.5.
 
 ### 5.3 The lights and the neutral case
 
-| Light | Score | Word (EN / IT) | Shape |
+| Light | Rule | Word (EN / IT) | Shape |
 |---|---|---|---|
-| green | 0–39 | `Usual activity` / `Attività consueta` | filled circle |
-| yellow | 40–64 | `Worth a look` / `Da guardare` | triangle |
-| red | 65–100 | `Unusual activity` / `Attività insolita` | octagon |
+| green | `S` 0–39 | `Usual activity` / `Attività consueta` | filled circle |
+| yellow | `S` 40–64, or a total of 65 or more that the gate below holds back | `Worth a look` / `Da guardare` | triangle |
+| red | `S₀ ≥ 65` **and** at least **two different families with 8 points or more each** (family points of §5.2) **and** every signal that counts has its data | `Unusual activity` / `Attività insolita` | octagon |
 | grey | none | `Not enough data` / `Dati insufficienti` | empty circle |
 
-- **SEC-17 Neutral case.** The light is grey, **without a number**, when in the window: the character has fewer than **3 sessions** observed (complete or cut) **or** fewer than **30 minutes** observed, **or** the guild coverage is under **10 hours**. The tooltip says why (`Seen online 1 time in the last 4 weeks.` / `Officers observed 6 h in the last 4 weeks.`) and the long-term score, if there is one.
-- A character **never seen online** in the window has the grey light with `Not seen online` / `Non visto online`: inactivity is M8's, and the page points to the *Inactive* page.
-- **The word always accompanies the light**, and the shape changes with the light (decision 11): the light is never read from colour alone, even in the colour modes ([ui-style](ui-style.md)). The icons chosen in M21.5 ([ui-icons](ui-icons.md), Q222): `fiber_manual_record` (green), `warning` (yellow), `report` (red), `radio_button_unchecked` (grey), `check` (*Cleared*), `dangerous` (*Malicious*); the page and the card have `security`.
-- **No word** says *spy* or *suspect*: *Suspected* is only a label put by an officer (§7), never a result of the computation.
+- **The red gate (SEC-26).** A total of 65 or more that fails the gate (only one family, or the second family under 8 points) is shown as **yellow** with the line `Only one kind of signal`. Two signals of the same family never count as two confirmations: short sessions plus check-in days cannot make a red alone (45 at most).
+- **The alt rule (SEC-27).** The red is decided on `S₀`, before the declared-alt / alternation deduction: that deduction can lower the shown number but **cannot turn a red into a non-red on its own**. The tooltip shows both (`Unusual activity · 72/100 (declared alt −5)`).
+- **SEC-17 Neutral case** (unchanged). The light is grey, **without a number**, when in the window the character has fewer than **3 sessions** observed (complete or cut) **or** fewer than **30 minutes** observed, **or** the guild coverage is under **10 hours**. The tooltip says why and shows the long-term score, if there is one. A character **never seen online** in the window has the grey light with `Not seen online`.
+- **The word always accompanies the light**, and the shape changes with the light (decision 11): never colour alone. Icons as chosen in M21.5 ([ui-icons](ui-icons.md), Q222). No word says *spy* or *suspect*; *Suspected* is only a label put by an officer (§7).
+- **Yellow means review, never guilt.** The check-in pattern and an honest casual player who logs in briefly twice a day look **identical** in the aggregates (the same days, the same short sessions): the facts and the wording say so, and the tooltip ends with `A hint, not proof: check before acting.`
 
 ### 5.4 The facts
 
-The tooltip (and the member card section) states the facts of the window, always with the coverage. Rows without data are omitted.
+The tooltip (and the member card section) states the facts of the window, always with the coverage. Rows without data are omitted; a signal that could not be computed says `n/a` and why (§5.1).
 
 ```
-Unusual activity · 75/100
-Last 4 weeks, observed by officers for 31 h (5%):
-14 logins · average 2m 30s · 11 under 5 minutes · 0 over 30 minutes
+Unusual activity · 68/100
+Last 4 weeks, observed by officers for 100 h (5%):
+14 logins · average 2m 30s · 14 under 5 minutes · 0 over 30 minutes
+Check-in days: 7 of 28 observed days (2 or more logins under 30 min, none longer)
+Prime time (20:00-24:00): 0 min of 35 · login times: 7 of 14 in 4 time slots
 Online 0.6 h · level 30 → 30 · 0 levels per online hour
 Zones: 96% in a capital, always in Orgrimmar · 0% in instances
-Grouped with members: 0 min
+Low activity and no group time: 35 min against a guild median of 1200 · grouped with members: 0 min
 Guild chat: 0 messages
-Online during a guild raid, not in it: 75 min
-Probably an alt of <Name> (4 alternations on 3 days)
+Raid avoidance: n/a (no guild raid observed)
+Declared alt of <Name>: −5 (shown apart)
 Account: no known link
 Long-term: 64 · first seen in week 2026-49
 Label: Suspected · by <officer>, 2026-12-10
 A hint, not proof: check before acting.
 ```
 
-The facts of decision 4 are all there: logins, average duration, levels gained and per online hour, zones, online hours, minutes in a group, chat messages, time online during a raid outside the group, the member with whom it alternates. The text is in the interface language; the numbers with `Locale` as elsewhere.
+The facts of decision 4 are all there; the v2 lines are the check-in days, the prime-time and regularity line, the isolation line and the `n/a` lines. A sentence says when the check-in pattern is **also what an honest player who logs in briefly twice a day looks like** (`Same pattern as a player with little time`). The text is in the interface language; the numbers with `Locale` as elsewhere.
 
-### 5.5 Test profiles
+### 5.5 Test profiles (version 2, hand-computed in M21.7 and re-run by the code in M21.8)
 
-M21.4 tests the computation with five invented 4-week profiles, in `Tests/test_security_score.lua`: a **casual** (green), a **raider** (green), a **bank character** with the Accord account (green), a **spy alt** (red), an **undeclared alt** of a member who alternates with it (yellow, with the companion). Plus two edge cases: a character with 2 sessions (grey) and a *Legitimate* one (no signal).
+The first version's profiles (casual, raider, bank character, spy alt, undeclared alt, plus the grey one) stay as cases of `Tests/test_security_score.lua`, with the **new numbers** below. The six reference profiles A–F of issue #829 are added. Points are computed by hand with the weights of §5.1; the code step must reproduce them within 0.5 point.
+
+**Assumptions common to all profiles** (a fixture to build in M21.8; the old test fixture has 20 h of guild coverage, so prime time would be N/A there):
+
+- 28 days, format-2 data for the four weeks; every day has at least 30 minutes of officer coverage, so `D = 28`; guild coverage 100 h, of which 61% of the prime band; social-index coverage 80%; 40 comparison characters with `Gm = 1,200` minutes in the window; at least one guild raid observed every week; maximum level 60.
+- Sessions of a profile fall where its description says; "R" is the share of starts in the 4 busiest 15-minute slots.
+
+| Profile (what it is) | Facts used | Short (30) | Check-in (15) | Prime (5) | Regular (5) | Isolation (15) | Raid avoid. (12) | Stalled (8) | Zones (8 / 16) | Chat (2) | Raise | Deductions | Score | Light |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **A** short-session character | 14 logins of 2.5 min, 2 a day on 7 days, level 30 fixed, always Orgrimmar, no chat, no group, nothing in the prime band, `R = 0.5`, `M = 35` | 30.0 | 7.5 (C = 7, D = 28, value 0.5) | 5.0 | 1.3 (0.25) | 14.6 (1 − 35/1200) | 0 | 0 (`E` = 0.3 < 1) | 8.0 | 2.0 | **68.3** | none | **68** | **red** (families A 37.5, C 14.6, D 8.0 each ≥ 8) |
+| **B** max-level raider | 16 sessions, 1800 min, 15% capital, 40 messages, 360 min in raids, 600 min with one companion, `R = 0.6`, plays in the evening | 0 (f = 0) | 0 | 0 | 2.5 | 0 (M ≥ Gm) | 0 | n/a (max level) | 2.4 (0.15 · 16) | 0 | **4.9** | group 0 (one companion), raid −12 | **0** | green |
+| **C** casual level 25 | 12 sessions of 40–90 min, 720 min, 3 levels, 20% capital, silent, never grouped, evenings, `R = 0.5` | 0 | 0 | 0 | 1.3 | 6.0 (1 − 720/1200 = 0.4) | 0 | 5.6 (E = 10, gained 3) | 1.6 | 2.0 | **16.5** | none | **16** | green |
+| **D** check-in pattern | 56 logins of about 15 min, 2 a day on 28 days (6 under 5 min), level 30 fixed, always in a capital, no chat, no group, 10:00 and 15:00, `R = 0.95`, `M = 840` | 3.2 | 15.0 (C = 28) | 5.0 | 5.0 | 4.5 (0.3) | 0 | 8.0 (E = 7) | 8.0 | 2.0 | **50.7** | none | **51** | **yellow** (three families ≥ 8, total under 65) |
+| **E** honest night-shift player | 12 observed sessions of 150 min at 01:00–05:00, `M = 1800`, level 40 to 48, 5% capital, 20 messages, `R = 0.6` | 0 | 0 | 5.0 (P = 0) | 2.5 | 0 (M ≥ Gm) | 0 | 1.6 (E = 10, gained 8) | 0.4 | 0 | **9.5** | none | **10** | **green** |
+| **F** honest casual who logs in twice a day | 48 sessions of about 20 min on 24 days (2 under 5 min), `M = 960`, 40% of it in the prime band, level 25 → 29, 20% capital, 40 messages, 120 min with 4 busy companions, `R = 0.7` | 0.4 | 15.0 (C = 24, D = 28) | 0 | 3.75 | 0 (G = 120 ≥ 60) | 0 | 5.6 (E = 13.3, gained 4) | 1.6 | 0.3 | **26.7** | group −8 (4 companions × 2) | **19** | **green** |
+
+**Reading the table against the three rules of the decision**
+
+- **The honest casual player (F) is green**, not yellow, with these assumptions. Bound for the adversarial reading (every signal the profile does not show set to its worst, with no session under 5 minutes): family A 15 + B 10 + C (isolation 9, because `M ≥ 480`, plus raid avoidance 12) + D 16 + E 2 = **64**, one point under the red line and without the gate: **yellow at most**. The margin is thin on purpose to see: it holds only while she is online at least about 8 h in the window (Q340 lists the check-in thresholds that decide it).
+- **The honest night-shift player (E) is green**. The prime-time and regularity signals give him 7.5 of 100; even with the isolation signal at its worst (an honest night player who plays little), B 10 + D 16 + E 2 + C 27 = 55 would be yellow, never red.
+- **No single pattern gives red.** Each family at full strength with everything else at 0: A (short sessions 30 + check-in days 15) = **45**; B 10; C 27; D 16; E 2: none reaches 65. A total of 65 needs at least two families, and the gate asks for two with 8 points each. **A (red) is not a single pattern**: it is short sessions, isolation, the capital and silence together, which is the exit criterion of M21 ("a character who logs in many times a week for two minutes, does not level and never leaves the capital is red").
+- **D is yellow, not red**: the check-in pattern alone is worth 18 (A) and the two lights of B and D bring it to 51. With raid avoidance at full (12) it reaches 63, still yellow. This is deliberate: it is also what the honest twice-a-day player looks like (F differs only in the minutes, the group time and the rest).
+
+**The first version's profiles under the new rules**
+
+| Profile | Result | Note |
+|---|---|---|
+| Spy alt | = A: **68 red** (was 74) | the harness fixture has to give the prime-band coverage |
+| Raider, casual | **0** and **16**, green (were 0 and 31) | |
+| **Bank character of a member with Accord** | raise 77.3 (30 + 8.6 + 5 + 1.3 + 14.5 + 16 + 2); the declared alt takes 5: shown **72, red** (was 30, green) | **a contradiction with R52's mitigation**: a proved alt used to cancel 60 points; capped at 5 it cannot (SEC-27). Not bent silently: see Q345 for the minimal adjustment |
+| Undeclared alt with an alternation suggestion | raise 77.3, alternation −5: **72 red** (was 60, yellow) | same note; the *Legitimate* label (§7) still closes it |
 
 ## 6. Officer-only sets and synchronisation
 
