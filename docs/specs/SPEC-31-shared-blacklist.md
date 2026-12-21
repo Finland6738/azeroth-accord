@@ -1,6 +1,6 @@
 # SPEC-31: The shared blacklist
 
-**Status: approved by the owner on 2026-12-20, with the recommended answer to each of the eleven questions** (issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751), milestone [M33](../roadmap/M33-shared-blacklist.md)). **Nothing of it is built:** the code starts after the change-over of the guild to the new sync engine (M31.4). Until it is released, [SPEC-23 §2.7](SPEC-23-personal.md#27-the-blacklist-page-m1910) and [ADR 0036](../adr/0036-personal-extra-blacklist-and-histories-stay-on-this-computer.md) describe the addon: the blacklist is private and never sent. The decision is [ADR 0051](../adr/0051-blacklist-notes-shared-with-the-guild-one-by-one.md); the answers are in [SPEC-10](SPEC-10-risks-open-questions.md), Q315 to Q325, and in §11.
+**Status: approved by the owner on 2026-12-20, with the recommended answer to each of the eleven questions** (issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751), milestone [M33](../roadmap/M33-shared-blacklist.md)). **The notes and their rules are built (M33.1, 2026-12-21), with the switch `guildblacklist` off: nothing is shown, written or sent.** The pages, the box and the officers' part come with M33.2 and M33.3; it runs only on the new sync engine (M31.4). Until it is released, [SPEC-23 §2.7](SPEC-23-personal.md#27-the-blacklist-page-m1910) and [ADR 0036](../adr/0036-personal-extra-blacklist-and-histories-stay-on-this-computer.md) describe the addon: the blacklist is private and never sent. The decision is [ADR 0051](../adr/0051-blacklist-notes-shared-with-the-guild-one-by-one.md); the answers are in [SPEC-10](SPEC-10-risks-open-questions.md), Q315 to Q325, and in §11.
 
 The owner asked on 2026-12-19 for a blacklist of the whole guild: in Personal a player sees their own list, in Guild a list with the entries of everybody, and when a listed player is in the group a popup says why, with the notes that the members wrote.
 
@@ -135,6 +135,9 @@ About 45 new texts in nine languages.
 | Author left | goes at the leaving (`leaves = 0`, as `quests`) |
 | Largest | 512 bytes |
 
+- **The id stays** when a note without a GUID learns it: `g` says it from then on (M33.1). The `|` of a text is written as `/`, so that no text colours or links anything in a reader's window.
+- **What was taken off goes with its author too**, as the note would: who left takes the trace of GBL-15 away (M33.1).
+- **A change of a shared entry is written in the guild first** (GBL-05); if the guild cannot have it (ten changes in the hour, the player is a guildmate now), the entry does not change either. An entry changed or removed on a character of another guild leaves the note as it is, because nothing goes out unseen: the entry then says that the two texts differ.
 - The client refuses what breaks §5 and §6 when writing; when reading it refuses a wrong shape, a wrong owner and unknown fields. The number of notes is **not** a reason to refuse a record: two clients would disagree on which one is the eleventh. A modified client can go over; officers see it and take the notes off.
 - *Is it shared?* is asked of the record, not kept in the private list: there is nothing to migrate.
 - The set belongs to the new engine alone. With today's sync it does not exist, so there is no summary and no message for it. Its row enters [SPEC-29 annex A](SPEC-29-data-sets.md) with the step that adds it.
@@ -142,23 +145,28 @@ About 45 new texts in nine languages.
 
 ### 9.2 What it costs
 
-MEASURED offline on 2026-12-20 with the engine's own code and 40 clients (`Tests/lib/engine_net.lua`, a script of the day, not kept; one seed, 1% of the packets lost). Not in the game.
+MEASURED offline on 2026-12-21 (M33.1, `Tests/test_guild_blacklist_traffic.lua`) with the engine's own code, the real rule of the set and 40 clients (`Tests/lib/engine_net.lua`), one seed, 1% of the packets lost. Not in the game. The second column is the estimate of 2026-12-20, from a script of the day with shorter notes.
 
-| | Measured | Limit |
+| | Measured | Estimate | Limit |
+|---|---:|---:|---:|
+| A note: its text | 170 bytes on average, 199 the longest | 125 to 133; 226 | 512 |
+| One note shared or changed, everything counted, for the whole guild | about **1.1 KB** | 0.8 KB | – |
+| **An hour with 40 new notes** (far more than real) | 20 B/min for each client, 44 the busiest | 15.6; 28 | 500 |
+| At rest, with 100 notes | 1.3 B/min; 1.1 without | no difference | 100 |
+| **A login after a week** in which 12 members wrote a note, average of ten | **8.0 KB**; 2.0 with none | 4.7; 0.9 | 10 (ENG-N4) |
+| **A newcomer, once**, with a full list of 300 | 67 KB; 11 without notes. In step after 170 s; 65 without | 69; 14 | – |
+| Memory, 300 notes: the engine | **0.26 MB** | 0.27 | 1 MB (the rule of stop) |
+| the same, shown to the modules and as rows of the page | 0.2 + 0.2 MB, once asked for | – | – |
+
+**The login is nearer to its limit than was estimated.** ENG-N4 is the average of the logins (T30), and that holds: over 27 logins with other seeds the average was 8.0 KB too. One login alone goes from 6 to 11 KB, by how many clients answer the same question: 2 of 37 were over 10. The twelve notes are the hard case, from twelve members with a list to sign each; with none, a login costs what it costs today.
+
+| | Estimate of 2026-12-20 | Limit |
 |---|---:|---:|
-| A note: its text | 125 to 133 bytes; 226 the longest | 512 |
-| the same on the wire, before the list and the signature | 173 to 184; 294 the longest | – |
-| One note shared or changed, everything counted, for the whole guild | about **0.8 KB** | – |
-| **An hour with 40 new notes** (far more than real) | 15.6 B/min for each client, 28 the busiest | 500 |
-| At rest, with 100 notes | no difference seen | 100 |
-| **A login after a week** in which 12 notes were written | 4.7 KB; 0.9 with none | 10 (ENG-N4) |
-| **A newcomer, once**, with a full list of 300 | 69 KB; 14 without notes. In step after 280 s (135 in a run with 1,000 notes); 80 without | – |
-| Memory, 300 notes | **0.27 MB**; 0.9 for 1,000 | the 17.3 MB that the owner accepted |
 | Work for each client at a change | one signature, 16 to 20 ms in slices (SPEC-29 §7.1) | 2 ms a frame |
 
 ESTIMATE: 0.1 MB of saved file for 300 notes. 100 members with 10 notes each would be 1,000, but the list stops at about 300.
 
-**Lines of the engine** (limit 12,000, 84 left after M31.8): one in `Engine/Sets.lua` and about 13 in the table `Store.SETS`, so **14**. With the 17 of the guild events 53 stay free. The rest is in `Data/` and `UI/`, outside the count: about 1,100 lines.
+**Lines of the engine** (limit 12,000): one in `Engine/Sets.lua` and 11 in the table `Store.SETS`, so **12**. With M31.4 the count is 11,942: 58 left, 41 after the 17 of the guild events. The rest is in `Data/` and `UI/`, outside the count: `Data/GuildBlacklist.lua` and about 700 lines still to come.
 
 ## 10. Before or after the change-over (Q325)
 
@@ -212,6 +220,7 @@ In the game, with a guildmate and a third character outside the guild:
 
 ## 13. Not verified
 
-- Nothing of this has run in the game. The numbers of §9.2 come from a simulation with one seed.
+- Nothing of this has run in the game. The numbers of §9.2 come from a simulation; the notes, the network and the seeds are ours.
 - Which names and GUIDs the game gives when a group forms, and whether it hides them in some instances of Forever.
-- That an officer's *taken off* behaves as a mentor's removal: the rule is the same, the set is new.
+- That an officer's *taken off* behaves in the game as in the tests: between simulated clients it stays off, also from old files, after the officer's demotion and for a newcomer (M33.1).
+- A name of one word without a GUID, on Forever a first name, is nobody's whole name: such a note is in the list and is never recognised. Whether to refuse it is asked in [SPEC-10](SPEC-10-risks-open-questions.md), Q335.

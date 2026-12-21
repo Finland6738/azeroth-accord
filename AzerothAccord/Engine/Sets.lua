@@ -76,6 +76,7 @@ Sets.LIST = {
 	gblock = { code = 48, max = 256, shelf = "officer", policy = "review", who = "officers" },
 	-- the officers' restricted sheets of `bank`: a set of its own here, so that the shelf never depends on the content
 	["bank!"] = { code = 49, max = 12288, shelf = "officer", policy = "own", who = "officers" },
+	bnotes = { code = 52, max = 512, shelf = "now", policy = "own", days = 180, who = "member", leaves = 0 },
 	cdown = { code = 53, max = 512, shelf = "page", policy = "own", days = 14, who = "account", leaves = 0 },
 	-- the engine's own (SPEC-29 §10.3, §10.4, §8.7)
 	_bind = { code = 60, max = 512, shelf = "now", policy = "own", who = "officers" },        -- this key speaks for this character

@@ -260,7 +260,7 @@ Sync.HI_REPLIERS = 1                -- peers chosen by hash who answer a newcome
 -- LEVELS is false only in the offline tests that do not ask for it (Tests/lib/harness.lua): there every set is wanted.
 Sync.LEVELS = true
 Sync.ALWAYS = { accounts = true, bankreq = true, raidev = true, news = true, motd = true, guildcfg = true, community = true,
-	orders = true, auction = true, board = true, goals = true }
+	orders = true, auction = true, board = true, goals = true, bnotes = true }
 Sync.PENDING_MAX = 500              -- records changed before the summary is read whole again (in slices, #669)
 Sync.REBUILD_TRIES = 3              -- reads in slices of the summary tried in one job before giving up (#669)
 Sync.LOAD_MAX = 60                  -- seconds a request keeps its page "loading" at most (no answer, no NACK)

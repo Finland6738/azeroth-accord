@@ -774,6 +774,17 @@ Store.SETS = {
 		owner = function(rec, s) return ns.CooldownShare ~= nil and ns.CooldownShare.ValidRecord(rec, s) end,
 		expires = function(rec, t) return ns.CooldownShare ~= nil and ns.CooldownShare.Expired(rec, t) end,   -- 14 days
 	},
+	bnotes = {     -- the notes of the shared blacklist (Data/GuildBlacklist.lua, M33.1, SPEC-31 §9.1): id = "<author GUID>:<listed GUID, or ~name>",
+	               -- { n, r, g, w }, or { off, n, w } once an officer took the note off, or { del }
+		feature = "guildblacklist",                -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+		active = function() return Store:OnEngine() end,   -- a set of the new engine alone: with today's sync it does not exist
+		maxBytes = 512,                            -- the longest there can be is 381, as Config.EstimateSize counts it
+		summary = "bnotes",                        -- never joins a summary of today's sync
+		owner = function(rec, s) return ns.GuildBlacklist ~= nil and ns.GuildBlacklist.ValidRecord(rec, s) end,
+		authority = function(rec) return ns.GuildBlacklist ~= nil and ns.GuildBlacklist.IsTakenOff(rec) end,   -- taking off: officers
+		rate = function(rec) return ns.GuildBlacklist ~= nil and ns.GuildBlacklist.Within(rec) end,            -- 10 an hour
+		expires = function(rec, t) return ns.GuildBlacklist ~= nil and ns.GuildBlacklist.Expired(rec, t) end,  -- 180 days
+	},
 	gstats = {     -- the activity numbers of the public profile (Data/GuildActivity.lua, #400, SPEC-25 §3.7): id = character
 	               -- GUID, { s, d, t = 5 totals, w = 7 days x 5 }, written only by that character
 		feature = "discovery",                     -- Core/Features.lua: with the switch off, neither written, accepted nor sent
@@ -854,7 +865,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "glogo", "gcat", "gstats", "cdown", "secwatch", "seclabel", "gapp", "gblock" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "glogo", "gcat", "gstats", "cdown", "bnotes", "secwatch", "seclabel", "gapp", "gblock" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage

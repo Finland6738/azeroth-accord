@@ -1,6 +1,6 @@
 # M33 — The shared blacklist
 
-> **Approved by the owner on 2026-12-20** (issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751)), with the recommended answers to Q315 to Q325 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). The code waits for the change-over.
+> **Approved by the owner on 2026-12-20** (issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751)), with the recommended answers to Q315 to Q325 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). On 2026-12-21 the owner said to start. **M33.1 is built, with the switch off; it does nothing until the new engine runs (M31.4).**
 
 **Goal:** members share with the guild a short note about a player outside it, and who has that player in the group reads the notes.
 
@@ -10,20 +10,22 @@ Specification: [SPEC-31](../specs/SPEC-31-shared-blacklist.md), with four images
 
 ## When
 
-- **The code starts after the change-over of the guild ([M31.4](M31-engine-changeover.md))**: it is a new set of the new engine, which older clients keep without reading it (M32.1). It needs nothing in the format of `v0.31.0` ([SPEC-31 §10](../specs/SPEC-31-shared-blacklist.md#10-before-or-after-the-change-over-q325)).
+- **The code was to start after the change-over of the guild ([M31.4](M31-engine-changeover.md))**; M33.1 was built while M31.4 waited for the owner's checks, and either can land first: it is a new set of the new engine, which older clients keep without reading it (M32.1). It needs nothing in the format of `v0.31.0` ([SPEC-31 §10](../specs/SPEC-31-shared-blacklist.md#10-before-or-after-the-change-over-q325)).
 - **Released as `v0.32.0`, before `v1.0.0`**, two weeks after the change-over if it went well (Q325). The number of a milestone and that of its version differ here: M32, the guild events, comes out after `v1.0.0`.
 - It does not wait for M32 and M32 does not wait for it.
 
 ## Budget
 
-| | Planned | Limit |
-|---|---:|---|
-| Lines that count for the sync | 14 | 84 left of 12,000; 17 are for the guild events |
-| Lines of `Data/` and `UI/` | about 1,100 | none |
-| Texts, in nine languages | about 45 | – |
-| Traffic, an hour with 40 new notes | 16 B/min for each client | 500 |
-| One login after a week | 4.7 KB | 10 KB |
-| Memory, a full list | 0.27 MB | – |
+| | Planned | Measured (M33.1, 2026-12-21, offline) | Limit |
+|---|---:|---:|---|
+| Lines that count for the sync | 14 | **12**: 11,942 with M31.4 | 58 left of 12,000; 17 are for the guild events |
+| Lines of `Data/` and `UI/` | about 1,100 | `Data/GuildBlacklist.lua`, 460 | none |
+| Texts, in nine languages | about 45 | none yet | – |
+| Traffic, an hour with 40 new notes | 16 B/min for each client | **20**, 44 the busiest | 500 |
+| One login after a week, 12 new notes | 4.7 KB | **8.0 KB** on average; one alone from 6 to 11 | 10 KB on average (ENG-N4) |
+| Memory, a full list | 0.27 MB | **0.26 MB**, and 0.4 more when the page or the box asks | 1 MB |
+
+How they were measured: [SPEC-31 §9.2](../specs/SPEC-31-shared-blacklist.md#92-what-it-costs). **The rule of stop does not apply**, with less room than planned for the login.
 
 **Rule of stop:** if M33.1 measures a login over 10 KB, or more than 1 MB for a full list, the work stops before any page and the owner is asked.
 
@@ -33,7 +35,8 @@ All steps: the switch `guildblacklist` (it needs `personal` and the new engine) 
 - Branch: `step/m33-1-notes`. Size: medium. Suggested: Opus, high: it is data about people.
 - Depends on: M31.4.
 - Scope: the set `bnotes` (number 52) with both forms of its record, its rows in `Engine/Sets.lua`, `Store.SETS` and [annex A](../specs/SPEC-29-data-sets.md); sharing and stopping from the private list; who is who; guildmates; ends and limits; the traffic, the login and the memory.
-- Done when: [ ] `test_guild_blacklist_data`, `test_guild_blacklist_sync`, `test_guild_blacklist_who` and `test_guild_blacklist_traffic` are green; the test *nothing old is shared* is written first.
+- Done when: [x] `test_guild_blacklist_data`, `test_guild_blacklist_sync`, `test_guild_blacklist_who` and `test_guild_blacklist_traffic` are green; the test *nothing old is shared* is written first.
+- Built (2026-12-21): `Data/GuildBlacklist.lua`, called by `Data/Blacklist.lua` when an entry changes, goes or learns a GUID, and by nobody for sharing until M33.2 has its button. For M33.2: the reasons of a refusal (`Share`, `Changed`), an entry whose note has another text (`Note`), a shared entry about a player who has joined cannot be changed until sharing stops, and [Q335](../specs/SPEC-10-risks-open-questions.md).
 - From the game: nothing.
 
 ### M33.2 — The two pages

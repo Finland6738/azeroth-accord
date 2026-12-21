@@ -384,6 +384,8 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 
 **The limit since 2026-12-15: 12,000 lines, with everything counted.** The owner's decision is to raise it; the number was chosen by the session that asked. The limits of time per frame, memory and traffic (§5.3) are not raised: more lines are more to read, not more work in a frame.
 
+**After the notes of the shared blacklist (M33.1, 2026-12-21): 12 lines more**, 1 in `Engine/Sets.lua` and 11 in `Store.SETS`: 11,937 on what `main` had that day, **11,942 with M31.4**, so 58 are left. The module is `Data/GuildBlacklist.lua`, outside the count.
+
 | What is counted (`wc -l`, at `cf2c0a06`, M30.5) | Lines |
 |---|---:|
 | `Engine/` | 8,049 |
@@ -505,7 +507,7 @@ The 48 sets of `Net/Store.lua`, by policy. [Annex A](SPEC-29-data-sets.md) has o
 
 | Policy | Rule | Sets |
 |---|---|---|
-| **own** | one account owns the record: the newest of its revisions counts | `accounts`, `contacts`, `recipes`, `coplay`, `bank`, `addons`, `avail`, `wish`, `gstats`, `cdown`, `quests`, `mentor`, `timeline` |
+| **own** | one account owns the record: the newest of its revisions counts | `accounts`, `contacts`, `recipes`, `coplay`, `bank`, `addons`, `avail`, `wish`, `gstats`, `cdown`, `bnotes`, `quests`, `mentor`, `timeline` |
 | **append** | written once: the first valid one counts, and a new one names nothing: of two who wrote without knowing of each other the first is right, not the last to arrive | `likes`, `ballots`, `quiz`, `motd`, automatic entries of `legacy` |
 | **union** | the contents are joined | `recipecat` |
 | **steps** | fixed order of states, as today | `bankreq`, `orders`, `board`, `auction`, `gapp`, `trials` |

@@ -116,6 +116,11 @@
 --          discovered guilds without its cap) and the steps that follow (the automatic requests by proximity, who answers
 --          them, the page Find a guild, the officers' switch). It needs `discovery` (Features.REQUIRES). Off: `gcat` is
 --          neither written, accepted nor sent, and the discovered guilds are those of M20. On since M24.7.
+--   guildblacklist the M33 shared blacklist (docs/roadmap/M33-shared-blacklist.md, SPEC-31, ADR 0051): the notes that members
+--          choose to share about players outside the guild (M33.1: the data set `bnotes`, Data/GuildBlacklist.lua) and the
+--          steps that follow (the two pages, the box, the officers' part). It needs `personal` (Features.REQUIRES) and the
+--          new sync engine (Store:OnEngine). Off: the blacklist is private in everything, and `bnotes` is neither written,
+--          shown nor sent. Off until M33.4.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).
@@ -125,7 +130,7 @@ ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
 	bulletin = true, auctions = true, community = true, quests = true, professions = true,
 	groupfinder = true, buildkit = true, personal = true, discovery = true, security = true, applications = true, catalog = true,
-	memberRecipes = false }
+	guildblacklist = false, memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 
@@ -137,7 +142,8 @@ Features.IMPLIES = IMPLIES
 -- counts with the inventory, the prices and the shopping list of M13, the M18 finder is the M9 one made simple, the
 -- Builds destination holds the guild builds of M15.
 local REQUIRES = { auctions = { "econ" }, professions = { "econ" }, groupfinder = { "groups" },
-	buildkit = { "community" }, applications = { "discovery" }, catalog = { "discovery" } }
+	buildkit = { "community" }, applications = { "discovery" }, catalog = { "discovery" },
+	guildblacklist = { "personal" } }
 Features.REQUIRES = REQUIRES
 
 -- True while the switch `name` is on (or a switch that implies it) and the switches it requires are; false for a name

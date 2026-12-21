@@ -11,7 +11,8 @@
 --     by,     the GUID of this account's character that added it
 --     seen    { [kind] = server time of the last notice of that kind } (the rhythm of Q185) } } }
 -- At most MAX entries (Q192). Never sent, never in a record, a summary, an export, What I share or /accord debug (only
--- the count). The one copy that leaves the file is the text of the personal backup, which the player copies by hand and
+-- the count). A copy of an entry's name and reason goes to the guild only when the player presses a button for that entry
+-- (Data/GuildBlacklist.lua, M33, switch `guildblacklist`: off until M33.4). The one copy that leaves the file is the text of the personal backup, which the player copies by hand and
 -- which warns that it holds data about other people (SPEC-11 §4, #523; ADR 0036). Accord never touches the game's ignore list, never hides a whisper, never declines an
 -- invitation or a request: it observes and tells, the player decides (ADR 0036 point 2).
 --
@@ -127,6 +128,8 @@ local function keyOf(name, realm)
 	if not name then return nil end
 	return lower(name) .. "|" .. lower(realm or compat().Player.RealmKey())
 end
+
+B.NameKey = keyOf
 
 local function firstName(name) return name and (name:match("^(%S+)") or name) end
 
@@ -263,6 +266,13 @@ function B:Match(who)
 	return nil
 end
 
+-- What the shared blacklist (Data/GuildBlacklist.lua, M33) has to do with an entry that its player shared; nothing for the others.
+local function shared(what, e, ...)
+	local GB = ns.GuildBlacklist
+	if not (GB and GB.Enabled()) then return true end
+	return GB[what](GB, e, ...)
+end
+
 function B:Add(spec)
 	if not B.Enabled() then return nil, "off" end
 	if demo() then return nil, "demo" end
@@ -297,6 +307,9 @@ function B:Edit(id, why)
 	why = B.CleanWhy(why)
 	if why == "" then return nil, "why" end
 	if #why > B.WHY_MAX then return nil, "long" end
+	-- one text only (GBL-05): what the guild reads changes first, and when it cannot, nothing changes
+	local ok, reason = shared("Changed", e, why)
+	if not ok then return nil, reason end
 	e.why, e.upd = why, now()
 	emit("BLACKLIST_CHANGED")
 	return true
@@ -306,6 +319,8 @@ function B:Remove(id)
 	if demo() then return nil, "demo" end
 	local r = root(true)
 	if not (r and type(r.list[id]) == "table") then return nil, "missing" end
+	local ok, reason = shared("Removed", r.list[id])   -- the guild's note goes with the entry (GBL-04)
+	if not ok then return nil, reason end
 	r.list[id] = nil
 	changed()
 	-- its notices still in the history of the session go with it
@@ -428,6 +443,7 @@ function B:Seen(kind, who)
 		changed()
 		state.learned = state.learned + 1
 	end
+	if not maybe and e.guid then shared("Learned", e) end
 	local t = now()
 	if kind == "roster" and state.loginAt and clock() - state.loginAt < B.ROSTER_WAIT then return e, false end
 	local every = kind == "roster" and B.ROSTER_EVERY or B.EVERY
