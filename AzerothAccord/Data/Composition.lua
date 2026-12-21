@@ -33,6 +33,8 @@
 --              Composition:Place(event, guid, where, asMS2)   where = "raid" | "bench" | nil (taken out)
 --              Composition:PlaceMany(event, places)  several places in one write, so one broadcast (all or nothing)
 --              Composition:FillPlan(event), :Fill(event)   who signed up and is not placed, placed by role (#500)
+--              Composition.PlanFill(list, need, count, limit)   its rule alone, for the guild events of Accord too (M32.6)
+--            Also for them: Composition.SeasonRoles(), Composition:SeasonWithout(guids).
 --              Composition:Plan(event), :Push(event)   confirmed (raid) and standby (bench) into the game calendar through
 --                                                Data/RaidHelper.lua's write (SPEC-10 Q25)
 --            Nothing here says who was at a raid (RAID-05): a line-up is a plan.
@@ -247,6 +249,17 @@ function Composition.SeasonRows()
 	return nil
 end
 
+-- The account of a character -> { ms1, ms2 }: the roles declared for this season in the guild's source ("not sure yet" apart).
+function Composition.SeasonRoles()
+	local out = {}
+	for _, row in ipairs(Composition.SeasonRows() or {}) do
+		local member = not row.guid and row.name and ns.Roster and ns.Roster:ByName(row.name)
+		local guid = row.guid or member and member.guid
+		if guid and not row.unsure then out[ns.RaidHelper.AccountKey(guid)] = { ms1 = row.role, ms2 = row.ms2 and row.ms2.role or nil } end
+	end
+	return out
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- The line-up of an event (SPEC-14 §7.2): the record C:<key>
 ---------------------------------------------------------------------------------------------------------------------
@@ -445,6 +458,38 @@ local function shownName(member)
 	return (main or member).name
 end
 
+-- Collects who was expected and is not among the accounts `answered`, one per account: :Add(the characters of one player), .list = { { name, guid } }.
+local function silent(answered)
+	local out, seen = { list = {} }, {}
+	function out:Add(members)
+		if #members == 0 then return end
+		local done = false
+		for _, member in ipairs(members) do
+			local key = account(member.guid)
+			done = done or answered[key] or seen[key]
+		end
+		for _, member in ipairs(members) do seen[account(member.guid)] = true end
+		if not done then self.list[#self.list + 1] = { name = shownName(members[1]), guid = members[1].guid } end
+	end
+	return out
+end
+
+-- Who of the season roster is not among these characters: { { name, guid } } by name, one per account, for a guild event of Accord (EVT-37).
+-- nil for who is no officer and without a season roster. `yield` (optional) is called between the members.
+function Composition:SeasonWithout(guids, yield)
+	if not (ns.Features.On("season") and ns.Raid and ns.Raid.CanWrite() and ns.Roster) then return nil end
+	local rows, answered = Composition.SeasonRows(), {}
+	if not rows or #rows == 0 then return nil end
+	for _, guid in ipairs(guids) do answered[account(guid)] = true end
+	local out = silent(answered)
+	for _, row in ipairs(rows) do
+		out:Add(rowCharacters(row))
+		if yield then yield() end
+	end
+	sort(out.list, function(a, b) return ns.Normalize.Less(a.name, b.name) end)
+	return out.list
+end
+
 -- Who was expected at an event and has no answer, one per account. Expected: the season roster of the guild's source;
 -- without one, the guild members the calendar event invited. Answered: any answer in the game calendar (in the addon for
 -- an event of the addon), or a sign-up of Raid-Helper matched to a member, whatever it says.
@@ -473,30 +518,21 @@ function Composition:Unanswered(event)
 	local rec = event.importId and ns.RaidHelper:Get(event.importId)
 	for _, s in ipairs(rec and rec.s or {}) do mark(s.g) end
 
-	local out, seen = { names = {} }, {}
-	local function expect(members)
-		if #members == 0 then return end
-		local done = false
-		for _, member in ipairs(members) do
-			local key = account(member.guid)
-			done = done or answered[key] or seen[key]
-		end
-		for _, member in ipairs(members) do seen[account(member.guid)] = true end
-		if not done then out.names[#out.names + 1] = shownName(members[1]) end
-	end
+	local out, who = { names = {} }, silent(answered)
 	local rows = Composition.SeasonRows()
 	if rows and #rows > 0 then
 		out.from = "season"
-		for _, row in ipairs(rows) do expect(rowCharacters(row)) end
+		for _, row in ipairs(rows) do who:Add(rowCharacters(row)) end
 	else
 		for _, guid in ipairs(invited) do
 			local member = ns.Roster:ByGUID(guid)
 			if member then
 				out.from = "invites"
-				expect({ member })
+				who:Add({ member })
 			end
 		end
 	end
+	for i, one in ipairs(who.list) do out.names[i] = one.name end
 	sort(out.names, ns.Normalize.Less)
 	return out
 end
@@ -647,6 +683,43 @@ local function sure(p)
 	return p.discord ~= nil and ns.RaidHelper.ANSWER[p.discord] == "yes"
 end
 
+-- The rule of "fill the line-up" (SPEC-14 §7.4) alone. `list`: who is not placed, { guid, role = nil when not known, sure = said yes }, in the order
+-- in which they are taken; `need`: role -> the raid places still open for it; `count`: { raid, bench } = how many are there already; `limit`: the raid's places.
+-- { places = { { guid, where, role } }, raid, bench, left }.
+function Composition.PlanFill(list, need, count, limit)
+	local plan = { places = {}, raid = 0, bench = 0, left = 0 }
+	local open, reserved = {}, 0
+	for _, role in ipairs(Composition.ROLES) do
+		open[role] = need[role] or 0
+		reserved = reserved + open[role]
+	end
+	local function put(p, where)
+		plan.places[#plan.places + 1] = { guid = p.guid, where = where, role = p.role }
+		plan[where], count[where] = plan[where] + 1, count[where] + 1
+	end
+	local rest = {}
+	for _, p in ipairs(list) do
+		if not p.sure then
+			plan.left = plan.left + 1
+		elseif p.role and open[p.role] > 0 and count.raid < limit then
+			put(p, "raid")
+			open[p.role], reserved = open[p.role] - 1, reserved - 1
+		else
+			rest[#rest + 1] = p
+		end
+	end
+	for _, p in ipairs(rest) do
+		if count.raid + reserved < limit then
+			put(p, "raid")
+		elseif count.bench < Composition.LINEUP_MAX and (p.role or count.raid >= limit) then
+			put(p, "bench")
+		else
+			plan.left = plan.left + 1
+		end
+	end
+	return plan
+end
+
 -- What "fill the line-up" would do (SPEC-14 §7.4), without writing: { places = { { guid, where } } (for PlaceMany),
 -- raid, bench = how many go where, left = signed up and left for the officer }, or nil and a reason: those of
 -- PlaceMany, "answers" (the calendar's are not read yet) or "nothing" (nobody to place).
@@ -661,37 +734,10 @@ function Composition:FillPlan(event)
 	local open = ns.Calendar.open
 	if not m.read or (open and open.key == event.key and open.purpose == "invites") then return nil, "answers" end
 	local limit = min(m.size or Composition.LINEUP_MAX, Composition.LINEUP_MAX)
-	local count = { raid = #m.raid, bench = #m.bench }
-	local plan = { places = {}, raid = 0, bench = 0, left = 0 }
-	local need, reserved = {}, 0   -- raid places still open for each role of the target
-	for _, role in ipairs(Composition.ROLES) do
-		need[role] = m.target and max(0, m.target[role] - m.roles.raid[role]) or 0
-		reserved = reserved + need[role]
-	end
-	local function put(p, where)
-		plan.places[#plan.places + 1] = { guid = p.guid, where = where }
-		plan[where], count[where] = plan[where] + 1, count[where] + 1
-	end
-	local rest = {}
-	for _, p in ipairs(m.free) do
-		if not sure(p) or Composition.PlaceOf(m.rec, p.guid) then
-			plan.left = plan.left + 1
-		elseif p.role and need[p.role] > 0 and count.raid < limit then
-			put(p, "raid")
-			need[p.role], reserved = need[p.role] - 1, reserved - 1
-		else
-			rest[#rest + 1] = p
-		end
-	end
-	for _, p in ipairs(rest) do
-		if count.raid + reserved < limit then
-			put(p, "raid")
-		elseif count.bench < Composition.LINEUP_MAX and (p.role or count.raid >= limit) then
-			put(p, "bench")
-		else
-			plan.left = plan.left + 1
-		end
-	end
+	local need, list = {}, {}   -- raid places still open for each role of the target
+	for _, role in ipairs(Composition.ROLES) do need[role] = m.target and max(0, m.target[role] - m.roles.raid[role]) or 0 end
+	for i, p in ipairs(m.free) do list[i] = { guid = p.guid, role = p.role, sure = sure(p) and not Composition.PlaceOf(m.rec, p.guid) } end
+	local plan = Composition.PlanFill(list, need, { raid = #m.raid, bench = #m.bench }, limit)
 	if #plan.places == 0 then return nil, "nothing" end
 	return plan
 end

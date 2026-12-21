@@ -71,7 +71,7 @@ that it is in the atlas without use.
 | `add_shopping_cart` | Add to the shopping list | `action.LVL_ADD_ROUTE`, `action.LVL_ADD_STEP`, `action.SHOP_ADD`, `action.SHOP_ADD_TO_LIST` |
 | `analytics` | Statistics (of the builds, of *Played with*, of what the guild asks for in the Market's *Demand*, #755); the activity numbers of the public profile (#400) | `marketmode.demand`, `page.stats`, `partners.stats`, `profile.numbers` |
 | `apparel` | Equipment | `card.gear`, `notice.gear`, `page.gear` |
-| `arrow_back` | Back | `action.APP_BACK`, `action.CARD_BACK`, `action.DISC_BACK_LATEST`, `action.EVT_BACK`, `action.HANDBOOK_BACK`, `action.OPS_BACK`, `action.RV_BACK` |
+| `arrow_back` | Back | `action.APP_BACK`, `action.CARD_BACK`, `action.DISC_BACK_LATEST`, `action.EVL_BACK`, `action.EVT_BACK`, `action.HANDBOOK_BACK`, `action.OPS_BACK`, `action.RV_BACK` |
 | `arrow_downward` | Down arrow: descending order, go down | — |
 | `arrow_upward` | Up arrow: ascending order, go up | — |
 | `assignment` | Assigned request, task; the diary quests in Progress; the application to a guild: *Apply* and *My applications* (M22.2); a new-application notice (M22.3) | `action.APP_APPLY`, `action.BANKREQ_ASK`, `bankmode.requests`, `notice.apps`, `page.applications`, `page.officers:applications`, `progress.quests` |
@@ -101,7 +101,7 @@ that it is in the atlas without use.
 | `dangerous` | Security's *Mean* light: octagon with a cross (M21.5) | — |
 | `database` | Saved data (Settings); a record that is only on this computer (M30.4) | `state.here` |
 | `delete` | Delete a content item (announcements, builds, pages, quizzes…); an officer takes a note off the guild's blacklist, and *Taken off* (M33.3) (a guild event without sign-ups, M32.5) | `action.BUILDS_REMOVE`, `action.CW_REMOVE`, `action.DISC_REMOVE`, `action.EVT_DELETE`, `action.GBL_TAKE_OFF`, `action.GPED_LOGO_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SEC_CLEAR_LABEL`, `action.TODO_REMOVE` |
-| `delete_sweep` | Clear all notices | `action.NOTICE_CLEAR` |
+| `delete_sweep` | Clear all notices; empty the line-up of a guild event (M32.6) | `action.EVL_CLEAR`, `action.NOTICE_CLEAR` |
 | `difference` | Two versions of one record, and the officers' page *To review* that chooses between them (new sync engine, M30.4) | `page.officers:toreview`, `state.conflict` |
 | `diamond` | Gem; an epic item in Personal's *Diary* (M19.13); collecting among the guild's activities (#397) | `activity.collecting`, `diary.epic` |
 | `done_all` | Mark everything as read, handed over | `action.BANKREQ_FULFILL`, `action.HANDBOOK_MARK_ALL`, `action.NEWS_MARK_ALL`, `action.NOTICE_MARK_ALL`, `action.ORD_DO_HANDED` |
@@ -126,7 +126,7 @@ that it is in the atlas without use.
 | `forum` | Social, contacts, messages; the ready-made reply to the candidate (M22.3) | `action.APPDESK_REPLY`, `activity.social`, `card.social`, `notice.words`, `profile.contact`, `repmode.social` |
 | `gavel` | Auctions | `action.AUC_DO_SELL`, `action.AUC_START_BUTTON`, `notice.auctions` |
 | `grid_view` | Bingo | `bankmode.tabs`, `community.bingo`, `notice.bingo`, `page.bingo` |
-| `group` | A group, people; a member's run (M32.4) (who creates guild events, M32.5) | `action.EVT_RANKS`, `action.HANDBOOK_WRITERS`, `action.NEWS_WRITERS`, `card.account`, `event.run`, `page.groups:mine`, `quests.group` |
+| `group` | A group, people; a member's run (M32.4) (who creates guild events, M32.5; the line-up of a guild event, M32.6) | `action.EVL_TITLE`, `action.EVT_RANKS`, `action.HANDBOOK_WRITERS`, `action.NEWS_WRITERS`, `card.account`, `event.run`, `page.groups:mine`, `quests.group` |
 | `group_add` | Publish a group, recruit; invite the candidate to the guild (M22.3); joined the guild in the Timeline (#376) (*Make the group* of a member run, M32.5) | `action.APPDESK_INVITE`, `action.EVT_MAKE_GROUP`, `page.groups:form`, `profile.recruitment`, `timeline.joined` |
 | `group_eye` | Group finder, find a group | `action.QUESTS_FIND_GROUP`, `notice.groups`, `page.groups:list` |
 | `group_remove` | Close a group, a group that has left; left the guild in the Timeline (#376) | `timeline.left` |
@@ -165,7 +165,7 @@ that it is in the atlas without use.
 | `park` | Talent trees | `page.talents` |
 | `pending_actions` | The officers' action queue | `page.officers:queue` |
 | `person` | Personal, me, only mine | `action.BANKREQ_ONLY_MINE`, `action.KEY_IS_MINE`, `nav.personal`, `notice.personal`, `page.characters`, `questchip.mine` |
-| `person_add` | Add a friend or a contact | — |
+| `person_add` | Add a friend or a contact; a member added by hand to a line-up (M32.6) | — |
 | `person_cancel` | Decline a group request | — |
 | `person_check` | Invite, accept, fits me | `action.GRP_ACCEPT`, `action.ORD_DO_ACCEPT`, `group.fits`, `questchip.suited` |
 | `person_off` | Remove or hide a person (mentors, line-up, characters), inactive; unblocks a candidate (M22.3) | `action.APPDESK_UNBLOCK`, `action.BL_REMOVE`, `action.LINEUP_REMOVE`, `action.MEN_REMOVE`, `action.MYCH_HIDE`, `page.officers:inactive` |
@@ -175,11 +175,11 @@ that it is in the atlas without use.
 | `radio_button_unchecked` | Security's grey light, not enough data: empty circle (M21.5); the Roster's green ring, Accord up to date and not running | — |
 | `receipt_long` | The Bank's log | `bankmode.log` |
 | `redeem` | Secret Santa, gifts | `community.santa`, `notice.santa`, `page.santa` |
-| `refresh` | Refresh, restore, daily; sends an application again through another member (review M-12); *Start again* in the window of a copied file (new sync engine) | `action.APP_SEND_AGAIN`, `action.COLUMNS_RESET`, `action.DISC_F_RESET`, `action.FOREIGN_AGAIN`, `action.GRP_UPDATE`, `action.PAGE_REFRESH`, `action.ROSTER_CLEAR`, `action.SET_RESTORE`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
+| `refresh` | Refresh, restore, daily; sends an application again through another member (review M-12); *Start again* in the window of a copied file (new sync engine); back to the saved line-up (M32.6) | `action.APP_SEND_AGAIN`, `action.COLUMNS_RESET`, `action.DISC_F_RESET`, `action.EVL_RESTORE`, `action.FOREIGN_AGAIN`, `action.GRP_UPDATE`, `action.PAGE_REFRESH`, `action.ROSTER_CLEAR`, `action.SET_RESTORE`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
 | `remove` | Minus (in the atlas, unused in the tables today) | — |
 | `remove_shopping_cart` | Remove from the shopping list | `action.SHOP_REMOVE` |
 | `report` | Security's red light, unusual activity: octagon (M21.5) | — |
-| `save` | Save | `action.ABS_SAVE`, `action.BINGO_SAVE_CARD`, `action.BL_SAVE`, `action.BUILDS_SAVE`, `action.EVT_SAVE`, `action.GPED_LOGO_SAVE`, `action.HANDBOOK_SAVE`, `action.LEGACY_SAVE`, `action.MEN_SAVE`, `action.QUIZ_SAVE`, `action.SANTA_SAVE`, `action.SEASON_SAVE_NOTE`, `action.SEC_SAVE_LABEL`, `action.SET_SAVE`, `action.TODO_SAVE` |
+| `save` | Save | `action.ABS_SAVE`, `action.BINGO_SAVE_CARD`, `action.BL_SAVE`, `action.BUILDS_SAVE`, `action.EVL_SAVE`, `action.EVT_SAVE`, `action.GPED_LOGO_SAVE`, `action.HANDBOOK_SAVE`, `action.LEGACY_SAVE`, `action.MEN_SAVE`, `action.QUIZ_SAVE`, `action.SANTA_SAVE`, `action.SEASON_SAVE_NOTE`, `action.SEC_SAVE_LABEL`, `action.SET_SAVE`, `action.TODO_SAVE` |
 | `savings` | Bank rank: piggy bank (BANK-28) | — |
 | `schedule` | Times, hours, availability; *Late* on a guild event (M32.4) | `event.late`, `overtime.played`, `page.availability`, `page.timers` |
 | `school` | Mentors, guides, learning | `action.MEN_OFFER`, `card.mentors`, `groupstyle.l`, `notice.mentors`, `page.guides`, `page.mentors` |

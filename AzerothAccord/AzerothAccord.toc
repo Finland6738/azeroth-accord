@@ -355,6 +355,8 @@ UI\ScheduleCard.lua
 UI\ScheduleFormModel.lua
 UI\ScheduleDialogs.lua
 UI\ScheduleForm.lua
+UI\ScheduleLineupModel.lua
+UI\ScheduleLineup.lua
 UI\MemberCardMenu.lua
 UI\SettingsModel.lua
 UI\Settings.lua

@@ -1,6 +1,6 @@
 -- GuildEvents: the guild's events, sign-ups and line-ups inside Accord (M32.2; SPEC-30, ADR 0049): the records, who may write each, when
 -- each ends, and the ranks that the officers chose. Lua 5.1. OFF until M32.7: Core/Features.lua `schedule`, which needs `season`; and only
--- on the new sync engine. Places, order and reserve: M32.3, below. The pages: UI/Schedule.lua, UI/ScheduleCard.lua (M32.4).
+-- on the new sync engine. Places, order and reserve: M32.3, below. The pages: UI/Schedule.lua, UI/ScheduleCard.lua (M32.4), UI/ScheduleLineup.lua (M32.6).
 --
 -- The KEY of an event says what it is: "<o|m><first day>:<creator GUID>:<number>", o = official, m = a member's run, the day in days
 -- since 1970 of the realm's calendar; an evening of a repeat "o<day>:<creator GUID>:r<number>". It is in the name of every record of the
@@ -31,13 +31,15 @@
 --   GuildEvents:Create("o" | "m", form) -> record | nil, reason        :Change(key, form)      :Close(key, true | false)
 --   GuildEvents:Cancel(key, reason)     :Delete(key) only without sign-ups (EVT-19)
 --   GuildEvents:Sign(character, key, { a, s, r, n }, change) -> record | nil, "other", character (another own one has signed: EVT-24)
---   GuildEvents:SaveLineup(key, places, discord): "" gives the places back to the order of the sign-ups
---   GuildEvents:Events(), :Event(key), :SignUps(key) -> { character = record }, :Lineup(key)
---   GuildEvents:Standing(key) -> who has a place, who is on the reserve and why (see "Places" below) | nil, "missing" | "roster"
+--   GuildEvents:SaveLineup(key, places, discord): "" gives the places back to the order of the sign-ups; "source": FDCP's (EVT-39)
+--   GuildEvents:Events(), :Event(key), :SignUps(key) -> { character = record }, :SignUp(key, character), :Lineup(key)
+--   GuildEvents:Standing(key, places) -> who has a place, who is on the reserve and why (see "Places" below) | nil, "missing" | "roster";
+--     `places`: as if this line-up were the saved one (what an organiser is still writing, M32.6)
+--   GuildEvents.ByFDCP(event): the line-up of this event is FDCP's, and Accord shows and writes none of its own (EVT-39)
 --   GuildEvents.Work(event, signs, lineup, world): the same from the records alone; GuildEvents.Closing(event, offset), .State(event, ...)
 --   GuildEvents.CanOfficial(), .CanRun(), .CanEdit(key), .Config(), GuildEvents:SetRanks(indexes, from)
 -- Reasons: "off", "demo", "guild", "roster", "player", "authority", "missing", "over", "cancelled", "start", "moved", "full", "signed",
--- "other", "own", "rank", a field of the form (GE.WrongField), "answer", "note", "lineup", or a reason of Store:Put ("size", ...).
+-- "other", "own", "rank", "source", a field of the form (GE.WrongField), "answer", "note", "lineup", or a reason of Store:Put ("size", ...).
 -- Bus: GUILD_EVENTS_CHANGED().
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -349,7 +351,16 @@ local function get(id)
 	return live(rec, now()) and rec or nil
 end
 function GE:Event(k) return get(GE.EventId(k)) end
-function GE:Lineup(k) return get(GE.LineupId(k)) end
+-- EVT-39: with FDCP as the guild's source for the raid, the line-up of an official raid is FDCP's. One saved before stays, and shows again
+-- with Accord as the source, as in Data/Composition.lua.
+function GE.ByFDCP(e)
+	local x = type(e) == "table" and GE.Key(e.id)
+	return x ~= nil and x ~= false and x.kind == "o" and e.c == "raid" and ns.Integrations ~= nil and ns.Integrations:Source("raid") == "fdcp"
+end
+function GE:Lineup(k)
+	if GE.ByFDCP(self:Event(k)) then return nil end
+	return get(GE.LineupId(k))
+end
 
 local function each(kind, fn)
 	if not GE.Enabled() then return end
@@ -376,6 +387,8 @@ function GE:SignUps(k)
 	end
 	return out
 end
+
+function GE:SignUp(k, char) return get(GE.SignId(char, k)) end
 
 local function over(e) return realm() >= e.s + e.l * 60 end
 
@@ -529,11 +542,13 @@ local function world()
 		end }
 end
 
-function GE:Standing(k)
+function GE:Standing(k, places)
 	local e = self:Event(k)
 	if not e then return nil, "missing" end
 	if not store():RosterReady() then return nil, "roster" end
-	return GE.Work(e, self:SignUps(k), self:Lineup(k), world())
+	local line = self:Lineup(k)
+	if places and not GE.ByFDCP(e) then line = { p = places } end
+	return GE.Work(e, self:SignUps(k), line, world())
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -641,7 +656,7 @@ function GE:Delete(k)
 	local can, as = GE.CanEdit(k)
 	if not can or as then return refuse("authority") end
 	if next(self:SignUps(k)) then return refuse("signed") end
-	if self:Lineup(k) then put(GE.LineupId(k), { del = true }) end
+	if get(GE.LineupId(k)) then put(GE.LineupId(k), { del = true }) end
 	return put(e.id, { del = true })
 end
 
@@ -688,6 +703,7 @@ end
 function GE:SaveLineup(k, places, discord)
 	local e, body = editable(k)
 	if not e then return nil, body end
+	if GE.ByFDCP(e) then return refuse("source") end
 	local x = GE.Key(e.id)
 	if not GE.Places(places, x.kind == "m") or discord ~= nil and (x.kind ~= "o" or not GE.Discord(discord)) then return refuse("lineup") end
 	return put(GE.LineupId(k), { p = places, h = discord, of = body.of })

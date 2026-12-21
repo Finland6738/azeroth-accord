@@ -9,7 +9,8 @@
 -- season, MS2 when the places of MS1's role are taken, else the class. What the player is writing (the draft) stays when the data change. Only
 -- Save sends, one record. Over the cards, for who may change the event (M32.5): icons with their tooltip: edit (a new day or start moves it,
 -- EVT-17, EVT-18), duplicate, close the sign-ups or open them again, make the group (a member run), cancel with a reason, delete (only without
--- sign-ups, EVT-19). What cannot be taken back asks first (UI/ScheduleDialogs.lua). The line-up comes with a later step.
+-- sign-ups, EVT-19). What cannot be taken back asks first (UI/ScheduleDialogs.lua). The button Line-up opens its page (UI/ScheduleLineup.lua, M32.6): for
+-- who may make it, and for everybody once it is saved. For officers of a guild with FDCP the facts of an official raid say what FDCP does not see (§10.1).
 --   Card.Model(key) -> what the card shows; .People(model) -> its lists; .Facts(model); .Status(model); .Hint(model, draft); .Propose(char, standing)
 --   Card.Actions(model) -> the icons; Card:Do(id); Card:Begin() forgets the draft; :Draw(page, key) -> false when there is no such event; :Pick(answer), :SetChar(guid), :SetSpec(id), :SetNote(text), :Save()
 local ADDON_NAME, ns = ...
@@ -92,10 +93,11 @@ function Card.Propose(char, st)
 end
 
 -- What the card shows: { key, x, e, st, loading, state, ends = false once nothing can be answered, mine, chars, canEdit }, or nil without the event.
-function Card.Model(key)
+-- `places`: as if this line-up were the saved one (the page of the line-up, while it is written).
+function Card.Model(key, places)
 	local e = V.Enabled() and GE():Event(key)
 	if not e then return nil end
-	local st = GE():Standing(key)
+	local st = GE():Standing(key, places)
 	local can, as = GE().CanEdit(key)
 	local m = { key = key, x = GE().Key(e.id), e = e, st = st, loading = st == nil, state = V.State(e, st), mine = V.Mine(st), chars = V.OwnChars(),
 		canEdit = can == true, asOfficer = as == true }
@@ -141,6 +143,7 @@ local function person(m, row, list)
 	end
 	return p
 end
+Card.Person = person
 
 -- The lists of the card: { roles = { { role, title, n, max, people } x 4 }, more = { { id, title, icon, token, people } } }, in `more` only those with somebody.
 function Card.People(m)
@@ -174,6 +177,30 @@ function Card.People(m)
 	return out
 end
 
+-- SPEC-30 §10.1: FDCP proposes a credit for who did not play and does not see the sign-ups here. For the officers of a guild that uses it, on an official
+-- raid: the names of who said in time that they would not come, or declared an absence for the day. nil for everybody else.
+function Card.Excused(m)
+	local I = ns.Integrations
+	if m.x.kind ~= "o" or m.e.c ~= "raid" or not (I and I:Uses("fdcp")) or not (ns.Role and ns.Role:IsOfficer()) or not m.st or m.state == "cancelled" then return nil end
+	local out, seen = {}, {}
+	local function add(guid, name)
+		local key = guid and ns.RaidHelper.AccountKey(guid) or name
+		if not seen[key] then seen[key], out[#out + 1] = true, escape(name) end
+	end
+	for _, row in ipairs(m.st.absent) do if row.rec.time < m.st.closes then add(row.char, (V.Who(row.char))) end end
+	local away = Card.away   -- the absences of the whole guild: not at every key that is pressed
+	if not away or away.at ~= m.e.s or now() - away.read > 30 then
+		away = { at = m.e.s, read = now(), list = ns.Absence and ns.Absence:Covering(m.e.s) or {} }
+		Card.away = away
+	end
+	for _, one in ipairs(away.list) do
+		local member = ns.Roster:ByName(one.name)
+		add(member and member.guid, member and member.short or one.name)
+	end
+	table.sort(out, ns.Normalize.Less)
+	return out
+end
+
 -- The facts at the left: { { icon, text, token? } }.
 function Card.Facts(m)
 	local e, out = m.e, {}
@@ -190,6 +217,11 @@ function Card.Facts(m)
 	if e.y then add("info", L["EVT_REASON"]:format(escape(e.y)), "warn") end
 	local says = ns.RecordState and ns.RecordState.Of(GE().SET, e.id)
 	if says then add(says.icon, says.text, says.token) end
+	local excused = Card.Excused(m)
+	if excused then
+		add("paid", L["EVL_FDCP_CARD"])
+		if #excused > 0 then add(V.ICONS.absent, L["EVL_EXCUSED"]:format(table.concat(excused, ", "))) end
+	end
 	return out
 end
 
@@ -266,7 +298,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The own answer
 ---------------------------------------------------------------------------------------------------------------------
-function Card:Begin() self.draft, self.said, self.part, self.done = nil, nil, "event", nil end
+function Card:Begin() self.draft, self.said, self.part, self.done = nil, nil, "event", nil if ns.ScheduleLineup then ns.ScheduleLineup:Close() end end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- What can be done with the event (M32.5)
@@ -388,6 +420,8 @@ local function pool(make)
 	function p:Done() for i = self.n + 1, #self do self[i]:Hide() end end
 	return p
 end
+
+Card.Pool = pool
 
 -- A card whose content scrolls: .page holds it, :Fit(height) says how high it is.
 local function scroller(parent)
@@ -725,6 +759,12 @@ local function build(page)
 		b.id, f.act[id] = id, b
 	end
 	f.done = line(f.strip, "Small", "text-2")
+	f.lineup = Widgets.Button(f, { icon = ns.Assets.ActionIcon("EVL_TITLE"), text = L["EVL_TITLE"], style = "tonal", dense = true, onClick = function() ns.ScheduleLineup:Open(Card.model.key) end })
+	Widgets.Tooltip.Attach(f.lineup, function()
+		local m = Card.model
+		local access = m and ns.ScheduleLineupModel.Access(m)
+		return access and { L["EVL_TITLE"], { text = L[access == "edit" and "EVL_TIP_EDIT" or "EVL_TIP_READ"], token = "text-2" } } or nil
+	end, "BOTTOM")
 	return f
 end
 
@@ -732,13 +772,21 @@ end
 local function drawStrip(f, m, width)
 	local actions, by = Card.Actions(m), {}
 	for _, a in ipairs(actions) do by[a.id] = a end
-	local shown = #actions > 0 or Card.done ~= nil
+	-- Line-up: at the right of the head; in a narrow page, whose head is full, before the icons
+	local LM, narrow = ns.ScheduleLineupModel, f.narrow
+	local access = LM.Access(m)
+	local moved = access == "edit" and LM.Unsaved(m.key) or 0
+	f.lineup:SetShown(access ~= nil)
+	f.lineup:ClearAllPoints()
+	if narrow then f.lineup:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -Card.HEAD) else f.lineup:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0) end
+	local said = Card.done or moved > 0 and { text = L["EVL_UNSAVED_CARD"]:format(moved), token = "warn" } or nil
+	local shown = #actions > 0 or said ~= nil or narrow and access ~= nil
 	f.strip:SetShown(shown)
 	if not shown then return 0 end
 	f.strip:ClearAllPoints()
 	f.strip:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(Card.HEAD - 4))
 	f.strip:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(Card.HEAD - 4))
-	local x = 0
+	local x = narrow and access and (f.lineup:GetWidth() or 100) + 8 or 0
 	for _, id in ipairs(Card.ACTION_ORDER) do
 		local b, a = f.act[id], by[id]
 		b.action = a
@@ -750,7 +798,6 @@ local function drawStrip(f, m, width)
 			x = x + 36
 		end
 	end
-	local said = Card.done
 	f.done:SetShown(said ~= nil)
 	f.done:ClearAllPoints()
 	f.done:SetPoint("LEFT", f.strip, "LEFT", x + 8, 0)

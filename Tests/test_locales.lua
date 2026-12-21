@@ -957,6 +957,82 @@ for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU"
 	end)
 end
 
+-- The line-up of a guild event (M32.6), in every language, wide and narrow: who makes it, who reads it, and FDCP as the source.
+for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }) do
+	describe("a " .. client .. " client with the line-up of a guild event (M32.6)", function()
+		before_boot(function(M)
+			M.player.locale = client
+			M.useEngine, M.features = true, { season = true, raid = true, schedule = true }
+			M.guild.Set{ name = "Accord", myRank = 1, members = {
+				{ name = "Officer", level = 60, class = "PRIEST", rank = 1, guid = "Player-1-000000FF" },
+				{ name = "Bob", level = 60, class = "MAGE", rank = 3, guid = "Player-1-00000B0B" },
+				{ name = "Eve", level = 60, class = "WARRIOR", rank = 3, guid = "Player-1-00000E0E" },
+			} }
+		end)
+
+		it("draws the page with what it says at each step, and reports the texts wider than their box", function()
+			local A = AzerothAccord
+			local Lc, View, Page, LM = A.Locales, A.ScheduleView, A.ScheduleLineup, A.ScheduleLineupModel
+			local OFF, BOB, EVE = "Player-1-000000FF", "Player-1-00000B0B", "Player-1-00000E0E"
+			local day = math.floor(A.Calendar.RealmNow() / 86400) + 2
+			local start = day * 86400 + 73800
+			local function put(rec, name) rec.rev, rec.time = 1, GetServerTime() truthy(A.Store:Accept("events", rec, { sender = name, dist = "GUILD" })) end
+			local keys = {}
+			for i, kind in ipairs({ "o", "m" }) do
+				local key = ("%s%d:%s:%d"):format(kind, day, OFF, i)
+				keys[i] = key
+				put({ id = "E:" .. key, author = OFF, n = "Molten Core", c = "raid", i = 409, l = 180, m = 10, r = { t = 2, h = 2 }, s = start }, "Officer")
+				put({ id = "S:" .. BOB .. ":" .. key, author = BOB, a = "c", s = 1, r = "r", t = start, p = GetServerTime() - 60 }, "Bob")
+				put({ id = "S:" .. EVE .. ":" .. key, author = EVE, a = "r", s = 1, r = "m", t = start, p = GetServerTime() - 50 }, "Eve")
+			end
+			-- what the officers' lists beside would find
+			local look_ = LM.Look
+			LM.Look = function(key, done)
+				LM.side[key] = { second = { [BOB] = { ms1 = "ranged", ms2 = "tank" } }, silent = { { guid = OFF, name = "Officer" } }, away = { { char = EVE, day = 20270101 } } }
+				if done then done() end
+			end
+			local wide, seen = {}, {}
+			local function look(view, step)
+				Mock.Advance(2)
+				for _, line in ipairs(overflows(view, client == "enUS")) do
+					if not seen[line] then seen[line] = true; wide[#wide + 1] = line end
+				end
+				if step then step() end
+			end
+			local function size(w) View.frame:SetWidth(w) View.frame:SetHeight(560) Mock.RunScript(View.frame, "OnSizeChanged") end
+			for _, key in ipairs(keys) do
+				truthy(View:Open(key))
+				size(1060)
+				look("card", function() truthy(Page:Open(key)) end)
+				look("lineup", function() Page:Choose(BOB) end)
+				look("lineup+chosen", function() Page:Place(BOB, 1) end)
+				look("lineup+unsaved", function() Page:Do("fill") end)
+				look("lineup+nothing to fill", function() Page.frame.field:SetText("bo 0") end)
+				look("lineup+field", function() Page:Menu(Page.frame.save, LM.Model(key).groups[1][1]) end)
+				look("lineup+menu", function() A.Widgets.Menu.Hide() Page.frame.field:SetText("") size(720) end)
+				look("lineup+small", function() size(400) end)
+				for _, part in ipairs({ "free", "groups", "roles" }) do look("lineup+narrow", function() Page.part = part View:Draw() end) end
+				look("lineup+narrow roles", function() Page:Do("clear") end)
+				look("lineup+empty", function() Page:Do("undo") Page:Leave() end)
+				look("card+narrow", function() Page:Open(key) Page:Do("save") size(1060) end)
+				look("lineup+saved", function() Page:Leave() end)
+			end
+			LM.Look = look_
+			truthy(A.Integrations:SetSource("raid", "fdcp"))
+			truthy(View:Open(keys[1]))
+			look("card+fdcp", function() truthy(Page:Open(keys[1])) end)
+			look("lineup+fdcp", function() size(400) end)
+			look("lineup+fdcp narrow")
+			eq(#Mock.errors, 0)
+			if #wide > 0 then
+				log(("width report %s (line-up): %d texts wider than their box"):format(client, #wide))
+				for i = 1, math.min(#wide, 8) do log("  " .. wide[i]) end
+			end
+			if WIDTH_STRICT[Lc.current] then deepEq(wide, {}) end
+		end)
+	end)
+end
+
 describe("the keys the code reads", function()
 	it("all exist in the English table (a missing one would show the key itself)", function()
 		local en = loadLocale("enUS")

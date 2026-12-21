@@ -65,3 +65,28 @@ Same switch as in part 1. **They are real events**: cancel or delete them at the
 | 19 | The themes Aurora and Accord, your language | no text cut, every colour readable |
 
 **At the end**: cancel what is left (*Cancel event*), as in part 1.
+
+## 3. The line-up (M32.6)
+
+Same switch as in part 1. It needs an official event with some sign-ups; alone, add members by hand. **Saving sends the line-up to the guild**: cancel the event at the end.
+
+| | Do | Look at |
+|---|---|---|
+| 1 | On the card of an official event, *Line-up* (at the right of *All events*) | who is not placed at the left, the groups in the middle, the roles at the right, the buttons at the foot |
+| 2 | **Drag a name** from the left onto a free place, then from one group to another, then back to the left | the name follows the mouse and lands where you let it go; outside of the groups nothing happens |
+| 3 | Drag a name onto somebody in another group | they change places |
+| 4 | Click a name, then a place | the same without dragging; the foot says that a place is awaited |
+| 5 | Right click on a name | the menu: groups with their count, *Reserve*, *Out of the line-up*, the roles of the class |
+| 6 | In the field *Name and group* write the beginning of a name and a number, press Enter; then Tab with two names that begin the same | what Enter will do is written beside it; the field is ready for the next name |
+| 7 | The same with a member who did not sign up | the mark *added by hand* |
+| 8 | *Fill by role* | who said that they come has a place; nobody who had one moved |
+| 9 | *Undo*, *Empty the line-up*, *Back to the saved line-up* (the two icons) | each one can be undone |
+| 10 | `/reload` before saving, switch on again, open the event | the card says how many changes are not saved; they are still there |
+| 11 | *Save line-up* | *Line-up saved.*; the card shows *Your place: group ...* |
+| 12 | With a member's character, or a second account | *Line-up* is there only after the save, and nothing can be moved |
+| 13 | A second officer saves another line-up while you move names | the foot says so; the first *Save line-up* does not save, the second one does |
+| 14 | A guild with FDCP as the source: an official raid | no line-up of Accord; FDCP's night of that day on an officer's computer; the card says what FDCP does not see and who was excused |
+| 15 | Accord in the guild window | *Players*, *Groups*, *Roles* take turns, nothing is cut |
+| 16 | The themes Aurora and Accord, your language | no text cut, every colour readable |
+
+**At the end**: cancel the event, as in part 1.

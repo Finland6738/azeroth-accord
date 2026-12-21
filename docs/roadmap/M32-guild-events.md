@@ -1,6 +1,6 @@
 # M32 — Guild events: sign-ups, line-up, attendance, warnings
 
-> **Approved by the owner on 2026-12-20** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)), with the recommended answers to Q293–Q299 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). **M32.1 is done** (2026-12-20); the code of the events was to wait for the change-over. **On 2026-12-21 the owner said to start now with the switch off, and decided the limit of a login after days away ([Q338](../specs/SPEC-10-risks-open-questions.md)). M32.2 to M32.5 are done; nothing shows while the switch is off. The limit of the login grows with the members online since the owner's answer to [Q339](../specs/SPEC-10-risks-open-questions.md): M32.4 may start.**
+> **Approved by the owner on 2026-12-20** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)), with the recommended answers to Q293–Q299 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). **M32.1 is done** (2026-12-20); the code of the events was to wait for the change-over. **On 2026-12-21 the owner said to start now with the switch off, and decided the limit of a login after days away ([Q338](../specs/SPEC-10-risks-open-questions.md)). M32.2 to M32.6 are done; nothing shows while the switch is off. The limit of the login grows with the members online since the owner's answer to [Q339](../specs/SPEC-10-risks-open-questions.md): M32.4 may start.**
 
 **Goal:** guild events inside the game, in the way Raid-Helper works on Discord: members sign up with a character, an organiser makes the line-up, officers record who came and may give a warning.
 
@@ -29,9 +29,9 @@ ESTIMATE, from [SPEC-30 §6](../specs/SPEC-30-guild-events.md#6-the-data). Each 
 
 | | Planned | Limit |
 |---|---:|---|
-| Lines that count for the sync | 10 used by M32.1, **12 by M32.2**, none by M32.3 to M32.5; about 5 to come | 46 left of 12,000: 11,954 with M31.4 (2026-12-21) |
-| Lines of `Data/` and `UI/` | 4,400 new, 2,300 removed. M32.2: `Data/GuildEvents.lua`, 538; M32.3: 188 more; M32.4: `UI/Schedule.lua` and `UI/ScheduleCard.lua`, 1203; M32.5: `UI/ScheduleFormModel.lua`, `UI/ScheduleForm.lua`, `UI/ScheduleDialogs.lua`, 1159, and 120 more in the two pages | none |
-| Texts, in nine languages | 220. M32.4: 86; M32.5: 108 | – |
+| Lines that count for the sync | 10 used by M32.1, **12 by M32.2**, none by M32.3 to M32.6; about 5 to come | 46 left of 12,000: 11,954 with M31.4 (2026-12-21) |
+| Lines of `Data/` and `UI/` | 4,400 new, 2,300 removed. M32.2: `Data/GuildEvents.lua`, 538; M32.3: 188 more; M32.4: `UI/Schedule.lua` and `UI/ScheduleCard.lua`, 1203; M32.5: `UI/ScheduleFormModel.lua`, `UI/ScheduleForm.lua`, `UI/ScheduleDialogs.lua`, 1159, and 120 more in the two pages; M32.6: `UI/ScheduleLineupModel.lua` and `UI/ScheduleLineup.lua`, 1109, and 120 more in the others | none |
+| Texts, in nine languages | 220. M32.4: 86; M32.5: 108; M32.6: 50 | – |
 | Traffic of one client | 31 B/min in the worst ten minutes. **Measured (M32.3): 358 on average and 586 the busiest** in an evening with a new event and 40 sign-ups, everything else of the guild counted | 500 on average, 2,048 the busiest |
 | Many logins together, after a week | **Measured (M32.3): 2.9 KB each** | 10 KB each |
 | One login after a week away | 30 to 35 KB. **Measured (M32.2, 2026-12-21, offline): 43 to 47 KB** with one record for each sign-up, **34 to 36** with one for each player | 10 KB: over it in both shapes. **60 KB since 2026-12-21** (the owner, Q338). **Measured again on the real records (M32.3, five seeds): 42.9 KB** with 40 online, 47.5 with 30 other changes; **with 80 online 59.8, 61.6 with other changes, 65.7 in the first week of events**. Since Q339 the limit is 0.5 KB higher for each member online over 40, 80 KB with 80: inside it |
@@ -96,8 +96,12 @@ All steps: the switch `schedule` stays off until M32.7; no test or text of an ea
 ### M32.6 — Line-up
 - Branch: `step/m32-6-lineup`. Size: medium. Suggested: Opus, medium.
 - Scope: `Data/Composition.lua` on the new events: eight groups, reserve, one save, *Fill by role*, MS2, no answer and absences, members added by hand; FDCP as the source.
-- Done when: [ ] `test_events_lineup` is green, and the rules of `test_composition` that stay are too.
-- From the game: dragging names.
+- Done when: [x] `test_events_lineup` is green, and the rules of `test_composition` that stay are too.
+- Built (2026-12-21): `UI/ScheduleLineupModel.lua` (the draft, every step, *Fill by role*, the save, the field of the keyboard) and `UI/ScheduleLineup.lua` (the page), opened by the button *Line-up* of the card; FDCP's facts on the card. How the open points were read: SPEC-30 §5, *As built*. No line of `Engine/`, and `GuildEvents.Work` is as it was: `Standing(key, places)` asks it with the draft in place of the saved line-up, `GuildEvents.ByFDCP` is EVT-39, `Composition.PlanFill` is the rule of *Fill line-up* taken out of `FillPlan`, for both. The images *events-lineup* and *events-create* have the arrangement of the pages now.
+- **Not here, on purpose:** inviting the line-up and setting the raid groups (M32.12), the paste of Raid-Helper (M32.11; a saved line-up keeps the `h` that it has).
+- One draw of the page with 60 sign-ups and 40 placed: 6.4 ms on the computer of the tests, once for each click and not while nothing changes; a move 2.7, *Fill by role* 5.7. To look at in the game with a full raid.
+- For M32.7: `ScheduleLineup:Open(key)` opens the page. With the saved line-up `Standing(key).rows[char].group` is the group for the notice *your place in the line-up changed*. When `UI/Events.lua`, the calendar and `raidev` go, `Composition.PlanFill`, `SeasonRoles`, `SeasonWithout`, `SeasonRows`, `Target` stay, and `RaidHelper.AccountKey` is used by the new pages too: it has to stay or move. With FDCP as the source a member's client has no night of FDCP, so the card says the place by the order of the sign-ups: the notices should not promise more than that.
+- From the game: dragging names, the menu, the field, the narrow panel: [the checklist](../checklists/M32-guild-events.md), part 3.
 
 ### M32.7 — Notices, the old page goes, release
 - Branch: `step/m32-7-release`. Size: medium. Suggested: Sonnet, high.

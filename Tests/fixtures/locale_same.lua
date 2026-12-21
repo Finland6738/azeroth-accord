@@ -228,6 +228,7 @@ deDE = {
 	VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 esES = {
+	EVL_ROLES = true,   -- M32.6: "Roles" in Spanish too
 	EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
 	EVTF_MIN = true, EVTF_H = true, EVTF_HMIN = true,   -- M32.5: the same word or unit in this language
 	MYCH_COL_IL = true,   -- #504: "iLvl" in this language too

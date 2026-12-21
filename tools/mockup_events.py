@@ -1,7 +1,7 @@
 """The design previews of the guild events (SPEC-30, issue #710, milestone M32). The list of events and the card of an event with the
-sign-ups by role are built and switched off until M32.7 (M32.4), and so is the form (M32.5): their texts are read from the locale tables, and they
-are drawn as the addon draws them. The line-up, the attendance and the warnings are approved and not built: their texts are written here, because a
-key is added only with the code. Registered after the scenes of the new sync engine. Original layout in Accord's own pieces; invented data."""
+sign-ups by role are built and switched off until M32.7 (M32.4), and so are the form (M32.5) and the line-up (M32.6): their texts are read from the
+locale tables, and they are drawn as the addon draws them. The attendance and the warnings are approved and not built: their texts are written here,
+because a key is added only with the code. Registered after the scenes of the new sync engine. Original layout in Accord's own pieces; invented data."""
 from mockup_lib import *  # noqa: F401,F403
 import mockup_lib as lib
 from mockup_scenes import scene
@@ -216,37 +216,44 @@ def s_card():
 @scene("events-create", f"Guild events, the form: what, when and who on one page, for an official event or a member run ({BUILT})")
 def s_create():
     """The form of M32.5, from the addon's texts (UI/ScheduleForm.lua). Templates and repeats are the second release's: not here."""
-    def row(*items):
-        return f'<div style="display:flex;gap:12px;margin-bottom:10px">{"".join(f"<div>{label(a)}{b}</div>" for a, b in items)}</div>'
+    def row(*items):   # the controls share the width of the card, as in the addon
+        cells = "".join(f'<div style="flex:{w};min-width:0">{label(t) if t else ""}{b}</div>' for t, b, w in items)
+        return f'<div style="display:flex;gap:12px;margin-bottom:10px">{cells}</div>'
+
+    def box(text, extra=""):
+        return f'<div style="height:32px;box-sizing:border-box;border:1px solid var(--outline);background:var(--surface-2);display:flex;align-items:center;padding:0 12px;{extra}">{esc(text)}</div>'
+
+    def menu(text):
+        return box(text, "justify-content:space-between").replace("</div>", f'{ico("expand_more", "text-2", 18)}</div>')
+
+    def title(key):
+        return f'<b style="font:500 14px/1 var(--body)">{esc(T(key))}</b><div style="height:10px"></div>'
 
     back = (f'<div style="position:absolute;left:0;top:0;height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;font:500 14px/1 var(--body);color:var(--accent-text)">'
             f'{ico("arrow_back", "accent-text", 20)}{esc(T("EVT_BACK"))}</div>'
             f'<div style="position:absolute;left:150px;top:0;height:36px;display:flex;align-items:center;font:600 20px/1 var(--body)">{esc(T("EVTF_NEW_O"))}</div>')
-    what = (f'<div class="card" style="position:absolute;left:0;top:44px;width:506px;height:292px"><b style="font:600 14px/1 var(--body)">{esc(T("EVTF_WHAT"))}</b><div style="height:10px"></div>'
-            + row((T("EVTF_TITLE"), edit("Molten Core, first half", 300, extra="height:32px")), (T("EVTF_TYPE"), select(T("EVT_OFFICIAL"), 150, True)))
-            + row((T("GRP_COL_ACTIVITY"), select(T("GRP_KIND_RAID"), 120, True)), (T("RALLY_COL_WHERE"), select("Molten Core", 166, True)),
-                  (T("EVTF_PAGES"), btn(T("EVTF_PAGES_N", 2), "outlined", dense=True)))
-            + label(T("EVTF_DESC")) + '<div style="height:70px;border:1px solid var(--outline);background:var(--surface-2);padding:8px 12px;line-height:1.45">'
-            'We start at the entrance and stop before the last boss. Bring fire resistance and two flasks. Be at the stone ten minutes before.</div>'
-            f'<div class="small muted" style="text-align:right;margin-top:4px">126/700</div></div>')
-    when = (f'<div class="card" style="position:absolute;left:0;top:346px;width:506px;bottom:68px"><b style="font:600 14px/1 var(--body)">{esc(T("EVTF_WHEN"))}</b><div style="height:10px"></div>'
-            + row((T("EVTF_DAY"), edit("2026-12-24", 104, extra="height:32px")), (T("EVTF_START"), edit("20:30", 104, extra="height:32px")), (T("EVTF_LASTS"), select(T("EVTF_H", 3), 90, True)),
-                  (T("EVTF_CLOSES"), select(T("EVTF_BEFORE", 2), 118, True)))
-            + f'<div class="small muted" style="line-height:1.45">{esc(T("EVTF_START_HINT", 30, 60))}</div></div>')
+    what = (f'<div class="card" style="position:absolute;left:0;top:40px;width:calc(50% - 6px);height:396px;padding:12px 16px">{title("EVTF_WHAT")}'
+            + row((T("EVTF_TITLE"), box("Molten Core, first half"), 1))
+            + row((T("EVTF_TYPE"), menu(T("EVT_OFFICIAL")), 1), (T("GRP_COL_ACTIVITY"), menu(T("GRP_KIND_RAID")), 1))
+            + row((T("RALLY_COL_WHERE"), menu("Molten Core"), 1))
+            + row((T("EVTF_PAGES"), btn(T("EVTF_PAGES_N", 2), "outlined", dense=True), 1))
+            + label(T("EVTF_DESC")) + '<div style="height:64px;box-sizing:border-box;border:1px solid var(--outline);background:var(--surface-2);padding:6px 12px;line-height:1.35;overflow:hidden">'
+            'We start at the entrance and stop before the last boss. Bring fire resistance and two flasks.</div>'
+            '<div class="small muted" style="text-align:right;margin-top:3px">93/700</div></div>')
+    when = (f'<div class="card" style="position:absolute;left:0;top:448px;width:calc(50% - 6px);bottom:68px;padding:12px 16px;overflow:hidden">{title("EVTF_WHEN")}'
+            + row((T("EVTF_DAY"), box("2026-12-24"), 1), (T("EVTF_START"), box("20:30"), 1)) + row((T("EVTF_LASTS"), menu(T("EVTF_H", 3)), 1), (T("EVTF_CLOSES"), menu(T("EVTF_BEFORE", 2)), 1)) + '</div>')
 
-    def limit(role, title, n):
-        return (f'<div style="display:flex;align-items:center;gap:6px;height:38px">{ico(ROLE_ICON[role], "text-1", 18, True)}<span style="flex:1">{esc(title)}</span>'
-                f'{edit(str(n), 56, extra="height:32px")}</div>')
+    def limit(role, n):
+        words = f'<div class="small" style="display:flex;align-items:center;gap:4px;color:var(--text-2);margin-bottom:4px;height:16px">{ico(ROLE_ICON[role], "text-1", 14, True)}{esc(T("SEASON_FIELD_" + role.upper()))}</div>'
+        return f'<div style="flex:1;min-width:0">{words}{box(str(n))}</div>'
 
-    people = (f'<div class="card" style="position:absolute;left:518px;right:0;top:44px;bottom:68px"><b style="font:600 14px/1 var(--body)">{esc(T("EVTF_WHO"))}</b><div style="height:10px"></div>'
-              + row((T("GRPF_COL_SLOTS"), select("40", 90, True)), (T("GRP_COL_LEVEL"), edit("60", 70, extra="height:32px")), (T("EVTF_WHO_CAN"), select(T("EVTF_EVERYBODY"), 180, True)))
-              + '<div style="display:flex;gap:24px"><div style="flex:1">' + label(T("EVTF_ROLES"))
-              + "".join(limit(r, T("SEASON_FIELD_" + r.upper()), n) for r, n in (("tank", 4), ("healer", 8), ("melee", 14), ("ranged", 14)))
-              + '</div><div style="flex:1">' + label(T("EVTF_WHEN_FULL"))
-              + f'<div>{chip(T("EVTF_RESERVE_LIST"), "sel")} {chip(T("EVTF_CLOSE_FULL"))}</div>'
-              + label(T("EVTF_PREVIEW")).replace("margin-bottom:6px", "margin:16px 0 6px")
-              + f'<div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;line-height:1.6">{kind(True)}<br><b style="font-weight:600">Molten Core, first half</b><br>'
-              f'<span style="color:var(--text-2)">2026-12-24 20:30 · {esc(T("EVTF_H", 3))}<br>{esc(T("EVT_PLACES", 40))} · {esc(T("EVT_FROM_LEVEL", 60))}</span></div></div></div></div>')
+    see = (f'<b style="font-weight:500">Molten Core, first half</b><br><span style="color:var(--text-2)">2026-12-24 20:30 · {esc(T("EVTF_H", 3))}<br>'
+           f'{esc(T("EVT_PLACES", 40))} · {esc(T("EVT_FROM_LEVEL", 60))}</span>')
+    people = (f'<div class="card" style="position:absolute;left:calc(50% + 6px);right:0;top:40px;height:352px;padding:12px 16px">{title("EVTF_WHO")}'
+              + row((T("GRPF_COL_SLOTS"), menu("40"), 1.2), (T("GRP_COL_LEVEL"), box("60"), 1), (T("EVTF_WHO_CAN"), menu(T("EVTF_EVERYBODY")), 1.6))
+              + label(T("EVTF_ROLES")) + f'<div style="display:flex;gap:12px;margin-bottom:12px">{"".join(limit(r, n) for r, n in (("tank", 4), ("healer", 8), ("melee", 14), ("ranged", 14)))}</div>'
+              + label(T("EVTF_WHEN_FULL")) + seg([T("EVTF_RESERVE_LIST"), T("EVTF_CLOSE_FULL")], 0)
+              + label(T("EVTF_PREVIEW")).replace("margin-bottom:6px", "margin:16px 0 6px") + f'<div style="line-height:1.5">{see}</div></div>')
     foot = (f'<div class="card" style="position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:8px;padding:0 16px"><span class="small muted" style="flex:1;line-height:1.4">'
             f'{esc(T("EVTF_HINT_NEW"))}</span>{btn(T("EVTF_CANCEL"), "outlined", dense=True)}{btn(T("EVTF_PUBLISH"), "filled", dense=True)}</div>')
     return schedule_window(back + what + when + people + foot, searchable=False)
@@ -260,34 +267,48 @@ GROUPS = [["Aldric", "Cora", "Fenwick", "Nyx", "Joren"], ["Dunstan", "Maren", "U
 ROLE_OF = {"Aldric": "tank", "Dunstan": "tank", "Zephyr": "tank", "Cora": "healer", "Maren": "healer", "Vesper": "healer", "Orrin": "healer", "Elowen": "healer", "Rowan": "healer", "Hollis": "healer"}
 
 
-@scene("events-lineup", f"Guild events, the line-up for officers: who is not placed, the eight groups, the reserve and the roles that are short ({NOT_BUILT})")
+@scene("events-lineup", f"Guild events, the line-up for who makes it: who is not placed, the groups and the reserve, the roles that are short ({BUILT})")
 def s_lineup():
-    free = [("Garrick", "late"), ("Kestrel", "maybe"), ("Perrin", "maybe")]
-    rows = "".join(f'<div style="display:flex;align-items:center;height:30px">{who(n)}<span style="margin-left:auto">{ico(MINE[k][0], MINE[k][1])}</span></div>' for n, k in free)
-    left = (f'<div class="card" style="position:absolute;left:0;top:44px;bottom:52px;width:220px"><h2>Not placed (3)</h2>{rows}<div class="sep"></div><h2>No answer (1)</h2>'
-            f'<div style="line-height:1.9">{who("Yorick")}</div><div class="small muted" style="margin:4px 0 12px">Season members who said nothing.</div><h2>Away that day (1)</h2><div style="line-height:1.9">{who("Tamsin")}</div>'
-            f'<div class="small muted" style="position:absolute;left:16px;right:16px;bottom:62px;line-height:1.45">For a member without Accord, or one who told you by voice.</div>'
-            f'<div style="position:absolute;left:16px;bottom:14px">{btn("Add a member", "outlined", dense=True)}</div></div>')
-    grid = ""
-    for i, group in enumerate(GROUPS):
-        cells = ""
-        for n in group:
-            inner = f'{who(n)}<span style="margin-left:auto">{ico(ROLE_ICON[ROLE_OF.get(n, "ranged")], "text-3", 14, True)}</span>' if n else '<span class="small muted">free</span>'
-            cells += f'<div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:6px;background:var(--surface-2);margin-bottom:4px">{inner}</div>'
-        grid += f'<div><div style="font:500 12px/1 var(--body);color:var(--text-2);margin-bottom:6px">Group {i + 1}</div>{cells}</div>'
-    middle = f'<div class="card" style="position:absolute;left:232px;width:602px;top:44px;bottom:52px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px 12px;align-content:start">{grid}</div>'
+    """The page of M32.6 (UI/ScheduleLineup.lua), from the addon's texts, arranged as the addon does."""
+    left_w, right_w, foot_h, top_h = 214, 190, 56, 80
 
-    def need(role, title, n, of):
-        return (f'<div style="display:flex;align-items:center;gap:8px;height:30px">{ico(ROLE_ICON[role], "text-1", 16, True)}<span style="flex:1">{title}</span>'
-                f'<span class="mono" style="font-size:12px;color:var(--{"warn" if n < of else "ok"})">{n} of {of}</span></div>')
+    def person(n, x=None, sign=None, number="", chosen=False):   # one place: class, name, a mark, the role
+        back = "background:var(--secondary-container);" if chosen else "background:var(--surface-2);" if x else ""
+        if n is None:
+            return f'<div style="height:24px;margin-bottom:2px;box-sizing:border-box;padding:0 8px;display:flex;align-items:center;{back}color:var(--text-3)">{esc(T("EVL_FREE"))}</div>'
+        mark = ico(sign[0], sign[1], 14, True) if sign else ""
+        return (f'<div style="height:24px;margin-bottom:2px;box-sizing:border-box;padding:0 5px;display:flex;align-items:center;gap:4px;{back}"><span style="flex:1;white-space:nowrap;overflow:hidden">{number}{who(n)}</span>'
+                f'{mark}{ico(ROLE_ICON[ROLE_OF.get(n, "ranged")], "text-2", 14, True)}</div>')
 
-    right = (f'<div class="card" style="position:absolute;left:846px;right:0;top:44px;bottom:52px"><h2>Roles</h2>{need("tank", "Tanks", 3, 4)}{need("healer", "Healers", 7, 8)}{need("melee", "Melee", 7, 14)}'
-             f'{need("ranged", "Ranged", 6, 14)}<div class="sep"></div><h2>Can also tank</h2><div style="line-height:1.9">{who("Joren")}<br>{who("Ulric")}</div>'
-             f'<div class="small muted" style="margin:4px 0">Their MS2 of this season.</div><div class="sep"></div><h2>Reserve (0)</h2><div class="small muted">Drag a name here, or choose Reserve in its menu.</div></div>')
-    top = tools(head("Molten Core, first half"), seg(["Sign-ups", "Line-up", "Attendance"], 1), right='<span class="small" style="color:var(--warn)">3 changes not saved</span>')
-    foot = (f'<div style="position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px"><span class="small muted" style="flex:1">Last saved by Cora, 2026-12-22 22:10. '
-            f'Everybody sees the line-up after you save it.</span>{btn("Fill by role", "tonal", dense=True)}{btn("Undo", "outlined", dense=True)}{btn("Save line-up", "filled", dense=True)}</div>')
-    return events_window("Schedule", top + left + middle + right + foot, searchable=False)
+    def words(text):
+        return f'<div style="font:500 14px/20px var(--body);height:22px;white-space:nowrap;overflow:hidden">{esc(text)}</div>'
+
+    head_ = (f'<div style="position:absolute;left:0;top:0;height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;font:500 14px/1 var(--body);color:var(--accent-text)">'
+             f'{ico("arrow_back", "accent-text", 20)}{esc(T("EVL_BACK"))}<span style="font:600 16px/1 var(--body);color:var(--text-1);margin-left:16px">{esc(T("EVL_TITLE"))} · Molten Core, first half</span></div>'
+             '<span class="mono" style="position:absolute;right:0;top:10px">24/40</span>')
+    field = ('<div style="position:absolute;left:0;top:40px;width:240px;height:32px;box-sizing:border-box;border:2px solid var(--control-active);background:var(--surface-2);display:flex;align-items:center;padding:0 12px">garr 3</div>'
+             f'<span class="small" style="position:absolute;left:252px;top:49px">Garrick: {esc(T("REVF_GROUP", 3))}</span>')
+    late, maybe = ("schedule", "warn"), ("help", "text-3")
+    free = [("Garrick", late), ("Kestrel", maybe), ("Perrin", maybe)]
+    left = (f'<div class="card" style="position:absolute;left:0;top:{top_h}px;bottom:{foot_h + 12}px;width:{left_w}px;padding:16px;overflow:hidden">{words(T("EVL_NOT_PLACED") + " (3)")}'
+            + "".join(person(n, sign=k) for n, k in free) + f'<div style="height:6px"></div>{words(T("EVL_SILENT") + " (1)")}{person("Yorick")}'
+            f'<div class="small muted" style="margin:2px 0 10px;line-height:1.4">{esc(T("EVL_SILENT_NOTE"))}</div>{words(T("EVL_AWAY") + " (1)")}{person("Tamsin")}</div>')
+    grid = "".join(f'<div>{words(T("REVF_GROUP", i + 1))}{"".join(person(n, True, ("person_add", "text-3") if n == "Rowan" else None) for n in group)}</div>' for i, group in enumerate(GROUPS))
+    middle = (f'<div class="card" style="position:absolute;left:{left_w + 12}px;right:{right_w + 12}px;top:{top_h}px;bottom:{foot_h + 12}px;padding:16px;overflow:hidden">'
+              f'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px 12px">{grid}</div><div style="height:8px"></div>{words(T("REVF_RESERVE") + " (0)")}'
+              f'<div style="width:calc(25% - 9px)">{person(None, True)}</div></div>')
+
+    def need(role, n, of):
+        return (f'<div style="display:flex;align-items:center;gap:6px;height:26px">{ico(ROLE_ICON[role], "text-1", 16, True)}<span style="flex:1;font-weight:500">{esc(T("SEASON_FIELD_" + role.upper()))}</span>'
+                f'<span class="mono" style="font-size:12px;color:var(--{"warn" if n < of else "ok"})">{n}/{of}</span></div>')
+
+    right = (f'<div class="card" style="position:absolute;right:0;width:{right_w}px;top:{top_h}px;bottom:{foot_h + 12}px;padding:16px;overflow:hidden">{words(T("EVL_ROLES"))}'
+             + need("tank", 3, 4) + need("healer", 7, 8) + need("melee", 7, 14) + need("ranged", 7, 14)
+             + f'<div style="height:8px"></div>{words(T("EVL_ALSO", T("SEASON_ROLE_TANK")))}{person("Joren")}{person("Ulric")}<div class="small muted" style="margin-top:4px">{esc(T("EVL_ALSO_NOTE"))}</div></div>')
+    foot = (f'<div class="card" style="position:absolute;left:0;right:0;bottom:0;height:{foot_h}px;display:flex;align-items:center;gap:8px;padding:0 16px"><span class="small" style="flex:1;color:var(--warn);line-height:1.4">'
+            f'{ico("warning", "warn", 14, True)} {esc(T("EVL_UNSAVED", 3))}</span><span style="padding:0 6px">{ico("delete_sweep", "text-2", 20)}</span><span style="padding:0 6px">{ico("refresh", "text-2", 20)}</span>'
+            f'{btn(T("EVL_UNDO"), "outlined", dense=True)}{btn(T("EVL_FILL"), "tonal", dense=True)}<span class="btn filled dense" style="padding:0 24px 0 16px">{symbol("save", size=20)}{esc(T("EVL_SAVE"))}</span></div>')
+    return schedule_window(head_ + field + left + middle + right + foot, searchable=False)
 
 
 # =====================================================================================================================

@@ -5,7 +5,8 @@
 -- Official, Member runs; Upcoming, Past (the ten days that are kept); Only mine (answered or created by this account). The search finds a
 -- title, a place or an organiser. On top, *Your next event*. A click on a row opens its card (UI/ScheduleCard.lua) in place of the list.
 -- At the end of that row: *Create event* (who may make an official event or a run) and, for officers, the choice of the ranks (UI/ScheduleForm.lua,
--- UI/ScheduleDialogs.lua; M32.5). The form takes the place of the list and the card while it is open.
+-- UI/ScheduleDialogs.lua; M32.5). The form takes the place of the list and the card while it is open, and so does the line-up of an event
+-- (UI/ScheduleLineup.lua; M32.6), which goes back to its card.
 -- Under FULL points the table leaves out where and organiser, and in a narrow page (the panel of the guild window, or under NARROW points)
 -- the word of the type too: the row's tooltip says them.
 --
@@ -252,6 +253,7 @@ end
 function View:Refresh()
 	if not self:Shown() then return end
 	self:Draw()
+	if self.key then ns.ScheduleLineup:Look() end   -- the lists beside its groups, while it is open
 	if not self.key and not ns.ScheduleForm.draft then self:Count() end
 end
 
@@ -277,6 +279,7 @@ end
 
 function View:ShowList()
 	self.key, self.message = nil, nil
+	ns.ScheduleLineup:Close()
 	self:Refresh()
 end
 
@@ -473,6 +476,13 @@ function View:Draw()
 		return
 	end
 	if Form.frame then Form.frame:SetShown(false) end
+	local Lineup = ns.ScheduleLineup
+	if Lineup.key and Lineup.key == self.key and Lineup:Draw(f) then
+		f.list:SetShown(false)
+		if Card.frame then Card.frame:SetShown(false) end
+		return
+	end
+	if Lineup.frame then Lineup.frame:SetShown(false) end
 	if self.key and not Card:Draw(f, self.key) then   -- it was deleted, or its ten days are over
 		self.key, self.message = nil, { text = L["EVT_GONE"], token = "warn" }
 	end
@@ -526,6 +536,7 @@ if ns.addon then
 		ns.Bus:On("GUILD_CHANGED", function()
 			View.key, View.message, View.standings, View.since = nil, nil, {}, nil
 			ns.ScheduleForm.draft, ns.ScheduleForm.from = nil, nil   -- another guild: what was written is not for it
+			ns.ScheduleLineup:Forget()
 			View:Changed()
 		end)
 	end
