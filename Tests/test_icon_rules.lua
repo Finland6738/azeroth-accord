@@ -53,6 +53,8 @@ local function collect()
 	each("blacklist", a.BlacklistView.ICONS)   -- the column Shared of the private blacklist (M33.2)
 	-- the guild events (M32.4), by their English word
 	for id, icon in pairs(a.ScheduleView.ICONS) do add("event", id, icon, L["EVT_" .. id:upper()]) end
+	-- the attendance of the guild events (M32.8), by its English word
+	for _, s in ipairs(a.AttendanceModel.STATES) do add("attendance", s.icon, a.AttendanceModel.ICONS[s.icon], L[s.word]) end
 	each("role", Assets.roleIcons)
 	each("state", a.RecordState.ICONS)   -- the new sync engine (M30.4)
 	for id, m in pairs(a.BankView.modes) do add("bankmode", id, m.icon) end

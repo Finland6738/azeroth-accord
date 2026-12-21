@@ -49,7 +49,8 @@ View.ANSWERS = {   -- in the order of the form
 local ANSWER = { w = { id = "w", icon = "absent", word = "EVT_WITHDRAWN", token = "text-3" } }
 for _, a in ipairs(View.ANSWERS) do ANSWER[a.id] = a end
 View.STATES = { open = { "EVT_ST_OPEN", "ok" }, full = { "EVT_ST_FULL", "warn" }, closed = { "EVT_ST_CLOSED", "neutral" },
-	started = { "EVT_ST_STARTED", "accent" }, over = { "EVT_ST_OVER", "neutral" }, cancelled = { "EVT_ST_CANCELLED", "warn" } }
+	started = { "EVT_ST_STARTED", "accent" }, over = { "EVT_ST_OVER", "neutral" }, cancelled = { "EVT_ST_CANCELLED", "warn" },
+	confirm = { "EVT_ST_CONFIRM", "warn" } }   -- over, and its attendance is to confirm: officers only (EVT-16, M32.8)
 
 View.kind = "all"         -- "all" | "o" (official) | "m" (member runs)
 View.time = "next"        -- "next" | "past"
@@ -115,6 +116,11 @@ function View.State(e, st)
 	return GE().State(e, st ~= nil and st.full, now(), realm(), ns.Dates.Offset())
 end
 
+-- The state as it is shown: officers also see that an attendance is to confirm. Members do not: it is not theirs to read.
+function View.StateShown(key, state)
+	return state == "over" and ns.GuildEventLog ~= nil and ns.GuildEventLog:ToConfirm(key) and "confirm" or state
+end
+
 function View.KindText(official) return L[official and "EVT_OFFICIAL" or "EVT_RUN"] end
 function View.Where(e) return e.w or ns.GroupActivities:Name(e.i) end
 -- "2026-12-24 20:30-23:30", the realm's clock.
@@ -153,7 +159,7 @@ function View.All()
 			over = t >= e.s + e.l * 60, st = st, mine = View.Mine(st) }
 		r.by, r.byClass = View.Who(x.creator)
 		r.own = r.mine ~= nil or me ~= nil and ns.Store:SameAccount(me, x.creator)
-		r.answer, r.state, r.signed = View.Answer(r.mine), View.State(e, st), st and #st.places
+		r.answer, r.state, r.signed = View.Answer(r.mine), View.StateShown(x.key, View.State(e, st)), st and #st.places
 		out[#out + 1] = r
 	end
 	return out
@@ -210,7 +216,7 @@ function View.Tip(r)
 		if #r.st.reserve > 0 then out[#out + 1] = L["EVT_RESERVE"] .. ": " .. #r.st.reserve end
 		out[#out + 1] = L["EVT_COL_YOU"] .. ": " .. View.YouText(r)
 	end
-	out[#out + 1] = L["RALLY_COL_STATE"] .. ": " .. L[View.STATES[r.state][1]]
+	out[#out + 1] = L["RALLY_COL_STATE"] .. ": " .. L[r.state == "confirm" and "EVA_TO_CONFIRM" or View.STATES[r.state][1]]
 	return out
 end
 
@@ -565,7 +571,7 @@ end
 if ns.addon then
 	ns.addon.ScheduleView = View
 	if ns.Bus then
-		for _, event in ipairs({ "GUILD_EVENTS_CHANGED", "ROSTER_UPDATED", "ACCOUNTS_UPDATED", "RECORD_STATE_CHANGED" }) do
+		for _, event in ipairs({ "GUILD_EVENTS_CHANGED", "GUILD_EVENTLOG_CHANGED", "ROSTER_UPDATED", "ACCOUNTS_UPDATED", "RECORD_STATE_CHANGED" }) do
 			ns.Bus:On(event, function() View:Changed() end)
 		end
 		ns.Bus:On("SYNC_RECEIVED", function() if View.rows and #View.rows == 0 then View:Changed() end end)   -- the page may say that it is loading

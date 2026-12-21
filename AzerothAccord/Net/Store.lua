@@ -786,6 +786,11 @@ Store.SETS = {
 		rate = function(rec) return ns.GuildEvents ~= nil and ns.GuildEvents.Within(rec) end,
 		expires = function(rec, t) return ns.GuildEvents ~= nil and ns.GuildEvents.Expired(rec, t) end,      -- 10 days after the first day
 	},
+	eventlog = {   -- the officers' register of the guild events (Data/GuildEventLog.lua, M32.8, SPEC-30 §6.1): "A:<event key>" an attendance, "W:" a warning
+		feature = "schedule", active = function() return Store:OnEngine() end, maxBytes = 2048, officerTool = true, summary = "eventlog",
+		restricted = function() return true end, authority = function() return true end, authorAny = true,
+		owner = function(rec) return ns.GuildEventLog ~= nil and ns.GuildEventLog.ValidRecord(rec) end,
+		expires = function(rec, t) return ns.GuildEventLog ~= nil and ns.GuildEventLog.Expired(rec, t) end },
 	bnotes = {     -- the notes of the shared blacklist (Data/GuildBlacklist.lua, M33.1, SPEC-31 §9.1): id = "<author GUID>:<listed GUID, or ~name>",
 	               -- { n, r, g, w }, or { off, n, w } once an officer took the note off, or { del }
 		feature = "guildblacklist",                -- Core/Features.lua: with the switch off, neither written, accepted nor sent
@@ -877,7 +882,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "glogo", "gcat", "gstats", "cdown", "events", "bnotes", "secwatch", "seclabel", "gapp", "gblock" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "glogo", "gcat", "gstats", "cdown", "events", "eventlog", "bnotes", "secwatch", "seclabel", "gapp", "gblock" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage

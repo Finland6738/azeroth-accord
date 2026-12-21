@@ -143,6 +143,8 @@ GLYPHS = [
     "difference", "key",
     # what a member plays with, in the Roster's Addon column
     "sports_esports", "mouse",
+    # the attendance of the guild events (M32.8, SPEC-30 §9.6): the officers' page, and who stood in
+    "fact_check", "swap_horiz",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages
@@ -186,6 +188,8 @@ FILLED = [
     "difference", "key",
     # what a member plays with, in the Roster's Addon column
     "sports_esports", "mouse",
+    # the officers' page Attendance (M32.8)
+    "fact_check",
 ]
 # What the code calls an icon -> the glyph that draws it (mirrored in UI/Assets.lua). A glyph's own name works too.
 NAMES = {

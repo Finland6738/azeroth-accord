@@ -252,6 +252,8 @@ Three exports, each in **CSV** or in **text for Discord**: `Roster`, `Inactive a
 
 From M10.4 the same box also exports the season roster ([SPEC-14 §4.6](SPEC-14-calendar-raids-season.md#46-export), columns there).
 
+From M32.8, only while the switch `schedule` is on, also the attendance of the guild events ([SPEC-30 §7.1](SPEC-30-guild-events.md#71-attendance)): `attendance` (`name, realm, class, evenings, present, late, stood_in, excused, did_not_come`) and `evening` (`name, realm, class, answer, lineup, attendance`).
+
 ### 6.2 CSV columns
 
 Header in English, fixed (not translated, for whoever reads the file with a program). Dates in UTC: `YYYY-MM-DD` (`_date`) or `YYYY-MM-DD HH:MM` (`_utc`).

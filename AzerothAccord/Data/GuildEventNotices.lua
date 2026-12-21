@@ -368,7 +368,8 @@ function N:Reset() state = { first = nil, token = nil, last = nil } end
 ---------------------------------------------------------------------------------------------------------------------
 -- The Action Center
 ---------------------------------------------------------------------------------------------------------------------
--- An official event of the next 7 days without an answer of this account, that a character may join (SPEC-30 §9.5). The nearer, the more urgent.
+-- An official event of the next 7 days without an answer of this account, that a character may join (SPEC-30 §9.5). The nearer, the more urgent. For
+-- officers also an official event that is over and whose attendance nobody confirmed (M32.8).
 function N:ActionRows(now, yield)
 	local out = {}
 	if not (GE() and GE().Enabled() and store():RosterReady()) then return out end
@@ -383,6 +384,11 @@ function N:ActionRows(now, yield)
 			out[#out + 1] = { key = "s:" .. key, urgency = left <= DAY and 3 or left <= 3 * DAY and 2 or 1, time = e.time or now,
 				title = L("EVT_ACTION_TITLE"):format(escape(e.n)), detail = V and (V.When(e) .. V.SEP .. V.Soon(e)) or stamp(e),
 				who = whoName(x.creator), mark = e.s, open = function() if ns.ScheduleView then ns.ScheduleView:Notice(key) end end }
+		end
+		if x.kind == "o" and ns.GuildEventLog and ns.GuildEventLog:ToConfirm(x.key) then   -- EVT-16: officers only
+			local key = x.key
+			out[#out + 1] = { key = "a:" .. key, urgency = 2, time = e.time or now, title = L("EVA_ACTION"):format(escape(e.n)), detail = V and V.When(e) or stamp(e),
+				who = whoName(x.creator), mark = e.s, open = function() if ns.AttendanceView then ns.AttendanceView:Open(key) end end }
 		end
 		if yield then yield() end
 	end
@@ -420,7 +426,7 @@ end
 if ns.Actions then
 	ns.Actions:Register("schedule", { label = "VIEW_SCHEDULE", order = 16, feature = "schedule",
 		visible = function() return GE() ~= nil and GE().Enabled() end,
-		events = { "GUILD_EVENTS_CHANGED", "ROSTER_UPDATED", "ACCOUNTS_UPDATED" },
+		events = { "GUILD_EVENTS_CHANGED", "GUILD_EVENTLOG_CHANGED", "ROSTER_UPDATED", "ACCOUNTS_UPDATED" },
 		items = function(now, yield) return N:ActionRows(now, yield) end })
 end
 

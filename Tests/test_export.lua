@@ -103,7 +103,24 @@ local function signups()
 	end
 	return out
 end
-local ITEMS = { roster = entries, inactive = rows, timeline = changes, season = declarations, event = signups }
+-- the attendance of the guild events (M32.8): the rows of AttendanceModel.Table and of an evening
+local function attendance()
+	local out = {}
+	for i, guid in ipairs({ BOB, ANN }) do
+		local member = A().Roster:ByGUID(guid)
+		out[i] = { char = guid, name = member and (member.short or member.name) or "?", classFile = "MAGE", evenings = 3, p = 1, l = 1, s = 0, e = 0, n = 1 }
+	end
+	return out
+end
+local function evening()
+	local out = attendance()
+	for i, r in ipairs(out) do
+		r.said, r.saidText, r.placeText, r.group, r.state = { a = "c" }, "Coming", "Group 1", 1, i == 1 and "p" or "n"
+	end
+	out.subject = "Molten Core, 2026-01-01 20:30"
+	return out
+end
+local ITEMS = { roster = entries, inactive = rows, timeline = changes, season = declarations, event = signups, attendance = attendance, evening = evening }
 
 local function build(kind, format) return X().Build(kind, format, ITEMS[kind]()) end
 
@@ -274,7 +291,7 @@ describe("EXP-01: nothing secret", function()
 				texts = texts + 1
 			end
 		end
-		eq(texts, 10)
+		eq(texts, 14)   -- seven kinds, two formats
 	end
 
 	it("no token, no GUID, no guild key, no officer note of either kind", function()

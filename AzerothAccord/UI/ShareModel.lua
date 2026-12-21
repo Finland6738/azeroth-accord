@@ -204,12 +204,16 @@ builders.otools = function(guid)
 		end
 		if nt + nn > 0 then lines[#lines + 1] = L["SHARE_TRIALS_WRITTEN"]:format(nt, nn) end
 	end
+	-- the attendances of guild events this officer confirmed (M32.8): a count, never who
+	local attended = {}
+	if ns.GuildEventLog and ns.GuildEventLog.CanSee() then attended = own("eventlog", guid) end
+	if #attended > 0 then lines[#lines + 1] = L["SHARE_ATTENDANCE_WRITTEN"]:format(#attended) end
 	for _, r in ipairs(cfg) do
 		if ns.Inactivity and ns.Inactivity.ValidConfig(r) then
 			lines[#lines + 1] = L["SHARE_TIERS"]:format(table.concat(r.tiers, " / "))
 		end
 	end
-	for _, list in ipairs({ set, cfg, notes, trials }) do for _, r in ipairs(list) do recs[#recs + 1] = r end end
+	for _, list in ipairs({ set, cfg, notes, trials, attended }) do for _, r in ipairs(list) do recs[#recs + 1] = r end end
 	if #lines == 0 then lines[1] = L["SHARE_NOTHING_YET"] end
 	if not (ns.Officer and ns.Officer.ChannelProven()) then lines[#lines + 1] = L["SHARE_OTOOLS_LOCAL"] end
 	return lines, recs

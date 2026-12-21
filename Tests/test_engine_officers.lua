@@ -68,7 +68,7 @@ local function fileOf(sim, i) local _, g = next(sim:client(i).E.AzerothAccordVau
 ---------------------------------------------------------------------------------------------------------------------
 -- set -> the id that an officer writes in it
 local SETS = { timeline = "2026-12-15:1", absence = BOB .. ":off", onotes = BOB, ocfg = "tiers", trials = "T:1", secwatch = "w:1", seclabel = BOB,
-	gapp = "0a0b0c0d", gblock = "b:bob", ["bank!"] = OFF .. ":t1", ["_endorse!"] = ("a"):rep(22) }
+	gapp = "0a0b0c0d", gblock = "b:bob", eventlog = "A:o20600:" .. OFF .. ":1", ["bank!"] = OFF .. ":t1", ["_endorse!"] = ("a"):rep(22) }
 
 describe("every officers' set, one by one (ENG-S6)", function()
 	it("none is missing here", function()

@@ -1,6 +1,6 @@
 """The design previews of the guild events (SPEC-30, issue #710, milestone M32). The list of events and the card of an event with the
 sign-ups by role are built and switched off until M32.7 (M32.4), and so are the form (M32.5) and the line-up (M32.6): their texts are read from the
-locale tables, and they are drawn as the addon draws them. The attendance and the warnings are approved and not built: their texts are written here,
+locale tables, and they are drawn as the addon draws them. The warnings are approved and not built: their texts are written here,
 because a key is added only with the code. Registered after the scenes of the new sync engine. Original layout in Accord's own pieces; invented data."""
 from mockup_lib import *  # noqa: F401,F403
 import mockup_lib as lib
@@ -314,53 +314,57 @@ def s_lineup():
 # =====================================================================================================================
 # The attendance and the warnings (officers)
 # =====================================================================================================================
-# icon and colour of each state; "Stood in" has no icon in the atlas yet (SPEC-30 §9.6): drawn here, two arrows of our own
-_SWAP = ('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
-         '<path d="M4 8h14M15 4l4 4-4 4M20 16H6M9 12l-4 4 4 4"/></svg>')
-STATUS = [("Present", "check", "ok"), ("Late", "schedule", "warn"), ("Stood in", None, "text-1"), ("Excused", "event_busy", "text-1"), ("Did not come", "close", "err")]
+def attendance_window(body):
+    """The page Attendance in the standalone window at its default size, with the menu of pages at the side (M32.8)."""
+    from mockup_sidemenu import light, open_menu, page_bar, window as real_window
+    pages = [("Open work", [("toreview", "OFF_PAGE_REVIEW", "difference"), ("queue", "OFF_PAGE_QUEUE", "pending_actions")]),
+             ("Members", [("inactive", "OFF_PAGE_INACTIVE", "person_off"), ("timeline", "OFF_PAGE_TIMELINE", "timeline"), ("attendance", "OFF_PAGE_ATTENDANCE", "fact_check"),
+                                   ("security", "OFF_PAGE_SECURITY", "security"), ("accounts", "OFF_PAGE_ACCOUNTS", "link")]),
+             ("Recruitment", [("applications", "OFF_PAGE_APPLICATIONS", "assignment"), ("trials", "OFF_PAGE_TRIALS", "hourglass_top"), ("profile", "OFF_PAGE_PROFILE", "workspace_premium")])]
+    bar = page_bar(T("NAV_OFFICERS"), T("OFF_PAGE_ATTENDANCE"), width=240)
+    channel = f'<div class="small muted" style="position:absolute;right:0;top:0">{esc(T("TL_CHANNEL_OK"))}</div>'
+    return light(real_window(1380, 720, "officers", open_menu(pages, "attendance"), bar, f'{channel}<div style="position:absolute;left:0;right:0;top:24px;bottom:0">{body}</div>', zoom=0.85, officer=True))
 
 
-def state_icon(i, on=True):
-    _, glyph, token = STATUS[i]
-    drawn = symbol(glyph, size=18) if glyph else _SWAP
-    return f'<span style="display:inline-flex;vertical-align:-4px;color:var(--{token if on else "text-3"})">{drawn}</span>'
+ATTEND = [("Aldric", "yes", 1, "p", True), ("Cora", "yes", 1, "p", True), ("Fenwick", "yes", 1, "p", True), ("Garrick", "late", 0, "l", True),
+          ("Joren", "yes", 1, "n", False), ("Kestrel", "maybe", None, "s", True), ("Maren", "yes", 2, "p", True), ("Nyx", "yes", 1, "e", False),
+          ("Quill", "yes", 4, "p", True), ("Tamsin", "no", None, "e", False)]
+FIVE = [("p", "check", "ok", "EVA_PRESENT"), ("l", "schedule", "warn", "EVA_LATE"), ("s", "swap_horiz", "text-1", "EVA_STOOD"), ("e", "event_busy", "text-1", "EVA_EXCUSED"),
+        ("n", "close", "err", "EVA_MISSING")]
 
 
-def states(chosen):
-    """One choice for each row: five icons, the meaning in the tooltip (the owner, 2026-12-20: no row of long buttons)."""
-    cells = "".join(f'<span style="display:grid;place-items:center;width:34px;height:28px;border-radius:14px;{"background:var(--secondary-container)" if i == chosen else ""}">{state_icon(i, i == chosen)}</span>'
-                    for i in range(len(STATUS)))
-    return f'<span style="display:inline-flex;gap:4px;vertical-align:middle">{cells}</span>'
-
-
-ATTEND = [("Aldric", "yes", "Group 1", 0, True), ("Cora", "yes", "Group 1", 0, True), ("Fenwick", "yes", "Group 1", 0, True), ("Garrick", "late", "Reserve", 1, True),
-          ("Joren", "yes", "Group 1", 4, False), ("Kestrel", "maybe", "Reserve", 2, True), ("Maren", "yes", "Group 2", 0, True), ("Nyx", "yes", "Group 1", 3, False),
-          ("Quill", "yes", "Group 4", 0, True), ("Tamsin", "no", "", 3, False)]
-
-
-@scene("events-attendance", f"Officers, Attendance: the list that Accord prepares after a raid, corrected by hand and then confirmed ({NOT_BUILT})")
+@scene("events-attendance", f"Officers, Attendance: the list that Accord prepares after a raid, corrected by hand and then confirmed (built, off until the second release of M32)")
 def s_attendance():
+    def five(chosen):
+        """One choice for each row: five icons, the meaning in the tooltip (EVT-53)."""
+        cells = "".join(f'<span style="display:grid;place-items:center;width:28px;height:28px;border-radius:12px;{"background:var(--secondary-container)" if i == chosen else ""}">'
+                        f'{ico(glyph, token if i == chosen else "text-3", 20)}</span>' for i, glyph, token, _ in FIVE)
+        return f'<span style="display:inline-flex;gap:4px;vertical-align:middle">{cells}</span>'
+
     rows = []
-    for n, said, place, st, there in ATTEND:
-        glyph, token, text = MINE[said]
-        group = f'{ico("check", "ok")} <span class="small">yes</span>' if there else '<span class="small muted">no</span>'
-        rows.append([who(n), f'{ico(glyph, token)} {esc(text)}', f'<span style="color:var(--text-2)">{place or "not placed"}</span>', group, states(st)])
-    cols = [("Player", 160), ("Had said", 160), ("Line-up", 140), ("In your raid", 130), ("Attendance", 246)]
-    left = f'<div style="position:absolute;left:0;top:44px;width:836px">{tall(table(cols, rows))}<div class="small muted" style="margin-top:8px">10 of 32 players. Scroll for the others.</div></div>'
-
-    def count(i, n):
-        return (f'<div style="display:flex;height:28px;align-items:center;gap:10px">{state_icon(i)}<span style="flex:1;color:var(--text-2)">{STATUS[i][0]}</span><b class="mono">{n}</b></div>')
-
-    right = (f'<div class="card" style="position:absolute;left:848px;right:0;top:44px;bottom:52px"><h2>This evening</h2>{"".join(count(i, n) for i, n in enumerate((26, 1, 2, 2, 1)))}'
-             f'<div class="sep"></div><div class="small" style="color:var(--text-2);line-height:1.5">Accord looks at who is in your raid only when you press the button. '
-             'Check the list before you confirm. You can change it later.</div><div class="sep"></div>'
-             f'<h2>Did not come</h2>{who("Joren")}<div style="margin-top:10px">{btn("Give a warning", "outlined", dense=True)}</div><div class="small muted" style="margin-top:8px;line-height:1.45">Never by itself: an officer decides.</div></div>')
-    hint = ('<div style="position:absolute;left:760px;top:262px;z-index:5;background:var(--surface-1);border:1px solid var(--border-strong);border-radius:8px;padding:8px 12px;box-shadow:0 12px 30px -8px rgba(0,0,0,.8)">'
-            '<b style="font-weight:600;color:var(--accent-text)">Did not come</b><div class="small" style="color:var(--text-2);margin-top:3px">Had a place and was not in the raid.</div></div>')
-    top = tools(select("2026-12-24 Molten Core, first half", 270, True), pill("Not confirmed yet", "warn"), right=btn("Read my raid", "tonal", dense=True))
-    foot = (f'<div style="position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px"><span class="small muted" style="flex:1">Only officers see this page.</span>'
-            f'{btn("Export", "text", dense=True)}{btn("Confirm the attendance", "filled", dense=True)}</div>')
-    return officers_window("Attendance", top + left + right + hint + foot, searchable=False)
+    for n, said, group, st, there in ATTEND:
+        token, glyph, word = ANSWER[said][1], ANSWER[said][0], T(ANSWER[said][2])
+        place = T("REVF_GROUP", group) if group else T("EVT_RESERVE") if group == 0 else T("EVL_NOT_PLACED")
+        read = f'<span style="color:var(--ok)">{ico("check", "ok")} {esc(T("REVF_YES"))}</span>' if there else f'<span class="muted">{esc(T("REVF_NO"))}</span>'
+        rows.append([name(n, CLASS_OF[n]) + (" " + ico("warning", "warn", 14, True) if st == "n" else ""), f'<span style="color:var(--{token})">{ico(glyph, token, filled=True)} {esc(word)}</span>',
+                     f'<span style="color:var(--text-2)">{esc(place)}</span>', read, five(st)])
+    cols = [(T("COL_NAME"), 176), (T("EVA_COL_SAID"), 150), (T("EVL_TITLE"), 116), (T("EVA_COL_RAID"), 104), (T("OFF_PAGE_ATTENDANCE"), 178)]
+    bar = (f'<div style="display:flex;gap:8px;align-items:center;height:32px">{seg([T("EVA_EVENING"), T("EVL_PLAYERS")], 0)}{select("2026-12-24 20:30 Molten Core", 250, True)}'
+           f'{pill(T("EVA_NOT_CONFIRMED"), "warn")}{btn(T("EVA_READ"), "tonal", dense=True)}</div>')
+    field = (f'<div style="display:flex;gap:12px;align-items:center;margin:8px 0"><div style="width:220px;height:32px;box-sizing:border-box;border:1px solid var(--outline);background:var(--surface-2);'
+             f'display:flex;align-items:center;padding:0 12px;color:var(--text-3)">{esc(T("EVA_FIELD"))}</div><span class="small muted">{esc(T("EVA_FIELD_HINT"))}</span></div>')
+    foot = (f'<div style="position:absolute;left:16px;right:16px;bottom:8px;height:36px;display:flex;align-items:center;gap:8px"><span class="small" style="flex:1;color:var(--warn)">'
+            f'{ico("warning", "warn", 14, True)} {esc(T("EVA_UNSAVED"))}</span>{ico("refresh", "text-2", 20)}&nbsp;{btn(T("EXPORT_BUTTON"), "outlined", dense=True)}{btn(T("EVA_CONFIRM"), "filled", dense=True)}</div>')
+    main = f'<div class="card" style="position:absolute;left:0;right:226px;top:0;bottom:0;padding:16px">{bar}{field}{tall(table(cols, rows))}{foot}</div>'
+    numbers = {"p": 24, "l": 1, "s": 2, "e": 2, "n": 1}
+    legend = "".join(f'<div style="display:flex;height:28px;align-items:center;gap:10px">{ico(glyph, token, 18)}<span style="flex:1;color:var(--text-2)">{esc(T(key))}</span>'
+                     f'<b class="mono">{numbers[i]}</b></div>' for i, glyph, token, key in FIVE)
+    side = (f'<div class="card" style="position:absolute;right:0;width:214px;box-sizing:border-box;top:0;bottom:0;padding:16px"><h2 style="margin:0 0 6px">{esc(T("EVA_THIS"))}</h2>{legend}<div class="sep"></div>'
+            f'<div class="small" style="color:var(--text-2);line-height:1.5">{esc(T("EVA_SIDE"))}</div><div class="sep"></div><b style="font-weight:500">{esc(T("EVA_MISSING"))}</b>'
+            '<div style="margin-top:8px">Joren</div></div>')
+    hint = ('<div style="position:absolute;right:214px;top:330px;z-index:5;background:var(--surface-3, var(--surface-1));border:1px solid var(--border-strong);border-radius:8px;padding:8px 12px;'
+            f'box-shadow:0 12px 30px rgba(0,0,0,.5)"><b style="font-weight:600">{esc(T("EVA_MISSING"))}</b><div class="small" style="color:var(--text-2);margin-top:3px">{esc(T("EVA_MISSING_TIP"))}</div></div>')
+    return attendance_window(main + side + hint)
 
 
 WARNINGS = [("Joren", "Did not come", "Molten Core, 2026-12-24", "Cora", "2027-03-24"), ("Joren", "Late without a word", "Zul'Gurub, 2026-12-12", "Aldric", "2027-03-12"),

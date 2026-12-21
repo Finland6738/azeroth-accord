@@ -134,7 +134,7 @@ Shell.CATEGORIES = {
 	},
 	officers = {
 		{ id = "work", label = L["MENU_CAT_WORK"], pages = { "officers:toreview", "officers:queue" } },
-		{ id = "members", label = L["MENU_CAT_MEMBERS"], pages = { "officers:inactive", "officers:timeline", "officers:security", "officers:accounts" } },
+		{ id = "members", label = L["MENU_CAT_MEMBERS"], pages = { "officers:inactive", "officers:timeline", "officers:attendance", "officers:security", "officers:accounts" } },
 		{ id = "recruitment", label = L["MENU_CAT_RECRUITMENT"], pages = { "officers:applications", "officers:trials", "officers:profile" } },
 	},
 }
@@ -157,6 +157,7 @@ Shell.OWN_CARD = {
 	professions = true, levelling = true, bank = true,                                           -- a card beside their own menu
 	build = true, talents = true, gear = true, stats = true, guides = true, builds = true,       -- the Builds pages
 	legacy = true, bingo = true, quiz = true, santa = true,                                      -- Community: cards of items
+	["officers:attendance"] = true,                                                              -- the table and the legend beside it (M32.8)
 	["officers:profile"] = true, settings = true, discover = true,                               -- the editor, every card of Settings, the guild's page
 }
 
@@ -183,7 +184,7 @@ Shell.PAGE_HELP = {
 	gear = "PAGEHELP_BK_GEAR", stats = "PAGEHELP_BK_STATS", guides = "PAGEHELP_BK_GUIDES", characters = "PAGEHELP_MYCH", search = "PAGEHELP_ITEMSEARCH", timers = "PAGEHELP_TIMERS", progress = "PAGEHELP_PROGRESS", overtime = "PAGEHELP_OVERTIME", diary = "PAGEHELP_DIARY", todo = "PAGEHELP_TODO", partners = "PAGEHELP_PARTNERS", blacklist = "PAGEHELP_BLACKLIST", gblacklist = "PAGEHELP_GBLACKLIST", ["officers:inactive"] = "PAGEHELP_OFF_INACTIVE",
 	["officers:queue"] = "PAGEHELP_OFF_QUEUE", ["officers:timeline"] = "PAGEHELP_OFF_TIMELINE",
 	["officers:applications"] = "PAGEHELP_OFF_APPLICATIONS", ["officers:trials"] = "PAGEHELP_OFF_TRIALS", ["officers:profile"] = "PAGEHELP_OFF_PROFILE", ["officers:security"] = "PAGEHELP_OFF_SECURITY", ["officers:accounts"] = "PAGEHELP_OFF_ACCOUNTS",
-	["officers:toreview"] = "PAGEHELP_OFF_REVIEW",
+	["officers:toreview"] = "PAGEHELP_OFF_REVIEW", ["officers:attendance"] = "PAGEHELP_OFF_ATTENDANCE",
 	["settings:settings"] = "PAGEHELP_SET_GENERAL",
 	["settings:share"] = "PAGEHELP_SET_SHARE", ["settings:community"] = "PAGEHELP_SET_COMMUNITY",
 	["settings:info"] = "PAGEHELP_SET_INFO", ["settings:key"] = "PAGEHELP_SET_KEY", ["settings:officerkeys"] = "PAGEHELP_SET_OFFICERKEYS", ["settings:changeover"] = "PAGEHELP_SET_CHANGEOVER",
@@ -207,6 +208,7 @@ Shell.PAGE_ICONS = {
 	characters = "person", search = "inventory_2", timers = "schedule", progress = "trending_up", overtime = "show_chart", diary = "history", todo = "checklist", partners = "hub", blacklist = "block",
 	["officers:inactive"] = "person_off", ["officers:queue"] = "pending_actions", ["officers:timeline"] = "timeline",
 	["officers:applications"] = "assignment", ["officers:trials"] = "hourglass_top", ["officers:profile"] = "workspace_premium", ["officers:security"] = "security", ["officers:accounts"] = "link", ["officers:toreview"] = "difference",
+	["officers:attendance"] = "fact_check",
 	["settings:settings"] = "tune", ["settings:share"] = "share", ["settings:community"] = "celebration",
 	["settings:info"] = "info", ["settings:key"] = "key", ["settings:officerkeys"] = "key", ["settings:changeover"] = "upload",
 	discover = "person_search", discovered = "list", profile = "workspace_premium", applications = "assignment",

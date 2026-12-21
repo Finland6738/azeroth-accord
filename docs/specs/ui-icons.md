@@ -53,6 +53,7 @@
 | `repmode` | `ReputationView.modes` | the side menu of Reputation |
 | `marketmode` | `MarketView.modes` | the views of the Market in the menu of pages (#755) |
 | `event` | `ScheduleView.ICONS` | the answers to a guild event, official or a member's run (M32.4) |
+| `attendance` | `AttendanceModel.ICONS` | the five states of a player in the attendance of an official event (M32.8) |
 | `state` | `RecordState.ICONS` | what the new sync engine knows of a record (M30.4) |
 | `action` | `Assets.ACTIONS` | the buttons, by text key |
 
@@ -88,11 +89,11 @@ that it is in the atlas without use.
 | `cancel` | Cancel a request (of the bank); withdraw an application, and the *Withdrawn* state (M22.2); take a key back (M30.4); take a note back from the guild's blacklist (M33.2) (cancel a guild event, with a reason, M32.5) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL`, `action.EVT_CANCEL_EVENT`, `action.GBL_TAKE_BACK`, `action.KEY_TAKE_BACK` |
 | `celebration` | Community; roleplay among the guild's activities (#397) | `activity.roleplay`, `nav.community`, `page.settings:community` |
 | `chat` | Whisper, write to someone; whisper the candidate from the officers' table (M22.3) | `action.APPDESK_REPLY_SEND`, `action.APPDESK_WHISPER`, `action.NEW_WHISPER` |
-| `check` | Done, approve, confirm a choice; tick; Security's *Cleared* light, verified or lawful (M21.5); sends the confirmed application (M22.2); *Keep this one* and *Accept the change* in *To review* (M30.4) | `action.APP_SEND`, `action.AUC_DO_CONFIRM`, `action.BANKREQ_APPROVE`, `action.KEY_USE`, `action.OPS_MARK_DONE`, `action.ORD_DO_RECEIVED`, `action.REV_ACCEPT`, `action.REV_KEEP`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
+| `check` | Done, approve, confirm a choice; tick; Security's *Cleared* light, verified or lawful (M21.5); sends the confirmed application (M22.2); *Keep this one* and *Accept the change* in *To review* (M30.4); *Present* in the attendance of a guild event, and the button that confirms it (M32.8) | `action.APP_SEND`, `action.AUC_DO_CONFIRM`, `action.BANKREQ_APPROVE`, `action.EVA_CONFIRM`, `action.KEY_USE`, `action.OPS_MARK_DONE`, `action.ORD_DO_RECEIVED`, `action.REV_ACCEPT`, `action.REV_KEEP`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `attendance.present`, `cue.ok` |
 | `check_circle` | Successful outcome (status messages); open recruitment (green badge, #395) | `recruit.recruiting`, `tone.ok` |
 | `checklist` | To-do list, requirements, welcome; Personal's *To-do* (M19.14); the player's own check before a pull (#516) | `home.welcome`, `notice.prepull`, `page.actions:inbox`, `page.todo`, `profile.requirements`, `todo.tasks` |
 | `chevron_right` | Open, expand (closed); forward in a list; the button that opens the menu of pages, and, mirrored, closes it (#755) | — |
-| `close` | Close, decline, leave; the error cross in the colour mode; decline an application (M22.3); closed recruitment (red badge, #395); *Leave it out* in *To review* (M30.4) | `action.APPDESK_DECLINE`, `action.BANKREQ_REJECT`, `action.DEMO_EXIT`, `action.REV_REFUSE`, `action.TRI_FAILED`, `cue.err`, `recruit.closed` |
+| `close` | Close, decline, leave; the error cross in the colour mode; decline an application (M22.3); closed recruitment (red badge, #395); *Leave it out* in *To review* (M30.4); *Did not come* in the attendance of a guild event (M32.8) | `action.APPDESK_DECLINE`, `action.BANKREQ_REJECT`, `action.DEMO_EXIT`, `action.REV_REFUSE`, `action.TRI_FAILED`, `attendance.missing`, `cue.err`, `recruit.closed` |
 | `close_fullscreen` | Put back in the window (opposite of Detach) | `action.POP_IN` |
 | `construction` | Professions, everywhere | `activity.professions`, `card.professions`, `diary.profmax`, `groupkind.prof`, `legacy.prof`, `nav.professions` |
 | `contacts` | The member's contacts | `card.contacts` |
@@ -113,10 +114,11 @@ that it is in the atlas without use.
 | `emoji_events` | Season, competitive | `groupstyle.c`, `page.season` |
 | `error` | Error, high urgency | `tone.err`, `urgency.3` |
 | `event_available` | Sign up, I'll be there; *Coming* to a guild event (M32.4) | `action.EVENTS_SIGN_UP`, `action.RALLY_COMING`, `event.coming` |
-| `event_busy` | I won't be there, absence; a character that has not logged in for a while; *Not coming* and *Withdrawn* on a guild event (M32.4) | `action.EVENTS_DECLINE`, `action.RALLY_NOT_COMING`, `card.absence`, `event.absent`, `reminder.idle` |
+| `event_busy` | I won't be there, absence; a character that has not logged in for a while; *Not coming* and *Withdrawn* on a guild event (M32.4); *Excused* in the attendance (M32.8) | `action.EVENTS_DECLINE`, `action.RALLY_NOT_COMING`, `attendance.excused`, `card.absence`, `event.absent`, `reminder.idle` |
 | `expand_more` | Open, collapse (expanded); an open category of the menu of pages (#755) | — |
 | `explore` | Guild quests; the Questing content of the Builds | `activity.questing`, `buildctx.level`, `page.quests` |
 | `extension` | The guild's addons; the header of the Roster's *Addon* column, in place of the word | `notice.addons`, `page.addons` |
+| `fact_check` | The attendance of the guild events, for officers: its page, and the button on the card of an official event (M32.8) | `action.OFF_PAGE_ATTENDANCE`, `page.officers:attendance` |
 | `favorite` | Like, heart, reputation | `action.KUDOS_LIKE`, `card.likes`, `notice.likes`, `page.reputation`, `repmode.likes` |
 | `fiber_manual_record` | Dot, status indicator; Security's green light, usual activity: filled circle (M21.5); the Roster's Addon dot, green, yellow, red or white ([SPEC-05 §1.1](SPEC-05-roster-alts-contacts.md)) | — |
 | `file_export` | Export | `action.EXPORT_BUTTON`, `action.SET_BACKUP_EXPORT` |
@@ -175,13 +177,13 @@ that it is in the atlas without use.
 | `radio_button_unchecked` | Security's grey light, not enough data: empty circle (M21.5); the Roster's green ring, Accord up to date and not running | — |
 | `receipt_long` | The Bank's log | `bankmode.log` |
 | `redeem` | Secret Santa, gifts | `community.santa`, `notice.santa`, `page.santa` |
-| `refresh` | Refresh, restore, daily; sends an application again through another member (review M-12); *Start again* in the window of a copied file (new sync engine); back to the saved line-up (M32.6) | `action.APP_SEND_AGAIN`, `action.COLUMNS_RESET`, `action.DISC_F_RESET`, `action.EVL_RESTORE`, `action.FOREIGN_AGAIN`, `action.GRP_UPDATE`, `action.PAGE_REFRESH`, `action.ROSTER_CLEAR`, `action.SET_RESTORE`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
+| `refresh` | Refresh, restore, daily; sends an application again through another member (review M-12); *Start again* in the window of a copied file (new sync engine); back to the saved line-up (M32.6); drop the changes of an attendance (M32.8) | `action.APP_SEND_AGAIN`, `action.COLUMNS_RESET`, `action.DISC_F_RESET`, `action.EVA_RESTORE`, `action.EVL_RESTORE`, `action.FOREIGN_AGAIN`, `action.GRP_UPDATE`, `action.PAGE_REFRESH`, `action.ROSTER_CLEAR`, `action.SET_RESTORE`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
 | `remove` | Minus (in the atlas, unused in the tables today) | — |
 | `remove_shopping_cart` | Remove from the shopping list | `action.SHOP_REMOVE` |
 | `report` | Security's red light, unusual activity: octagon (M21.5) | — |
 | `save` | Save | `action.ABS_SAVE`, `action.BINGO_SAVE_CARD`, `action.BL_SAVE`, `action.BUILDS_SAVE`, `action.EVL_SAVE`, `action.EVT_SAVE`, `action.GPED_LOGO_SAVE`, `action.HANDBOOK_SAVE`, `action.LEGACY_SAVE`, `action.MEN_SAVE`, `action.QUIZ_SAVE`, `action.SANTA_SAVE`, `action.SEASON_SAVE_NOTE`, `action.SEC_SAVE_LABEL`, `action.SET_SAVE`, `action.TODO_SAVE` |
 | `savings` | Bank rank: piggy bank (BANK-28) | — |
-| `schedule` | Times, hours, availability; *Late* on a guild event (M32.4) | `event.late`, `overtime.played`, `page.availability`, `page.timers` |
+| `schedule` | Times, hours, availability; *Late* on a guild event (M32.4); *Late* in the attendance (M32.8) | `attendance.late`, `event.late`, `overtime.played`, `page.availability`, `page.timers` |
 | `school` | Mentors, guides, learning | `action.MEN_OFFER`, `card.mentors`, `groupstyle.l`, `notice.mentors`, `page.guides`, `page.mentors` |
 | `search` | Search; search in all professions (#452); the global search, *Search all* in the title bar and at the end of the tab row (#486) | `action.CAT_SEARCH_ALL`, `action.GSK_BUTTON` |
 | `security` | Guild security: the officers' Security page and its section in the member card (M21.5) | `card.security`, `page.officers:security` |
@@ -201,6 +203,7 @@ that it is in the atlas without use.
 | `sports_esports` | A member who plays with a controller, in the Roster's *Addon* column in place of the dot ([SPEC-05 §1.1](SPEC-05-roster-alts-contacts.md)) | — |
 | `star` | Elite, everywhere; favourite, main; the Market's *Wishlist* (#755) | `action.SET_MAIN_CHOOSE`, `groupkind.elite`, `legacy.max`, `marketmode.wishlist`, `questchip.group`, `quests.elite`, `rares.elite` |
 | `storefront` | Market, board; trading among the guild's activities (#397) | `activity.trading`, `card.market`, `marketmode.board`, `notice.board`, `page.market` |
+| `swap_horiz` | *Stood in*: was in the raid without having a place (M32.8) | `attendance.stood` |
 | `switch_account` | Filter: by account | `action.FILTER_GROUPED` |
 | `swap_vert` | Rank change in the Timeline (#376) | `timeline.rank` |
 | `swords` | Damage role (always filled, like `medical_services`); PvP | `activity.battlegrounds`, `activity.worldpvp`, `buildctx.pvp`, `groupkind.pvp`, `role.damage` |

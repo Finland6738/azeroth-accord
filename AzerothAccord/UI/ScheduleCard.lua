@@ -10,7 +10,7 @@
 -- Save sends, one record. Over the cards, for who may change the event (M32.5): icons with their tooltip: edit (a new day or start moves it,
 -- EVT-17, EVT-18), duplicate, close the sign-ups or open them again, make the group (a member run), cancel with a reason, delete (only without
 -- sign-ups, EVT-19). What cannot be taken back asks first (UI/ScheduleDialogs.lua). The button Line-up opens its page (UI/ScheduleLineup.lua, M32.6): for
--- who may make it, and for everybody once it is saved. For officers of a guild with FDCP the facts of an official raid say what FDCP does not see (§10.1).
+-- who may make it, and for everybody once it is saved. The button Attendance, for officers once an official event has started (UI/Attendance.lua, M32.8). For officers of a guild with FDCP the facts of an official raid say what FDCP does not see (§10.1).
 --   Card.Model(key) -> what the card shows; .People(model) -> its lists; .Facts(model); .Status(model); .Hint(model, draft); .Propose(char, standing)
 --   Card.Actions(model) -> the icons; Card:Do(id); Card:Begin() forgets the draft; :Draw(page, key) -> false when there is no such event; :Pick(answer), :SetChar(guid), :SetSpec(id), :SetNote(text), :Save()
 local ADDON_NAME, ns = ...
@@ -482,8 +482,9 @@ local function drawInfo(c, m, width)
 	put(c.title, page, 0, 0, W)
 	local y = high(c.title, 20) + 8
 	V.Marked(c.kind, V.ICONS[official and "official" or "run"], V.KindText(official), official and "accent-text" or "text-2")
-	local s = V.STATES[m.state]
-	c.state:SetBadge(L[s[1]], s[2])
+	local state = V.StateShown(m.key, m.state)
+	local s = V.STATES[state]
+	c.state:SetBadge(L[state == "confirm" and "EVA_TO_CONFIRM" or s[1]], s[2])
 	c.state:ClearAllPoints()
 	c.state:SetPoint("TOPRIGHT", page, "TOPLEFT", W, -y)
 	put(c.kind, page, 0, y, max(40, W - (c.state:GetWidth() or 60) - 8))
@@ -765,7 +766,14 @@ local function build(page)
 		local access = m and ns.ScheduleLineupModel.Access(m)
 		return access and { L["EVL_TITLE"], { text = L[access == "edit" and "EVL_TIP_EDIT" or "EVL_TIP_READ"], token = "text-2" } } or nil
 	end, "BOTTOM")
+	f.attendance = Widgets.Button(f, { icon = ns.Assets.ActionIcon("OFF_PAGE_ATTENDANCE"), text = L["OFF_PAGE_ATTENDANCE"], style = "tonal", dense = true, onClick = function() ns.AttendanceView:Open(Card.model.key) end })
+	Widgets.Tooltip.Attach(f.attendance, { L["OFF_PAGE_ATTENDANCE"], { text = L["EVA_TIP_OPEN"], token = "text-2" } }, "BOTTOM")
 	return f
+end
+
+-- Attendance is a button of an official event from its start, for officers of the game (M32.8, SPEC-30 §9.3): not for a rank that was chosen for the events.
+function Card.CanAttend(m)
+	return m ~= nil and m.x.kind == "o" and (m.state == "started" or m.state == "over") and ns.GuildEventLog ~= nil and ns.GuildEventLog.CanSee()
 end
 
 -- The icons that this player has for this event, left to right; the word of what was done after them. Returns the room the row takes.
@@ -779,14 +787,19 @@ local function drawStrip(f, m, width)
 	f.lineup:SetShown(access ~= nil)
 	f.lineup:ClearAllPoints()
 	if narrow then f.lineup:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -Card.HEAD) else f.lineup:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0) end
+	local attend = Card.CanAttend(m)
+	f.attendance:SetShown(attend)
+	f.attendance:ClearAllPoints()
+	if narrow then f.attendance:SetPoint("TOPLEFT", f, "TOPLEFT", access and (f.lineup:GetWidth() or 100) + 8 or 0, -Card.HEAD)
+	elseif access then f.attendance:SetPoint("RIGHT", f.lineup, "LEFT", -8, 0) else f.attendance:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0) end
 	local said = Card.done or moved > 0 and { text = L["EVL_UNSAVED_CARD"]:format(moved), token = "warn" } or nil
-	local shown = #actions > 0 or said ~= nil or narrow and access ~= nil
+	local shown = #actions > 0 or said ~= nil or narrow and (access ~= nil or attend)
 	f.strip:SetShown(shown)
 	if not shown then return 0 end
 	f.strip:ClearAllPoints()
 	f.strip:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(Card.HEAD - 4))
 	f.strip:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(Card.HEAD - 4))
-	local x = narrow and access and (f.lineup:GetWidth() or 100) + 8 or 0
+	local x = narrow and (access and (f.lineup:GetWidth() or 100) + 8 or 0) + (attend and (f.attendance:GetWidth() or 100) + 8 or 0) or 0
 	for _, id in ipairs(Card.ACTION_ORDER) do
 		local b, a = f.act[id], by[id]
 		b.action = a

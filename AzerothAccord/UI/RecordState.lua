@@ -27,14 +27,14 @@ States.CUT = 160             -- characters of a value that only a program reads
 -- The sets of the pages that Shell.PAGE_SETS does not name: they need nothing more from the guild.
 States.SETS = {
 	news = { "news" }, motd = { "motd" }, roster = { "onotes", "accounts", "contacts" }, orders = { "orders" }, goals = { "goals" },
-	["officers:inactive"] = { "absence", "ocfg" }, ["officers:timeline"] = { "timeline" }, ["officers:trials"] = { "trials" },
+	["officers:inactive"] = { "absence", "ocfg" }, ["officers:timeline"] = { "timeline" }, ["officers:attendance"] = { "eventlog" }, ["officers:trials"] = { "trials" },
 	["officers:applications"] = { "gapp", "gblock" }, ["officers:security"] = { "secwatch", "seclabel" }, ["officers:accounts"] = { "accounts", "contacts" }, ["officers:profile"] = { "gprofile", "glogo", "gcat" },
 	["settings:community"] = { "community" }, events = { "raidev", "season", "guildcfg" }, schedule = { "events", "guildcfg" },
 }
 -- Where a set is changed, when that is not the first page that shows it.
 local HOME = { handbook = "handbook", news = "news", motd = "motd", goals = "goals", polls = "polls", raidev = "events", events = "schedule", season = "season", builds = "talents", buildkit = "gear",
 	gprofile = "officers:profile", glogo = "officers:profile", gcat = "officers:profile", community = "settings:community", bingo = "bingo", santa = "santa",
-	addonpins = "addons", seclabel = "officers:security", gblock = "officers:applications", onotes = "roster", absence = "officers:inactive",
+	addonpins = "addons", seclabel = "officers:security", eventlog = "officers:attendance", gblock = "officers:applications", onotes = "roster", absence = "officers:inactive",
 	ocfg = "officers:inactive", trials = "officers:trials", legacy = "legacy", guildcfg = "settings" }
 
 local function facade()
@@ -194,6 +194,23 @@ local function lineupLines(rec)
 	return out
 end
 
+-- An attendance (Data/GuildEventLog.lua): one line for each state, the names in one order in both versions.
+local function attendanceLines(rec)
+	local out, by = { { label = L["REVF_TITLE"], text = escape(rec.n) }, { label = L["RALLY_COL_WHEN"], text = ns.Dates.Stamp(rec.s) } }, {}
+	for _, one in ipairs(ns.GuildEventLog.Places(rec.p) or {}) do
+		by[one.state] = by[one.state] or {}
+		by[one.state][#by[one.state] + 1] = ns.Provenance.AuthorName(one.char)
+	end
+	for _, s in ipairs(ns.AttendanceModel.STATES) do
+		if by[s.id] then
+			table.sort(by[s.id])
+			out[#out + 1] = { label = L[s.word], text = concat(by[s.id], ", ") }
+		end
+	end
+	return out
+end
+local function isAttendance(set, id) return set == "eventlog" and ns.GuildEventLog ~= nil and ns.GuildEventLog.EventOf(id) ~= nil end
+
 local FORMED = { E = true, R = true, T = true }
 local function eventKind(set, id) return set == "events" and ns.GuildEvents and ns.GuildEvents.Key(id) or nil end
 
@@ -208,6 +225,7 @@ end
 function States.Lines(set, rec)
 	if not rec then return {} end
 	if rec.del then return { { text = L["REV_DELETED"], gone = true } } end
+	if isAttendance(set, rec.id) then return attendanceLines(rec) end
 	local x = eventKind(set, rec.id)
 	if x and FORMED[x.rec] then return eventLines(rec) elseif x and x.rec == "L" then return lineupLines(rec) end
 	local out, rest = {}, {}
@@ -250,7 +268,7 @@ end
 function States.Title(set, rec, id)
 	local _, page = States.PageOf(set)
 	local x = eventKind(set, id or rec and rec.id)
-	local name = x and eventName(x, rec)
+	local name = x and eventName(x, rec) or isAttendance(set, id or rec and rec.id) and rec and escape(rec.n) or nil
 	for _, key in ipairs(TITLE) do if not name and rec and type(rec[key]) == "string" and rec[key] ~= "" then name = escape(rec[key]) end end
 	local guid = tostring(id or rec and rec.id or ""):match("Player%-%d+%-%x+")
 	if not name and rec and type(rec.char) == "string" then guid = rec.char end

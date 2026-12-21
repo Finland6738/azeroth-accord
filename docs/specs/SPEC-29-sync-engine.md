@@ -398,6 +398,8 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 
 **After the records of the guild events (M32.2, 2026-12-21): 12 lines more**, 1 in `Engine/Sets.lua` and 11 in `Store.SETS`: **11,954 with M31.4**, so 46 are left. The module is `Data/GuildEvents.lua`, outside the count.
 
+**After the officers' register of the guild events (M32.8, 2026-12-21): 6 lines more**, 1 in `Engine/Sets.lua` and 5 in `Store.SETS`: **11,960 with M31.4**, so 40 are left. The module is `Data/GuildEventLog.lua`, outside the count.
+
 **Like with like, the new engine is larger than today's sync.** The 8,992 lines of M25 have `Transport`, `Codec`, `Executor` and the whole `Store` in them, and no signatures. Against them stand these 11,360, or 10,640 without the signatures: about a quarter and a fifth more. The earlier counts of this section (6,503, 7,961, 8,443, 8,532) left `Transport`, `Codec`, `Executor`, `Store.SETS` and, by mistake, `Field25519` out, and so compared a part with the whole. The first goal, 6,500 lines, is missed whichever way it is counted. What M31.5 leaves of `Net/Store.lua` besides the table is the door of the facade; that step counts it too.
 
 **No file over 600 lines** holds for `Engine/` (the longest is 555). It cannot hold for `Net/Transport.lua`, which stays.
@@ -514,7 +516,7 @@ The 48 sets of `Net/Store.lua`, by policy. [Annex A](SPEC-29-data-sets.md) has o
 | **append** | written once: the first valid one counts, and a new one names nothing: of two who wrote without knowing of each other the first is right, not the last to arrive | `likes`, `ballots`, `quiz`, `motd`, automatic entries of `legacy` |
 | **union** | the contents are joined | `recipecat` |
 | **steps** | fixed order of states, as today | `bankreq`, `orders`, `board`, `auction`, `gapp`, `trials` |
-| **review** | all stay, the interface says so, an officer settles | `onotes`, `handbook`, `guildcfg`, `ocfg`, `goals`, `news`, `polls`, `raidev`, `events` (but the sign-ups: own), `season`, `builds`, `buildkit`, `gprofile`, `glogo`, `gcat`, `community`, `bingo`, `santa`, `addonpins`, `absence`, `seclabel`, `gblock` |
+| **review** | all stay, the interface says so, an officer settles | `onotes`, `handbook`, `guildcfg`, `ocfg`, `goals`, `news`, `polls`, `raidev`, `events` (but the sign-ups: own), `eventlog`, `season`, `builds`, `buildkit`, `gprofile`, `glogo`, `gcat`, `community`, `bingo`, `santa`, `addonpins`, `absence`, `seclabel`, `gblock` |
 | none | `secwatch` is *own*, and each client shows the best three copies of a week, by a common rule ([annex A §4](SPEC-29-data-sets.md#4-study-secwatch)); `groups` and `rally` are short-lived and use Ephemeral | `secwatch`, `groups`, `rally` |
 
 - In a *review* set one revision is shown until the choice is made, the same on every client (newest), **with a mark that there is another**. A change made while somebody else deleted the record is shown, and asks for a choice: a deletion never hides it. The same content written twice is no conflict.

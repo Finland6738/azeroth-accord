@@ -23,10 +23,11 @@ local type, pairs, ipairs, next = type, pairs, ipairs, next
 -- The owner's answer to SPEC-10 Q13 (2026-11-24): only the officers and the GM see all of it. One line to change if that changes.
 Officer.VISIBLE_TO = { timeline = "officers", inactivity = "officers", absences = "officers", notes = "officers", export = "officers",
 	trials = "officers",   -- trials (M12.3): the owner's answer to SPEC-10 Q35
+	attendance = "officers",   -- of the guild events (M32.8, SPEC-30 §8, EVT-45): not a rank that only makes them
 	accountlinks = "officers" }   -- the account links to check (#520, SPEC-05 §7): only officers, read-only
 
 -- The data sets of the officer tools, in the order they were added (a step of M8 appends its own).
-Officer.SETS = { "timeline", "absence", "onotes", "ocfg", "trials", "secwatch", "seclabel", "gapp", "gblock" }   -- M21.4: Q209; M22.1
+Officer.SETS = { "timeline", "absence", "onotes", "ocfg", "trials", "secwatch", "seclabel", "gapp", "gblock", "eventlog" }   -- M21.4: Q209; M22.1; M32.8
 
 -- set -> function(rec, id) -> true for a record that survives the purge (M8.3: the account's own `:self` absence).
 Officer.KEEP = {}

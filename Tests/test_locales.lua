@@ -957,6 +957,69 @@ for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU"
 	end)
 end
 
+-- The officers' attendance of a guild event (M32.8), in every language, wide and narrow: the evening, what it says at each step, the table for each player.
+for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }) do
+	describe("a " .. client .. " client with the attendance of a guild event (M32.8)", function()
+		before_boot(function(M)
+			M.player.locale = client
+			M.useEngine, M.features = true, { season = true, raid = true, schedule = true }
+			M.guild.Set{ name = "Accord", myRank = 1, members = {
+				{ name = "Officer", level = 60, class = "PRIEST", rank = 1, guid = "Player-1-000000FF" },
+				{ name = "Bob", level = 60, class = "MAGE", rank = 3, guid = "Player-1-00000B0B" },
+				{ name = "Eve", level = 60, class = "WARRIOR", rank = 3, guid = "Player-1-00000E0E" },
+			} }
+		end)
+
+		it("draws the page with what it says at each step, and reports the texts wider than their box", function()
+			local A = AzerothAccord
+			local Lc, View, SV, D = A.Locales, A.AttendanceView, A.ScheduleView, A.ScheduleDialogs
+			local OFF, BOB, EVE = "Player-1-000000FF", "Player-1-00000B0B", "Player-1-00000E0E"
+			local start = math.floor((A.Calendar.RealmNow() - 5 * 3600) / 60) * 60
+			local key = ("o%d:%s:1"):format(math.floor(start / 86400), OFF)
+			local function put(rec, name) rec.rev, rec.time = 1, GetServerTime() - 2 * 86400 truthy(A.Store:Accept("events", rec, { sender = name, dist = "GUILD" })) end
+			put({ id = "E:" .. key, author = OFF, n = "Molten Core", c = "raid", i = 409, l = 180, m = 10, s = start }, "Officer")
+			put({ id = "S:" .. BOB .. ":" .. key, author = BOB, a = "c", s = 1, r = "r", t = start, p = GetServerTime() - 3 * 86400 }, "Bob")
+			put({ id = "S:" .. EVE .. ":" .. key, author = EVE, a = "t", s = 1, r = "m", t = start }, "Eve")
+			local wide, seen = {}, {}
+			local function look(view, step)
+				Mock.Advance(2)
+				for _, line in ipairs(overflows(view, client == "enUS")) do
+					if not seen[line] then seen[line] = true; wide[#wide + 1] = line end
+				end
+				if step then step() end
+			end
+			local function size(w) View.holder:SetWidth(w) View.holder:SetHeight(560) Mock.RunScript(View.holder, "OnSizeChanged") end
+			truthy(SV:Open()) SV.frame:SetWidth(1000) Mock.RunScript(SV.frame, "OnSizeChanged")
+			look("schedule", function() SV:SetTime("past") end)
+			look("schedule+to confirm", function() SV:ShowEvent(key) end)
+			look("card+attendance", function() truthy(View:Open(key)) size(1000) end)
+			look("attendance", function() View:Set(EVE, "n") end)
+			look("attendance+not saved", function() View.holder.field:SetText("bo 5") end)
+			look("attendance+field", function() View.holder.field:SetText("zz") end)
+			look("attendance+nobody", function() View.holder.field:SetText("") View:Read() end)
+			look("attendance+no raid", function()
+				Mock.group.Set{ raid = true, members = { { name = "Eve", guid = EVE, inGuild = true }, { name = "Stranger" } } }
+				truthy(View:Read())
+			end)
+			look("attendance+question", function() D:Confirm() end)
+			look("attendance+read", function() truthy(View:Confirm()) end)
+			look("attendance+confirmed", function() View:Set(EVE, "p") View:Restore() end)
+			look("attendance+by", function() View:SetMode("players") end)
+			look("players", function() size(400) end)
+			look("players+narrow", function() View:SetMode("evening") end)
+			look("attendance+narrow", function() View:Set(EVE, "p") end)
+			look("attendance+narrow, not saved")
+			Mock.group.Leave()
+			eq(#Mock.errors, 0)
+			if #wide > 0 then
+				log(("width report %s (attendance): %d texts wider than their box"):format(client, #wide))
+				for i = 1, math.min(#wide, 3) do log("  " .. wide[i]) end
+			end
+			if WIDTH_STRICT[Lc.current] then deepEq(wide, {}) end
+		end)
+	end)
+end
+
 -- The line-up of a guild event (M32.6), in every language, wide and narrow: who makes it, who reads it, and FDCP as the source.
 for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }) do
 	describe("a " .. client .. " client with the line-up of a guild event (M32.6)", function()

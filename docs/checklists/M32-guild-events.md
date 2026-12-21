@@ -116,3 +116,34 @@ Same switch as in part 1, on a guild that is on the new engine, with two account
 | 17 | Without the switch (the owner's guild until the release) | the page *Events* of Raid, its row in the Action Center and `/accord events` work as before |
 
 **At the end**: cancel what is left, as in part 1.
+
+## 5. The attendance (M32.8)
+
+Same switch as in part 1, on a guild that is on the new engine, with an officer, a second officer if there is one, and a member. **The attendance that you confirm is a real one**, kept for 180 days among the officers: use an event of a real evening.
+
+**First, the measure B-O of [SPEC-29](../specs/SPEC-29-sync-engine.md): does `OFFICER` reach officers only?** Do it before anything is confirmed. It needs three characters online on three clients: an officer who sends, another officer, and a **member** whose rank may not read the officers' chat.
+
+| | Do | Look at |
+|---|---|---|
+| 1 | On the member and on the second officer: `/run local f=CreateFrame("Frame") C_ChatInfo.RegisterAddonMessagePrefix("ACCBO") f:RegisterEvent("CHAT_MSG_ADDON") f:SetScript("OnEvent",function(_,_,p,t,d) if p=="ACCBO" then print("B-O",d,t) end end)` | nothing yet |
+| 2 | On the first officer: `/run C_ChatInfo.SendAddonMessage("ACCBO","test","OFFICER")` | the second officer sees *B-O OFFICER test*; **the member sees nothing** |
+| 3 | The same from the member | nobody sees it, or the game says that it cannot be sent |
+
+If the member sees it, **stop here**: the attendance must not be used, and SPEC-29 ENG-R3 says what changes. Two minutes; the lines go with a `/reload`.
+
+| | Do | Look at |
+|---|---|---|
+| 1 | *Officers*, category *Members* | *Attendance*, with its icon, after *Timeline*; not there for a member, nor for a rank that was only chosen for the events |
+| 2 | During a real raid of an official event, **outside of a fight**: *Read my raid* | the question says how many of the players with a place it found; compare it with the raid. *Leave the list* changes nothing |
+| 3 | The same **inside the instance**, and once right after a boss | the same numbers. If it says *Names that the game does not show now*, write how many and where |
+| 4 | *Use it* | present, late, *stood in* for who had no place, *did not come* with the warning sign for who is missing. A player who came with another character is one row |
+| 5 | Rest the mouse on the five icons and on a name | the name and the meaning of each; answer, place, why |
+| 6 | Click other icons, the same icon twice; then *Drop your changes* | the count beside changes; twice: the player is out; then all as before |
+| 7 | In *Name and number*: the beginning of a name and 5, Enter | what Enter will do is written beside it, the row is marked, the field is ready for the next name |
+| 8 | *Confirm the attendance* | *Confirmed*; the second officer sees it within a minute, with *Confirmed by ...* |
+| 9 | The member: *Schedule*, the card, the *Action Center*, `/accord debug` | no word of the attendance; *Over* for the event; `eventlog 0` or no such line |
+| 10 | The day after, from the second officer: change one player and confirm | the change on both, with the name of the second one |
+| 11 | *Players*, a click on the headers, *Export* | the numbers of the evenings; the box with names and numbers |
+| 12 | An official raid with FDCP as the source | the place is the one of FDCP's night; FDCP's own attendance and credits are as before |
+| 13 | The guild window (narrow), the themes, your language | nothing cut, the icons not over the names |
+| 14 | An evening with 40 names | no slow frame at a click |

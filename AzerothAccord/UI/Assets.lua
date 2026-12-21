@@ -97,7 +97,9 @@ Assets.glyphs = {
 	"lock_open",
 	"difference", "key",
 	-- what a member plays with, in the Roster's Addon column
-	"sports_esports", "mouse" }
+	"sports_esports", "mouse",
+	-- the attendance of the guild events (M32.8)
+	"fact_check", "swap_horiz" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
@@ -121,7 +123,8 @@ Assets.filledGlyphs = {
 	"show_chart",
 	"security",
 	"difference", "key",
-	"sports_esports", "mouse" }
+	"sports_esports", "mouse",
+	"fact_check" }
 -- Accord's name of an icon -> the glyph that draws it. A glyph's own name works too ("home", "groups").
 Assets.iconNames = {
 	chevron = "chevron_right", check = "check", cross = "close", dashed = "south_east", skull = "skull",
@@ -301,7 +304,7 @@ Assets.ACTIONS = {
 	-- the quick actions of the Action Center (issue #490) say what their page's button says
 	{ "person_check", "GRP_ACCEPT ORD_DO_ACCEPT" },
 	{ "done_all", "ORD_DO_HANDED" },
-	{ "check", "ORD_DO_RECEIVED AUC_DO_CONFIRM REV_KEEP REV_ACCEPT KEY_USE" },
+	{ "check", "ORD_DO_RECEIVED AUC_DO_CONFIRM REV_KEEP REV_ACCEPT KEY_USE EVA_CONFIRM" },
 	{ "gavel", "AUC_DO_SELL" },
 	{ "ballot", "ACT_OPEN_POLL" },
 	{ "check", "OPS_MARK_DONE SANTA_MARK TRI_PASSED SEASON_SAVE BANKREQ_APPROVE APP_SEND" },
@@ -338,7 +341,7 @@ Assets.ACTIONS = {
 	{ "flag", "GOAL_CREATE" },
 	{ "heart", "KUDOS_LIKE" },
 	{ "group_eye", "QUESTS_FIND_GROUP" },
-	{ "refresh", "TIERS_RESET COLUMNS_RESET SET_TOAST_RESET SET_RESTORE GRP_UPDATE DISC_F_RESET APP_SEND_AGAIN ROSTER_CLEAR PAGE_REFRESH FOREIGN_AGAIN EVL_RESTORE" },
+	{ "refresh", "TIERS_RESET COLUMNS_RESET SET_TOAST_RESET SET_RESTORE GRP_UPDATE DISC_F_RESET APP_SEND_AGAIN ROSTER_CLEAR PAGE_REFRESH FOREIGN_AGAIN EVL_RESTORE EVA_RESTORE" },
 	{ "person_search", "DISC_ASK_TARGET APP_ASK_NOW" },
 	{ "download", "DISC_LOAD_FULL" },
 	{ "eye", "HANDBOOK_PREVIEW OPS_REVIEW MYCH_SHOW MYCH_SHOW_HIDDEN" },
@@ -347,6 +350,7 @@ Assets.ACTIONS = {
 	{ "block", "BL_ADD" },
 	{ "history", "HANDBOOK_REVISIONS" },
 	{ "tune", "INA_TIERS LVL_OPTIONS" },
+	{ "fact_check", "OFF_PAGE_ATTENDANCE" },   -- the button of an event's card (M32.8)
 	{ "users", "HANDBOOK_WRITERS NEWS_WRITERS EVT_RANKS EVL_TITLE" },
 	{ "calendar", "LINEUP_WRITE RH_PUSH" },
 	{ "book", "RAID_LOOT_PAGE CAT_BUTTON RV_CAT_ALL" },

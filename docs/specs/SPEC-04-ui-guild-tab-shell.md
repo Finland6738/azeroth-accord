@@ -206,7 +206,7 @@ opens the first time (for Officers *To review* or *Queue*, today *To review* or 
 | Community | Guild life | Handbook `handbook`, Polls `polls`, Kudos `kudos`, Legacy `legacy`, Sightings `rares` | 8 |
 | | Games | Bingo `bingo`, Quiz `quiz`, Secret Santa `santa` | |
 | Officers | Open work | To review `officers:toreview` (new engine), Queue `officers:queue` | 8 (9 with the new engine), then 11 |
-| | Members | Inactive `officers:inactive`, Timeline `officers:timeline`, Security `officers:security`, Account links `officers:accounts` (#520, [SPEC-05 §7](SPEC-05-roster-alts-contacts.md#7-account-links-to-check-520)). *With the guild events: Attendance, Warnings* | |
+| | Members | Inactive `officers:inactive`, Timeline `officers:timeline`, Security `officers:security`, Account links `officers:accounts` (#520, [SPEC-05 §7](SPEC-05-roster-alts-contacts.md#7-account-links-to-check-520)). *With the guild events, only while the switch `schedule` is on: Attendance `officers:attendance` after Timeline (M32.8); Warnings with M32.9* | |
 | | Recruitment | Applications `officers:applications`, Trials `officers:trials`, Public profile `officers:profile` | |
 | Settings | none | General `settings:settings`, What I share `settings:share`, Key `settings:key`, Officers' keys `settings:officerkeys` and Bring over `settings:changeover` (new engine), Community `settings:community`, Info `settings:info` | 4 to 7 |
 | Guilds (no guild) | none | Discover `discover`, Discovered guilds `discovered`, My applications `applications` | 3 |

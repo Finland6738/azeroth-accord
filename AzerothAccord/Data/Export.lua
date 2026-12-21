@@ -8,6 +8,8 @@
 --             "timeline"  items: { { ev, name }, ... } of OfficersView.TimelineRows
 --             "season"    items: the declarations of the Season view (the rows of Data/Composition.lua)
 --             "event"     items: the rows of RaidHelper:ExportRows, with items.subject = the event's title and date
+--             "attendance" items: the rows of AttendanceModel.Table: numbers for each player (M32.8, SPEC-30 §7.1)
+--             "evening"   items: the rows of AttendanceModel.Model as the page shows them, with items.subject = the event's title and start
 --     format  "csv" | "discord"
 --   Export.Display(text)  the text as the edit box takes it: "|" doubled (EXP-04)
 --
@@ -26,7 +28,7 @@ local type, ipairs, tostring = type, ipairs, tostring
 local floor, max = math.floor, math.max
 local concat = table.concat
 
-Export.KINDS = { "roster", "inactive", "timeline", "season", "event" }
+Export.KINDS = { "roster", "inactive", "timeline", "season", "event", "attendance", "evening" }
 Export.FORMATS = { "csv", "discord" }
 Export.MAX_TEXT = 262144       -- 256 KB, as the backup
 Export.PART_MAX = 1900         -- characters of one Discord part (a message takes 2000)
@@ -41,6 +43,8 @@ Export.CSV = {
 	timeline = { "date_utc", "since_utc", "event", "name", "realm", "from", "to", "observers" },
 	season = { "name", "realm", "class", "role", "ms1", "ms2", "os", "unsure", "note", "declared_date" },
 	event = { "name", "realm", "class", "role", "game_answer", "discord", "lineup" },
+	attendance = { "name", "realm", "class", "evenings", "present", "late", "stood_in", "excused", "did_not_come" },
+	evening = { "name", "realm", "class", "answer", "lineup", "attendance" },
 }
 local SOURCES = { native = "game", shared = "shared", own = "you" }
 
@@ -210,6 +214,29 @@ function RECORDS.event(rows)
 	return out
 end
 
+-- The attendance of the guild events (M32.8): for each player, and of one evening. The words of the CSV are not translated.
+local ATTENDED = { p = "present", l = "late", s = "stood_in", e = "excused", n = "did_not_come" }
+local SAID = { c = "coming", l = "late", t = "tentative", r = "reserve", n = "not coming", w = "withdrawn" }
+
+function RECORDS.attendance(rows)
+	local out = {}
+	for _, r in ipairs(rows) do
+		local name, realm = nameRealm(r.char, nil, r.name)
+		out[#out + 1] = { name = name, realm = realm, class = r.classFile or "", evenings = r.evenings, present = r.p, late = r.l, stood_in = r.s, excused = r.e, did_not_come = r.n }
+	end
+	return out
+end
+
+function RECORDS.evening(rows)
+	local out = {}
+	for _, r in ipairs(rows) do
+		local name, realm = nameRealm(r.char, nil, r.name)
+		out[#out + 1] = { name = name, realm = realm, class = r.classFile or "", answer = r.said and SAID[r.said.a] or "",
+			lineup = r.group and "group " .. r.group or r.had and "place" or (r.wait or r.bench) and "reserve" or "", attendance = ATTENDED[r.state] or "", _row = r }
+	end
+	return out
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- CSV (§6.3)
 ---------------------------------------------------------------------------------------------------------------------
@@ -325,6 +352,21 @@ local DISCORD = {
 		{ "EXPORT_COL_LINEUP", function(r) return r.lineup ~= "" and ns.L["LINEUP_PLACE_" .. r.lineup:upper()] or "" end },
 		{ "EXPORT_COL_GAME", function(r) return r.game_answer ~= "" and ns.L["EVENTS_ANSWER_" .. r.game_answer:upper()] or "" end },
 		{ "EXPORT_COL_DISCORD", function(r) return r.discord ~= "" and ns.L["RH_STATE_" .. r.discord:upper()] or "" end },
+	},
+	attendance = {
+		{ "COL_NAME", function(r) return name(r.name) end },
+		{ "EVA_COL_EVENINGS", function(r) return r.evenings end },
+		{ "EVA_PRESENT", function(r) return r.present end },
+		{ "EVA_LATE", function(r) return r.late end },
+		{ "EVA_STOOD", function(r) return r.stood_in end },
+		{ "EVA_EXCUSED", function(r) return r.excused end },
+		{ "EVA_MISSING", function(r) return r.did_not_come end },
+	},
+	evening = {
+		{ "COL_NAME", function(r) return name(r.name) end },
+		{ "EVA_COL_SAID", function(r) return r._row.saidText end },
+		{ "EVL_TITLE", function(r) return r._row.placeText end },
+		{ "OFF_PAGE_ATTENDANCE", function(r) return r._row.state and ns.L[ns.AttendanceModel.BY[r._row.state].word] or "" end },
 	},
 }
 
