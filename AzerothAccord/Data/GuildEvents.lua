@@ -35,7 +35,7 @@
 --   GuildEvents:Events(), :Event(key), :SignUps(key) -> { character = record }, :Lineup(key)
 --   GuildEvents:Standing(key) -> who has a place, who is on the reserve and why (see "Places" below) | nil, "missing" | "roster"
 --   GuildEvents.Work(event, signs, lineup, world): the same from the records alone; GuildEvents.Closing(event, offset), .State(event, ...)
---   GuildEvents.CanOfficial(), .CanRun(), .CanEdit(key), GuildEvents:SetRanks(indexes, from)
+--   GuildEvents.CanOfficial(), .CanRun(), .CanEdit(key), .Config(), GuildEvents:SetRanks(indexes, from)
 -- Reasons: "off", "demo", "guild", "roster", "player", "authority", "missing", "over", "cancelled", "start", "moved", "full", "signed",
 -- "other", "own", "rank", a field of the form (GE.WrongField), "answer", "note", "lineup", or a reason of Store:Put ("size", ...).
 -- Bus: GUILD_EVENTS_CHANGED().
@@ -286,6 +286,9 @@ local function config()
 	local rec = store():Get("guildcfg", GE.CONFIG_ID)
 	return rec and rec.ranks and GE.ValidRanks(rec) and rec or nil
 end
+
+-- The choice of the ranks, for the dialog: { ranks = { { i, n } }, from = { i, n } or nil } or nil.
+function GE.Config() return config() end
 
 function GE.IsWriter(member)
 	if type(member) ~= "table" then return false end

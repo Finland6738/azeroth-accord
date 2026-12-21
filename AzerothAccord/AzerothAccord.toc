@@ -352,6 +352,9 @@ UI\Blacklist.lua
 UI\GuildBlacklist.lua
 UI\Schedule.lua
 UI\ScheduleCard.lua
+UI\ScheduleFormModel.lua
+UI\ScheduleDialogs.lua
+UI\ScheduleForm.lua
 UI\MemberCardMenu.lua
 UI\SettingsModel.lua
 UI\Settings.lua

@@ -3,6 +3,8 @@
 -- unchanged. One block per table, KEY = true, in the order of SPEC-27 §2.
 return {
 itIT = {
+	EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
+	EVTF_MIN = true, EVTF_H = true, EVTF_HMIN = true,   -- M32.5: the same word or unit in this language
 	PRG_COL_RAID = true,   -- #517: "Raid" in Italian too
 	MYCH_COL_IL = true,   -- #504: "iLvl" in this language too
 	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true, REVF_NO = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
@@ -79,6 +81,8 @@ itIT = {
 	GOLDT_DATE = true, GOLDT_TIP_LINE = true, GOLDT_TIP_CHANGE = true,   -- M19.11: "1 dic", "name: gold": placeholders only
 },
 frFR = {
+	EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
+	EVTF_TYPE = true, EVTF_DESC = true, EVTF_MIN = true, EVTF_H = true, EVTF_HMIN = true,   -- M32.5: the same word or unit in this language
 	EVT_PLACES = true,   -- M32.4: "%d places" in French too
 	GBL_COL_NOTES = true, GBL_COL_NOTE = true, GBL_ONE_NOTE = true, GBL_NOTES = true,   -- M33.2: "Notes", "Note", "1 note", "%d notes" in French too
 	PRG_COL_RAID = true, PRG_MODE_RAIDS = true,   -- #517: "Raid", "Raids" in French too
@@ -149,6 +153,7 @@ frFR = {
 	VIEW_KUDOS = true, VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 deDE = {
+	EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
 	EVT_RESERVE = true, EVT_RESERVE_N = true,   -- M32.4: "Reserve" in German too
 	MYCH_COL_IL = true,   -- #504: "iLvl" in this language too
 	MYCH_COL_BANK = true,   -- #514: "Bank" in German too
@@ -223,6 +228,8 @@ deDE = {
 	VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 esES = {
+	EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
+	EVTF_MIN = true, EVTF_H = true, EVTF_HMIN = true,   -- M32.5: the same word or unit in this language
 	MYCH_COL_IL = true,   -- #504: "iLvl" in this language too
 	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true, REVF_NO = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
@@ -267,6 +274,8 @@ esES = {
 	VIEW_BINGO = true, VIEW_BK_BUILDS = true, VIEW_BUILDS = true, VIEW_KUDOS = true, WINDOW_TITLE = true,
 },
 ptBR = {
+	EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
+	EVTF_MIN = true, EVTF_H = true, EVTF_HMIN = true,   -- M32.5: the same word or unit in this language
 	MYCH_COL_IL = true,   -- #504: "iLvl" in this language too
 	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true, REVF_ITEM = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
@@ -349,6 +358,7 @@ ruRU = {
 	THEME_NEBULA = true, TL_LINE = true, TRI_NOTE_LINE = true, WINDOW_TITLE = true,
 },
 koKR = {
+	EVTF_DAY_FORMAT = true, EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
 	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
 	DATE_FORMAT = true,   -- #489: year-month-day, the order of the language too
@@ -384,6 +394,7 @@ koKR = {
 	THEME_AURORA = true, THEME_NEBULA = true, TL_LINE = true, TRI_NOTE_LINE = true, WINDOW_TITLE = true,
 },
 zhCN = {
+	EVTF_DAY_FORMAT = true, EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
 	DATE_FORMAT = true,   -- #489: year-month-day, the order of the language too
 	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
 	GPAGE_KIND_PVE = true, GPAGE_KIND_PVP = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English

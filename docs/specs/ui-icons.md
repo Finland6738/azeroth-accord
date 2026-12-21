@@ -84,8 +84,8 @@ that it is in the atlas without use.
 | `build` | Builds destination and build kits | `nav.build`, `notice.buildkit`, `page.build` |
 | `calendar_add_on` | Create an event | `action.EVENTS_CREATE` |
 | `calendar_month` | Calendar, events, dates; the Events destination of the rail (id `groups`, owner, 2026-12-19); the page *Schedule* (M32.4) | `action.LINEUP_WRITE`, `action.RH_PUSH`, `activity.events`, `home.events`, `nav.groups`, `page.events`, `page.schedule`, `profile.activity` |
-| `campaign` | Announcements, asking the whole guild, publishing; in *Find a guild* a guild that came from the realm catalogue, with the word *Catalogue* (M24.5); the button of the Info page that shows the news of the releases again (#753) | `action.RECRUIT_BUTTON`, `action.RN_SHOW`, `action.SHOP_ASK_GUILD`, `find.catalog`, `notice.news`, `page.news`, `profile.publish` |
-| `cancel` | Cancel a request (of the bank); withdraw an application, and the *Withdrawn* state (M22.2); take a key back (M30.4); take a note back from the guild's blacklist (M33.2) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL`, `action.GBL_TAKE_BACK`, `action.KEY_TAKE_BACK` |
+| `campaign` | Announcements, asking the whole guild, publishing; in *Find a guild* a guild that came from the realm catalogue, with the word *Catalogue* (M24.5); the button of the Info page that shows the news of the releases again (#753) (*Publish* a guild event, M32.5) | `action.EVTF_PUBLISH`, `action.RECRUIT_BUTTON`, `action.RN_SHOW`, `action.SHOP_ASK_GUILD`, `find.catalog`, `notice.news`, `page.news`, `profile.publish` |
+| `cancel` | Cancel a request (of the bank); withdraw an application, and the *Withdrawn* state (M22.2); take a key back (M30.4); take a note back from the guild's blacklist (M33.2) (cancel a guild event, with a reason, M32.5) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL`, `action.EVT_CANCEL_EVENT`, `action.GBL_TAKE_BACK`, `action.KEY_TAKE_BACK` |
 | `celebration` | Community; roleplay among the guild's activities (#397) | `activity.roleplay`, `nav.community`, `page.settings:community` |
 | `chat` | Whisper, write to someone; whisper the candidate from the officers' table (M22.3) | `action.APPDESK_REPLY_SEND`, `action.APPDESK_WHISPER`, `action.NEW_WHISPER` |
 | `check` | Done, approve, confirm a choice; tick; Security's *Cleared* light, verified or lawful (M21.5); sends the confirmed application (M22.2); *Keep this one* and *Accept the change* in *To review* (M30.4) | `action.APP_SEND`, `action.AUC_DO_CONFIRM`, `action.BANKREQ_APPROVE`, `action.KEY_USE`, `action.OPS_MARK_DONE`, `action.ORD_DO_RECEIVED`, `action.REV_ACCEPT`, `action.REV_KEEP`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `cue.ok` |
@@ -96,11 +96,11 @@ that it is in the atlas without use.
 | `close_fullscreen` | Put back in the window (opposite of Detach) | `action.POP_IN` |
 | `construction` | Professions, everywhere | `activity.professions`, `card.professions`, `diary.profmax`, `groupkind.prof`, `legacy.prof`, `nav.professions` |
 | `contacts` | The member's contacts | `card.contacts` |
-| `content_copy` | Copy | `action.KEY_ADDRESS` |
+| `content_copy` | Copy (an event is duplicated for another week, M32.5) | `action.EVT_DUPLICATE`, `action.KEY_ADDRESS` |
 | `crown` | Legacy records, rare elite | `community.legacy`, `legacy.ach`, `notice.legacy`, `page.legacy`, `rares.rareelite` |
 | `dangerous` | Security's *Mean* light: octagon with a cross (M21.5) | — |
 | `database` | Saved data (Settings); a record that is only on this computer (M30.4) | `state.here` |
-| `delete` | Delete a content item (announcements, builds, pages, quizzes…); an officer takes a note off the guild's blacklist, and *Taken off* (M33.3) | `action.BUILDS_REMOVE`, `action.CW_REMOVE`, `action.DISC_REMOVE`, `action.GBL_TAKE_OFF`, `action.GPED_LOGO_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SEC_CLEAR_LABEL`, `action.TODO_REMOVE` |
+| `delete` | Delete a content item (announcements, builds, pages, quizzes…); an officer takes a note off the guild's blacklist, and *Taken off* (M33.3) (a guild event without sign-ups, M32.5) | `action.BUILDS_REMOVE`, `action.CW_REMOVE`, `action.DISC_REMOVE`, `action.EVT_DELETE`, `action.GBL_TAKE_OFF`, `action.GPED_LOGO_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SEC_CLEAR_LABEL`, `action.TODO_REMOVE` |
 | `delete_sweep` | Clear all notices | `action.NOTICE_CLEAR` |
 | `difference` | Two versions of one record, and the officers' page *To review* that chooses between them (new sync engine, M30.4) | `page.officers:toreview`, `state.conflict` |
 | `diamond` | Gem; an epic item in Personal's *Diary* (M19.13); collecting among the guild's activities (#397) | `activity.collecting`, `diary.epic` |
@@ -108,7 +108,7 @@ that it is in the atlas without use.
 | `download` | Update available; *Load full profile*: downloads the whole profile of a catalogue guild, with the logo (M24.5) | `action.DISC_LOAD_FULL`, `notice.update` |
 | `dragon` | Raid, everywhere (our own drawing) | `activity.raids`, `buildctx.raid`, `diary.boss`, `groupkind.raid`, `legacy.boss`, `nav.raid`, `page.raid`, `profile.raids`, `progress.raids` |
 | `eco` | Bank rank: sprout (BANK-28) | — |
-| `edit` | Edit | `action.BL_EDIT`, `action.BUILDS_EDIT`, `action.GOAL_EDIT`, `action.HANDBOOK_EDIT`, `action.LEGACY_EDIT`, `action.LOOT_CHANGE`, `action.MEN_EDIT`, `action.NEWS_EDIT`, `action.RALLY_CHANGE`, `action.SANTA_EDIT`, `action.TODO_EDIT`, `action.TRI_NOTE_WRITE` |
+| `edit` | Edit (a guild event; a new day or start moves it, M32.5) | `action.BL_EDIT`, `action.BUILDS_EDIT`, `action.EVT_EDIT`, `action.GOAL_EDIT`, `action.HANDBOOK_EDIT`, `action.LEGACY_EDIT`, `action.LOOT_CHANGE`, `action.MEN_EDIT`, `action.NEWS_EDIT`, `action.RALLY_CHANGE`, `action.SANTA_EDIT`, `action.TODO_EDIT`, `action.TRI_NOTE_WRITE` |
 | `edit_note` | Public note changed in the Timeline (#376) | `timeline.note` |
 | `emoji_events` | Season, competitive | `groupstyle.c`, `page.season` |
 | `error` | Error, high urgency | `tone.err`, `urgency.3` |
@@ -126,8 +126,8 @@ that it is in the atlas without use.
 | `forum` | Social, contacts, messages; the ready-made reply to the candidate (M22.3) | `action.APPDESK_REPLY`, `activity.social`, `card.social`, `notice.words`, `profile.contact`, `repmode.social` |
 | `gavel` | Auctions | `action.AUC_DO_SELL`, `action.AUC_START_BUTTON`, `notice.auctions` |
 | `grid_view` | Bingo | `bankmode.tabs`, `community.bingo`, `notice.bingo`, `page.bingo` |
-| `group` | A group, people; a member's run (M32.4) | `action.HANDBOOK_WRITERS`, `action.NEWS_WRITERS`, `card.account`, `event.run`, `page.groups:mine`, `quests.group` |
-| `group_add` | Publish a group, recruit; invite the candidate to the guild (M22.3); joined the guild in the Timeline (#376) | `action.APPDESK_INVITE`, `page.groups:form`, `profile.recruitment`, `timeline.joined` |
+| `group` | A group, people; a member's run (M32.4) (who creates guild events, M32.5) | `action.EVT_RANKS`, `action.HANDBOOK_WRITERS`, `action.NEWS_WRITERS`, `card.account`, `event.run`, `page.groups:mine`, `quests.group` |
+| `group_add` | Publish a group, recruit; invite the candidate to the guild (M22.3); joined the guild in the Timeline (#376) (*Make the group* of a member run, M32.5) | `action.APPDESK_INVITE`, `action.EVT_MAKE_GROUP`, `page.groups:form`, `profile.recruitment`, `timeline.joined` |
 | `group_eye` | Group finder, find a group | `action.QUESTS_FIND_GROUP`, `notice.groups`, `page.groups:list` |
 | `group_remove` | Close a group, a group that has left; left the guild in the Timeline (#376) | `timeline.left` |
 | `groups` | Guild; without a guild, the Guilds destination (the discovered guilds, Q173): since #529 the rail draws the Guild Finder illustration there (§5) and the glyph stays only as the place of the badge; a player of the guild's blacklist who is *In the guild now* (officers, M33.3) | `nav.guild`, `nav.guilds` |
@@ -149,8 +149,8 @@ that it is in the atlas without use.
 | `list_alt` | Recipe catalogue | `page.professions` |
 | `local_cafe` | Relaxed group | `groupstyle.r` |
 | `location_on` | Rallies, place | `action.RALLY_CALL`, `notice.rally`, `page.rallies`, `questchip.byZone` |
-| `lock` | Locked; a saved raid lockout in the reminders (M19.14); the professions tracker with its position locked (#419); **only you see it**: a blacklist entry that is not shared with the guild, and the button *Only for me* (M33.2) | `action.BL_ONLY_ME`, `blacklist.private`, `reminder.lockout` |
-| `lock_open` | Unlocked: the professions tracker can be moved (#419) | — |
+| `lock` | Locked; a saved raid lockout in the reminders (M19.14); the professions tracker with its position locked (#419); **only you see it**: a blacklist entry that is not shared with the guild, and the button *Only for me* (M33.2) (close the sign-ups of a guild event by hand, M32.5) | `action.BL_ONLY_ME`, `action.EVT_CLOSE_SIGNUPS`, `blacklist.private`, `reminder.lockout` |
+| `lock_open` | Unlocked: the professions tracker can be moved (#419) (open the sign-ups of a guild event again, M32.5) | `action.EVT_REOPEN` |
 | `manage_search` | Scan the prices | `action.SHOP_SCAN` |
 | `medical_services` | Healer role (always filled; outlined only for a free slot in the colour-vision modes, ui-style §9.10) | `role.healer` |
 | `menu_book` | Handbook, catalogue, pages to read | `action.CAT_BUTTON`, `action.RAID_LOOT_PAGE`, `action.RV_CAT_ALL`, `card.onotes`, `groupkind.quest`, `home.recipes`, `notice.handbook`, `page.handbook` |

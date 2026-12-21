@@ -701,7 +701,9 @@ end
 function View:Compose(kind, act, levels)
 	if not enabled() then return false end
 	local values = model().Defaults(kind)
-	values.act = ns.Groups.CleanText(act, ns.Groups.MAX_ACT)
+	-- an instance of the table is its mapID (a guild event, SPEC-30 §9.8); any other activity is a text
+	if type(act) == "number" and ns.GroupActivities:Get(act) then values.act = act
+	else values.act = ns.Groups.CleanText(act, ns.Groups.MAX_ACT) end
 	if type(levels) == "table" and levels.min and levels.max then
 		values.min, values.max, values.levels = tostring(levels.min), tostring(levels.max), true
 	end

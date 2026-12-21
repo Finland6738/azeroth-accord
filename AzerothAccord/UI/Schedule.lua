@@ -4,6 +4,8 @@
 -- One table of official events and members' runs: type, event, where, when, organiser, signed up, you, state. Every column sorts. Filters: All,
 -- Official, Member runs; Upcoming, Past (the ten days that are kept); Only mine (answered or created by this account). The search finds a
 -- title, a place or an organiser. On top, *Your next event*. A click on a row opens its card (UI/ScheduleCard.lua) in place of the list.
+-- At the end of that row: *Create event* (who may make an official event or a run) and, for officers, the choice of the ranks (UI/ScheduleForm.lua,
+-- UI/ScheduleDialogs.lua; M32.5). The form takes the place of the list and the card while it is open.
 -- Under FULL points the table leaves out where and organiser, and in a narrow page (the panel of the guild window, or under NARROW points)
 -- the word of the type too: the row's tooltip says them.
 --
@@ -250,7 +252,7 @@ end
 function View:Refresh()
 	if not self:Shown() then return end
 	self:Draw()
-	if not self.key then self:Count() end
+	if not self.key and not ns.ScheduleForm.draft then self:Count() end
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -261,7 +263,7 @@ function View:SetTime(id) self.time, self.message = id, nil self:Draw() end
 function View:SetOnlyMine(on) self.mine, self.message = on == true, nil self:Draw() end
 function View:SetSearch(text)
 	text = type(text) == "string" and text or ""
-	if text == self.search then return end
+	if text == self.search or ns.ScheduleForm.draft then return end   -- a form that is open keeps what was written
 	self.search = text
 	if self.key and text ~= "" then return self:ShowList() end   -- the field searches the list
 	self:Draw()
@@ -408,6 +410,11 @@ function View.Build(f)
 		function(id) if View.time ~= id then View:SetTime(id) end end)
 	f.only = Widgets.Chip(main, { text = L["EVT_MINE"], style = "chip", onClick = function() View:SetOnlyMine(not View.mine) end })
 	Widgets.Tooltip.Attach(f.only, function() return { L["EVT_MINE"], { text = L["EVT_MINE_TIP"], token = "text-2" } } end, "BOTTOM")
+	f.create = Widgets.Button(main, { icon = ns.Assets.ActionIcon("EVENTS_CREATE"), text = L["EVENTS_CREATE"], style = "filled", dense = true,
+		onClick = function() ns.ScheduleForm:Open({ mode = "new" }) end })
+	f.ranks = Widgets.IconButton(main, { icon = ns.Assets.ActionIcon("EVT_RANKS"), dense = true,
+		tooltip = function() return { L["EVT_RANKS"], { text = L["EVT_RANKS_TIP"], token = "text-2" } } end,
+		onClick = function() ns.ScheduleDialogs:Ranks() end })
 	f.kinds:Select(View.kind)
 	f.times:Select(View.time)
 	f.form = formOf(f:GetWidth())
@@ -458,7 +465,14 @@ end
 function View:Draw()
 	local f = self.frame
 	if not (f and f.foot and self:Shown()) then return end   -- f.foot: the page is built
-	local Card = ns.ScheduleCard
+	local Card, Form = ns.ScheduleCard, ns.ScheduleForm
+	if Form.draft then   -- what is being written takes the place of the list and the card
+		f.list:SetShown(false)
+		if Card.frame then Card.frame:SetShown(false) end
+		Form:Draw(f)
+		return
+	end
+	if Form.frame then Form.frame:SetShown(false) end
 	if self.key and not Card:Draw(f, self.key) then   -- it was deleted, or its ten days are over
 		self.key, self.message = nil, { text = L["EVT_GONE"], token = "warn" }
 	end
@@ -475,7 +489,13 @@ function View:Draw()
 	f.main:SetPoint("TOPLEFT", f.list, "TOPLEFT", 0, -drawNext(f.next, View.Next(all)))
 	f.main:SetPoint("BOTTOMRIGHT", f.list, "BOTTOMRIGHT", 0, 0)
 	f.only:SetSelected(self.mine)
-	local tools = Widgets.Flow(f.main, { f.kinds, f.times, f.only }, width - 2 * View.PAD, 32, 8, View.PAD, View.PAD)
+	local items = { f.kinds, f.times, f.only }
+	local FM = ns.ScheduleFormModel
+	f.ranks:SetShown(FM.CanChooseRanks())
+	f.create:SetShown(FM.CanCreate())
+	if f.ranks:IsShown() then items[#items + 1] = f.ranks end
+	if f.create:IsShown() then items[#items + 1] = f.create end
+	local tools = Widgets.Flow(f.main, items, width - 2 * View.PAD, 32, 8, View.PAD, View.PAD)
 	f.table:ClearAllPoints()
 	f.table:SetPoint("TOPLEFT", f.main, "TOPLEFT", View.PAD, -(View.PAD + tools + 10))
 	f.table:SetPoint("BOTTOMRIGHT", f.main, "BOTTOMRIGHT", -View.PAD, 34)
@@ -505,6 +525,7 @@ if ns.addon then
 		ns.Bus:On("SYNC_RECEIVED", function() if View.rows and #View.rows == 0 then View:Changed() end end)   -- the page may say that it is loading
 		ns.Bus:On("GUILD_CHANGED", function()
 			View.key, View.message, View.standings, View.since = nil, nil, {}, nil
+			ns.ScheduleForm.draft, ns.ScheduleForm.from = nil, nil   -- another guild: what was written is not for it
 			View:Changed()
 		end)
 	end

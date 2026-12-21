@@ -7,9 +7,11 @@
 --
 -- Everything is what GuildEvents:Standing says: this page decides nothing about places. Character and role are chosen already (EVT-26): MS1 of the
 -- season, MS2 when the places of MS1's role are taken, else the class. What the player is writing (the draft) stays when the data change. Only
--- Save sends, one record. The line-up, creating and changing come with later steps.
+-- Save sends, one record. Over the cards, for who may change the event (M32.5): icons with their tooltip: edit (a new day or start moves it,
+-- EVT-17, EVT-18), duplicate, close the sign-ups or open them again, make the group (a member run), cancel with a reason, delete (only without
+-- sign-ups, EVT-19). What cannot be taken back asks first (UI/ScheduleDialogs.lua). The line-up comes with a later step.
 --   Card.Model(key) -> what the card shows; .People(model) -> its lists; .Facts(model); .Status(model); .Hint(model, draft); .Propose(char, standing)
---   Card:Begin() forgets the draft; :Draw(page, key) -> false when there is no such event; :Pick(answer), :SetChar(guid), :SetSpec(id), :SetNote(text), :Save()
+--   Card.Actions(model) -> the icons; Card:Do(id); Card:Begin() forgets the draft; :Draw(page, key) -> false when there is no such event; :Pick(answer), :SetChar(guid), :SetSpec(id), :SetNote(text), :Save()
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Card = {}
@@ -94,8 +96,9 @@ function Card.Model(key)
 	local e = V.Enabled() and GE():Event(key)
 	if not e then return nil end
 	local st = GE():Standing(key)
+	local can, as = GE().CanEdit(key)
 	local m = { key = key, x = GE().Key(e.id), e = e, st = st, loading = st == nil, state = V.State(e, st), mine = V.Mine(st), chars = V.OwnChars(),
-		canEdit = GE().CanEdit(key) == true }
+		canEdit = can == true, asOfficer = as == true }
 	m.ends = m.state ~= "over" and m.state ~= "cancelled"
 	return m
 end
@@ -263,7 +266,55 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The own answer
 ---------------------------------------------------------------------------------------------------------------------
-function Card:Begin() self.draft, self.said, self.part = nil, nil, "event" end
+function Card:Begin() self.draft, self.said, self.part, self.done = nil, nil, "event", nil end
+
+---------------------------------------------------------------------------------------------------------------------
+-- What can be done with the event (M32.5)
+---------------------------------------------------------------------------------------------------------------------
+Card.ACTION_KEYS = { edit = "EVT_EDIT", duplicate = "EVT_DUPLICATE", close = "EVT_CLOSE_SIGNUPS", open = "EVT_REOPEN", group = "EVT_MAKE_GROUP",
+	cancel = "EVT_CANCEL_EVENT", delete = "EVT_DELETE" }
+Card.ACTION_ORDER = { "edit", "duplicate", "close", "open", "group", "cancel", "delete" }
+Card.STRIP = 36           -- the row of the icons, when there is one
+
+function Card.Actions(m) return ns.ScheduleFormModel.Actions(m) end
+
+function Card:Do(id)
+	local m, FM = self.model, ns.ScheduleFormModel
+	if not (m and FM) then return false end
+	local function say(text, token)
+		self.done = { text = text, token = token or "ok" }
+		V:Draw()
+	end
+	if id == "edit" or id == "duplicate" then
+		local ok, why = ns.ScheduleForm:Open({ mode = id, key = m.key })
+		if not ok then say(FM.Text(why), "warn") end
+		return ok
+	elseif id == "close" or id == "open" then
+		local rec, why = GE():Close(m.key, id == "close")
+		if rec then say(L[id == "close" and "EVT_CLOSED_DONE" or "EVT_OPENED_DONE"]) else say(FM.Text(why), "warn") end
+		return rec ~= nil
+	elseif id == "group" then
+		local ok = FM.MakeGroup(m.key)
+		if not ok then say(L["EVT_ERR_OTHER"], "warn") end
+		return ok
+	elseif id == "cancel" then   -- the reason is for the people who signed up; it cannot be taken back
+		return ns.ScheduleDialogs:Ask({ title = L["EVTF_ASK_CANCEL"], text = L["EVTF_ASK_CANCEL_TEXT"], confirm = L["EVT_CANCEL_EVENT"],
+			field = { label = L["EVTF_REASON"], max = GE().REASON_MAX }, onConfirm = function(text)
+				local rec, why = GE():Cancel(m.key, (text:gsub("^%s+", ""):gsub("%s+$", "")))
+				if not rec then return (FM.Text(why)) end
+				say(L["EVTF_CANCELLED_DONE"])
+			end })
+	elseif id == "delete" then
+		return ns.ScheduleDialogs:Ask({ title = L["EVTF_ASK_DELETE"], text = L["EVTF_ASK_DELETE_TEXT"], confirm = L["EVT_DELETE"], onConfirm = function()
+			local rec, why = GE():Delete(m.key)
+			if not rec then return (FM.Text(why)) end
+			V:ShowList()
+			V.message = { text = L["EVTF_DELETED_DONE"], token = "ok" }
+			V:Draw()
+		end })
+	end
+	return false
+end
 
 -- What the form shows while the player has written nothing: the saved answer, or the proposal.
 local function fresh(m, guid)
@@ -363,6 +414,8 @@ local function scroller(parent)
 	end
 	return c
 end
+
+Card.Scroller = scroller
 
 local function buildInfo(f)
 	local c = scroller(f)
@@ -654,7 +707,56 @@ local function build(page)
 	buildInfo(f)
 	buildPeople(f)
 	buildForm(f)
+	-- over the cards, for who may change the event: one icon for each action, the tooltip says it (a choice in a row is never a long button)
+	f.strip = CreateFrame("Frame", nil, f)
+	f.strip:SetHeight(Card.STRIP)
+	f.act = {}
+	for _, id in ipairs(Card.ACTION_ORDER) do
+		local b = Widgets.IconButton(f.strip, { icon = ns.Assets.ActionIcon(Card.ACTION_KEYS[id]), dense = true, onClick = function() Card:Do(id) end })
+		if b.SetMotionScriptsWhileDisabled then b:SetMotionScriptsWhileDisabled(true) end   -- off: the reason under the mouse
+		Widgets.Tooltip.Attach(b, function(self)
+			local a = self.action
+			if not a then return nil end
+			local out = { a.label }
+			if a.tip then out[#out + 1] = { text = a.tip, token = "text-2" } end
+			if not a.enabled and a.why then out[#out + 1] = { text = a.why, token = "warn" } end
+			return out
+		end, "BOTTOM")
+		b.id, f.act[id] = id, b
+	end
+	f.done = line(f.strip, "Small", "text-2")
 	return f
+end
+
+-- The icons that this player has for this event, left to right; the word of what was done after them. Returns the room the row takes.
+local function drawStrip(f, m, width)
+	local actions, by = Card.Actions(m), {}
+	for _, a in ipairs(actions) do by[a.id] = a end
+	local shown = #actions > 0 or Card.done ~= nil
+	f.strip:SetShown(shown)
+	if not shown then return 0 end
+	f.strip:ClearAllPoints()
+	f.strip:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(Card.HEAD - 4))
+	f.strip:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(Card.HEAD - 4))
+	local x = 0
+	for _, id in ipairs(Card.ACTION_ORDER) do
+		local b, a = f.act[id], by[id]
+		b.action = a
+		b:SetShown(a ~= nil)
+		if a then
+			b:ClearAllPoints()
+			b:SetPoint("LEFT", f.strip, "LEFT", x, 0)
+			b:SetEnabled(a.enabled)
+			x = x + 36
+		end
+	end
+	local said = Card.done
+	f.done:SetShown(said ~= nil)
+	f.done:ClearAllPoints()
+	f.done:SetPoint("LEFT", f.strip, "LEFT", x + 8, 0)
+	f.done:SetPoint("RIGHT", f.strip, "RIGHT", 0, 0)
+	Widgets.Say(f.done, said and said.text or "", said and said.token or "text-2")
+	return Card.STRIP
 end
 
 -- Draws the card of the event `key` on the page; false when there is no such event any more.
@@ -673,16 +775,17 @@ function Card:Draw(page, key)
 	f.form:SetHeight(foot)
 	f.parts:SetShown(narrow)
 	f.parts:Select(self.part)
+	local top = Card.HEAD + drawStrip(f, m, width)
 	f.info:SetShown(not narrow or self.part == "event")
 	f.people:SetShown(not narrow or self.part == "people")
 	local infoWidth = narrow and width or Card.INFO_WIDTH
 	f.info:ClearAllPoints()
-	f.info:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -Card.HEAD)
+	f.info:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -top)
 	f.info:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, foot + V.GAP)
 	f.info:SetWidth(infoWidth)
 	local x = narrow and 0 or infoWidth + V.GAP
 	f.people:ClearAllPoints()
-	f.people:SetPoint("TOPLEFT", f, "TOPLEFT", x, -Card.HEAD)
+	f.people:SetPoint("TOPLEFT", f, "TOPLEFT", x, -top)
 	f.people:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, foot + V.GAP)
 	if f.info:IsShown() then drawInfo(f.info, m, infoWidth) end
 	if f.people:IsShown() then drawPeople(f.people, m, width - x) end

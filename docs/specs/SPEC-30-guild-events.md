@@ -510,7 +510,7 @@ A table that can be sorted by every column: type, event, where, when, organiser,
 - **Opening the page sends nothing**: the set is always in sync, so the page is not in `Shell.PAGE_SETS`.
 - *Loading the guild's events*: until the guild's file and the roster are here, and on an empty page for one minute at most when others are online and nothing of theirs has come yet.
 - `/accord schedule` opens it. `/accord events` still opens the old page, until M32.7. *To review* and the line at the foot of a page name *Schedule* for this set.
-- No button *Create event* yet (M32.5).
+- *Create event* and the choice of the ranks are at the end of the filters' row (M32.5, below).
 
 ### 9.3 The card
 
@@ -525,6 +525,7 @@ Left: what it is. Right: the sign-ups by role with class colour and specialisati
 - **EVT-24**: with another character chosen the line asks *You answered with X. Change to Y?*, and the button says *Change*.
 - Save is off, with the reason under the mouse, until an answer is chosen and when nothing changed. What the player is writing stays when the data change. The label of the note says that the guild reads it.
 - *Line-up* and FDCP's line of §10.1 come with M32.6, *Attendance* with M32.8.
+- **The icons over the cards, for who may change the event (M32.5).** Edit, duplicate, close the sign-ups or open them again, make the group, cancel, delete: one icon for each, the tooltip says what it does, and an icon that is off says why (*Somebody has signed up: cancel it instead*). They are in `ScheduleFormModel.Actions(model)`; the page only draws them. What cannot be taken back asks first (below).
 
 ### 9.4 Three flows
 
@@ -571,6 +572,17 @@ Everything is in Accord's own style ([ui-style](ui-style.md)); nothing is copied
 | call the guild in the next two hours | Rallies | quick, gone by itself |
 
 The form refuses a start in less than 30 minutes and offers the group finder. At the start of a member run, *Make the group* opens the group finder's form with activity, size and level filled in.
+
+**As built (M32.5, `UI/ScheduleFormModel.lua`, `UI/ScheduleForm.lua`, `UI/ScheduleDialogs.lua`).** What the lines above leave open:
+
+- **The form** takes the place of the list and the card, with three cards: *What* (title, type, activity, where, handbook pages, description), *When* (day `YYYY-MM-DD`, start `HH:MM` in realm time, how long, when the sign-ups close) and *Who* (places, level, who can sign up, places for each role, *Reserve list* or *Close* when it is full, *What members see*). In the narrow panel of the guild window, or under 760 points, they stand one under the other. *Type* is a choice only for who may make both kinds; a member makes runs and nothing else. *Create event* is the last of the filters' row, the choice of the ranks (officers) the one before it.
+- **The limits are the data module's.** The form turns what was typed into the form of a record, asks `GE.WrongField`, and a refusal of `GE:Create` or `GE:Change` is written in words next to its field (the first wrong field; *the first try* shows it, and it goes when it is mended). Nothing of it is a second set of rules: the hints take the numbers from the module's constants. A reason that no field owns (*60 official events*, *3 runs*) is at the foot. A start less than 30 minutes ahead says so, and offers *Make the group*.
+- **Where, places, level.** For a raid or a dungeon the place is chosen from the game's table (or *Another place...*, a text of up to 40 characters); the places and the level come from the instance, and for an official raid the places and the four roles come from the guild's target composition, **until the player writes their own**. What the player typed is the draft: it stays when the guild's data change and when a save is refused. Nothing is sent before *Publish* or *Save*.
+- **Changing (EVT-17, EVT-18).** *Edit* opens the form with the event; a new day or start is the move, at most 3 days after the first day (the reason says *For another week, duplicate it*), and the players who signed up are asked if it is still good (M32.4). If somebody else saved a version while this was written, the first *Save* says so and the second one saves. *Duplicate* is a new event a week later with the same content, without sign-ups, by who may make that kind.
+- **Close, open, cancel, delete.** *Close sign-ups* and *Open sign-ups again* are one click: they can be taken back. *Cancel event* asks first, with the reason (up to 100 characters) that the people who signed up read, and *Delete event* asks first and is off with sign-ups, and for an officer on somebody else's run (EVT-19). Leaving the form with something written asks first too.
+- **The dialog of the ranks (EVT-52, Q297)**: rank by rank, kept with its name; the officers' ranks are named and not a choice; a chosen rank that was renamed is shown as such and counts again when it is chosen and saved. One record `events` of `guildcfg`. It is for officers.
+- ***Make the group*** (a member run that is not over): opens the group finder's form with the activity, the instance and the level of the run. It publishes nothing; the leader does, as always.
+- **The word of the reserve** (the owner, 2026-12-21): *Only if needed: the organiser chooses.*
 
 ## 10. FDCP and Raid-Helper
 
@@ -626,7 +638,8 @@ A test is written before the code it checks, with the number of the requirement 
 | `test_events_log` | attendance prepared, confirmed, changed; nothing of it on `GUILD` or on a member's computer; a warning taken back stays; the counter over several characters, its end, the repair |
 | `test_events_unknown_set` (written, M32.1) | §6.5: an older client keeps the list, gets everything else, and its own lists stay equal to the others'; its update, the way back, deletions and ends, forged numbers |
 | `test_events_view` (written, M32.4) | the list, its filters and states, the card with every list and reason, the own answer, the narrow panel; nothing sent by looking, nothing run while the page is closed, nothing there with the switch off. The widths in nine languages are in `test_locales` |
-| `test_events_form`, `test_events_log_view` | every state, filter and text; keyboard; nothing runs while the pages are closed |
+| `test_events_form` (written, M32.5) | the form of an official event and of a run with every field and limit of §3.1; the reasons of the data module in words next to the field; nothing sent before Publish; what was typed kept; edit, move, duplicate, close, cancel with a reason, delete; the questions; the dialog of the ranks; *Make the group*; keyboard; the narrow panel; nothing there with the switch off. The widths in nine languages are in `test_locales` |
+| `test_events_log_view` | every state, filter and text; keyboard; nothing runs while the pages are closed |
 | `test_events_traffic` (written, M32.3) | the numbers of §6.4, five seeds, short form |
 
 ## 14. Acceptance

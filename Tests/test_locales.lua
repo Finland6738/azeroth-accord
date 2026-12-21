@@ -906,6 +906,57 @@ for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU"
 	end)
 end
 
+-- The form of a guild event, its reasons, the icons of the card and the questions (M32.5), in every language, wide and narrow.
+for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }) do
+	describe("a " .. client .. " client with the form of a guild event (M32.5)", function()
+		before_boot(function(M)
+			M.player.locale = client
+			M.useEngine, M.features = true, { season = true, raid = true, schedule = true, groups = true, groupfinder = false }
+			M.guild.Set{ name = "Accord", myRank = 1, ranks = { [0] = "Guild Master", "Officer", "Raid lead", "Member" }, members = {
+				{ name = "Bob", level = 40, class = "MAGE", rank = 3, guid = "Player-1-00000B0B" },
+			} }
+		end)
+
+		it("draws the form, its reasons, the icons of the card, the questions and the ranks, and reports the texts wider than their box", function()
+			local A = AzerothAccord
+			local Lc, View, Card, Form, D = A.Locales, A.ScheduleView, A.ScheduleCard, A.ScheduleForm, A.ScheduleDialogs
+			local wide, seen = {}, {}
+			local function look(view, step)
+				Mock.Advance(2)
+				for _, line in ipairs(overflows(view, client == "enUS")) do
+					if not seen[line] then seen[line] = true; wide[#wide + 1] = line end
+				end
+				if step then step() end
+			end
+			local function size(w) View.frame:SetWidth(w) View.frame:SetHeight(560) Mock.RunScript(View.frame, "OnSizeChanged") end
+			truthy(View:Open())
+			size(1000)
+			look("form+list", function() Form:Open({ mode = "new", kind = "o" }) end)
+			look("form", function() Form:Submit() end)
+			look("form+reasons", function() Form.draft.title = "Molten Core" Form.draft.day = "x" Form:Submit() end)
+			look("form+start", function() Form.draft.day = A.Dates.IsoStamp(A.Calendar.RealmNow() + 600):sub(1, 10) Form.draft.time = A.Dates.IsoStamp(A.Calendar.RealmNow() + 600):sub(12, 16) Form:Submit() end)
+			look("form+soon", function() Form.draft.day = A.Dates.IsoStamp(A.Calendar.RealmNow() + 86400):sub(1, 10) Form.draft.time = "20:30" Form.draft.level = "99" Form:Submit() end)
+			look("form+level", function() Form.draft.level = "60" Form:Touch() size(400) end)
+			look("form+narrow", function() size(1000) Form.draft.touched = true Form:Leave() end)
+			look("form+leave", function() D:Dismiss() Form:Close() end)
+			look("list", function() Form:Open({ mode = "new", kind = "o" }) Form.draft.title = "Molten Core" Form:Submit() end)
+			look("card+icons", function() size(400) end)
+			look("card+narrow", function() size(1000) Card:Do("cancel") end)
+			look("ask+cancel", function() D:Dismiss() Card:Do("delete") end)
+			look("ask+delete", function() D:Dismiss() Card:Do("edit") end)
+			look("form+edit", function() Form.draft.time = "21:30" Form.draft.day = A.Dates.IsoStamp(A.Calendar.RealmNow() + 30 * 86400):sub(1, 10) Form:Submit() end)
+			look("form+moved", function() Form:Close() D:Ranks() end)
+			look("ranks", function() D:ToggleRank(2) D:CloseRanks() end)
+			eq(#Mock.errors, 0)
+			if #wide > 0 then
+				log(("width report %s (form): %d texts wider than their box"):format(client, #wide))
+				for i = 1, math.min(#wide, 3) do log("  " .. wide[i]) end
+			end
+			if WIDTH_STRICT[Lc.current] then deepEq(wide, {}) end
+		end)
+	end)
+end
+
 describe("the keys the code reads", function()
 	it("all exist in the English table (a missing one would show the key itself)", function()
 		local en = loadLocale("enUS")
