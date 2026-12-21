@@ -787,6 +787,13 @@ function Notify:OnHello()
 	armWindow()
 end
 
+-- Whether the window after a login is open: what a module posts there is counted notice by notice and comes out as one line of its kind
+-- (NTF-05), so a module that puts several things in one notice of its own does not do it then.
+function Notify:Gathering()
+	local w = state.window
+	return w ~= nil and clock() < w.ends
+end
+
 function Notify:Check()
 	if not (Notify.Enabled() and ns.GuildKey and ns.GuildKey:Current()) then return end
 	self:Release()   -- the quiet hours end with no event

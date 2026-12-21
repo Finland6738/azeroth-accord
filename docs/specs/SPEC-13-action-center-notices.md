@@ -107,6 +107,7 @@ Order: urgency descending, then `time` ascending (whoever has waited longest fir
 | `officer` (`Data/OfficerOps.lua`) | officers and GM (`Officer.CanSee("inactivity")`) | the **open** manual actions of their own queue, **one row per kind** with the count (`3 promotions to do in the game`) | 2 | the *Queue* page | the queue of that kind is empty |
 | `officer` (`Data/Absence.lua`) | officers and GM | every declared absence whose return is today or in the last 3 days: `<name> is back (away until <date>)` | 1 | the *Inactive* page | 3 days after the return |
 | `officer` | the member themselves | their **own** absence ending within 3 days: `Your absence ends on <date>` | 1 | the *Absence* card of Settings | after the return |
+| `schedule` (`Data/GuildEventNotices.lua`, M32.7a, `schedule` switch) | every member | every official event of the next 7 days, not cancelled, that none of the account's sign-ups answers and one of its characters may join (*Answer: <title>*; the old provider `events` is not there while the events of Accord are on) | 3 within a day, 2 within three, else 1 | its card on the page Schedule (`ScheduleView:Notice`) | it is answered, cancelled, started or out of the 7 days |
 
 - M3's crafting requests are only a whisper written by the player ([SPEC-06 §2.3](SPEC-06-professions-recipes.md#23-craft-request-m36-pro-05)): nobody saves them and the crafter is not notified by the addon. The `craft` provider keeps **only a local reminder for the asker**: `GuildKey:Data().craftAsks`, at most 20 (the oldest drop out), `{ guid, recipeId, at }`, never sent, never in the backup. M13.2 replaces it with orders and migrates the open reminders ([M13](../roadmap/M13-economy.md)). Decided by the owner as proposed ([SPEC-10 Q19](SPEC-10-risks-open-questions.md#2-open-questions-for-the-owner), 2026-11-25).
 - Providers of later steps: `groups` (M9.7, §6.10: the applicants waiting on one's own listing, urgency 3); then sign-ups (M10), trials of new members (M12), polls (M14). Each registers with `Actions:Register` in its own module, without touching `Data/Actions.lua`.
@@ -174,6 +175,10 @@ A module publishes with `Notify:Post(module, kind, n)`, `n = { key, level, text,
 | `gblacklist.group` (M33.3, `guildblacklist` switch, off until M33.4) | `alert` | anyone: a player of the guild's blacklist or of the own one is in the group: the larger box of [SPEC-31 §7](SPEC-31-shared-blacklist.md#7-the-box-q321) | chat, toast | `notify.gblacklist.off.group` |
 | `gblacklist.taken` (M33.3) | `alert` | the author: an officer took the note off, with the reason | chat, toast | `notify.gblacklist.off.taken` |
 | `gblacklist.joined` (M33.3) | `alert` | officers: a listed player is in the guild now | chat, toast | `notify.gblacklist.off.joined` |
+| `events.new` (M32.7a, `schedule` switch, off until the release) | `normal` | anyone: a new official event; a member run only if a character fits its level and rank ([SPEC-30 §9.5](SPEC-30-guild-events.md#95-notices)) | chat, toast | `notify.events.off.new` |
+| `events.changed` (M32.7a) | `alert` | who signed up: the time changed, or the event was cancelled, with its reason | chat, toast | `notify.events.off.changed` |
+| `events.place` (M32.7a) | `normal` | you have a place now; your place in the line-up changed | chat, toast | `notify.events.off.place` |
+| `events.soon` (M32.7a) | `alert` | who has a place: 30 minutes before the start | chat, toast | `notify.events.off.soon` |
 | `officer.back` | `quiet` | officers: an absence ended | — | — |
 | `likes.received` | `quiet` | whoever receives a like (only the number) | — | — |
 | `digest` | `normal` | the summary (§5) | chat | `notify.digest.chat` |

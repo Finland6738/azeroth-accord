@@ -1,6 +1,6 @@
 # M32 — Guild events: sign-ups, line-up, attendance, warnings
 
-> **Approved by the owner on 2026-12-20** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)), with the recommended answers to Q293–Q299 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). **M32.1 is done** (2026-12-20); the code of the events was to wait for the change-over. **On 2026-12-21 the owner said to start now with the switch off, and decided the limit of a login after days away ([Q338](../specs/SPEC-10-risks-open-questions.md)). M32.2 to M32.6 are done; nothing shows while the switch is off. The limit of the login grows with the members online since the owner's answer to [Q339](../specs/SPEC-10-risks-open-questions.md): M32.4 may start.**
+> **Approved by the owner on 2026-12-20** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)), with the recommended answers to Q293–Q299 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). **M32.1 is done** (2026-12-20); the code of the events was to wait for the change-over. **On 2026-12-21 the owner said to start now with the switch off, and decided the limit of a login after days away ([Q338](../specs/SPEC-10-risks-open-questions.md)). M32.2 to M32.6 and the first part of M32.7 (the notices) are done; nothing shows while the switch is off. The limit of the login grows with the members online since the owner's answer to [Q339](../specs/SPEC-10-risks-open-questions.md): M32.4 may start.**
 
 **Goal:** guild events inside the game, in the way Raid-Helper works on Discord: members sign up with a character, an organiser makes the line-up, officers record who came and may give a warning.
 
@@ -18,7 +18,7 @@ Specification: [SPEC-30](../specs/SPEC-30-guild-events.md), with six images. Dec
 
 | | What it has | Steps |
 |---|---|---|
-| **First useful release, as small as it can be** | the list, the card, sign-ups with roles, places and reserve, official events and member runs, the line-up, the ranks, the notices. The old page Events and the calendar go | M32.1 to M32.7 |
+| **First useful release, as small as it can be** | the list, the card, sign-ups with roles, places and reserve, official events and member runs, the line-up, the ranks, the notices. The old page Events and the calendar go | M32.1 to M32.7 (7a: the notices; 7b: the release) |
 | **Second release** | attendance, warnings with the number for everybody, templates and repeats, the Raid-Helper paste, the month, inviting from the line-up | M32.8 to M32.12 |
 
 Why the line-up is already in the first: officers have one today, and would lose it. Why attendance is not: it is worth something only when there are events with sign-ups to compare it with.
@@ -29,9 +29,9 @@ ESTIMATE, from [SPEC-30 §6](../specs/SPEC-30-guild-events.md#6-the-data). Each 
 
 | | Planned | Limit |
 |---|---:|---|
-| Lines that count for the sync | 10 used by M32.1, **12 by M32.2**, none by M32.3 to M32.6; about 5 to come | 46 left of 12,000: 11,954 with M31.4 (2026-12-21) |
-| Lines of `Data/` and `UI/` | 4,400 new, 2,300 removed. M32.2: `Data/GuildEvents.lua`, 538; M32.3: 188 more; M32.4: `UI/Schedule.lua` and `UI/ScheduleCard.lua`, 1203; M32.5: `UI/ScheduleFormModel.lua`, `UI/ScheduleForm.lua`, `UI/ScheduleDialogs.lua`, 1159, and 120 more in the two pages; M32.6: `UI/ScheduleLineupModel.lua` and `UI/ScheduleLineup.lua`, 1109, and 120 more in the others | none |
-| Texts, in nine languages | 220. M32.4: 86; M32.5: 108; M32.6: 50 | – |
+| Lines that count for the sync | 10 used by M32.1, **12 by M32.2**, none by M32.3 to M32.7a; about 5 to come | 46 left of 12,000: 11,954 with M31.4 (2026-12-21) |
+| Lines of `Data/` and `UI/` | 4,400 new, 2,300 removed. M32.2: `Data/GuildEvents.lua`, 538; M32.3: 188 more; M32.4: `UI/Schedule.lua` and `UI/ScheduleCard.lua`, 1203; M32.5: `UI/ScheduleFormModel.lua`, `UI/ScheduleForm.lua`, `UI/ScheduleDialogs.lua`, 1159, and 120 more in the two pages; M32.6: `UI/ScheduleLineupModel.lua` and `UI/ScheduleLineup.lua`, 1109, and 120 more in the others; M32.7a: `Data/GuildEventNotices.lua`, 419, and about 90 more in the others | none |
+| Texts, in nine languages | 220. M32.4: 86; M32.5: 108; M32.6: 50; M32.7a: 22 | – |
 | Traffic of one client | 31 B/min in the worst ten minutes. **Measured (M32.3): 358 on average and 586 the busiest** in an evening with a new event and 40 sign-ups, everything else of the guild counted | 500 on average, 2,048 the busiest |
 | Many logins together, after a week | **Measured (M32.3): 2.9 KB each** | 10 KB each |
 | One login after a week away | 30 to 35 KB. **Measured (M32.2, 2026-12-21, offline): 43 to 47 KB** with one record for each sign-up, **34 to 36** with one for each player | 10 KB: over it in both shapes. **60 KB since 2026-12-21** (the owner, Q338). **Measured again on the real records (M32.3, five seeds): 42.9 KB** with 40 online, 47.5 with 30 other changes; **with 80 online 59.8, 61.6 with other changes, 65.7 in the first week of events**. Since Q339 the limit is 0.5 KB higher for each member online over 40, 80 KB with 80: inside it |
@@ -100,12 +100,23 @@ All steps: the switch `schedule` stays off until M32.7; no test or text of an ea
 - Built (2026-12-21): `UI/ScheduleLineupModel.lua` (the draft, every step, *Fill by role*, the save, the field of the keyboard) and `UI/ScheduleLineup.lua` (the page), opened by the button *Line-up* of the card; FDCP's facts on the card. How the open points were read: SPEC-30 §5, *As built*. No line of `Engine/`, and `GuildEvents.Work` is as it was: `Standing(key, places)` asks it with the draft in place of the saved line-up, `GuildEvents.ByFDCP` is EVT-39, `Composition.PlanFill` is the rule of *Fill line-up* taken out of `FillPlan`, for both. The images *events-lineup* and *events-create* have the arrangement of the pages now.
 - **Not here, on purpose:** inviting the line-up and setting the raid groups (M32.12), the paste of Raid-Helper (M32.11; a saved line-up keeps the `h` that it has).
 - One draw of the page with 60 sign-ups and 40 placed: 6.4 ms on the computer of the tests, once for each click and not while nothing changes; a move 2.7, *Fill by role* 5.7. To look at in the game with a full raid.
-- For M32.7: `ScheduleLineup:Open(key)` opens the page. With the saved line-up `Standing(key).rows[char].group` is the group for the notice *your place in the line-up changed*. When `UI/Events.lua`, the calendar and `raidev` go, `Composition.PlanFill`, `SeasonRoles`, `SeasonWithout`, `SeasonRows`, `Target` stay, and `RaidHelper.AccountKey` is used by the new pages too: it has to stay or move. With FDCP as the source a member's client has no night of FDCP, so the card says the place by the order of the sign-ups: the notices should not promise more than that.
+- For M32.7 (done in M32.7a): `ScheduleLineup:Open(key)` opens the page. With the saved line-up `Standing(key).rows[char].group` is the group for the notice *your place in the line-up changed*. When `UI/Events.lua`, the calendar and `raidev` go, `Composition.PlanFill`, `SeasonRoles`, `SeasonWithout`, `SeasonRows`, `Target` stay, and `RaidHelper.AccountKey` is used by the new pages too: it has to stay or move. With FDCP as the source a member's client has no night of FDCP, so the card says the place by the order of the sign-ups: the notices should not promise more than that.
 - From the game: dragging names, the menu, the field, the narrow panel: [the checklist](../checklists/M32-guild-events.md), part 3.
 
 ### M32.7 — Notices, the old page goes, release
-- Branch: `step/m32-7-release`. Size: medium. Suggested: Sonnet, high.
-- Scope: the notices and the rows of the Action Center; the page in its place (Q298); the switch on; the old page Events, the calendar code and `raidev` out of the source (its line in `Engine/Sets.lua` stays); wiki, checklist, changelog; SPEC-14 and ADR 0022 brought into line with ADR 0049.
+Split on 2026-12-21 in two parts, because the guild still runs the old engine and has only the old page: the first part is code that does nothing while the switch is off; the second one is the release.
+
+#### M32.7a — The notices, the rows of the Action Center, and what gives way
+- Branch: `step/m32-7-notices`. Size: medium. Suggested: Sonnet, high.
+- Scope: the notices of [SPEC-30 §9.5](../specs/SPEC-30-guild-events.md#95-notices) (`events.new`, `.changed`, `.place`, `.soon`; `.warned` is M32.9's), worked out on this computer, none sent; the rows of the Action Center; a click that never loses what is being written; with the switch on `/accord events` opens *Schedule* and the old page Events, its menu entries, its rows, the calendar reading, `raidev` and the Raid-Helper paste are off, **without being removed from the source**; what the old page's other users do (Share data, links, help). The switch `schedule` stays **off**.
+- Done when: [x] `test_events_notices` is green, and the tests of the old page, of the notices and of the Action Center are green and unchanged.
+- Built (2026-12-21): `Data/GuildEventNotices.lua`; `GuildEvents.Replaces()` (= the switch is on and the guild is on the new engine); `ScheduleView:Notice(key)`; `Notify:Gathering()`. No line of `Engine/`, `GuildEvents.Work` as it was. How the open points were read: SPEC-30 §9.5, *As built*. Texts: 22 in nine languages. `docs/checklists/M32-guild-events.md`, part 4.
+- **Not here, on purpose:** the switch on, the old page and the calendar code out of the source, `raidev` out of the source (its line in `Engine/Sets.lua` stays), a release, a tag, the wiki text for players, SPEC-14 and ADR 0022 brought into line. They wait for M31.4, `v1.0.0` and the owner: M32.7b.
+- From the game: part 4 of [the checklist](../checklists/M32-guild-events.md).
+
+#### M32.7b — The switch on, the old page out of the source, release
+- Branch: `step/m32-7-release`. Size: medium. Suggested: Sonnet, high. After M31.4 and `v1.0.0`, with the owner.
+- Scope: the switch on; the old page Events, the calendar code and `raidev` out of the source (its line in `Engine/Sets.lua` stays); wiki, checklist, changelog; SPEC-14 and ADR 0022 brought into line with ADR 0049.
 - Done when: [ ] full tests and CI green; [ ] points 1 to 6, 9 and 10 of SPEC-30 §14 pass in the game; [ ] the owner releases it.
 - From the game: **an evening with two accounts, then a week with the guild.**
 

@@ -90,3 +90,29 @@ Same switch as in part 1. It needs an official event with some sign-ups; alone, 
 | 16 | The themes Aurora and Accord, your language | no text cut, every colour readable |
 
 **At the end**: cancel the event, as in part 1.
+
+## 4. The notices, the rows of the Action Center and the old page (M32.7a)
+
+Same switch as in part 1, on a guild that is on the new engine, with two accounts (one officer), the second one playing. **They are real events**: cancel them at the end. Nothing is sent for a notice: the second account sees the event, never the notice of the first.
+
+| | Do | Look at |
+|---|---|---|
+| 1 | The officer publishes an official event; the second account is online | one line in chat and a toast: *New event: ...*; a click opens its card |
+| 2 | The same on a login after days away, with three events made meanwhile | one line, *3 new guild events*; its click opens the list |
+| 3 | `/reload`, and log in with another character of the same account | nothing is said again |
+| 4 | The second account signs up; the officer moves the start one hour later | *The time changed: ..., now ...* once; after *Save* on the card ("still good") nothing |
+| 5 | The officer cancels it with a reason | *Event cancelled: ... . <reason>*; not to a player who did not sign up |
+| 6 | Event for two places, three sign-ups; one with a place withdraws | the first on the reserve gets *You have a place: ...* |
+| 7 | The officer saves a line-up | *Your place in ...: group 2*; moved to the reserve: *You are on the reserve of ...* |
+| 8 | An official raid with FDCP as the source | the notice says the place by the order of the sign-ups and that FDCP chooses; never a group |
+| 9 | Quiet hours on (Settings), then an event | no line until the hours end; then one |
+| 10 | In a fight or at a boss, an event is published | nothing until the fight is over; no slow frame |
+| 11 | An event that starts in 25 minutes, with a place | once *X starts in N min* |
+| 12 | Each kind switched off in *Settings, Notices* | the entry is in *Notices* and says nothing |
+| 13 | *Action Center* with an official event of the next days and no answer | a row *Answer: ...*; the click opens the card; the answer makes it go |
+| 14 | Write in *Create event* and click a notice | a question *Open ...?*; *Keep writing* changes nothing; *Open* leaves the form |
+| 15 | Move names in a line-up, do not save, click a notice of another event | the card opens; *Line-up* shows the unsaved changes again |
+| 16 | `/accord events`, the old link of a rally's notice, *What I share* | *Schedule*; no dead link; the new row, not *Event roles and answers* |
+| 17 | Without the switch (the owner's guild until the release) | the page *Events* of Raid, its row in the Action Center and `/accord events` work as before |
+
+**At the end**: cancel what is left, as in part 1.

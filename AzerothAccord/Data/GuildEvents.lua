@@ -27,7 +27,7 @@
 -- The limits on how many (60 official, 3 runs of a player) are asked by who creates, never of a record that comes: two clients would
 -- disagree on which one is the fourth. Neither is the rank from which a run may be made.
 --
---   GuildEvents.Enabled(), .Key(id) -> { rec, kind, day, creator, n, rep, key, char }
+--   GuildEvents.Enabled(), .Replaces() (these events take the place of the old page Events and the calendar, M32.7), .Key(id) -> { rec, kind, day, creator, n, rep, key, char }
 --   GuildEvents:Create("o" | "m", form) -> record | nil, reason        :Change(key, form)      :Close(key, true | false)
 --   GuildEvents:Cancel(key, reason)     :Delete(key) only without sign-ups (EVT-19)
 --   GuildEvents:Sign(character, key, { a, s, r, n }, change) -> record | nil, "other", character (another own one has signed: EVT-24)
@@ -76,6 +76,11 @@ local function realm() return ns.Calendar.RealmNow() end
 function GE.Enabled()
 	return ns.Features ~= nil and ns.Features.On("schedule") and store() ~= nil and store():OnEngine()
 end
+
+-- Whether these events take the place of the old ones (M32.7; SPEC-30 §12): the page Events of the game calendar, its rows in the Action Center,
+-- the reading of the calendar and the set `raidev` are off while this says yes. They stay in the source. With the switch on and the old engine
+-- there are no new events (Enabled says no), so nothing is taken away either.
+function GE.Replaces() return GE.Enabled() end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Names and ends

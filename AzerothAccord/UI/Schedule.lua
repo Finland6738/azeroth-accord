@@ -14,7 +14,8 @@
 -- long list costs no slow frame; until an event is counted its row shows three dots. Nothing runs while the page is closed, and nothing is
 -- sent by looking at it.
 --   View.All(), .Rows(all), .Next(all), .Mine(standing), .Answer(row), .OwnChars(), .State(event, standing), .Loading()
---   View:Open(key?) opens the page, or the card of an event; :ShowEvent(key), :ShowList(), :SetKind(id), :SetTime(id), :SetOnlyMine(bool)
+--   View:Open(key?) opens the page, or the card of an event; :Notice(key) the same for a notice or a row of the Action Center, which never loses
+--   what the player is writing (M32.7); :ShowEvent(key), :ShowList(), :SetKind(id), :SetTime(id), :SetOnlyMine(bool)
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local View = {}
@@ -293,6 +294,41 @@ function View:Open(key)
 	local shown = ns.Shell:OpenView("schedule") and true or false
 	self:Refresh()
 	return shown
+end
+
+-- A click on a notice or on a row of the Action Center (M32.7): the card of `key`, and never at the cost of what the player is writing. A form that
+-- has a change, or an answer on a card that was touched and is not the one asked for, is asked about first (the same question as leaving the
+-- form), and the page is open behind the question, so the click never looks dead. A form without a change goes by itself. The answer being
+-- written on the card that is asked for stays as it is. An unsaved line-up is kept on this computer (UI/ScheduleLineup.lua, EVT-34): its page
+-- gives way to the card and nothing is lost.
+function View:Notice(key)
+	if not enabled() or not ns.Shell then return false end
+	if type(key) ~= "string" then return self:Open() end
+	if not GE():Event(key) then
+		self.message = { text = L["EVT_GONE"], token = "warn" }
+		return self:Open()
+	end
+	local Form, Card = ns.ScheduleForm, ns.ScheduleCard
+	local writing = Form.draft and Form.draft.touched or (not Form.draft and Card.draft and Card.draft.touched and self.key ~= nil and self.key ~= key)
+	if writing then
+		local shown = ns.Shell:OpenView("schedule") and true or false
+		self:Refresh()
+		ns.ScheduleDialogs:Ask({ title = L["EVT_ASK_OPEN"]:format(escape(GE():Event(key).n)), text = L["EVTF_ASK_LEAVE_TEXT"], confirm = L["EVT_OPEN"],
+			keep = L["EVTF_KEEP_WRITING"], onConfirm = function()
+				Form.draft, Form.from, Form.said = nil, nil, nil
+				Card.draft = nil
+				View:Open(key)
+			end })
+		return shown
+	end
+	if Form.draft then Form.draft, Form.from, Form.said = nil, nil, nil end   -- nothing was written in it
+	if self.key == key and Card.draft and Card.draft.touched then   -- the card that is open: its answer stays
+		ns.ScheduleLineup:Close()
+		local shown = ns.Shell:OpenView("schedule") and true or false
+		self:Refresh()
+		return shown
+	end
+	return self:Open(key)
 end
 
 ---------------------------------------------------------------------------------------------------------------------

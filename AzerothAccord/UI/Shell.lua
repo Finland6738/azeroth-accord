@@ -229,7 +229,7 @@ Shell.PAGE_SETS = {
 }
 
 -- Keys of before that open a page which moved (SPEC-24 §2.1): used when the old view does not show and the new one does.
-Shell.ALIASES = { builds = "talents", ["community:builds"] = "talents" }
+Shell.ALIASES = { builds = "talents", ["community:builds"] = "talents", events = "schedule" }   -- Events: while the old page is off (M32.7)
 
 Shell.views = {}        -- id -> { id, label, order, dest, build(frame), frame, search, onSearch(text), badge(), pages... }
 Shell.pageOf = {}       -- view id -> the page shown last of a view with pages

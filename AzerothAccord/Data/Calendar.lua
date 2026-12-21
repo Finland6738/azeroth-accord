@@ -69,8 +69,10 @@ local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
 local function S() return ns.Store end
 local function Cal() return ns.Compat.Calendar end
 
+-- Off while the guild's own events take its place (SPEC-30 §12, M32.7): no call to C_Calendar, nothing read, written, accepted or sent. The
+-- times above (Stamp, RealmNow) are not the reading and stay.
 function Calendar.Enabled()
-	return ns.Features ~= nil and ns.Features.On("season")
+	return ns.Features ~= nil and ns.Features.On("season") and not (ns.GuildEvents ~= nil and ns.GuildEvents.Replaces())
 end
 
 ---------------------------------------------------------------------------------------------------------------------

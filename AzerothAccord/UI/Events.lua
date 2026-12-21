@@ -41,7 +41,9 @@ View.REFRESH_DELAY = 0.4
 View.SEP = " · "
 View.NAMES_PER_LINE = 8
 
-local function on() return ns.Features ~= nil and ns.Features.On("season") end
+-- Not while the guild's own page Schedule takes its place (M32.7; SPEC-30 §12): no tab, no row of the menu, nothing redrawn. `/accord events` and
+-- the old links go to Schedule (Shell.ALIASES).
+local function on() return ns.Features ~= nil and ns.Features.On("season") and not (ns.GuildEvents ~= nil and ns.GuildEvents.Replaces()) end
 View.Enabled = on
 
 local function short(name)

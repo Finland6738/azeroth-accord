@@ -124,7 +124,7 @@
 --   schedule  the M32 guild events (docs/roadmap/M32-guild-events.md, SPEC-30, ADR 0049): events, sign-ups and line-ups inside Accord
 --          (M32.2: the data set `events`, Data/GuildEvents.lua; M32.4: the page Schedule and `/accord schedule`) and the steps that follow. It needs `season` (Features.REQUIRES) and the
 --          new sync engine (Store:OnEngine). Off: the events are those of the game calendar (SPEC-14), and `events` is neither written,
---          accepted nor sent. Off until M32.7.
+--          accepted nor sent. M32.7a (the notices, the Action Center rows) and everything that gives way to the new page when it is on: `GuildEvents.Replaces()`. Off until M32.7b.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).

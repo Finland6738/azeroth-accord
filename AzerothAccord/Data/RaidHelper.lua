@@ -67,8 +67,9 @@ local function S() return ns.Store end
 local function Cal() return ns.Compat.Calendar end
 local function Text() return ns.RaidHelperText end
 
+-- Off while the guild's own events take the place of the game calendar (SPEC-30 §12, M32.7); its paste makes an event of Accord with M32.11.
 function RH.Enabled()
-	return ns.Features ~= nil and ns.Features.On("season")
+	return ns.Features ~= nil and ns.Features.On("season") and not (ns.GuildEvents ~= nil and ns.GuildEvents.Replaces())
 end
 
 function RH.CanImport()
@@ -1001,6 +1002,7 @@ end
 
 if ns.Actions then
 	ns.Actions:Register("events", { label = "ACT_PROVIDER_EVENTS", order = 15, feature = "season",
+		visible = function() return not (ns.GuildEvents ~= nil and ns.GuildEvents.Replaces()) end,   -- the rows of Schedule take its place (M32.7)
 		events = { "CALENDAR_CHANGED", "EVENT_CHANGED", "ROSTER_UPDATED" },
 		items = function() return RH:ActionRows() end })
 end

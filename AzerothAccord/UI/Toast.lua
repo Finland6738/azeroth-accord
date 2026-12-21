@@ -56,7 +56,7 @@ Toast.ICONS = {
 	addons = "extension", auctions = "gavel", bank = "account_balance", bingo = "grid_view", board = "storefront", builds = "account_tree",
 	buildkit = "build", personal = "person", apps = "assignment",
 	digest = "history", gear = "apparel", goals = "flag", groups = "group_eye", handbook = "menu_book", kudos = "volunteer_activism", legacy = "crown",
-	likes = "favorite", mentors = "school", news = "campaign", officer = "shield_person", orders = "handyman", polls = "ballot",
+	events = "calendar_month", likes = "favorite", mentors = "school", news = "campaign", officer = "shield_person", orders = "handyman", polls = "ballot",
 	gblacklist = "block", quiz = "quiz", rally = "location_on", rares = "visibility", santa = "redeem", trials = "hourglass_top", update = "download", words = "forum", prepull = "checklist",
 }
 Toast.FALLBACK_ICON = "notifications"

@@ -357,7 +357,36 @@ builders.raidev = function(guid)
 	return lines, recs
 end
 Model.Add("raidev", { set = "raidev", feature = "season", build = builders.raidev, title = "SHARE_EVENTS",
-	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_EVENTS" })
+	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_EVENTS",
+	visible = function() return not (ns.GuildEvents ~= nil and ns.GuildEvents.Replaces()) end })   -- retired while the events of Accord are on (M32.7)
+
+-- the own events, sign-ups and line-ups of the guild's events (M32.7, SPEC-30 §11): what the sync sent of this character, as it is in the records
+builders.events = function(guid)
+	local lines, recs = {}, {}
+	local GE = ns.GuildEvents
+	for _, rec in ipairs(own("events", guid)) do
+		local x = GE and GE.Key(rec.id)
+		local e = x and GE:Event(x.key)
+		if x and rec.del == nil then
+			if x.rec == "E" and type(rec.n) == "string" then
+				recs[#recs + 1] = rec
+				lines[#lines + 1] = L["SHARE_EVENTS_LINE"]:format(rec.n, L[x.kind == "o" and "EVT_OFFICIAL" or "EVT_RUN"])
+			elseif x.rec == "S" and type(rec.a) == "string" then
+				recs[#recs + 1] = rec
+				local what = { c = "EVT_COMING", l = "EVT_LATE", t = "EVT_TENTATIVE", r = "EVT_RESERVE", n = "EVT_ABSENT", w = "EVT_WITHDRAWN" }
+				lines[#lines + 1] = L["SHARE_EVENTS_LINE"]:format(e and e.n or "?", L[what[rec.a] or "EVT_COMING"])
+			elseif x.rec == "L" then
+				recs[#recs + 1] = rec
+				lines[#lines + 1] = L["SHARE_EVENTS_LINE"]:format(e and e.n or "?", L["SHARE_EVENTS_LINEUP"])
+			end
+		end
+	end
+	if #recs == 0 then lines[1] = L["SHARE_NOTHING_YET"] end
+	return lines, recs
+end
+Model.Add("events", { set = "events", feature = "schedule", build = builders.events, title = "SHARE_SCHEDULE",
+	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_SCHEDULE",
+	visible = function() return ns.GuildEvents ~= nil and ns.GuildEvents.Enabled() end })
 
 -- when this account usually plays (M10.8, SPEC-14 §8.3): the own record as it was last sent
 builders.avail = function(guid)

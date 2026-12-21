@@ -501,6 +501,7 @@ Store.SETS = {
 	},
 	raidev = {     -- events and sign-ups (Data/Calendar.lua, M10.5, SPEC-14 §5.5): "R:<key>:<GUID>" a role, "F:<GUID>:<n>" an
 		feature = "season",                       -- event only of the addon (officers), "A:<key>:<GUID>" an answer to one, "H:<id>" a
+		active = function() return not (ns.GuildEvents ~= nil and ns.GuildEvents.Replaces()) end,   -- retired while the events of Accord are on (M32.7)
 		maxBytes = 12288,                         -- Raid-Helper import, "C:<key>" a line-up (officers). Each kind has its own size
 		authority = function(rec) return ns.Calendar ~= nil and ns.Calendar.Authority(rec) end,   -- F:, H:, C: officers (NET-12)
 		authorAny = true,                         -- an event stays valid after its officer was demoted

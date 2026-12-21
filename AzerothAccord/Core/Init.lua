@@ -68,7 +68,9 @@ ACC.commands = {
 		handler = function(self, input) if ns.QuestsView then ns.QuestsView.Command(input) end end },
 	{ name = "schedule", feature = "schedule", help = L["HELP_SCHEDULE"], handler = viewCommand("schedule") },
 	{ name = "season", feature = "season", help = L["HELP_SEASON"], handler = viewCommand("season") },
-	{ name = "events", feature = "season", help = L["HELP_EVENTS"], handler = viewCommand("events") },
+	-- with the events of Accord on (M32.7) it opens Schedule, like /accord schedule (Shell.ALIASES), and its help line, about the game calendar, is left out
+	{ name = "events", feature = "season", help = L["HELP_EVENTS"], handler = viewCommand("events"),
+		hide = function() return ns.GuildEvents ~= nil and ns.GuildEvents.Replaces() end },
 	{ name = "availability", feature = "season", help = L["HELP_AVAILABILITY"], handler = viewCommand("availability") },
 	{ name = "raid", feature = "raid", help = L["HELP_RAID"], handler = viewCommand("raid") },
 	{ name = "handbook", feature = "raid", help = L["HELP_HANDBOOK"],
@@ -174,7 +176,7 @@ end
 function ACC:PrintHelp(word)
 	local lines = { "/accord - " .. L["HELP_TOGGLE"], "/accord <page> - " .. L["HELP_PAGE"] }
 	for _, c in ipairs(self.commands) do
-		if c.help and available(c) then lines[#lines + 1] = "/accord " .. c.name .. " - " .. c.help end
+		if c.help and available(c) and not (c.hide and c.hide()) then lines[#lines + 1] = "/accord " .. c.name .. " - " .. c.help end
 	end
 	if not word or word == "" then
 		self:Print(L["HELP_HEADER"])
