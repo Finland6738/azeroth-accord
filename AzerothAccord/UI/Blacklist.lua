@@ -41,8 +41,9 @@ View.PICK_WIDTH = 280         -- the menu of the ready reasons (the widest there
 -- The ready reasons, for who has no time to write (owner, 2026-12-21): facts, no judgement of the player. `header`: the title of a part.
 -- A pick only writes the text in the field, in the player's language; the entry and the shared note hold a plain text as before.
 View.READY = { { header = "BL_PICK_GROUP" }, { key = "BL_READY_LEFT" }, { key = "BL_READY_SILENT" }, { key = "BL_READY_LOOT" }, { key = "BL_READY_NEED" }, { key = "BL_READY_RULES" },
-	{ key = "BL_READY_AWAY" }, { key = "BL_READY_WIPE" }, { key = "BL_READY_INSULT" }, { key = "BL_READY_KICK" }, { header = "BL_PICK_TRADE" }, { key = "BL_READY_GOLD" },
-	{ key = "BL_READY_PAY" }, { key = "BL_READY_BEG" } }
+	{ key = "BL_READY_AWAY" }, { key = "BL_READY_WIPE" }, { key = "BL_READY_INSULT" }, { key = "BL_READY_KICK" },
+	{ key = "BL_READY_NOREASON" }, { key = "BL_READY_ROLE" }, { key = "BL_READY_PULL" }, { header = "BL_PICK_TRADE" }, { key = "BL_READY_GOLD" },
+	{ key = "BL_READY_PAY" }, { key = "BL_READY_BEG" }, { key = "BL_READY_RUN" }, { key = "BL_READY_CHAT" }, { key = "BL_READY_POSE" } }
 View.ICONS = { shared = "share", private = "lock" }   -- the column Shared (docs/specs/ui-icons.md)
 
 View.search = ""
