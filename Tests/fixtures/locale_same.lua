@@ -152,6 +152,7 @@ deDE = {
 	MYCH_COL_BANK = true,   -- #514: "Bank" in German too
 	ADDON_TIP_VERSION = true,   -- "Version %s": the same word
 	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true, REVF_CODE = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
+	REVF_RESERVE = true,   -- the guild events (M32.2): "Reserve" in German too
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
 	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
 	BK_WHY_TALENT = true, BK_WHY_TITLE = true,   -- "Build: %s", "Talent: %s", "Item: %s": the same word (#421)

@@ -220,6 +220,91 @@ describe("To review, the officers' page", function()
 	end)
 end)
 
+describe("the guild events in the states (M32.2)", function()
+	local ME = "Player-1-0000A001"
+	before_boot(function(M)
+		single(1)(M)
+		M.features = { raid = true, season = true, schedule = true, bulletin = true }
+		M.guild.ranks = { [0] = "Guild Master", "Officer", "Raid lead", "Member" }
+	end)
+	local function texts(p) local out = {} for _, l in ipairs(p.lines) do if l:IsShown() then out[#out + 1] = l:GetText() end end return out end
+	local function theirs(rec, more)   -- the other officer changed the same record and had not seen this one
+		local out = {}
+		for k, v in pairs(rec) do out[k] = v end
+		for k, v in pairs(more) do out[k] = v end
+		out.author, out.rev, out.time = OFF, 1, GetServerTime()
+		Mock.unseen = true
+		truthy(accept("events", out))
+		Mock.unseen = nil
+	end
+	local function made()
+		local GE = A().GuildEvents
+		local start = (math.floor(A().Calendar.RealmNow() / 86400) + 2) * 86400 + 73800
+		local event = GE:Create("o", { n = "Molten Core", c = "raid", w = "At the gate", l = 180, m = 40, r = { t = 4, h = 10 }, x = 6, k = 3, s = start, d = "Bring flasks.\nBe early." })
+		truthy(event)
+		local key = GE.Key(event.id).key
+		truthy(S():Put("events", "L:" .. key, { p = "1t1-0000A001 1h1-00000B0B 0m1-000000FF" }))
+		Mock.Advance(2)
+		return event, key
+	end
+
+	it("two versions of an event and of its line-up are in To review and in the line of the page, in words", function()
+		local event, key = made()
+		theirs(event, { n = "Blackwing Lair", st = "x", y = "Too few" })
+		theirs(S():Get("events", "L:" .. key), { p = "1t1-0000A001 0h1-00000B0B 0m1-000000FF" })
+		survey()
+		truthy(A().Shell:OpenView("events"))
+		eq(A().Shell.content.states:IsShown(), true) matches(A().Shell.content.states.text:GetText(), "Two versions") matches(A().Shell.content.states.text:GetText(), "2")
+		truthy(A().Shell:OpenView("officers:toreview"))
+		local View = A().ReviewView
+		local f, by = View.frame, {}
+		eq(#View.Items(), 2)
+		for _, item in ipairs(View.Items()) do by[item.id:sub(1, 1)] = item end
+		View:Pick(by.E)
+		local name = A().RecordState.Title("events", by.E.versions[1], by.E.id)
+		matches(name, "Blackwing Lair")
+		local left, right = table.concat(texts(f.panes[1]), "|"), table.concat(texts(f.panes[2]), "|")
+		for _, want in ipairs({ "Title: Blackwing Lair", "State: Cancelled", "Reason: Too few", "Length: 180 min", "Category: Raid", "Where: At the gate", "Places: 40", "Roles: Tank 4, Healer 10",
+			"Sign-ups close: 6 h before the start", "Ranks: Member", "|Bring flasks.|Be early." }) do truthy(left:find(want, 1, true), want .. " in " .. left) end
+		matches(right, "Title: Molten Core") falsy(right:find("Cancelled", 1, true))
+		falsy(left:find("Other", 1, true), left)
+		View:Pick(by.L)
+		matches(A().RecordState.Title("events", by.L.versions[1], by.L.id), "Line%-up · Blackwing Lair")
+		left, right = texts(f.panes[1]), texts(f.panes[2])
+		eq(#left, 2) matches(left[1], "^Group 1: ") matches(left[1], "%(Tank%)") matches(left[2], "^Reserve: .*Bob %(Healer%)") matches(right[1], "Bob %(Healer%)")
+		falsy((table.concat(left) .. table.concat(right)):find("00000B0B", 1, true))
+		f.panes[2].keep:Click()
+		eq(f.status:GetText(), "") eq(S():Get("events", "L:" .. key).p, "1t1-0000A001 1h1-00000B0B 0m1-000000FF") eq(#View.Items(), 1)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("a sign-up is its player's alone: nothing to choose, only that nobody else has heard of it; and with the switch off nothing of all this shows", function()
+		local event, key = made()
+		truthy(A().GuildEvents:Sign(ME, key, { a = "c", s = 1, r = "t" }))
+		theirs(event, { n = "Blackwing Lair" })
+		Mock.Advance(facade().HEARD[2] + 10)
+		survey()
+		local mark = A().RecordState.Of("events", "S:" .. ME .. ":" .. key)
+		eq(mark.kind, "here") matches(A().RecordState.Title("events", nil, "S:" .. ME .. ":" .. key), "Blackwing Lair") matches(A().RecordState.Page({ "events" }).text, "Two versions")
+		eq(#A().ReviewView.Items(), 1) eq(A().ReviewView.Items()[1].id, event.id)
+		A().Features.schedule = false
+		A().ReviewView:Changed()
+		eq(#A().ReviewView.Items(), 0) eq(#A().ReviewView.ActionRows(), 0) eq(A().Shell.views.officers.badge(), 0)
+		isNil(A().RecordState.Page({ "events" })) isNil(A().RecordState.Of("events", event.id)) eq(A().RecordState.Mark("events", event.id), "")
+		truthy(A().Shell:OpenView("events"))
+		local strip = A().Shell.content.states
+		falsy(strip and strip:IsShown())
+		eq(#Mock.errors, 0)
+	end)
+
+	it("the ranks that the officers chose are said by their names", function()
+		truthy(A().GuildEvents:SetRanks({ 2 }, 3))
+		local out = {}
+		for _, l in ipairs(A().RecordState.Lines("guildcfg", S():Get("guildcfg", "events"))) do out[#out + 1] = l.label .. ": " .. l.text end
+		deepEq(out, { "From: Member", "Ranks: Raid lead" })
+	end)
+end)
+
 describe("with the engine off", function()
 	before_boot(single(1, false))
 	it("nothing of this is there: no page, no line, no row, no notice, no setting", function()

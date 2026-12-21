@@ -273,7 +273,7 @@ The name of an event is its key: `<o or m><first day>:<creator>:<number>`, for a
 - **At most 60 versions of one author in an hour** are taken from the others; the rest waits and comes later.
 - The time of the place is in the sign-up, and nobody's can be later than the sign-up itself. Earlier it can be (§4.2).
 
-- **EVT-42** In a *review* record both versions stay until somebody chooses, on the page *To review* that exists (M30.4). An officer cannot overwrite another one's change in silence.
+- **EVT-42** In a *review* record both versions stay until somebody chooses, on the page *To review* that exists (M30.4). An officer cannot overwrite another one's change in silence. The two texts are in words, never the letters of the record: the form field by field, a line-up one line for each group with names and roles. A sign-up is its player's alone and is never there. With the switch off nothing of the set is said there, or at the foot of a page.
 
 ### 6.2 Sizes
 

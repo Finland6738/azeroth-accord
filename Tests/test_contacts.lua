@@ -111,8 +111,17 @@ describe("the own contacts (CON-01, CON-02)", function()
 	end)
 
 	it("is always shared: no setting turns it off (D3)", function()
-		-- no setting of the account switches any sharing off (ADR 0031)
-		for key in pairs(A().Config.rules) do falsy(key:find("share", 1, true), key) end
+		-- no setting of the account switches any sharing off (ADR 0031). The one with "share" in its name is a choice, off until the crafter
+		-- makes it, for another set, the cooldowns of the professions (#522, ADR 0052): the contacts go on whatever it says.
+		local CHOICE = "account.settings.shareCooldowns"
+		for key in pairs(A().Config.rules) do falsy(key ~= CHOICE and key:lower():find("share", 1, true), key) end
+		eq(A().Config:Get(CHOICE), false)
+		Mock.player.battleTag = "Testchar#4321"
+		for i, choice in ipairs({ false, true }) do
+			truthy(A().Config:Set(CHOICE, choice))
+			truthy(C():SetDiscord("tester" .. i))
+			eq(S():Get("contacts", ME).discord, "tester" .. i) eq(S():Get("contacts", ME).battleTag, "Testchar#4321")
+		end
 	end)
 
 	it("publishes by itself after login, and again when Battle.net comes up late", function()

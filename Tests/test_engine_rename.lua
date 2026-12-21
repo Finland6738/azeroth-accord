@@ -28,12 +28,50 @@ local function contacts(c, n) return c:addon().Store:Put("contacts", c:guid(), {
 local function tag(c, of) return (c:addon().Store:Get("contacts", of:guid()) or {}).battleTag end
 local function page(c, text) return c:addon().Store:Put("handbook", "P:one", { title = "One", body = text, order = 1 }) end
 local function body(c) return (c:addon().Store:Get("handbook", "P:one") or {}).body end
--- the lists of everybody in a file: writer, shelf, moment, signature
-local function lists(c)
-	local out = {}
-	for w, shelves in pairs(state(c).g.seals) do for h, open in pairs(shelves) do for _, s in ipairs(open) do out[w .. h .. ":" .. s.t] = s.g end end end
+-- The lists of everybody in a file, as they are now: the signature, and the record of each entry ("?": listed, its content not here).
+local function lists(g, c)
+	local out, Seal = {}, c:addon().Engine.Seal
+	for w, shelves in pairs(g.seals) do
+		for h, open in pairs(shelves) do
+			for _, s in ipairs(open) do
+				local held = {}
+				for leaf in pairs(Seal.Index(s.L)) do local rev = g.revs[leaf] held[leaf] = rev and rev.s .. "|" .. rev.i or "?" end
+				out[w .. h] = out[w .. h] or {}
+				out[w .. h][s.g] = held
+			end
+		end
+	end
 	return out
 end
+-- What happened to the lists between two moments, "" for nothing. An officer's client confirms a new key by itself, 30 seconds to 15 minutes
+-- after it heard it (SPEC-29 §9.2, Node.CONFIRM): a random moment, another one on another system. So a list that is signed again is right
+-- when all that it had is still in it, the same versions, and what is new are first confirmations, by somebody else than `own`.
+-- Anything else, and also a list signed again with nothing new in it, is said.
+local function changes(before, after, own)
+	local out = {}
+	local function say(...) out[#out + 1] = table.concat({ ... }, " ") end
+	for key in pairs(after) do if not before[key] then say(key, "is a new list") end end
+	for key, was in pairs(before) do
+		local had, has, same, had1 = {}, {}, true, {}
+		for g, held in pairs(was) do if not (after[key] or {})[g] then same = false end for leaf, id in pairs(held) do had[leaf], had1[id] = id, true end end
+		for g, held in pairs(after[key] or {}) do if not was[g] then same = false end for leaf, id in pairs(held) do has[leaf] = id end end
+		if not same then
+			local new = 0
+			for leaf, id in pairs(had) do if not has[leaf] then say(key, "lost", id) end end
+			for leaf, id in pairs(has) do
+				if not had[leaf] then
+					new = new + 1
+					if had1[id] then say(key, "wrote again", id) elseif not id:find("^_bind|") then say(key, "wrote", id) end
+				end
+			end
+			if new == 0 then say(key, "signed again for nothing") end
+			if key:sub(1, -2) == own then say(key, "the own list was signed") end
+		end
+	end
+	table.sort(out)
+	return table.concat(out, "; ")
+end
+local function own(c) return state(c).node.writer.key.writer end
 local function dump(v)
 	if type(v) ~= "table" then return tostring(v) end
 	local keys, out = {}, {}
@@ -53,13 +91,13 @@ describe("the guild changes its name (M31.8)", function()
 		truthy(a:addon().Store:Put("onotes", b:guid(), { char = b:guid(), text = "NOTE" }))
 		sim:advance(120)
 		away:logout()
-		local before, revs = lists(c), count(state(c).g.revs)
+		local before, revs = lists(state(c).g, c), count(state(c).g.revs)
 		local number, file = state(c).session:Key(), state(c).g
 		for _, x in ipairs({ a, b }) do rename(x, N) end                     -- the server tells some of them now, the others much later
 		eq(nameKey(a), "TestRealm/" .. K) truthy(a:addon().Role:Unsure(), "some seconds of doubt")
 		sim:advance(30)
 		eq(nameKey(a), "TestRealm/" .. N) eq(nameKey(c), "TestRealm/" .. K) falsy(a:addon().Role:Unsure())
-		deepEq(lists(c), before, "nobody signed anything again")
+		eq(changes(before, lists(state(c).g, c), own(c)), "", "nobody signed anything again")
 		truthy(contacts(b, 2)) truthy(page(a, "second")) truthy(contacts(c, 3))   -- across the two names
 		sim:advance(120)
 		eq(tag(c, b), "X#2") eq(body(d), "second") eq(tag(a, c), "X#3") eq(tag(a, away), "X#5")
@@ -86,7 +124,8 @@ describe("the guild changes its name (M31.8)", function()
 		sim:advance(60)
 		late.saved = {}
 		late:login()
-		sim:advance(300)
+		-- the author is away: their key counts for a newcomer once the officer's client has confirmed it, which takes up to 15 minutes (§9.2)
+		sim:advanceUntil(function() return tag(late, author) ~= nil end, 1200)
 		eq(tag(late, author), "X#7") eq(tag(a, author), "X#7") eq(lies(late), 0) eq(lies(a), 0)
 		noErrors(sim)
 	end)
@@ -105,10 +144,11 @@ describe("the guild changes its name (M31.8)", function()
 		eq(nameKey(b), "TestRealm/" .. N) eq(b:addon().GuildKey:Data().likes.given.acc1, 5) eq(tag(b, b), "X#1")
 		rename(b, "Third") sim:advance(2)                                     -- in the seconds of the doubt
 		b:logout() rename(b, N, true) b:login()
-		local revs = count(state(b).g and state(b).g.revs or files(b)[next(files(b))].revs)
+		local had = lists(state(b).g or files(b)[next(files(b))], b)
 		sim:advance(90)
-		eq(nameKey(b), "TestRealm/" .. N) eq(b:addon().GuildKey:Data().likes.given.acc1, 5) eq(count(tables(b)), 1) eq(count(state(b).g.revs), revs)
-		local before = lists(b)
+		eq(nameKey(b), "TestRealm/" .. N) eq(b:addon().GuildKey:Data().likes.given.acc1, 5) eq(count(tables(b)), 1)
+		local before = lists(state(b).g, b)
+		eq(changes(had, before, own(b)), "")
 		b:logout()
 		b.Mock.club.noGuildId = true                                          -- the login after: the game gives the name, and the number a lot later
 		b:login()
@@ -118,7 +158,7 @@ describe("the guild changes its name (M31.8)", function()
 		eq(nameKey(b), "TestRealm/" .. N, "after a minute: the guild that had this name here") eq(body(b), "kept")
 		b.Mock.club.noGuildId = nil
 		sim:advance(60)
-		eq(state(b).session:State(), "confirmed") deepEq(lists(b), before) eq(b:addon().GuildKey:Data().likes.given.acc1, 5)
+		eq(state(b).session:State(), "confirmed") eq(changes(before, lists(state(b).g, b), own(b)), "") eq(b:addon().GuildKey:Data().likes.given.acc1, 5)
 		eq(tag(c, b), "X#1")
 		noErrors(sim)
 	end)

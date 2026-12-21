@@ -29,10 +29,10 @@ States.SETS = {
 	news = { "news" }, motd = { "motd" }, roster = { "onotes", "accounts", "contacts" }, orders = { "orders" }, goals = { "goals" },
 	["officers:inactive"] = { "absence", "ocfg" }, ["officers:timeline"] = { "timeline" }, ["officers:trials"] = { "trials" },
 	["officers:applications"] = { "gapp", "gblock" }, ["officers:security"] = { "secwatch", "seclabel" }, ["officers:accounts"] = { "accounts", "contacts" }, ["officers:profile"] = { "gprofile", "glogo", "gcat" },
-	["settings:community"] = { "community" }, events = { "raidev", "season", "guildcfg" },
+	["settings:community"] = { "community" }, events = { "events", "raidev", "season", "guildcfg" },
 }
 -- Where a set is changed, when that is not the first page that shows it.
-local HOME = { handbook = "handbook", news = "news", motd = "motd", goals = "goals", polls = "polls", raidev = "events", season = "season", builds = "talents", buildkit = "gear",
+local HOME = { handbook = "handbook", news = "news", motd = "motd", goals = "goals", polls = "polls", raidev = "events", events = "events", season = "season", builds = "talents", buildkit = "gear",
 	gprofile = "officers:profile", glogo = "officers:profile", gcat = "officers:profile", community = "settings:community", bingo = "bingo", santa = "santa",
 	addonpins = "addons", seclabel = "officers:security", gblock = "officers:applications", onotes = "roster", absence = "officers:inactive",
 	ocfg = "officers:inactive", trials = "officers:trials", legacy = "legacy", guildcfg = "settings" }
@@ -45,11 +45,14 @@ local function facade()
 end
 States.Facade = facade
 
+-- A set whose feature is off here has no page: nothing is said of it, whatever the others wrote (`events` until Features.schedule).
+function States.Shown(set) return ns.Store.IsActive(set) end
+
 local function words(kind) return L["STATE_" .. kind:upper()] end
 
 function States.Of(set, id)
 	local f = facade()
-	local s = f and f:Says(set, id)
+	local s = f and States.Shown(set) and f:Says(set, id)
 	if not s then return nil end
 	local tip = { { text = words(s.kind) }, { text = L["STATE_" .. s.kind:upper() .. "_TIP"], token = "text-2" } }
 	if s.kind == "conflict" and ns.Role and ns.Role:IsOfficer() then tip[3] = { text = L["STATE_CONFLICT_OFFICER"], token = "text-2" } end
@@ -64,8 +67,10 @@ end
 -- The records of a page that have something to say, the most serious first.
 function States.Page(sets)
 	local f = facade()
-	local n = f and sets and f:Counts(sets)
-	if not n then return nil end
+	if not (f and sets) then return nil end
+	local shown = {}
+	for _, set in ipairs(sets) do if States.Shown(set) then shown[#shown + 1] = set end end
+	local n = f:Counts(shown)
 	local parts, lines = {}, {}
 	for _, kind in ipairs(States.ORDER) do
 		if n[kind] then
@@ -110,7 +115,7 @@ local function list(t)
 end
 function value(key, v)
 	if type(v) == "boolean" then return L[v and "REVF_YES" or "REVF_NO"] end
-	if type(v) == "table" then return list(v) end
+	if type(v) == "table" then return type(v.n) == "string" and escape(v.n) or list(v) end   -- { i, n }: a rank
 	if type(v) == "number" then
 		if v >= 19000101 and v <= 99991231 and v % 1 == 0 and v % 100 >= 1 and v % 100 <= 31 and ns.Absence then return ns.Absence.DayText(v) end
 		if v > 1000000000 then return ns.Dates.Time(v) end
@@ -122,9 +127,89 @@ function value(key, v)
 	return escape(text)
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- The guild events (Data/GuildEvents.lua): their fields are single letters, and a line-up is one text that only a program reads
+---------------------------------------------------------------------------------------------------------------------
+local CATEGORY = { raid = "GRP_KIND_RAID", dungeon = "GRP_KIND_DUNGEON", pvp = "GRP_KIND_PVP", quest = "GRP_KIND_QUEST", other = "GRP_KIND_OTHER" }
+local ROLE = { t = "GRP_ROLE_T", h = "GRP_ROLE_H", m = "SEASON_FIELD_MELEE", r = "SEASON_FIELD_RANGED" }
+local ROLES = { "t", "h", "m", "r" }
+local ANSWER = { c = "RALLY_COMING", l = "RH_STATE_LATE", t = "RH_STATE_TENTATIVE", r = "REVF_RESERVE", n = "RALLY_NOT_COMING" }
+
+local function roles(t)
+	local out = {}
+	for _, role in ipairs(ROLES) do if t[role] then out[#out + 1] = L[ROLE[role]] .. " " .. tostring(t[role]) end end
+	return concat(out, ", ")
+end
+local function pages(slugs)
+	local out = {}
+	for i, slug in ipairs(slugs) do
+		local page = ns.Store:Get("handbook", "P:" .. tostring(slug))
+		out[i] = escape(page and page.title or slug)
+	end
+	return concat(out, ", ")
+end
+local function rank(i)
+	local named = ns.Handbook.NamedRanks({ i })
+	return escape(named and named[1] and named[1].n or i)
+end
+-- field, label, how its value reads: in the order of the form
+local EVENT = {
+	{ "n", "REVF_TITLE", escape }, { "st", "REVF_STATE", function(v) return L[v == "x" and "TRI_ST_CANCELLED" or "REVF_CLOSED"] end }, { "y", "BANKREQ_REASON", escape },
+	{ "s", "RALLY_COL_WHEN", function(v) return ns.Dates.Stamp(v) end }, { "l", "REVF_LASTS", function(v) return L["TMR_MINUTES"]:format(v) end },
+	{ "c", "RV_CATEGORY", function(v) return CATEGORY[v] and L[CATEGORY[v]] or escape(v) end },
+	{ "i", "RALLY_COL_WHERE", function(v) return escape(ns.Compat.MapZoneText(v) or v) end }, { "w", "RALLY_COL_WHERE", escape },
+	{ "m", "GRPF_COL_SLOTS", tostring }, { "r", "APPDESK_COL_ROLES", roles }, { "f", "REVF_FULL", function() return L["REVF_YES"] end },
+	{ "x", "REVF_CLOSE", function(v) return L["REVF_BEFORE"]:format(v) end }, { "v", "GPED_MIN_LEVEL", tostring }, { "k", "REVF_RANKS", rank },
+	{ "o", "VIEW_HANDBOOK", pages },
+}
+local EVENT_KNOWN = { d = true, of = true }   -- `of`: an officer wrote it, and who wrote it is said above the text
+for _, f in ipairs(EVENT) do EVENT_KNOWN[f[1]] = true end
+
+local function eventLines(rec)
+	local out, rest = {}, {}
+	for _, f in ipairs(EVENT) do if rec[f[1]] ~= nil then out[#out + 1] = { label = L[f[2]], text = f[3](rec[f[1]]) } end end
+	for k, v in pairs(rec) do if not SKIP[k] and not EVENT_KNOWN[k] then rest[#rest + 1] = { key = tostring(k), label = L["REVF_OTHER"], text = value(k, v) } end end
+	table.sort(rest, function(a, b) return a.key < b.key end)
+	for _, l in ipairs(rest) do out[#out + 1] = { label = l.label, text = l.text } end
+	for line in (rec.d and rec.d .. "\n" or ""):gmatch("([^\n]*)\n") do out[#out + 1] = { text = escape(line) } end
+	return out
+end
+
+-- One line for each group, so that the one that differs is the bright one; the names of a group in one order in both versions.
+local function lineupLines(rec)
+	local GE, out, groups, answers = ns.GuildEvents, {}, {}, {}
+	for _, p in ipairs(GE.Places(rec.p, true) or {}) do
+		groups[p.group] = groups[p.group] or {}
+		groups[p.group][#groups[p.group] + 1] = ns.Provenance.AuthorName(p.char) .. " (" .. L[ROLE[p.role]] .. ")"
+	end
+	for _, p in ipairs(GE.Discord(rec.h) or {}) do answers[#answers + 1] = ns.Provenance.AuthorName(p.char) .. " (" .. L[ANSWER[p.answer]] .. ", " .. L[ROLE[p.role]] .. ")" end
+	for _, i in ipairs({ 1, 2, 3, 4, 5, 6, 7, 8, 0, 9 }) do
+		if groups[i] then
+			table.sort(groups[i])
+			out[#out + 1] = { label = i == 0 and L["REVF_RESERVE"] or i == 9 and L["REVF_NOTTAKEN"] or L["REVF_GROUP"]:format(i), text = concat(groups[i], ", ") }
+		end
+	end
+	table.sort(answers)
+	if #answers > 0 then out[#out + 1] = { label = "Discord", text = concat(answers, ", ") } end
+	return out
+end
+
+local FORMED = { E = true, R = true, T = true }
+local function eventKind(set, id) return set == "events" and ns.GuildEvents and ns.GuildEvents.Key(id) or nil end
+
+-- A short name: the event's title; of a line-up, whose record has none, the title of its event.
+local function eventName(x, rec)
+	if FORMED[x.rec] then return rec and type(rec.n) == "string" and escape(rec.n) or nil end
+	local event = x.key and ns.GuildEvents:Event(x.key)
+	local name = event and escape(event.n) or ns.Provenance.AuthorName(x.char or x.creator)
+	return x.rec == "L" and L["EXPORT_COL_LINEUP"] .. " · " .. name or name
+end
+
 function States.Lines(set, rec)
 	if not rec then return {} end
 	if rec.del then return { { text = L["REV_DELETED"], gone = true } } end
+	local x = eventKind(set, rec.id)
+	if x and FORMED[x.rec] then return eventLines(rec) elseif x and x.rec == "L" then return lineupLines(rec) end
 	local out, rest = {}, {}
 	local shown = {}
 	for _, key in ipairs(TITLE) do
@@ -164,7 +249,8 @@ end
 
 function States.Title(set, rec, id)
 	local _, page = States.PageOf(set)
-	local name
+	local x = eventKind(set, id or rec and rec.id)
+	local name = x and eventName(x, rec)
 	for _, key in ipairs(TITLE) do if not name and rec and type(rec[key]) == "string" and rec[key] ~= "" then name = escape(rec[key]) end end
 	local guid = tostring(id or rec and rec.id or ""):match("Player%-%d+%-%x+")
 	if not name and rec and type(rec.char) == "string" then guid = rec.char end

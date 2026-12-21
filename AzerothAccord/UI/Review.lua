@@ -34,7 +34,10 @@ end
 function View.Items()
 	local f = View.Visible() and S().Facade()
 	if not f then return {} end
-	if not View.items then View.items = f:Review() end
+	if not View.items then
+		View.items = {}
+		for _, item in ipairs(f:Review()) do if S().Shown(item.set) then View.items[#View.items + 1] = item end end
+	end
 	return View.items
 end
 function View.Count() return #View.Items() end

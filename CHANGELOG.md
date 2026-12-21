@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- **Three tests that were red on `main`.** Nothing changes for a player.
+  - *Guild events* (M32.2, switch off): the officers' page *To review* and the line at the foot of a page know the set now, and show two versions of an event or of a line-up in words (title, state, start, places, roles; one line for each group with the names), not the letters of the record. A set whose switch is off is never said there: that was not checked for any set. Eight texts in nine languages; no change in `Engine/`.
+  - *Guild that changes its name* (M31.8): the test was wrong, not the addon. An officer's client confirms a new key 30 seconds to 15 minutes after it heard it, at a random moment, and that moment is another one on Linux. The test now allows only a first confirmation, and still fails on anything lost, written again, or signed again for nothing. Tried on 21 other histories.
+  - *Contacts*: the check that no setting turns the sharing off names its one exception, the crafter's own choice about cooldowns ([ADR 0052](docs/adr/0052-profession-cooldowns-shared-only-when-the-crafter-chooses.md)).
+
 - **The filter chips of the Action Center no longer run out of the window** ([#801](https://github.com/Finland6738/azeroth-accord/issues/801)). The inbox shows a chip only for a provider with something waiting now, with its count (*Bank 3*), the most first; *All* stays first and the chosen chip stays even when it empties. A long provider name is cut on its chip and whole in its tooltip. `Widgets.ChipRow` measures its frame: chips without room hide behind a last chip *More* (the wording and menu of the shell's tabs) that lists them, the selected chip always stays, and the row is placed again when the frame changes its width. Every view that uses a chip row gets the same limit. No new text. Not checked in the game.
 
 ### Added
