@@ -1,6 +1,6 @@
 # SPEC-31: The shared blacklist
 
-**Status: approved by the owner on 2026-12-20, with the recommended answer to each of the eleven questions** (issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751), milestone [M33](../roadmap/M33-shared-blacklist.md)). **The notes and their rules are built (M33.1, 2026-12-21) and so are the two pages (M33.2, 2026-12-21), with the switch `guildblacklist` off: nothing is shown, written or sent.** The box and the officers' part come with M33.3; it runs only on the new sync engine (M31.4). Until it is released, [SPEC-23 §2.7](SPEC-23-personal.md#27-the-blacklist-page-m1910) and [ADR 0036](../adr/0036-personal-extra-blacklist-and-histories-stay-on-this-computer.md) describe the addon: the blacklist is private and never sent. The decision is [ADR 0051](../adr/0051-blacklist-notes-shared-with-the-guild-one-by-one.md); the answers are in [SPEC-10](SPEC-10-risks-open-questions.md), Q315 to Q325, and in §11.
+**Status: approved by the owner on 2026-12-20, with the recommended answer to each of the eleven questions** (issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751), milestone [M33](../roadmap/M33-shared-blacklist.md)). **The notes and their rules (M33.1), the two pages (M33.2), the box and the officers' part (M33.3) are built, all on 2026-12-21, with the switch `guildblacklist` off: nothing is shown, written or sent.** It runs only on the new sync engine (M31.4). Until it is released, [SPEC-23 §2.7](SPEC-23-personal.md#27-the-blacklist-page-m1910) and [ADR 0036](../adr/0036-personal-extra-blacklist-and-histories-stay-on-this-computer.md) describe the addon: the blacklist is private and never sent. The decision is [ADR 0051](../adr/0051-blacklist-notes-shared-with-the-guild-one-by-one.md); the answers are in [SPEC-10](SPEC-10-risks-open-questions.md), Q315 to Q325, and in §11.
 
 The owner asked on 2026-12-19 for a blacklist of the whole guild: in Personal a player sees their own list, in Guild a list with the entries of everybody, and when a listed player is in the group a popup says why, with the notes that the members wrote.
 
@@ -8,8 +8,8 @@ The owner asked on 2026-12-19 for a blacklist of the whole guild: in Personal a 
 |---|---|
 | [blacklist-guild](mockups/previews/blacklist-guild.webp) | the guild's page, with a player open who has three notes (drawn from the texts of the code since M33.2) |
 | [blacklist-share](mockups/previews/blacklist-share.webp) | the personal page: the form with its two buttons, and who reads each entry (drawn from the texts of the code since M33.2) |
-| [blacklist-popup](mockups/previews/blacklist-popup.webp) | the box when a listed player is in the group |
-| [blacklist-officers](mockups/previews/blacklist-officers.webp) | an officer takes one note off with a reason |
+| [blacklist-popup](mockups/previews/blacklist-popup.webp) | the box when a listed player is in the group (drawn from the texts of the code since M33.3) |
+| [blacklist-officers](mockups/previews/blacklist-officers.webp) | an officer takes one note off with a reason (drawn from the texts of the code since M33.3) |
 
 ## 1. Three lists, three names
 
@@ -70,6 +70,8 @@ The owner asked on 2026-12-19 for a blacklist of the whole guild: in Personal a 
 - **GBL-19** **An author who leaves the guild** takes their notes away at once, as happens to quest logs: nobody is left to answer for them. This holds for the character that wrote them. Officers who want to keep one write their own.
 - **GBL-20** A listed player who applies to the guild has the icon beside the name in *Applications*, with the notes in the tooltip. Nothing else changes there.
 
+**As built (M33.3).** Each note of another member has an icon (`delete`, *Take off*) for officers; it opens a form at the foot of the open player with the reason and the two buttons, and Enter in the reason presses *Take off*. The rank is asked by the page and again by `GuildBlacklist:TakeOff`, before the engine's own rule. *In the guild now* and *Taken off* are two more chips of the page, only for officers; a row of *In the guild now* has the icon `groups` after the name and says so in its tooltip. An officer who is not one any more sees none of it at the next drawing. The notice to the author comes once on each computer of the author, the one to the officers once until the player leaves the guild (asked every minute). An application carries no GUID, so GBL-20 goes by the whole name.
+
 **What this does about false accusations, and what it does not.** It shows the author, asks for facts, keeps the text short, lets every note die after 180 days, keeps guildmates out and gives officers a way to take one off. **It remains that** nobody checks whether a note is true; the listed player does not know of it and cannot answer; a member can copy a text elsewhere; who left the guild keeps what their computer had. Whether the game's rules say anything about such lists in an addon was not looked up.
 
 ## 6. Limits (Q320)
@@ -92,6 +94,16 @@ There is no reminder that a note is about to end: who still needs it meets the p
 - **GBL-24** **Never in combat, never inside an instance.** It waits, and comes 3 seconds after the fight or 5 after leaving, only if the player is still in the group. Inside, the notice is already in the list of the notices. Never in battlegrounds and arenas, where the game makes the group.
 - **GBL-25** A note that only this player has (the private list) is in the same box, marked *Only you see this*. It takes the place of today's notice *joined your group*, so nobody is told twice. The other three notices of the private list (whisper, request, roster) do not change and look only at the private list.
 - **GBL-26** Like every kind of notice it can be switched off in *Settings, Notices*. It is on.
+
+**As built (M33.3)**, `Data/GuildBlacklistNotices.lua` and `UI/Toast.lua`:
+
+- The group is looked at one second after it changes, two after a loading screen, and when a note comes: a note written while the player is already in the group makes the box too, once.
+- Who is in the box is asked again when it is drawn. In a fight or an instance the notice waits in the list; after a `/reload` in the instance it is posted again. The rule of the instance holds also for who lets the other notices out there, and the player's quiet hours hold the box like the rest.
+- *Once for each player and group* is `personal.groupTold` in the personal file: the GUID and the name of who was told of, removed when the group ends. It never leaves the computer.
+- Several players: the title has the names, each line one player's newest note, three at most.
+- **A guildmate makes no box for a shared note, for officers either** ([Q337](SPEC-10-risks-open-questions.md)); a private note about one does, as today.
+- **With the box switched off** in the Settings, *joined your group* of the private list is back as it was. With the private list's notices off, a player that only the private list has makes no box.
+- The entries of the box hold private words, so they are of the session and are never saved in the guild's file. A name or a GUID that the client hides is compared with nothing.
 
 What the game allows: a frame of the addon may show at any time, but Accord keeps quiet in a fight ([SPEC-13 §4](SPEC-13-action-center-notices.md#4-quiet-hours-m94)); inside some instances the game hides names and GUIDs from addons, and what cannot be read is not compared. The list is already on the computer, so nothing is asked of anybody when a group forms. The guild's own group finder needs no mark: only guildmates answer there. The game's finder is not touched.
 
@@ -118,7 +130,7 @@ What the game allows: a frame of the addon may show at any time, but Accord keep
 | Notice to the author | *Valdris took your note about Orgrund off the guild blacklist: reason* |
 | Refusals | *Guildmates are not on this list. Talk to an officer.* *You share 10 notes already. Take one back first.* *The guild's list is full.* *Write the whole name, or add the player from the target.* |
 
-About 45 new texts in nine languages.
+72 new texts in nine languages: 41 with the pages (M33.2), 31 with the box and the officers' part (M33.3).
 
 ## 9. The data
 

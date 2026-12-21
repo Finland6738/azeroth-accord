@@ -7,6 +7,9 @@
 -- notices" box, which opens the Notices page. Each stays as long as the player chose (4, 6 or 10 s, or until closed; SECONDS by
 -- default) and its time stops while the mouse is on it. A click
 -- opens its view (and marks it read), a right click or the cross closes it.
+-- A kind with a `box` (Data/Notify.lua; the shared blacklist, SPEC-31 §7) gets a wider box with up to ROWS notes under the text, each with
+-- its author and day, and a line at the foot. What it says is asked when it is drawn; it stays until it is closed, and while there is no
+-- room it waits before the others and is never summed up.
 -- Dragging a box moves the stack; the place is saved per account (account.settings.toastPos) and the stack grows towards
 -- the middle of the screen. The game's own alert frames and warning systems are never used (no taint). The frames are
 -- unprotected and are made when the first notice comes out. The boxes follow the interface size (#457); the stack's
@@ -36,6 +39,8 @@ Toast.SAMPLE_SECONDS = 20
 Toast.VISIBLE = 3
 Toast.QUEUE = 3
 Toast.WIDTH = 360
+Toast.BOX_WIDTH = 420      -- of a kind with a `box` (GBL-22)
+Toast.ROWS = 3             -- the notes such a box shows
 Toast.MIN_HEIGHT = 72
 Toast.PAD = 12
 Toast.GAP = 12             -- between two boxes
@@ -52,7 +57,7 @@ Toast.ICONS = {
 	buildkit = "build", personal = "person", apps = "assignment",
 	digest = "history", gear = "apparel", goals = "flag", groups = "group_eye", handbook = "menu_book", kudos = "volunteer_activism", legacy = "crown",
 	likes = "favorite", mentors = "school", news = "campaign", officer = "shield_person", orders = "handyman", polls = "ballot",
-	quiz = "quiz", rally = "location_on", rares = "visibility", santa = "redeem", trials = "hourglass_top", update = "download", words = "forum", prepull = "checklist",
+	gblacklist = "block", quiz = "quiz", rally = "location_on", rares = "visibility", santa = "redeem", trials = "hourglass_top", update = "download", words = "forum", prepull = "checklist",
 }
 Toast.FALLBACK_ICON = "notifications"
 
@@ -160,16 +165,20 @@ local function layout()
 	for _, box in ipairs(Toast.shown) do still = still or mouseOver(box) end
 	local down = Toast:GrowsDown()
 	local y = 0
+	-- a wider box of a stack at the right edge grows to the left
+	local left, screen = a:GetLeft(), UIParent:GetWidth()
+	local right = left and screen and left + Toast.BOX_WIDTH * Theme.UIScale() > screen
 	for _, box in ipairs(Toast.shown) do
 		if still and box.offset then
 			y = max(y, box.offset + box:GetHeight() + Toast.GAP)
 		else
 			box.offset = y
 			box:ClearAllPoints()
+			local side = (right and box.notes ~= nil and box:GetWidth() > Toast.WIDTH) and "RIGHT" or "LEFT"
 			if down then
-				box:SetPoint("TOPLEFT", a, "TOPLEFT", 0, -y)
+				box:SetPoint("TOP" .. side, a, "TOP" .. side, 0, -y)
 			else
-				box:SetPoint("BOTTOMLEFT", a, "BOTTOMLEFT", 0, y)
+				box:SetPoint("BOTTOM" .. side, a, "BOTTOM" .. side, 0, y)
 			end
 			y = y + box:GetHeight() + Toast.GAP
 		end
@@ -331,6 +340,62 @@ local function setIcon(box, name)
 	box.icon:SetShown(box.iconName ~= nil)
 end
 
+-- The notes of a kind with a `box`, under the text: the author and the day, then the note. Returns their height.
+local function paintNotes(f, content)
+	if not content and not f.notes then return 0 end
+	if not f.notes then
+		f.notes = {}
+		for i = 1, Toast.ROWS do
+			local n = { head = Widgets.Text(f, "Small", "toast-text", "LEFT"), day = Widgets.Text(f, "Small", "toast-text", "RIGHT"),
+				text = Widgets.Text(f, "Body", "toast-text", "LEFT") }
+			n.head:SetWordWrap(false)
+			n.day:SetWordWrap(false)
+			n.head:SetAlpha(0.78)
+			n.day:SetAlpha(0.78)
+			n.text:SetWordWrap(true)
+			f.notes[i] = n
+		end
+		f.foot = Widgets.Text(f, "Small", "toast-text", "LEFT")
+		f.foot:SetWordWrap(true)
+		f.foot:SetAlpha(0.78)
+	end
+	local width, height, above = f:GetWidth() - (Toast.PAD * 2 + Toast.BADGE) - Toast.PAD, 0, f.text
+	for i, n in ipairs(f.notes) do
+		local note = content and content.notes[i]
+		n.head:SetShown(note ~= nil)
+		n.day:SetShown(note ~= nil)
+		n.text:SetShown(note ~= nil)
+		if note then
+			n.head:SetText(note.head)
+			n.day:SetText(note.day)
+			n.text:SetText(note.text)
+			n.head:SetWidth(width - 90)
+			n.day:SetWidth(84)
+			n.text:SetWidth(width)
+			n.head:ClearAllPoints()
+			n.day:ClearAllPoints()
+			n.text:ClearAllPoints()
+			n.head:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -10)
+			n.day:SetPoint("TOPRIGHT", above, "BOTTOMLEFT", width, -10)
+			n.text:SetPoint("TOPLEFT", n.head, "BOTTOMLEFT", 0, -4)
+			height = height + 14 + (n.head:GetStringHeight() or 0) + (n.text:GetStringHeight() or 0)
+			above = n.text
+		end
+	end
+	local foot = {}
+	if content and content.more > 0 then foot[1] = L["GBL_MORE"]:format(content.more) end
+	if content and content.nobody then foot[#foot + 1] = L["GBL_NOBODY"] end
+	f.foot:SetShown(#foot > 0)
+	if #foot > 0 then
+		f.foot:SetText(table.concat(foot, " · "))
+		f.foot:SetWidth(width)
+		f.foot:ClearAllPoints()
+		f.foot:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -10)
+		height = height + 10 + (f.foot:GetStringHeight() or 0)
+	end
+	return height
+end
+
 -- How long a box stays: the player's choice, math.huge for "until closed".
 local function duration()
 	local M = ns.SettingsModel
@@ -338,14 +403,25 @@ local function duration()
 	return s == 0 and math.huge or s
 end
 
+-- Shows a box and returns it; nil when a kind with a `box` has nothing to say any more (nobody of the list is in the group).
 local function show(item)
+	local special, content = ns.Notify:BoxOf(item), nil
+	if special then
+		local ok, what = pcall(special.content, item)
+		content = ok and what or nil
+		if not content then return nil end
+	end
 	anchor()
 	if #Toast.shown == 0 then place() end   -- the chat may have been resized since the last time
 	local f = freeBox()
 	f.item, f.offset, f.hovered = item, nil, false
+	f:SetWidth(content and Toast.BOX_WIDTH or Toast.WIDTH)
+	f.text:SetWidth(f:GetWidth() - (Toast.PAD * 2 + Toast.BADGE) - Toast.PAD)
 	local def = item.module and ns.Notify:Module(item.module)
 	f.title:SetText(def and L[def.label] or L["ADDON_TITLE"])
-	if item.sample then
+	if content then
+		f.text:SetText(content.title)
+	elseif item.sample then
 		f.text:SetText(L["NOTICE_TOAST_SAMPLE"])
 	elseif item.hint then
 		f.text:SetText(L[item.hint])
@@ -359,7 +435,7 @@ local function show(item)
 	local plain = not (item.more or item.sample or item.hint)
 	local mutable = plain and ns.Notify:CanMute(item)
 	f.mute:SetShown(mutable)
-	f.title:SetWidth(Toast.WIDTH - (Toast.PAD * 2 + Toast.BADGE) - (mutable and 72 or 40))
+	f.title:SetWidth(f:GetWidth() - (Toast.PAD * 2 + Toast.BADGE) - (mutable and 72 or 40))
 	local action = plain and ns.Notify:Action(item) or nil
 	local opens = item.more ~= nil or (plain and (item.view ~= nil or (def ~= nil and def.open ~= nil)))
 	f.action:SetShown(action ~= nil)
@@ -373,25 +449,30 @@ local function show(item)
 	else
 		f.view:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 8)
 	end
-	local words = (f.title:GetStringHeight() or 0) + 4 + (f.text:GetStringHeight() or 0)
+	local words = (f.title:GetStringHeight() or 0) + 4 + (f.text:GetStringHeight() or 0) + paintNotes(f, content)
 	local buttons = (action or opens) and (Widgets.HEIGHT.small + 4) or 0
 	local bottom = buttons > 0 and 8 or Toast.PAD
 	f:SetHeight(max(Toast.MIN_HEIGHT, Toast.PAD + words + buttons + bottom))
 
-	f.remaining = action and action.seconds or (item.sample and Toast.SAMPLE_SECONDS) or duration()
+	f.remaining = content and math.huge or action and action.seconds or (item.sample and Toast.SAMPLE_SECONDS) or duration()
 	Toast.shown[#Toast.shown + 1] = f
 	Toast.current, Toast.frame = Toast.shown[1].item, Toast.shown[1]
 	f:Show()
 	layout()
 	arrive(f)
+	if special then pcall(special.told, content) end
 	return f
 end
 
 -- Shows what waits while there is room and nothing holds the notices.
 local function fill()
 	while #Toast.shown < Toast.VISIBLE and (#Toast.queue > 0 or Toast.over > 0) and not ns.Notify:Holding() do
-		local nextOne = remove(Toast.queue, 1)
+		local nextOne
+		for i, item in ipairs(Toast.queue) do   -- a larger box may have to wait longer than the others (Notify:HoldingFor)
+			if not (ns.Notify:BoxOf(item) and ns.Notify:HoldingFor(item)) then nextOne = remove(Toast.queue, i) break end
+		end
 		if not nextOne then
+			if Toast.over == 0 then break end
 			nextOne, Toast.over = { more = Toast.over }, 0
 		end
 		show(nextOne)
@@ -417,7 +498,9 @@ end
 function Toast:Push(entry)
 	if type(entry) ~= "table" then return false end
 	if #self.shown < Toast.VISIBLE and #self.queue == 0 and self.over == 0 then
-		show(entry)
+		return show(entry) ~= nil
+	elseif ns.Notify:BoxOf(entry) then
+		table.insert(self.queue, 1, entry)
 	elseif #self.queue < Toast.QUEUE then
 		self.queue[#self.queue + 1] = entry
 	else

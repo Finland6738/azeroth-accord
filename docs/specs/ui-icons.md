@@ -77,7 +77,7 @@ that it is in the atlas without use.
 | `back_hand` | Bank rank: open hand (BANK-28) | — |
 | `backup` | Backup copy (Backup) | — |
 | `ballot` | Polls | `action.ACT_OPEN_POLL`, `notice.polls`, `page.polls` |
-| `block` | Personal's private blacklist (M19.10): the page, the menu and card entry, the mark on a request; the Guild's *Guild blacklist* page (M33.2); blocks a candidate who sends applications in bulk (M22.3) | `action.APPDESK_BLOCK`, `action.BL_ADD`, `card.blacklist`, `page.blacklist`, `page.gblacklist` |
+| `block` | Personal's private blacklist (M19.10): the page, the menu and card entry, the mark on a request; the Guild's *Guild blacklist* page (M33.2), its box and notices, the mark on an application (M33.3); blocks a candidate who sends applications in bulk (M22.3) | `action.APPDESK_BLOCK`, `action.BL_ADD`, `card.blacklist`, `notice.gblacklist`, `page.blacklist`, `page.gblacklist` |
 | `bug_report` | Report a problem (Feedback) | — |
 | `language` | Interface language: the globe button of the title bar next to Report a problem (M23.6b) | — |
 | `build` | Builds destination and build kits | `nav.build`, `notice.buildkit`, `page.build` |
@@ -99,7 +99,7 @@ that it is in the atlas without use.
 | `crown` | Legacy records, rare elite | `community.legacy`, `legacy.ach`, `notice.legacy`, `page.legacy`, `rares.rareelite` |
 | `dangerous` | Security's *Mean* light: octagon with a cross (M21.5) | — |
 | `database` | Saved data (Settings); a record that is only on this computer (M30.4) | `state.here` |
-| `delete` | Delete a content item (announcements, builds, pages, quizzes…) | `action.BUILDS_REMOVE`, `action.CW_REMOVE`, `action.DISC_REMOVE`, `action.GPED_LOGO_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SEC_CLEAR_LABEL`, `action.TODO_REMOVE` |
+| `delete` | Delete a content item (announcements, builds, pages, quizzes…); an officer takes a note off the guild's blacklist, and *Taken off* (M33.3) | `action.BUILDS_REMOVE`, `action.CW_REMOVE`, `action.DISC_REMOVE`, `action.GBL_TAKE_OFF`, `action.GPED_LOGO_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SEC_CLEAR_LABEL`, `action.TODO_REMOVE` |
 | `delete_sweep` | Clear all notices | `action.NOTICE_CLEAR` |
 | `difference` | Two versions of one record, and the officers' page *To review* that chooses between them (new sync engine, M30.4) | `page.officers:toreview`, `state.conflict` |
 | `diamond` | Gem; an epic item in Personal's *Diary* (M19.13); collecting among the guild's activities (#397) | `activity.collecting`, `diary.epic` |
@@ -129,7 +129,7 @@ that it is in the atlas without use.
 | `group_add` | Publish a group, recruit; invite the candidate to the guild (M22.3); joined the guild in the Timeline (#376) | `action.APPDESK_INVITE`, `page.groups:form`, `profile.recruitment`, `timeline.joined` |
 | `group_eye` | Group finder, find a group | `action.QUESTS_FIND_GROUP`, `notice.groups`, `page.groups:list` |
 | `group_remove` | Close a group, a group that has left; left the guild in the Timeline (#376) | `timeline.left` |
-| `groups` | Guild; without a guild, the Guilds destination (the discovered guilds, Q173): since #529 the rail draws the Guild Finder illustration there (§5) and the glyph stays only as the place of the badge | `nav.guild`, `nav.guilds` |
+| `groups` | Guild; without a guild, the Guilds destination (the discovered guilds, Q173): since #529 the rail draws the Guild Finder illustration there (§5) and the glyph stays only as the place of the badge; a player of the guild's blacklist who is *In the guild now* (officers, M33.3) | `nav.guild`, `nav.guilds` |
 | `handyman` | Craft orders, ask for a craft (*Request craft*, #442), I can help | `action.BRD_HELP`, `action.CR_REQUEST`, `action.ORD_MAKE`, `action.ORD_PLACE`, `home.craft`, `notice.orders`, `page.orders` |
 | `heart_broken` | Like removed | — |
 | `help` | Help, maybe | `action.EVENTS_TENTATIVE` |

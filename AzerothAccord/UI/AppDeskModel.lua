@@ -109,6 +109,20 @@ local function rowOf(rec, now)
 		lang = rec.lg and E_ and E_.LanguageLabel(rec.lg) or nil, ilvl = rec.il }
 end
 
+-- The notes of the guild's blacklist about an applicant (SPEC-31 GBL-20; switch `guildblacklist`): { { by, day, text }, the newest first }, or
+-- nil. By the whole name: an application carries no GUID. It changes nothing else here.
+function Desk.GuildNotes(who)
+	local GB = ns.GuildBlacklist
+	if not (GB and GB.Enabled() and isOfficer()) then return nil end
+	local row = GB:Match({ name = who })
+	if not row then return nil end
+	local out = {}
+	for i, n in ipairs(row.notes) do
+		out[i] = { by = n.by or "?", day = ns.Dates.Day(n.rec.time or 0), text = n.rec.w }
+	end
+	return out
+end
+
 -- Whether a row belongs to a filter.
 local function inFilter(row, filter)
 	if filter == "archived" then return row.archived end
@@ -128,6 +142,7 @@ function Desk.Rows(filter, search, now, yield)
 		local row = rowOf(rec, now)
 		if inFilter(row, filter or "open") and (not needle
 			or Fold(row.who):find(needle, 1, true) or Fold(row.message):find(needle, 1, true)) then
+			row.notes = Desk.GuildNotes(row.who)
 			out[#out + 1] = row
 		end
 	end

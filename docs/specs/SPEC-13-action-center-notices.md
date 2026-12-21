@@ -171,6 +171,9 @@ A module publishes with `Notify:Post(module, kind, n)`, `n = { key, level, text,
 | `prepull.check` (#516, `personal` switch, §12) | `normal` | the player alone, at a ready check in a guild raid | chat | none: the module's own outputs |
 | `update.whatsnew` (#451) | `normal` | no notice is posted since issue #753: the kind stays for its switch, which governs the news window that opens once after an update ([SPEC-04 §11.5](SPEC-04-ui-guild-tab-shell.md#115-the-setting-q310)) | none | `notify.update.off.whatsnew` |
 | `mentors.removed` (M12.5, `recruit` switch) | `alert` | the one who had volunteered: an officer removed them from the mentors ([SPEC-16 MEN-05](SPEC-16-recruitment-trials-mentors.md#61-the-mentor-set)) | chat, toast | `notify.mentors.off.removed` |
+| `gblacklist.group` (M33.3, `guildblacklist` switch, off until M33.4) | `alert` | anyone: a player of the guild's blacklist or of the own one is in the group: the larger box of [SPEC-31 §7](SPEC-31-shared-blacklist.md#7-the-box-q321) | chat, toast | `notify.gblacklist.off.group` |
+| `gblacklist.taken` (M33.3) | `alert` | the author: an officer took the note off, with the reason | chat, toast | `notify.gblacklist.off.taken` |
+| `gblacklist.joined` (M33.3) | `alert` | officers: a listed player is in the guild now | chat, toast | `notify.gblacklist.off.joined` |
 | `officer.back` | `quiet` | officers: an absence ended | — | — |
 | `likes.received` | `quiet` | whoever receives a like (only the number) | — | — |
 | `digest` | `normal` | the summary (§5) | chat | `notify.digest.chat` |
@@ -248,6 +251,7 @@ An addon has no access to the internet: the newer version is learned from the gu
 - **QUI-03 Release**: when no condition holds any more (3 s after `PLAYER_REGEN_ENABLED`, 5 s after leaving the instance, at the every-minute check for the end of quiet hours), the held notices go out **once, in order of arrival**, as a single burst (§3.4: 3 lines and `and N more`), with a single toast (the last `alert`) and at most one sound. A notice with `still()` false or held for more than 12 hours does not go out (it stays in the history).
 - The summary (§5) also waits.
 - **Exception: a kind with `inInstance`** (the pre-pull check of [§12](#12-the-pre-pull-check-516)): an instance does not hold it, because it is wanted exactly there; a fight and the quiet hours still hold it, and it does not come out once the thing it is about is over (`still`). `Notify:Holding(inInstance)` and `Notify:HoldingFor(entry)`; no other kind has it.
+- **Exception: a kind with a `box`** (the shared blacklist, [SPEC-31 §7](SPEC-31-shared-blacklist.md#7-the-box-q321), M33.3): always held by an instance, whatever `instances` says, and for the whole 3 or 5 seconds after a fight or a loading screen; the window of the login does not gather it (NTF-05); at a release it comes beside the one toast, not in its place; it stays until it is closed. What it says is asked when it is drawn (`content`), and `told` runs once it is on screen.
 
 ### 4.1 How it is built (M9.4)
 

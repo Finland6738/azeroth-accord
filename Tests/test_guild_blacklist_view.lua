@@ -1,7 +1,8 @@
 -- The pages of the shared blacklist (M33.2; SPEC-31 §2, §8, GBL-03, GBL-04, GBL-07 to GBL-13, GBL-08, GBL-09; Q335): the two buttons of the form,
 -- the column Shared of the private list, the page Guild blacklist with the open player, What I share, and every text. With the switch off
 -- nothing of it shows. The same page in the window, in the narrow panel of the guild window, and with the pages in the tabs or in the menu.
--- The box and the officers' part are M33.3.
+-- The officers' part (M33.3; SPEC-31 §5, GBL-14 to GBL-20): taking off with a reason, In the guild now, Taken off, and the icon in Applications.
+-- The box is in test_guild_blacklist_box.
 local function A() return AzerothAccord end
 local function B() return AzerothAccord.Blacklist end
 local function GB() return AzerothAccord.GuildBlacklist end
@@ -55,6 +56,7 @@ local function open(width)
 	return f
 end
 local function shown(f) return f:IsShown() end
+local function notContains(whole, part) falsy((whole or ""):find(part, 1, true), tostring(whole)) end
 local function said(fs) return fs:GetText() or "" end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -507,14 +509,255 @@ describe("the narrow panel of the guild window, and the form in it (SPEC-31 §8)
 	end)
 end)
 
+---------------------------------------------------------------------------------------------------------------------
+-- The officers' part (M33.3)
+---------------------------------------------------------------------------------------------------------------------
+local function rank1(where, narrow, more)
+	return function(M)
+		setup(more, narrow, where)(M)
+		M.guild.Set{ name = "Accord", myRank = 1, members = {
+			{ name = "Officer", rank = 1, guid = OFF, level = 60, class = "PRIEST", online = true },
+			{ name = "Bob", rank = 3, guid = BOB, level = 60, class = "MAGE", online = true },
+			{ name = "Eve", rank = 3, guid = EVE, level = 60, class = "ROGUE", online = true },
+		} }
+	end
+end
+local function joinGuild(name, guid)
+	table.insert(Mock.guild.members, { name = name, rank = 3, guid = guid, level = 60, class = "ROGUE", online = true })
+	Mock.Fire("GUILD_ROSTER_UPDATE")
+	S():RosterChanged()
+	A().Roster:Build()
+	Mock.Advance(2)
+end
+local function seedOfficer()
+	truthy(GB():Share(add("Zed Darkmoon", ZED, "Took the key")))
+	Mock.Advance(2)
+	truthy(accept(note(BOB, ZED, nil, "Stupid player")))
+	Mock.Advance(2)
+	truthy(accept(note(EVE, KEL, "Kel Varn", "Left twice")))
+	Mock.Advance(2)
+end
+
+for _, where in ipairs({ "side", "top" }) do
+describe("the officers' part (SPEC-31 §5, GBL-14 to GBL-18), pages in the " .. where, function()
+	before_boot(rank1(where))
+
+	it("an icon with a tooltip on every note of others, none on the own one; it opens the form", function()
+		seedOfficer()
+		local f = open(1400)
+		GV():Select(ZED)
+		Mock.Advance(1)
+		local d = f.detail
+		eq(said(d.notes[1].by), "Bob")
+		truthy(d.notes[1].off:IsShown()) falsy(d.notes[1].take:IsShown())
+		falsy(d.notes[2].off:IsShown()) truthy(d.notes[2].take:IsShown())
+		Mock.RunScript(d.notes[1].off, "OnEnter")
+		eq(A().Widgets.Tooltip.Lines()[1], "Take off")
+		falsy(d.form:IsShown())
+		d.notes[1].off:Click()
+		truthy(d.form:IsShown())
+		eq(said(d.form.title), "Take off the note of Bob?")
+		eq(said(d.form.help), "Nobody in the guild sees it any more. Bob reads your reason and your name.")
+		eq(said(d.form.counter), "0/120")
+		eq(d.form.ok.label:GetText(), "Take off")
+		contains(said(d.nobody), "Nobody checked these notes.")
+		contains(said(d.nobody), "Blocked players, who may not apply to the guild, are another list")
+		-- Cancel, and the icon again, close it and change nothing
+		d.form.cancel:Click()
+		falsy(d.form:IsShown())
+		d.notes[1].off:Click() d.notes[1].off:Click()
+		falsy(d.form:IsShown())
+		eq(#GB():TakenOff(), 0)
+	end)
+
+	it("a reason is required, up to 120 bytes; then the note is gone and Taken off has the trace", function()
+		seedOfficer()
+		local f = open(1400)
+		GV():Select(ZED)
+		Mock.Advance(1)
+		local d = f.detail
+		d.notes[1].off:Click()
+		d.form.ok:Click()
+		eq(said(d.form.error), "Write the reason first.")
+		eq(#GB():TakenOff(), 0) eq(#GB():People()[2].notes, 2)
+		GV():SetReason("   ")
+		eq(said(d.form.error), "")
+		d.form.ok:Click()
+		eq(said(d.form.error), "Write the reason first.")
+		GV():SetReason(string.rep("x", 121))
+		d.form.ok:Click()
+		eq(said(d.form.error), "The reason is too long: at most 120 bytes.")
+		eq(#GB():TakenOff(), 0)
+		GV():SetReason("An insult, not a fact")
+		eq(said(d.form.counter), "21/120")
+		Mock.RunScript(d.form.reason.edit, "OnEnterPressed")
+		falsy(d.form:IsShown())
+		eq(said(f.foot), "The note of Bob is taken off.")
+		eq(#d.notes[1].text:GetText(), #"Took the key", "only the own note is left")
+		falsy(d.notes[2]:IsShown())
+		GV():SetMode("off")
+		Mock.Advance(1)
+		truthy(f.off:IsShown()) falsy(f.table:IsShown()) falsy(f.mine:IsShown()) falsy(d:IsShown())
+		local rows = GV().OffRows()
+		eq(#rows, 1)
+		eq(rows[1].name, "Zed Darkmoon") eq(rows[1].author, "Bob") eq(rows[1].reason, "An insult, not a fact")
+		eq(rows[1].officer, A().Provenance.AuthorName(ME))
+		eq(#f.off.columns, 5)
+		for _, id in ipairs({ "name", "author", "officer", "reason", "at" }) do truthy(f.off:Click(id) ~= false, id) end
+		GV():SetSearch("insult") eq(#GV().OffRows(), 1)
+		GV():SetSearch("nothing here") eq(#GV().OffRows(), 0)
+		GV():SetSearch("")
+		eq(f.chips.buttons[4].label:GetText(), "Taken off (1)")
+		eq(GV().Foot(), "Members do not see what was taken off.")
+	end)
+
+	it("the form keeps its text when the page is drawn again, and goes with the note", function()
+		seedOfficer()
+		local f = open(1400)
+		GV():Select(ZED)
+		Mock.Advance(1)
+		f.detail.notes[1].off:Click()
+		GV():SetReason("half a rea")
+		truthy(accept(note(EVE, LIR, "Lir Ael", "Another")))
+		Mock.Advance(1)
+		eq(GV().taking.reason, "half a rea")
+		truthy(f.detail.form:IsShown())
+		truthy(accept({ id = BOB .. ":" .. ZED, author = BOB, del = true, rev = 2 }))
+		Mock.Advance(1)
+		isNil(GV().taking)
+		falsy(f.detail.form:IsShown())
+	end)
+
+	it("who is in the guild now has an icon, a tooltip and a chip (GBL-18)", function()
+		seedOfficer()
+		joinGuild("Kel Varn", KEL)
+		local f = open()
+		local kel, zed
+		for _, r in ipairs(f.table:VisibleRows()) do if r.data.key == KEL then kel = r elseif r.data.key == ZED then zed = r end end
+		notNil(kel, "officers still see the row")
+		contains(kel.cells[1]:GetText(), "|T") notContains(zed.cells[1]:GetText(), "|T")
+		Mock.RunScript(kel, "OnEnter")
+		local tip = {}
+		for _, line in ipairs(A().Widgets.Tooltip.Lines()) do tip[#tip + 1] = type(line) == "table" and line.text or line end
+		contains(table.concat(tip, "\n"), "In the guild now: only officers see this entry")
+		eq(f.chips.buttons[3].label:GetText(), "In the guild now (1)")
+		GV():SetMode("joined")
+		eq(#GV().Rows(), 1) eq(GV().Rows()[1].name, "Kel Varn")
+		eq(#GV().Rows()[1].row.notes, 1)
+		contains(GV().Foot(), "Members do not see these players here.")
+	end)
+
+	it("an officer who is not one any more sees nothing of it", function()
+		seedOfficer()
+		local f = open(1400)
+		GV():Select(ZED)
+		Mock.Advance(1)
+		f.detail.notes[1].off:Click()
+		local real = A().Role.IsOfficer
+		A().Role.IsOfficer = function() return false end
+		GV():Redraw()
+		falsy(f.detail.form:IsShown()) falsy(f.detail.notes[1].off:IsShown())
+		local rec, why = GB():TakeOff(BOB .. ":" .. ZED, "x")
+		isNil(rec) eq(why, "authority", "the data asks too, not only the page")
+		eq(#GB():TakenOff(), 0)
+		A().Role.IsOfficer = real
+	end)
+end)
+end
+
+describe("a member sees nothing of the officers' part", function()
+	before_boot(setup())
+
+	it("two chips, no icon to take off, no form, the modes of the officers refused", function()
+		truthy(accept(note(BOB, ZED, nil, "one")))
+		truthy(accept({ id = EVE .. ":" .. KEL, author = OFF, off = true, n = "Kel Varn", w = "Not a fact" }))
+		local f = open(1400)
+		eq(f.chips.count, 2)
+		GV():Select(ZED)
+		Mock.Advance(1)
+		falsy(f.detail.notes[1].off:IsShown())
+		eq(said(f.detail.nobody), "Nobody checked these notes.")
+		falsy(GV():AskTakeOff(GV().NoteLines(GV().Rows()[1].row)[1]))
+		isNil(GV().taking)
+		GV():SetMode("off") eq(GV().mode, "all")
+		GV():SetMode("joined") eq(GV().mode, "all")
+		eq(#GV().OffRows(), 0) eq(#GB():TakenOff(), 0)
+		local rec, why = GB():TakeOff(BOB .. ":" .. ZED, "x")
+		isNil(rec) eq(why, "authority")
+		joinGuild("Zed Darkmoon", ZED)
+		GV():Redraw()
+		eq(#GV().Rows(), 0)
+	end)
+end)
+
+describe("the officers' part in the narrow panel", function()
+	before_boot(rank1("top", true))
+
+	it("the open player takes the page, and the form stands under its notes", function()
+		Mock.communities.Open()
+		A().GuildTab:ShowPanel()
+		truthy(Shell():Select("gblacklist"))
+		seedOfficer()
+		local f = GV().frame
+		f:SetWidth(420) f:SetHeight(420)
+		Mock.RunScript(f, "OnSizeChanged")
+		GV():Redraw()
+		truthy(f.narrow)
+		GV():Select(ZED)
+		Mock.Advance(1)
+		f.detail.notes[1].off:Click()
+		truthy(f.detail.form:IsShown()) truthy(f.detail.back:IsShown()) falsy(f.main:IsShown())
+		local _, _, _, _, bottom = f.detail.scroll:GetPoint(2)
+		truthy(bottom >= 60 + GV().FORM_HEIGHT, "the notes end over the form")
+		GV():SetReason("Not a fact")
+		truthy(GV():ConfirmTakeOff())
+		eq(said(f.detail.nobody), "The note of Bob is taken off.")
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("a listed player who applies to the guild (GBL-20)", function()
+	before_boot(rank1("side", false, { personal = true, guildblacklist = true, discovery = true, applications = true }))
+
+	it("has the icon beside the name in Applications, and the notes in the row's tooltip; nothing else changes", function()
+		truthy(accept(note(BOB, "~0a1b2c3d", "Zed", "Left after the second boss", { r = "Far" })))
+		Mock.Advance(2)
+		local notes = A().AppDesk.GuildNotes("Zed-Far")
+		eq(#notes, 1)
+		eq(notes[1].by, "Bob") eq(notes[1].text, "Left after the second boss")
+		isNil(A().AppDesk.GuildNotes("Kel-Far")) isNil(A().AppDesk.GuildNotes("Zed-Near"))
+		truthy(A().OfficersView:OpenPage("applications"))
+		Mock.Advance(1)
+		local t = A().AppDeskView.frame.table
+		local row = { id = "x", who = "Zed-Far", class = "Mage", level = 20, roles = "", message = "Hello", cell = "Hello", day = "-", at = 1,
+			status = "Waiting", icon = "hourglass_top", token = "warn", rank = 1, notes = notes }
+		t:SetData({ row })
+		local r = t:VisibleRows()[1]
+		contains(r.cells[1]:GetText(), "Zed-Far  |T")
+		Mock.RunScript(r, "OnEnter")
+		local tip = {}
+		for _, line in ipairs(A().Widgets.Tooltip.Lines()) do tip[#tip + 1] = type(line) == "table" and line.text or line end
+		tip = table.concat(tip, "\n")
+		contains(tip, "Guild blacklist") contains(tip, "Bob, " .. notes[1].day .. ": Left after the second boss") contains(tip, "Nobody checked these notes.")
+		row.notes = nil
+		t:SetData({ row })
+		notContains(t:VisibleRows()[1].cells[1]:GetText(), "|T")
+	end)
+end)
+
 describe("the texts, in nine languages (SPEC-31 §8)", function()
 	it("exist in every table with the same placeholders", function()
 		local keys = { "VIEW_GBL", "PAGEHELP_GBLACKLIST", "BL_PRIVATE_SHARED", "BL_SHARE", "BL_ONLY_ME", "BL_SHARE_WARN", "BL_FORM_DIFFERS", "BL_COL_SHARED",
 			"BL_SHARED_TIP", "BL_PRIVATE_TIP", "BL_DIFFERS_TIP", "BL_ASK_STOP", "BL_STOPPED", "BL_SAVED_PRIVATE", "BL_SHARE_NAME", "BL_SHARE_GUILDMATE",
 			"BL_SHARE_MINE", "BL_SHARE_FULL", "BL_SHARE_RATE", "BL_SHARE_ROSTER", "BL_SHARE_OTHER", "GBL_INTRO", "GBL_CHIP_ALL", "GBL_CHIP_MINE",
 			"GBL_COL_NOTES", "GBL_COL_NEWEST", "GBL_COL_NOTE", "GBL_COL_DAY", "GBL_COL_ENDS", "GBL_ONE_NOTE", "GBL_NOTES", "GBL_FOOT", "GBL_FOOT_MINE",
-			"GBL_NOBODY", "GBL_EMPTY", "GBL_EMPTY_MINE", "GBL_LOADING", "GBL_YOU", "GBL_TAKE_BACK", "GBL_TAKE_BACK_ASK", "GBL_TAKEN_BACK" }
-		eq(#keys, 41)
+			"GBL_NOBODY", "GBL_EMPTY", "GBL_EMPTY_MINE", "GBL_LOADING", "GBL_YOU", "GBL_TAKE_BACK", "GBL_TAKE_BACK_ASK", "GBL_TAKEN_BACK",
+			-- M33.3: the box, the notices and the officers' part
+			"GBL_ONLY_YOU", "GBL_IN_GROUP", "GBL_NOTICE_GROUP", "GBL_NOTICE_GROUP_MANY", "GBL_NOTICE_MANY", "GBL_MORE", "GBL_NOTICE_TAKEN", "GBL_NOTICE_TAKEN_MANY",
+			"GBL_NOTICE_JOINED", "GBL_NOTICE_JOINED_MANY", "SET_NOTICE_GBL_GROUP", "SET_NOTICE_GBL_TAKEN", "SET_NOTICE_GBL_JOINED", "GBL_TAKE_OFF", "GBL_TAKE_OFF_TIP",
+			"GBL_TAKE_OFF_ASK", "GBL_TAKE_OFF_HELP", "GBL_OFF_HINT", "GBL_OFF_WHY", "GBL_TAKEN_OFF", "GBL_CHIP_JOINED", "GBL_CHIP_OFF", "GBL_JOINED_TIP",
+			"GBL_COL_AUTHOR", "GBL_COL_OFFICER", "GBL_COL_OFF_DAY", "GBL_FOOT_JOINED", "GBL_FOOT_OFF", "GBL_EMPTY_JOINED", "GBL_EMPTY_OFF", "GBL_NOT_BLOCKED" }
+		eq(#keys, 72)
 		for _, k in ipairs(keys) do truthy(type(L()[k]) == "string" and L()[k] ~= "", k) end
 	end)
 end)

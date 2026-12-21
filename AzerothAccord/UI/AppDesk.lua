@@ -192,7 +192,12 @@ local function columns()
 	return {
 		col("who", "APPDESK_COL_WHO", { flex = 1.1, text = function(r) return r.who end,
 			render = function(cell, r)
-				cell:SetText(r.blocked and (r.who .. "  ·  " .. L["APPDESK_BLOCKED_MARK"]) or r.who)
+				local text = r.blocked and (r.who .. "  ·  " .. L["APPDESK_BLOCKED_MARK"]) or r.who
+				if r.notes then   -- on the guild's blacklist (GBL-20): the page's icon, the notes in the row's tooltip
+					local red, green, blue = Theme.Color("warn")
+					text = text .. "  " .. ns.Assets.IconText(ns.Shell.PAGE_ICONS.gblacklist, 16, true, red, green, blue)
+				end
+				cell:SetText(text)
 				Theme.Text(cell, r.blocked and "err" or "text-1")
 			end }),
 		col("class", "APPDESK_COL_CLASS", { width = 96, text = function(r) return r.class end, token = function() return "text-2" end }),
@@ -263,6 +268,14 @@ local function rowSetup(row)
 		if d.lang then lines[#lines + 1] = { text = L["APPDESK_LANG"]:format(d.lang), token = "text-2" } end
 		if d.ilvl then lines[#lines + 1] = { text = L["APPDESK_ILVL"]:format(d.ilvl), token = "text-2" } end
 		lines[#lines + 1] = { text = d.message, token = "text-1" }
+		if d.notes then
+			lines[#lines + 1] = { text = L["VIEW_GBL"], token = "warn" }
+			for i, n in ipairs(d.notes) do
+				if i > 3 then lines[#lines + 1] = { text = L["GBL_MORE"]:format(#d.notes - 3), token = "text-2" } break end
+				lines[#lines + 1] = { text = ("%s, %s: %s"):format(n.by, n.day, (n.text:gsub("|", "||"))), token = "text-1" }
+			end
+			lines[#lines + 1] = { text = L["GBL_NOBODY"], token = "text-2" }
+		end
 		return lines
 	end, "LEFT")
 end
@@ -386,6 +399,9 @@ if ns.addon then
 		ns.Bus:On("APPINBOX_BLOCKS", function() if ns.OfficersView then ns.OfficersView:Changed() end end)
 		ns.Bus:On("STORE_CHANGED", function(set)
 			if (set == "gapp" or set == "gblock") and ns.OfficersView then ns.OfficersView:Changed() end
+		end)
+		ns.Bus:On("GUILD_BLACKLIST_CHANGED", function()
+			if View.frame and View.frame:IsVisible() and ns.OfficersView then ns.OfficersView:Changed() end
 		end)
 		ns.Bus:On("ROLE_CHANGED", function()
 			if not View.Visible() then

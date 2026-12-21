@@ -31,7 +31,9 @@
 --   GuildBlacklist:Match({ guid, name }) -> the row of a player, or nil
 --   GuildBlacklist:TakeOff(note id, reason) officers -> record | nil, reason; :TakenOff() officers -> { { id, char, name, reason, officer, at } }
 --   GuildBlacklist:Changed(entry, why), :Removed(entry), :Learned(entry): what Data/Blacklist.lua tells
+--   GuildBlacklist.CleanText(text)      the text as the guild reads it
 --   GuildBlacklist.ValidRecord, .IsTakenOff, .Within, .Expired: the rules of the set
+-- The box in a group and the notices of the officers' part: Data/GuildBlacklistNotices.lua (M33.3).
 -- Bus: GUILD_BLACKLIST_CHANGED().
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -285,6 +287,7 @@ end
 
 -- The text as the guild reads it: no control character, no |.
 local function clean(text) return (ns.Blacklist.CleanWhy(text):gsub("|", "/")) end
+GB.CleanText = clean
 
 function GB:Note(e)
 	local rec = about(self, e)[1]

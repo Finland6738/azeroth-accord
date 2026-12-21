@@ -1,8 +1,8 @@
-"""The design previews of the shared blacklist (SPEC-31, issue #751, milestone M33). Two pages are built since M33.2 (switched off until
-M33.4): the guild's page with the combined list and an open player, and the personal page with the form that asks who may read the note;
-their words are read from the addon's locale tables, so the images show the texts of the code. The box on the screen when a listed player is
-in the group, and what an officer sees, are M33.3: approved, not built, and their words that have no key yet are written here. Registered
-after the scenes of the news window. Invented names."""
+"""The design previews of the shared blacklist (SPEC-31, issue #751, milestone M33), built and switched off until M33.4: the guild's page
+with the combined list and an open player, the personal page with the form that asks who may read the note (M33.2), the box on the screen
+when a listed player is in the group, and what an officer sees (M33.3). The words of the addon are read from its locale tables, so the images
+show the texts of the code; only the explanations beside the box are written here. Registered after the scenes of the news window. Invented
+names."""
 from mockup_lib import *  # noqa: F401,F403
 from mockup_events import ico
 from mockup_news import game, tooltip
@@ -10,7 +10,6 @@ from mockup_scenes import scene
 from mockup_scenes2 import symbol
 from mockup_sidemenu import GUILD_PAGES, PERSONAL, icon_button, light, open_menu, page_bar, window
 
-STATUS = "approved, not built yet"
 BUILT = "built, off until M33.4"
 PAGE = T("VIEW_GBL")
 GUILD = [(None, GUILD_PAGES[0][1][:4] + [("gblacklist", ("=", PAGE), "block")] + GUILD_PAGES[0][1][4:])]
@@ -138,18 +137,18 @@ def box(title, notes, more=0):
     """A notice of UI/Toast.lua, wider (420) and taller: its surface, its ring of 2 and the circle with the icon."""
     rows = "".join(f'<div style="padding:10px 0 0"><div style="display:flex;justify-content:space-between;align-items:center;font:500 12px/1.2 var(--body);color:var(--toast-text);opacity:.78"><span>{esc(by)}</span>'
                    f'<span class="mono">{d}</span></div><div style="margin-top:4px;font:400 14px/1.45 var(--body);color:var(--toast-text)">{esc(text)}</div></div>' for by, d, text in notes)
-    rest = f'<span style="font:400 12px/1 var(--body);color:var(--toast-text);opacity:.78">and {more} more</span>' if more else '<span style="font:400 12px/1 var(--body);color:var(--toast-text);opacity:.78">Nobody checked these notes.</span>'
+    rest = f'<div style="margin-top:10px;font:400 12px/1.3 var(--body);color:var(--toast-text);opacity:.78">{esc((T("GBL_MORE", more) + " · " if more else "") + T("GBL_NOBODY"))}</div>'
     return (f'<div style="width:420px;padding:14px 14px 14px 12px;border-radius:16px;background:var(--toast-surface);border:2px solid var(--toast-accent);box-shadow:0 0 26px -2px color-mix(in srgb, var(--toast-accent) 45%, transparent)">'
             f'<div style="display:flex;gap:12px"><span style="flex:none;width:40px;height:40px;border-radius:20px;display:grid;place-items:center;background:var(--toast-accent);color:var(--toast-on-accent)">{symbol("block", size=22)}</span>'
             f'<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;height:18px"><span style="flex:1;font:500 12px/1 var(--body);color:var(--toast-accent)">{PAGE}</span>'
             f'<span style="color:var(--toast-text);opacity:.8;display:inline-flex">{symbol("close", size=18)}</span></div>'
-            f'<div style="font:600 15px/1.3 var(--body);color:var(--toast-text);margin-top:2px">{esc(title)}</div>{rows}'
-            f'<div style="display:flex;align-items:center;margin-top:12px">{rest}<span class="grow"></span><span class="btn sm" style="height:30px;background:color-mix(in srgb, var(--toast-accent) 20%, transparent);color:var(--toast-accent)">View</span></div></div></div></div>')
+            f'<div style="font:600 15px/1.3 var(--body);color:var(--toast-text);margin-top:2px">{esc(title)}</div>{rows}{rest}'
+            f'<div style="display:flex;align-items:center;margin-top:8px"><span class="grow"></span><span class="btn sm" style="height:30px;background:color-mix(in srgb, var(--toast-accent) 20%, transparent);color:var(--toast-accent)">{esc(T("NOTICE_TOAST_VIEW"))}</span></div></div></div></div>')
 
 
-@scene("blacklist-popup", f"A listed player is in the group: one box with the notes of the guild, outside combat and instances. It only informs ({STATUS})")
+@scene("blacklist-popup", f"A listed player is in the group: one box with the notes of the guild, outside combat and instances. It only informs ({BUILT})")
 def s_popup():
-    main = box("Grimtusk Bloodaxe is in your group", [("Cora", "2026-12-19", NOTES[0][2]), ("You", "2026-12-06", NOTES[1][2]), ("Aldric", "2026-11-15", NOTES[2][2])])
+    main = box(T("GBL_IN_GROUP", "Grimtusk Bloodaxe"), [("Cora", "2026-12-19", NOTES[0][2]), (T("GBL_YOU"), "2026-12-06", NOTES[1][2]), ("Aldric", "2026-11-15", NOTES[2][2])], 1)
 
     def line(title, text):
         return f'<b style="display:block;font:600 14px/1.3 var(--body);color:var(--text-1);margin:14px 0 2px">{title}</b><span>{text}</span>'
@@ -162,19 +161,20 @@ def s_popup():
     return light(game() + party() + f'<div style="position:absolute;left:230px;top:122px"><div style="zoom:1.2">{main}</div></div>' + plate)
 
 
-@scene("blacklist-officers", f"The same page for an officer: take one note off with a reason, and see who was listed and is now in the guild ({STATUS})")
+@scene("blacklist-officers", f"The same page for an officer: take one note off with a reason, and see who was listed and is now in the guild ({BUILT})")
 def s_officers():
     rows = [r + ("",) for r in LISTED]
     rows.append(("Tamsin Brightwater", 1, "Left our raid without a word, twice.", "2026-10-21", f' <span style="margin-left:4px">{ico("groups", "warn", 16)}</span>'))
-    top = tools(chip("All (10)", "sel"), chip("In the guild now (1)"), chip("Taken off (2)"), right=button(T("BL_NEW"), "add"))
-    left = panel(0, 664, top + listed(rows, 2) + tooltip("In the guild now: only officers see this entry", "left:60px;top:454px")
-                 + foot("10 players, 14 notes. Members do not see who is in the guild now, nor what was taken off."))
-    head = f'<div style="display:flex;align-items:center;gap:10px;height:40px"><b style="font:600 18px/1.2 var(--body)">Orgrund Ironmantle</b><span class="grow"></span>{pill("2 notes")}</div>'
+    top = tools(f'<span style="color:var(--text-2)">{esc(T("GBL_INTRO"))}</span>', right=button(T("BL_NEW"), "add"))
+    chips = (f'<div style="display:flex;gap:8px;margin:2px 0 8px">{chip(T("GBL_CHIP_ALL"), "sel")}{chip(T("GBL_CHIP_MINE", 1))}{chip(T("GBL_CHIP_JOINED", 1))}{chip(T("GBL_CHIP_OFF", 2))}</div>')
+    left = panel(0, 664, top + chips + listed(rows, 2) + tooltip(T("GBL_JOINED_TIP"), "left:200px;bottom:62px") + foot(T("GBL_FOOT", 10, 14, 180)))
+    head = f'<div style="display:flex;align-items:center;gap:10px;height:40px"><b style="font:600 18px/1.2 var(--body)">Orgrund Ironmantle</b><span class="grow"></span>{pill(T("GBL_NOTES", 2))}</div>'
     first = a_note("Garrick", "2026-12-14", "Rolled need on every item in Scholomance.", small("delete"))
     second = a_note("Maren", "2026-12-09", "Stupid player, I am sure he cheats.", small("delete", lit=True), last=True)
-    reason = (f'<div style="border-radius:12px;background:var(--surface-2);padding:14px;margin-top:2px"><b style="font:600 13px/1.3 var(--body)">Take off the note of Maren?</b>'
-              f'<div class="small" style="color:var(--text-2);margin:4px 0 10px;line-height:1.45">Nobody in the guild sees it any more. Maren reads your reason and your name.</div>'
-              f'{edit("An insult, not something that happened.", 100, extra="display:flex;width:auto")}'
-              f'<div style="display:flex;gap:8px;margin-top:12px">{button("Take off", "delete", "filled")}{btn(T("BL_CANCEL"), "text", dense=True)}</div></div>')
-    right = panel(676, None, head + first + second + reason + foot("Blocked players, who may not apply to the guild, are another list: Officers, Applications."))
+    why = "An insult, not something that happened."
+    reason = (f'<div style="position:absolute;left:12px;right:12px;bottom:66px;border-radius:12px;background:var(--surface-2);padding:12px"><b style="font:600 13px/1.3 var(--body)">{esc(T("GBL_TAKE_OFF_ASK", "Maren"))}</b>'
+              f'<div class="small" style="color:var(--text-2);margin:4px 0 10px;line-height:1.45">{esc(T("GBL_TAKE_OFF_HELP", "Maren"))}</div>'
+              f'<div style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0">{edit(why, 100, extra="display:flex;width:auto;height:36px")}</div><span class="small muted mono">{len(why)}/120</span></div>'
+              f'<div style="display:flex;gap:8px;margin-top:12px">{button(T("GBL_TAKE_OFF"), "delete", "filled")}{btn(T("BL_CANCEL"), "text", dense=True)}</div></div>')
+    right = panel(676, None, head + first + second + reason + foot(T("GBL_NOBODY") + " " + T("GBL_NOT_BLOCKED")))
     return guild_window(left + right, officer=True)

@@ -1,6 +1,6 @@
 # M33 — The shared blacklist
 
-> **Approved by the owner on 2026-12-20** (issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751)), with the recommended answers to Q315 to Q325 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). On 2026-12-21 the owner said to start. **M33.1 and M33.2 are built, with the switch off; they do nothing until the new engine runs (M31.4) and M33.4 turns the switch on.**
+> **Approved by the owner on 2026-12-20** (issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751)), with the recommended answers to Q315 to Q325 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). On 2026-12-21 the owner said to start. **M33.1, M33.2 and M33.3 are built, with the switch off; they do nothing until the new engine runs (M31.4) and M33.4 turns the switch on.**
 
 **Goal:** members share with the guild a short note about a player outside it, and who has that player in the group reads the notes.
 
@@ -19,8 +19,8 @@ Specification: [SPEC-31](../specs/SPEC-31-shared-blacklist.md), with four images
 | | Planned | Measured (M33.1, 2026-12-21, offline) | Limit |
 |---|---:|---:|---|
 | Lines that count for the sync | 14 | **12**: 11,942 with M31.4 | 58 left of 12,000; 17 are for the guild events |
-| Lines of `Data/` and `UI/` | about 1,100 | `Data/GuildBlacklist.lua`, 460 | none |
-| Texts, in nine languages | about 45 | 41 (M33.2) | – |
+| Lines of `Data/` and `UI/` | about 1,100 | `Data/GuildBlacklist.lua` 460; the pages about 800 (M33.2); the box and the officers about 600 (M33.3) | none |
+| Texts, in nine languages | about 45 | 72 (41 in M33.2, 31 in M33.3) | – |
 | Traffic, an hour with 40 new notes | 16 B/min for each client | **20**, 44 the busiest | 500 |
 | One login after a week, 12 new notes | 4.7 KB | **8.0 KB** on average; one alone from 6 to 11 | 10 KB on average (ENG-N4) |
 | Memory, a full list | 0.27 MB | **0.26 MB**, and 0.4 more when the page or the box asks | 1 MB |
@@ -49,7 +49,8 @@ All steps: the switch `guildblacklist` (it needs `personal` and the new engine) 
 ### M33.3 — The box, and the officers
 - Branch: `step/m33-3-box`. Size: medium. Suggested: Opus, medium.
 - Scope: the box in `UI/Toast.lua`, its rules of time and place, own and shared notes together; taking off with a reason, *Taken off*, *In the guild now*, the notices, the icon in *Applications*.
-- Done when: [ ] `test_guild_blacklist_box` and the officers' part of `test_guild_blacklist_view` are green.
+- Done when: [x] `test_guild_blacklist_box` and the officers' part of `test_guild_blacklist_view` are green.
+- Built (2026-12-21): `Data/GuildBlacklistNotices.lua` (the box and the two notices), a `box` flag for a kind in `Data/Notify.lua`, the wider box in `UI/Toast.lua`, the form *Take off*, the chips *In the guild now* and *Taken off* in `UI/GuildBlacklist.lua`, the icon in *Applications*. No line of the engine or of `Net/`. The images `blacklist-popup` and `blacklist-officers` drawn again from the real texts. [Q337](../specs/SPEC-10-risks-open-questions.md) asks the owner one small thing.
 - From the game: what a group gives to read when it forms.
 
 ### M33.4 — Release

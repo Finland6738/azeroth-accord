@@ -303,6 +303,7 @@ Assets.ACTIONS = {
 	{ "gavel", "AUC_DO_SELL" },
 	{ "ballot", "ACT_OPEN_POLL" },
 	{ "check", "OPS_MARK_DONE SANTA_MARK TRI_PASSED SEASON_SAVE BANKREQ_APPROVE APP_SEND" },
+	{ "delete", "GBL_TAKE_OFF" },   -- an officer takes a note off the guild's blacklist (M33.3)
 	-- the buttons of a bank request's row (owner, 2026-11-30)
 	{ "cancel", "BANKREQ_CANCEL APP_WITHDRAW KEY_TAKE_BACK GBL_TAKE_BACK" },
 	{ "chat", "APPDESK_WHISPER APPDESK_REPLY_SEND" },

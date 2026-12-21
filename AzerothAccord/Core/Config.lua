@@ -110,6 +110,7 @@ Config.defaults = {
 				update = { chat = true, toast = true, sound = false, off = {} },    -- a newer Accord (Data/Updates.lua)
 				addons = { chat = true, toast = true, sound = false, off = {} },    -- a request to install a pinned addon
 				apps = { chat = true, toast = true, sound = false, off = {} },      -- a new guild application, officers only (M22.3)
+				gblacklist = { chat = true, toast = true, sound = false, off = {} },   -- the shared blacklist: the box, a note taken off, a listed player in the guild (M33.3)
 				officer = { chat = true, toast = true, sound = false, off = {} },   -- members still on the old sync protocol, officers only (M25.8)
 				words = { chat = true, toast = true, sound = false, off = {} },     -- a chosen word or the character's name in guild chat (#510)
 				prepull = { chat = true, toast = false, sound = false, off = {} },  -- the player's own line at a ready check in a guild raid (#516)
@@ -247,6 +248,7 @@ Config.rules = {
 	["personal.goldMail"] = { type = "table", optional = true },    -- the daily gold in mail per character (#453, same file)
 	["personal.played"] = { type = "table", optional = true },      -- the time played per character (M19.12, Data/Played.lua)
 	["personal.todo"] = { type = "table", optional = true },        -- the to-do list and what the reminders said (M19.14)
+	["personal.groupTold"] = { type = "table", optional = true },   -- who of the blacklists was told of in the group of now (M33.3, Data/GuildBlacklistNotices.lua)
 	["personal.progressPage"] = { type = "number", min = 1, integer = true, optional = true },  -- the page of Progress (#456)
 	["char.schemaVersion"] = { type = "number", min = 0, integer = true },
 	["char.ui"] = { type = "table" },

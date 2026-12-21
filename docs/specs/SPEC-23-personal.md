@@ -412,6 +412,7 @@ AzerothAccordPersonalDB = {
   diary = { [GUID] = { list, bosses, items } },           -- M19.13, §2.10
   todo = { n, list, told },                               -- M19.14, §2.11
   progressPage = n,                                       -- #456, the Progress page (§2.5)
+  groupTold = { [guid] = { [GUID or name key] = true } }, -- M33.3, who of the blacklists was told of in the group of now (SPEC-31 §7); goes when the group ends
 }
 ```
 

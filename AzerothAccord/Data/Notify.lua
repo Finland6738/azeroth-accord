@@ -19,6 +19,11 @@
 --                     --   feature a switch of Core/Features.lua; off, the kind has no switch in the Settings card
 --                     --   inInstance true: the notice is not held by an instance (it still is by a fight and the quiet hours):
 --                     --          for what is only useful there, the personal pre-pull check (Data/PrePull.lua, SPEC-13 §12)
+--                     --   box { content(entry), told(content) }: the toast of the kind is a larger box (the shared blacklist, SPEC-31 §7):
+--                     --          `content` says what is in it when it is drawn, nil = nothing to say any more; `told` runs once it
+--                     --          came out. It is always held by an instance, also when the player chose otherwise, for the whole
+--                     --          RELEASE_ after a fight and an instance; the window of the login does not gather it, a release
+--                     --          does not put it together with the others, and it stays until it is closed
 --            outputs, -- optional: the outputs the module has, of OUTPUTS (default: all three)
 --            open,    -- optional: function(entry), opens the view of an entry; the default opens entry.view
 --            session, -- optional: seconds; the entries are never kept in the saved variables (dropped at logout and at
@@ -90,6 +95,7 @@ local function fresh(old)
 		pending = {}, timer = nil,                 -- pending: { entry, still, held = server time or nil }, in order
 		waiting = {},                              -- of WhenFree: { fn, held = server time }, in order
 		serial = old and old.serial or 0,          -- of the flush timers: only the last one armed flushes
+		freeAt = old and old.freeAt or 0,         -- a kind with a `box` waits until then, after a fight or a loading screen
 		fighting = old and old.fighting or false,  -- between PLAYER_REGEN_DISABLED and PLAYER_REGEN_ENABLED
 		window = nil,                              -- { limit, ends, hello, groups = { [m.k] = group }, order = {} }
 		bursts = {},                               -- [m.k] = { times, entries, group }
@@ -226,6 +232,18 @@ local function anyOutput(module)
 		if Notify:Output(module, o) then return true end
 	end
 	return false
+end
+
+-- Whether a notice of this kind would come out somewhere: the centre is on, the kind is wanted and its module has an output.
+function Notify:CanComeOut(module, kind)
+	return Notify.Enabled() and self:Wanted(module, kind) and anyOutput(module)
+end
+
+-- The `box` of an entry's kind, or nil for a usual toast.
+function Notify:BoxOf(entry)
+	local def = type(entry) == "table" and self.modules_[entry.module]
+	local k = def and def.byKind[entry.kind]
+	return k and k.box or nil
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -456,29 +474,30 @@ end
 function Notify:HoldingFor(entry)
 	local def = type(entry) == "table" and self.modules_[entry.module]
 	local k = def and def.byKind[entry.kind]
-	return self:Holding(k ~= nil and k.inInstance == true)
+	local why = self:Holding(k ~= nil and k.inInstance == true)
+	if why or not (k and k.box) then return why end
+	local inside, kind = compat().InInstance()
+	if inside and (kind == nil or Notify.INSTANCES[kind]) then return "instance" end
+	return clock() < state.freeAt and "wait" or nil
 end
 
+-- Returns whether anything left the queue.
 local function flush()
 	state.timer = nil
-	if #state.pending == 0 or not Notify.Enabled() then return end
-	local items = state.pending
-	if Notify:Holding() then   -- they stay in the queue, in order; a kind that an instance does not hold goes out
-		local t, kept, out = serverTime(), {}, {}
-		for _, item in ipairs(items) do
-			if Notify:HoldingFor(item.entry) then
-				item.held = item.held or t
-				kept[#kept + 1] = item
-			else
-				out[#out + 1] = item
-			end
+	if #state.pending == 0 or not Notify.Enabled() then return false end
+	-- what is held stays in the queue, in order; a kind that an instance does not hold goes out
+	local t, kept, items = serverTime(), {}, {}
+	for _, item in ipairs(state.pending) do
+		if Notify:HoldingFor(item.entry) then
+			item.held = item.held or t
+			kept[#kept + 1] = item
+		else
+			items[#items + 1] = item
 		end
-		if #out == 0 then return end
-		state.pending, items = kept, out
-	else
-		state.pending = {}
 	end
-	local lines, toasts, sound, over, released = {}, {}, nil, false, false
+	if #items == 0 then return false end
+	state.pending = kept
+	local lines, toasts, boxes, sound, over, released = {}, {}, {}, nil, false, false
 	for _, item in ipairs(items) do
 		local e = item.entry
 		local late = item.held ~= nil and serverTime() - item.held > Notify.HELD_MAX
@@ -489,7 +508,12 @@ local function flush()
 			else
 				state.sent = state.sent + 1
 				if Notify:Output(e.module, "chat") then lines[#lines + 1] = Notify.Text(e) end
-				if Notify:Output(e.module, "toast") then toasts[#toasts + 1] = e end
+				local box = Notify:BoxOf(e)
+				if Notify:Output(e.module, "toast") then
+					if box then boxes[#boxes + 1] = e else toasts[#toasts + 1] = e end
+				elseif box then   -- no toast: the line in the chat or the sound told it
+					pcall(function() box.told(box.content(e)) end)
+				end
 				if Notify:Output(e.module, "sound") and (not sound or Notify.LEVELS[e.level] > Notify.LEVELS[sound]) then
 					sound = e.level
 				end
@@ -511,12 +535,14 @@ local function flush()
 	end
 	if ns.Toast then
 		ns.Toast:Resume()
+		for _, e in ipairs(boxes) do ns.Toast:Push(e) end
 		for _, e in ipairs(toasts) do ns.Toast:Push(e) end
 	end
 	if sound and (not state.lastSound or clock() - state.lastSound >= Notify.SOUND_GAP) then
 		state.lastSound = clock()
 		compat().Sound.Play(sound)
 	end
+	return true
 end
 
 local function queue(entry, still)
@@ -560,8 +586,7 @@ function Notify:Release()
 	local out = false
 	for _, item in ipairs(state.pending) do
 		if item.held then
-			flush()
-			out = true
+			out = flush()
 			break
 		end
 	end
@@ -571,6 +596,7 @@ end
 
 local function releaseIn(seconds)
 	local epoch = state.epoch
+	state.freeAt = math.max(state.freeAt, clock() + seconds - 0.1)
 	compat().After(seconds, function() if epoch == state.epoch then Notify:Release() end end)
 end
 
@@ -716,7 +742,7 @@ function Notify:Post(module, kind, n)
 		muted = (level ~= "quiet" and not (self:Wanted(module, kind) and anyOutput(module))) or nil,
 	}
 	local isNew
-	if state.window and clock() < state.window.ends then
+	if state.window and clock() < state.window.ends and not k.box then
 		entry, isNew = gather(b, k, entry, n.still, key)
 	else
 		entry, isNew = burst(b, k, entry, n.still)

@@ -1116,7 +1116,8 @@ to the rule of §9.6 on the snackbar, which remains for confirmations inside the
   around. On the left a circle of 40 in `toast-accent` with the **module's icon** (24); at the top the module's name (Label
   medium, `toast-accent`) and the **cross** (with next to it, where the module offers it, the crossed-out bell that turns off that type of notice, M18.5); below the text (Body large); at the bottom right **View** (text) and, for a type
   with an action, its filled button (32 tall). The state layer of §9.2 on the box.
-- **Icons** (Material Symbols, §9.10): groups `group_eye` (since 2026-11-30), bank `account_balance`, orders `handyman`, auctions `gavel`, board
+- **The larger box** (M33.3, [SPEC-31 §7](SPEC-31-shared-blacklist.md#7-the-box-q321); switch off until M33.4): the same surface, ring, icon and buttons, **420** wide, for a kind with a `box`. Under the text up to three notes, each with the author at the left and the day at the right (Small, 78 %) and the note under them (Body), then a line at the foot (*and 1 more · Nobody checked these notes.*). It stays until it is closed. At the right edge of the screen it grows to the left.
+- **Icons** (Material Symbols, §9.10): the guild's blacklist `block` (M33.3), groups `group_eye` (since 2026-11-30), bank `account_balance`, orders `handyman`, auctions `gavel`, board
   `storefront`, announcements `campaign`, polls `ballot`, likes `favorite`, kudos `volunteer_activism` (2026-12-01), mentors `school`, goals `flag`, handbook `menu_book`,
   trials `hourglass_top` (`group_add` is "publish a group"), officers `shield_person`, rallies `location_on` (the dragon is Raid, the swords are the damage role), rares `visibility` (2026-12-01), guild history `crown`, bingo
   `grid_view`, quiz `quiz`, Secret Santa `redeem`, builds `account_tree`, summary `history`, new version `download`;

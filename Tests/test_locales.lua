@@ -780,7 +780,7 @@ for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU"
 	describe("a " .. client .. " client with the shared blacklist on (M33.2)", function()
 		before_boot(function(M)
 			M.player.locale = client
-			M.useEngine, M.features = true, { personal = true, guildblacklist = true }
+			M.useEngine, M.features = true, { personal = true, guildblacklist = true, actions = true }
 			M.guild.Set{ name = "Accord", myRank = 3, members = {
 				{ name = "Bob", level = 60, class = "MAGE", rank = 3, guid = "Player-1-00000B0B" },
 			} }
@@ -817,6 +817,26 @@ for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU"
 			look("gblacklist+open")
 			A.GuildBlacklistView:SetMode("mine")
 			look("gblacklist+mine")
+			-- the officers' part (M33.3): the form that takes a note off, the two chips and Taken off; the box in a group
+			A.Role.IsOfficer = function() return true end
+			A.GuildBlacklistView:SetMode("all")
+			A.GuildBlacklistView:Select(ZED)
+			local other
+			for _, n in ipairs(A.GuildBlacklistView.NoteLines(A.GuildBlacklist:Match({ guid = ZED }))) do if not n.own then other = n end end
+			truthy(A.GuildBlacklistView:AskTakeOff(other))
+			A.GuildBlacklistView:ConfirmTakeOff()
+			look("gblacklist+take off")
+			A.GuildBlacklistView:CancelTakeOff()
+			A.GuildBlacklistView:SetMode("joined")
+			look("gblacklist+joined")
+			A.GuildBlacklistView:SetMode("off")
+			look("gblacklist+taken off")
+			Mock.group.Set{ members = { { name = "Zed Darkmoon", guid = ZED } } }
+			Mock.Advance(6)
+			local box
+			for _, f in ipairs(A.Toast.shown) do if f.item.module == "gblacklist" and f.item.kind == "group" then box = f end end
+			notNil(box, "the box")
+			truthy(box.text:GetText():find("Zed Darkmoon", 1, true))
 			eq(#Mock.errors, 0)
 			if #wide > 0 then
 				log(("width report %s (table %s): %d texts wider than their box"):format(client, Lc.current, #wide))

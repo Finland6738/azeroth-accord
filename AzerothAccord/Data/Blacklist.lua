@@ -444,6 +444,8 @@ function B:Seen(kind, who)
 		state.learned = state.learned + 1
 	end
 	if not maybe and e.guid then shared("Learned", e) end
+	-- the box of the shared blacklist says it, with the guild's notes (GBL-25, Data/GuildBlacklistNotices.lua); only this kind
+	if kind == "group" and ns.GuildBlacklistNotices and ns.GuildBlacklistNotices.Covers() then return e, false end
 	local t = now()
 	if kind == "roster" and state.loginAt and clock() - state.loginAt < B.ROSTER_WAIT then return e, false end
 	local every = kind == "roster" and B.ROSTER_EVERY or B.EVERY
