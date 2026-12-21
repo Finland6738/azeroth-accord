@@ -60,7 +60,7 @@ Config.VIEWS = { "actions", "roster", "professions", "reputation", "bank", "mark
 	"build", "talents", "gear", "stats", "guides",   -- the Builds destination (M18.8, SPEC-24 §2.2)
 	"characters", "search", "timers", "progress", "overtime", "diary",
 	"todo",   -- the Personal destination (M19.2-M19.14, SPEC-23 §2)
-	"partners", "blacklist", "gblacklist",   -- Played with and Blacklist (M19.9, M19.10): left out by mistake until #755, so they were not the last page
+	"partners", "blacklist", "gblacklist", "schedule",   -- Played with and Blacklist (M19.9, M19.10): left out by mistake until #755, so they were not the last page
 	"discover", "discovered", "profile",   -- the guild-less home and the members' public profile (M20.5, SPEC-25 §9)
 	"applications" }   -- the player's own applications (M22.2, SPEC-25 §15.8)
 

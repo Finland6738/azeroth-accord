@@ -1,6 +1,6 @@
 -- GuildEvents: the guild's events, sign-ups and line-ups inside Accord (M32.2; SPEC-30, ADR 0049): the records, who may write each, when
 -- each ends, and the ranks that the officers chose. Lua 5.1. OFF until M32.7: Core/Features.lua `schedule`, which needs `season`; and only
--- on the new sync engine. Places, order and reserve: M32.3, below. The pages come with M32.4.
+-- on the new sync engine. Places, order and reserve: M32.3, below. The pages: UI/Schedule.lua, UI/ScheduleCard.lua (M32.4).
 --
 -- The KEY of an event says what it is: "<o|m><first day>:<creator GUID>:<number>", o = official, m = a member's run, the day in days
 -- since 1970 of the realm's calendar; an evening of a repeat "o<day>:<creator GUID>:r<number>". It is in the name of every record of the

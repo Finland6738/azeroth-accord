@@ -1,13 +1,14 @@
-"""The design previews of the guild events (SPEC-30, issue #710, milestone M32): approved, nothing of it is built. The list of events,
-the card of an event with the sign-ups by role, the form, the line-up, the attendance and the warnings. Registered after the scenes of
-the new sync engine. Unlike the other scenes their texts are written here: the addon has no locale key for them yet, and a key is
-added only with the code. Original layout in Accord's own pieces; invented data."""
+"""The design previews of the guild events (SPEC-30, issue #710, milestone M32). The list of events and the card of an event with the
+sign-ups by role are built and switched off until M32.7 (M32.4): their texts are read from the locale tables, and they are drawn as the
+addon draws them. The form, the line-up, the attendance and the warnings are approved and not built: their texts are written here, because a
+key is added only with the code. Registered after the scenes of the new sync engine. Original layout in Accord's own pieces; invented data."""
 from mockup_lib import *  # noqa: F401,F403
 import mockup_lib as lib
 from mockup_scenes import scene
 from mockup_scenes2 import symbol
 
 NOT_BUILT = "approved, not built yet"
+BUILT = "built, off until M32.7"
 WIDE = "<style>.win { left: 20px; top: 20px; width: 1160px; height: 680px; }</style>"   # the standalone window, near its default size
 EVENTS_TABS = ["Schedule", "Group finder", "Quests", "Rallies", "Availability"]
 OFFICER_TABS = ["Inactive", "Queue", "Timeline", "Trials", "Attendance", "Warnings"]
@@ -97,79 +98,116 @@ EVENTS = [
 ]
 
 
-@scene("events-list", f"Guild events, the list: official events and runs of members in one table, with the own answer ({NOT_BUILT})")
+def schedule_window(body, searchable=True):
+    """The page Schedule in the standalone window at its default size, with the menu of pages at the side (M32.4)."""
+    from mockup_sidemenu import EVENTS as PAGES, light, open_menu, page_bar, window as real_window   # here: that file reads this one's neighbours first
+    pages = [(None, [("schedule", "VIEW_SCHEDULE", "calendar_month")] + PAGES[0][1])]
+    bar = page_bar(T("NAV_GROUPS"), T("VIEW_SCHEDULE"), searchable=searchable, width=240)
+    return light(real_window(1380, 720, "groups", open_menu(pages, "schedule"), bar, body, zoom=0.85, officer=False, rail_badges={"home": 2}))
+
+
+def official(yes):
+    if yes:
+        return f'<span style="color:var(--accent-text);white-space:nowrap">{ico("shield_person", "accent-text", filled=True)} {esc(T("EVT_OFFICIAL"))}</span>'
+    return f'<span style="color:var(--text-2);white-space:nowrap">{ico("group", filled=True)} {esc(T("EVT_RUN"))}</span>'
+
+
+ANSWER = {"yes": ("event_available", "ok", "EVT_COMING"), "late": ("schedule", "warn", "EVT_LATE"), "maybe": ("help", "warn", "EVT_TENTATIVE"), "no": ("event_busy", "text-3", "EVT_ABSENT")}
+
+
+def answered(k):
+    if k is None:
+        return f'<span style="color:var(--accent-text)">{esc(T("EVENTS_ANSWER_NONE"))}</span>'
+    glyph, token, text = ("hourglass_top", "text-2", T("EVT_RESERVE_N", 2)) if k == "bench" else ANSWER[k][:2] + (T(ANSWER[k][2]),)
+    return f'<span style="color:var(--{token});white-space:nowrap">{ico(glyph, token, filled=True)} {esc(text)}</span>'
+
+
+STATE = {"Open": ("EVT_ST_OPEN", "ok"), "Full": ("EVT_ST_FULL", "warn"), "Closed": ("EVT_ST_CLOSED", "")}
+
+
+@scene("events-list", f"Guild events, the page Schedule: official events and runs of members in one table, with the own answer ({BUILT})")
 def s_list():
     rows = []
     for off, title, where, when, by, n, of, me, state in EVENTS:
-        tone = {"Open": "ok", "Full": "warn", "Closed": ""}[state]
-        text = f'<b style="font-weight:600">{esc(title)}</b>' if off else esc(title)
+        key, tone = STATE[state]
         count = fill(n, of) if of else f'<span class="mono" style="font-size:12px">{n}</span>'
-        rows.append([kind(off), text, esc(where), f'<span class="mono" style="font-size:12px">{when}</span>', who(by), count, mine(me), pill(state, tone)])
-    cols = [("Type", 122), ("Event", 210), ("Where", 138), ("When", 142), ("Organiser", 104), ("Signed up", 124), ("You", 128), ("State", 80)]
-    nextup = (f'<div class="card sm" style="display:flex;align-items:center;gap:12px;margin-bottom:10px;border-left:3px solid var(--accent)">{ico("event_available", "ok", 20)}'
-              f'<div style="flex:1"><b style="font-weight:600">Your next event: Molten Core, first half</b><div class="small" style="color:var(--text-2);margin-top:3px">'
-              f'2026-12-24 20:30, in 2 days. You come with Dunstan as tank. Sign-ups close 2 hours before the start.</div></div>{btn("Open", "tonal", dense=True)}</div>')
-    bar = tools(seg(["All", "Official", "Member runs"], 0), chip("Upcoming", "sel"), chip("Past"), chip("Only mine"), right=btn("Create event", "filled", dense=True))
-    foot = '<div class="small muted" style="position:absolute;left:0;bottom:4px">8 events. Times are realm time. Officers create official events; members create runs.</div>'
-    return events_window("Schedule", nextup + bar + tall(table(cols, rows, sort=3, hover=(3,))) + foot, badge_n=2)
+        rows.append([official(off), esc(title), f'<span style="color:var(--text-2)">{esc(where)}</span>', f'<span class="mono" style="font-size:12px">{when}</span>', name(by, CLASS_OF[by]), count,
+                     answered(me), pill(T(key), tone)])
+    cols = [(T("RALLY_COL_KIND"), 122), (T("EVENTS_COL_TITLE"), 204), (T("RALLY_COL_WHERE"), 130), (T("EVENTS_COL_WHEN"), 144), (T("EVT_COL_BY"), 104), (T("EVENTS_COL_SIGNED"), 112), (T("EVT_COL_YOU"), 130),
+            (T("RALLY_COL_STATE"), 80)]
+    sub = " · ".join(["2026-12-24 20:30", T("RALLY_STATE_SOON", T("TMR_DAYS", 2, 3)), T("EVENTS_NAME_ROLE", "Dunstan", T("SEASON_ROLE_TANK")), T("EVT_COMING")])
+    nextup = (f'<div class="card" style="position:absolute;left:0;right:0;top:0;height:56px;padding:0 16px;display:flex;align-items:center;gap:12px">{ico("event_available", "ok", 20, True)}'
+              f'<div style="flex:1"><div style="font-weight:500">{esc(T("EVT_NEXT", "Molten Core, first half"))}</div><div class="small" style="color:var(--text-2);margin-top:5px">{esc(sub)}</div></div>'
+              f'{btn(T("EVT_OPEN"), "tonal", dense=True)}</div>')
+    bar = f'<div style="display:flex;gap:8px;margin-bottom:10px">{seg([T("EVT_ALL"), T("EVT_OFFICIAL"), T("EVT_RUNS")], 0)}{seg([T("EVT_UPCOMING"), T("EVT_PAST")], 0)}{chip(T("EVT_MINE"))}</div>'
+    foot = f'<div class="small muted" style="position:absolute;left:16px;bottom:12px">{esc(T("EVT_FOOT", len(EVENTS)))}</div>'
+    return schedule_window(nextup + f'<div class="card" style="position:absolute;left:0;right:0;top:68px;bottom:0;padding:16px">{bar}{tall(table(cols, rows, sort=3, hover=(3,)))}{foot}</div>')
 
 
 # =====================================================================================================================
 # The card of an event
 # =====================================================================================================================
-SIGNED = {
-    "tank": (4, 0, [("Aldric", "Protection"), ("Dunstan", "Protection"), ("Zephyr", "Feral")]),
-    "healer": (8, 0, [("Cora", "Holy"), ("Maren", "Discipline"), ("Vesper", "Holy"), ("Hollis", "Restoration"), ("Orrin", "Holy"), ("Elowen", "Restoration"), ("Rowan", "Restoration")]),
-    "melee": (14, 2, [("Fenwick", "Combat"), ("Nyx", "Assassination"), ("Sable", "Combat"), ("Joren", "Fury"), ("Ulric", "Arms"), ("Bram", "Fury"), ("Ansel", "Retribution")]),
-    "ranged": (14, 3, [("Brynn", "Frost"), ("Lyra", "Arcane"), ("Cedric", "Frost"), ("Quill", "Destruction"), ("Isolde", "Affliction"), ("Wren", "Marksmanship"), ("Garrick", "late")]),
+SIGNED = {   # role -> the places of the role, the people as (name, the locale key of the tree, late)
+    "tank": (4, [("Aldric", "PROTECTION"), ("Dunstan", "PROTECTION"), ("Zephyr", "FERAL")]),
+    "healer": (8, [("Cora", "HOLY"), ("Maren", "DISCIPLINE"), ("Vesper", "HOLY"), ("Hollis", "RESTORATION"), ("Orrin", "HOLY"), ("Elowen", "RESTORATION"), ("Rowan", "RESTORATION")]),
+    "melee": (14, [("Fenwick", "COMBAT"), ("Nyx", "ASSASSINATION"), ("Sable", "COMBAT"), ("Joren", "FURY"), ("Ulric", "ARMS"), ("Bram", "FURY"), ("Ansel", "RETRIBUTION")]),
+    "ranged": (14, [("Brynn", "FROST"), ("Lyra", "ARCANE"), ("Cedric", "FROST"), ("Quill", "DESTRUCTION"), ("Isolde", "AFFLICTION"), ("Wren", "MARKSMANSHIP"), ("Garrick", "SURVIVAL", True)]),
 }
 
 
-def role_column(role, title):
-    of, more, people = SIGNED[role]
+def role_column(role):
+    of, people = SIGNED[role]
     rows = ""
-    for n, spec in people:
-        note = f'{ico("schedule", "warn", 14)}' if spec == "late" else f'<span class="small muted" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{esc(spec)}</span>'
-        rows += f'<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;height:24px">{who(n)}{note}</div>'
-    if more:
-        rows += f'<div class="small muted" style="height:20px;margin-top:2px">and {more} more</div>'
-    return (f'<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-weight:600">{ico(ROLE_ICON[role], "text-1", 16, True)}{title}'
-            f'<span class="mono" style="margin-left:auto;font-size:12px;color:var(--text-2)">{len(people) + more}/{of}</span></div>{rows}</div>')
+    for n, spec, *late in people:
+        clock = ico("schedule", "warn", 14, True) + " " if late else ""
+        tone = "warn" if late else "text-3"
+        rows += (f'<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;height:24px">{who(n)}<span class="small" style="font-size:12px;color:var(--{tone});overflow:hidden;'
+                 f'text-overflow:ellipsis;white-space:nowrap">{clock}{esc(T("SPEC_" + spec))}</span></div>')
+    return (f'<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;height:24px;font-weight:500">{ico(ROLE_ICON[role], "text-1", 16, True)}{esc(T("SEASON_FIELD_" + role.upper()))}'
+            f'<span class="mono" style="margin-left:auto;font-size:12px;color:var(--text-2)">{len(people)}/{of}</span></div>{rows}</div>')
 
 
-def line(glyph, token, title, people):
-    names = "".join(who(p) if isinstance(p, str) else who(p[0], f' <span class="small muted">{esc(p[1])}</span>') for p in people)
-    return (f'<div style="display:flex;align-items:center;gap:8px;height:27px">{ico(glyph, token)}<span style="width:104px;font-weight:500">{title}</span>'
-            f'<span style="display:flex;gap:18px;overflow:hidden">{names}</span></div>')
+def people_list(glyph, token, key, people):
+    rows = "".join(f'<div style="width:calc(50% - 8px);display:flex;align-items:center;height:24px"><span style="width:44%">{who(n)}</span><span class="small" style="color:var(--text-3)">{esc(text)}</span></div>' for n, text in people)
+    return (f'<div style="display:flex;align-items:center;gap:6px;height:26px;font-weight:500">{ico(glyph, token, filled=True)}{esc(T(key))} ({len(people)})</div>'
+            f'<div style="display:flex;flex-wrap:wrap;column-gap:16px;margin-bottom:6px">{rows}</div>')
 
 
-@scene("events-card", f"Guild events, the card of an event: description at the left, the sign-ups by role at the right, the own answer below ({NOT_BUILT})")
+@scene("events-card", f"Guild events, the card of an event: what it is at the left, the sign-ups by role at the right, the own answer below ({BUILT})")
 def s_card():
     def fact(glyph, text):
-        return f'<div style="display:flex;gap:8px;align-items:center;height:24px">{ico(glyph)}<span>{text}</span></div>'
+        return f'<div style="display:flex;gap:8px;align-items:center;height:24px">{ico(glyph)}<span>{esc(text)}</span></div>'
 
-    left = (f'<div class="card" style="position:absolute;left:0;top:0;bottom:92px;width:318px"><div style="font:500 13px/1 var(--body);color:var(--accent-text);display:flex;align-items:center;gap:6px">'
-            f'{ico("arrow_back", "accent-text")} All events</div><div style="font:600 18px/1.25 var(--body);margin:12px 0 8px">Molten Core, first half</div>'
-            f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span>{kind(True)}</span>{pill("Open", "ok")}</div>'
-            + fact("calendar_month", "2026-12-24 20:30 to 23:30") + fact("location_on", "Molten Core, 40 places") + fact("lock", "Sign-ups close in 1 day 22 h")
-            + fact("person", "Organiser: Aldric") + '<div class="sep"></div>'
-            '<div style="color:var(--text-2);line-height:1.5">We start at the entrance and stop before the last boss. Bring fire resistance and two flasks. Be at the stone ten minutes before.</div>'
-            '<div class="sep"></div>' + label("From the guild handbook")
-            + f'<div style="color:var(--accent-text);line-height:1.9">{ico("menu_book", "accent-text")} Raid management<br>{ico("menu_book", "accent-text")} Loot management</div>'
-            '<div class="small muted" style="position:absolute;left:16px;right:16px;bottom:12px">From level 60. One character for each player.</div></div>')
-    roles = "".join(role_column(r, t) for r, t in (("tank", "Tanks"), ("healer", "Healers"), ("melee", "Melee"), ("ranged", "Ranged")))
-    right = (f'<div class="card" style="position:absolute;left:330px;right:0;top:0;bottom:92px"><div style="display:flex;align-items:center;margin-bottom:14px">{seg(["Sign-ups", "Line-up"], 0)}'
-             f'<span style="margin-left:auto">{fill(29, 40)}</span></div><div style="display:flex;gap:22px;height:226px">{roles}</div><div class="sep"></div>'
-             + line("schedule", "warn", "Late (1)", [("Garrick", "21:00, after work")])
-             + line("help", "warn", "Tentative (2)", ["Kestrel", "Perrin"])
-             + line("event_busy", "text-3", "Not coming (2)", ["Yorick", ("Tamsin", "away until 2027-01-02")])
-             + '<div class="small muted" style="margin-top:8px">Over 40 places, the later ones are on the reserve list in the order they signed up, and move up by themselves.</div></div>')
-    choices = "".join(chip(t, "sel" if i == 0 else "") for i, t in enumerate(["Coming", "Late", "Tentative", "Reserve", "Not coming"]))
-    me = (f'<div class="card" style="position:absolute;left:0;right:0;bottom:0;height:80px;display:flex;align-items:center;gap:10px;border-left:3px solid var(--ok)">'
-          f'<div>{label("You come with")}{select("Dunstan, Paladin 60", 164, True)}</div><div>{label("As")}{select("Protection, tank", 142, True)}</div>'
-          f'<div>{label("Note")}{edit("optional", 106, muted=True, extra="height:32px")}</div><span class="grow"></span>'
-          f'<div style="display:flex;gap:6px">{choices}</div>{btn("Save", "filled", dense=True)}</div>')
-    return events_window("Schedule", left + right + me, searchable=False)
+    low = 190
+    back = f'<div style="position:absolute;left:0;top:0;height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;font:500 14px/1 var(--body);color:var(--accent-text)">{ico("arrow_back", "accent-text", 20)}{esc(T("EVT_BACK"))}</div>'
+    left = (f'<div class="card" style="position:absolute;left:0;top:40px;bottom:{low}px;width:318px;padding:16px;overflow:hidden"><div style="font:600 18px/1.25 var(--body);margin-bottom:8px">Molten Core, first half</div>'
+            f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">{official(True)}{pill(T("EVT_ST_OPEN"), "ok")}</div>'
+            + fact("calendar_month", "2026-12-24 20:30-23:30") + fact("schedule", T("RALLY_STATE_SOON", T("TMR_DAYS", 2, 3))) + fact("location_on", "Molten Core · " + T("EVT_PLACES", 40))
+            + fact("lock_open", T("EVT_CLOSES", T("TMR_DAYS", 2, 1))) + fact("person", T("EVT_BY", "Aldric")) + fact("info", T("EVT_FROM_LEVEL", 60)) + '<div class="sep" style="margin:8px 0"></div>'
+            '<div style="color:var(--text-2);line-height:1.4">We start at the entrance and stop before the last boss. Bring fire resistance and two flasks. Be at the stone ten minutes before.</div></div>')
+    roles = "".join(role_column(r) for r in ("tank", "healer", "melee", "ranged"))
+    right = (f'<div class="card" style="position:absolute;left:330px;right:0;top:40px;bottom:{low}px;padding:16px;overflow:hidden"><div style="display:flex;align-items:center;height:20px;margin-bottom:12px"><b style="font:600 16px/1 var(--body)">'
+             f'{esc(T("EVT_SIGNUPS"))}</b><span style="margin-left:auto">{fill(24, 40)}</span></div><div style="display:flex;gap:16px">{roles}</div><div class="sep" style="margin:10px 0 6px"></div>'
+             + people_list("schedule", "warn", "EVT_LATE", [("Garrick", "21:00, after work")]) + people_list("help", "warn", "EVT_TENTATIVE", [("Kestrel", ""), ("Perrin", "I know on Tuesday")])
+             + people_list("event_busy", "text-3", "EVT_S_ABSENT", [("Yorick", T("EVT_WITHDRAWN")), ("Tamsin", "On holiday")]) + '</div>')
+
+    def field(key, control, wide):
+        return f'<div style="{wide}">{label(T(key))}{control}</div>'
+
+    chips = ""
+    for i, k in enumerate(("yes", "late", "maybe", "bench", "no")):
+        glyph, text = ("hourglass_top", T("EVT_RESERVE")) if k == "bench" else (ANSWER[k][0], T(ANSWER[k][2]))
+        ink = "background:var(--control-active);color:var(--surface-1);border-color:transparent" if i == 0 else "color:var(--text-2)"
+        chips += (f'<span style="display:inline-flex;align-items:center;gap:8px;height:32px;box-sizing:border-box;padding:0 16px 0 8px;border:1px solid var(--outline);font:500 14px/1 var(--body);{ink}">'
+                  f'{ico(glyph, "surface-1" if i == 0 else "text-2", 18, i == 0)}{esc(text)}</span>')
+    spec = T("SPEC_PROTECTION") + ", " + T("SEASON_ROLE_TANK")
+    note = f'<div style="height:32px;box-sizing:border-box;border:1px solid var(--outline);background:var(--surface-2);display:flex;align-items:center;padding:0 12px;color:var(--text-3)">{esc(T("GPED_ITEM_OPTIONAL"))}</div>'
+    me = (f'<div class="card" style="position:absolute;left:0;right:0;bottom:0;height:{low - 12}px;padding:12px 16px">'
+          f'<div style="font-weight:500;color:var(--ok);height:24px">{ico("event_available", "ok", filled=True)} Dunstan: {esc(T("EVT_PLACE"))}</div>'
+          f'<div style="display:flex;gap:12px;margin-top:4px">{field("EVT_WITH", select("Dunstan, Paladin 60", 220, True), "width:220px")}{field("EVT_AS", select(spec, 220, True), "width:220px")}{field("EVT_NOTE", note, "flex:1")}</div>'
+          f'<div style="display:flex;gap:8px;margin-top:12px;align-items:center">{chips}<span class="grow"></span><span class="btn filled dense" style="padding:0 24px 0 16px;opacity:.38">{symbol("save", size=20)}{esc(T("EVT_SAVE"))}</span></div>'
+          f'<div class="small" style="margin-top:8px;color:var(--ok)">{ico("check_circle", "ok", 14, True)} {esc(T("EVT_SAVED"))}</div></div>')
+    return schedule_window(back + left + right + me)
 
 
 # =====================================================================================================================

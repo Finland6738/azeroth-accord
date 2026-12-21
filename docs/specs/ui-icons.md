@@ -52,6 +52,7 @@
 | `bankmode` | `BankView.modes` | the side menu of the Bank |
 | `repmode` | `ReputationView.modes` | the side menu of Reputation |
 | `marketmode` | `MarketView.modes` | the views of the Market in the menu of pages (#755) |
+| `event` | `ScheduleView.ICONS` | the answers to a guild event, official or a member's run (M32.4) |
 | `state` | `RecordState.ICONS` | what the new sync engine knows of a record (M30.4) |
 | `action` | `Assets.ACTIONS` | the buttons, by text key |
 
@@ -70,7 +71,7 @@ that it is in the atlas without use.
 | `add_shopping_cart` | Add to the shopping list | `action.LVL_ADD_ROUTE`, `action.LVL_ADD_STEP`, `action.SHOP_ADD`, `action.SHOP_ADD_TO_LIST` |
 | `analytics` | Statistics (of the builds, of *Played with*, of what the guild asks for in the Market's *Demand*, #755); the activity numbers of the public profile (#400) | `marketmode.demand`, `page.stats`, `partners.stats`, `profile.numbers` |
 | `apparel` | Equipment | `card.gear`, `notice.gear`, `page.gear` |
-| `arrow_back` | Back | `action.APP_BACK`, `action.CARD_BACK`, `action.DISC_BACK_LATEST`, `action.HANDBOOK_BACK`, `action.OPS_BACK`, `action.RV_BACK` |
+| `arrow_back` | Back | `action.APP_BACK`, `action.CARD_BACK`, `action.DISC_BACK_LATEST`, `action.EVT_BACK`, `action.HANDBOOK_BACK`, `action.OPS_BACK`, `action.RV_BACK` |
 | `arrow_downward` | Down arrow: descending order, go down | — |
 | `arrow_upward` | Up arrow: ascending order, go up | — |
 | `assignment` | Assigned request, task; the diary quests in Progress; the application to a guild: *Apply* and *My applications* (M22.2); a new-application notice (M22.3) | `action.APP_APPLY`, `action.BANKREQ_ASK`, `bankmode.requests`, `notice.apps`, `page.applications`, `page.officers:applications`, `progress.quests` |
@@ -82,7 +83,7 @@ that it is in the atlas without use.
 | `language` | Interface language: the globe button of the title bar next to Report a problem (M23.6b) | — |
 | `build` | Builds destination and build kits | `nav.build`, `notice.buildkit`, `page.build` |
 | `calendar_add_on` | Create an event | `action.EVENTS_CREATE` |
-| `calendar_month` | Calendar, events, dates; the Events destination of the rail (id `groups`, owner, 2026-12-19) | `action.LINEUP_WRITE`, `action.RH_PUSH`, `activity.events`, `home.events`, `nav.groups`, `page.events`, `profile.activity` |
+| `calendar_month` | Calendar, events, dates; the Events destination of the rail (id `groups`, owner, 2026-12-19); the page *Schedule* (M32.4) | `action.LINEUP_WRITE`, `action.RH_PUSH`, `activity.events`, `home.events`, `nav.groups`, `page.events`, `page.schedule`, `profile.activity` |
 | `campaign` | Announcements, asking the whole guild, publishing; in *Find a guild* a guild that came from the realm catalogue, with the word *Catalogue* (M24.5); the button of the Info page that shows the news of the releases again (#753) | `action.RECRUIT_BUTTON`, `action.RN_SHOW`, `action.SHOP_ASK_GUILD`, `find.catalog`, `notice.news`, `page.news`, `profile.publish` |
 | `cancel` | Cancel a request (of the bank); withdraw an application, and the *Withdrawn* state (M22.2); take a key back (M30.4); take a note back from the guild's blacklist (M33.2) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL`, `action.GBL_TAKE_BACK`, `action.KEY_TAKE_BACK` |
 | `celebration` | Community; roleplay among the guild's activities (#397) | `activity.roleplay`, `nav.community`, `page.settings:community` |
@@ -111,8 +112,8 @@ that it is in the atlas without use.
 | `edit_note` | Public note changed in the Timeline (#376) | `timeline.note` |
 | `emoji_events` | Season, competitive | `groupstyle.c`, `page.season` |
 | `error` | Error, high urgency | `tone.err`, `urgency.3` |
-| `event_available` | Sign up, I'll be there | `action.EVENTS_SIGN_UP`, `action.RALLY_COMING` |
-| `event_busy` | I won't be there, absence; a character that has not logged in for a while | `action.EVENTS_DECLINE`, `action.RALLY_NOT_COMING`, `card.absence`, `reminder.idle` |
+| `event_available` | Sign up, I'll be there; *Coming* to a guild event (M32.4) | `action.EVENTS_SIGN_UP`, `action.RALLY_COMING`, `event.coming` |
+| `event_busy` | I won't be there, absence; a character that has not logged in for a while; *Not coming* and *Withdrawn* on a guild event (M32.4) | `action.EVENTS_DECLINE`, `action.RALLY_NOT_COMING`, `card.absence`, `event.absent`, `reminder.idle` |
 | `expand_more` | Open, collapse (expanded); an open category of the menu of pages (#755) | — |
 | `explore` | Guild quests; the Questing content of the Builds | `activity.questing`, `buildctx.level`, `page.quests` |
 | `extension` | The guild's addons; the header of the Roster's *Addon* column, in place of the word | `notice.addons`, `page.addons` |
@@ -125,17 +126,17 @@ that it is in the atlas without use.
 | `forum` | Social, contacts, messages; the ready-made reply to the candidate (M22.3) | `action.APPDESK_REPLY`, `activity.social`, `card.social`, `notice.words`, `profile.contact`, `repmode.social` |
 | `gavel` | Auctions | `action.AUC_DO_SELL`, `action.AUC_START_BUTTON`, `notice.auctions` |
 | `grid_view` | Bingo | `bankmode.tabs`, `community.bingo`, `notice.bingo`, `page.bingo` |
-| `group` | A group, people | `action.HANDBOOK_WRITERS`, `action.NEWS_WRITERS`, `card.account`, `page.groups:mine`, `quests.group` |
+| `group` | A group, people; a member's run (M32.4) | `action.HANDBOOK_WRITERS`, `action.NEWS_WRITERS`, `card.account`, `event.run`, `page.groups:mine`, `quests.group` |
 | `group_add` | Publish a group, recruit; invite the candidate to the guild (M22.3); joined the guild in the Timeline (#376) | `action.APPDESK_INVITE`, `page.groups:form`, `profile.recruitment`, `timeline.joined` |
 | `group_eye` | Group finder, find a group | `action.QUESTS_FIND_GROUP`, `notice.groups`, `page.groups:list` |
 | `group_remove` | Close a group, a group that has left; left the guild in the Timeline (#376) | `timeline.left` |
 | `groups` | Guild; without a guild, the Guilds destination (the discovered guilds, Q173): since #529 the rail draws the Guild Finder illustration there (§5) and the glyph stays only as the place of the badge; a player of the guild's blacklist who is *In the guild now* (officers, M33.3) | `nav.guild`, `nav.guilds` |
 | `handyman` | Craft orders, ask for a craft (*Request craft*, #442), I can help | `action.BRD_HELP`, `action.CR_REQUEST`, `action.ORD_MAKE`, `action.ORD_PLACE`, `home.craft`, `notice.orders`, `page.orders` |
 | `heart_broken` | Like removed | — |
-| `help` | Help, maybe | `action.EVENTS_TENTATIVE` |
+| `help` | Help, maybe; *Tentative* on a guild event (M32.4) | `action.EVENTS_TENTATIVE`, `event.tentative` |
 | `history` | History, revisions, summary; the characters' *Diary* (M19.13) | `action.HANDBOOK_REVISIONS`, `notice.digest`, `page.diary`, `page.motd` |
 | `home` | Home; housing among the guild's activities (#397) | `activity.housing`, `nav.home` |
-| `hourglass_top` | Trials, waiting, loading (the group finder that asks the guild, #556); a newer version that is still to come (M30.4) | `card.trial`, `notice.trials`, `page.officers:trials`, `state.missing` |
+| `hourglass_top` | Trials, waiting, loading (the group finder that asks the guild, #556); a newer version that is still to come (M30.4); the reserve of a guild event (M32.4) | `card.trial`, `event.reserve`, `notice.trials`, `page.officers:trials`, `state.missing` |
 | `how_to_vote` | Vote | `action.POLL_VOTE` |
 | `hub` | Map of the groups; the graph and the *Played with* page | `page.partners`, `partners.graph`, `repmode.groups` |
 | `inbox` | The Bank's inbox; mail about to expire in the reminders | `action.BANKREQ_GO_INBOX`, `bankmode.inbox`, `reminder.mail` |
@@ -178,9 +179,9 @@ that it is in the atlas without use.
 | `remove` | Minus (in the atlas, unused in the tables today) | — |
 | `remove_shopping_cart` | Remove from the shopping list | `action.SHOP_REMOVE` |
 | `report` | Security's red light, unusual activity: octagon (M21.5) | — |
-| `save` | Save | `action.ABS_SAVE`, `action.BINGO_SAVE_CARD`, `action.BL_SAVE`, `action.BUILDS_SAVE`, `action.GPED_LOGO_SAVE`, `action.HANDBOOK_SAVE`, `action.LEGACY_SAVE`, `action.MEN_SAVE`, `action.QUIZ_SAVE`, `action.SANTA_SAVE`, `action.SEASON_SAVE_NOTE`, `action.SEC_SAVE_LABEL`, `action.SET_SAVE`, `action.TODO_SAVE` |
+| `save` | Save | `action.ABS_SAVE`, `action.BINGO_SAVE_CARD`, `action.BL_SAVE`, `action.BUILDS_SAVE`, `action.EVT_SAVE`, `action.GPED_LOGO_SAVE`, `action.HANDBOOK_SAVE`, `action.LEGACY_SAVE`, `action.MEN_SAVE`, `action.QUIZ_SAVE`, `action.SANTA_SAVE`, `action.SEASON_SAVE_NOTE`, `action.SEC_SAVE_LABEL`, `action.SET_SAVE`, `action.TODO_SAVE` |
 | `savings` | Bank rank: piggy bank (BANK-28) | — |
-| `schedule` | Times, hours, availability | `page.availability`, `page.timers`, `overtime.played` |
+| `schedule` | Times, hours, availability; *Late* on a guild event (M32.4) | `event.late`, `overtime.played`, `page.availability`, `page.timers` |
 | `school` | Mentors, guides, learning | `action.MEN_OFFER`, `card.mentors`, `groupstyle.l`, `notice.mentors`, `page.guides`, `page.mentors` |
 | `search` | Search; search in all professions (#452); the global search, *Search all* in the title bar and at the end of the tab row (#486) | `action.CAT_SEARCH_ALL`, `action.GSK_BUTTON` |
 | `security` | Guild security: the officers' Security page and its section in the member card (M21.5) | `card.security`, `page.officers:security` |
@@ -190,7 +191,7 @@ that it is in the atlas without use.
 | `settings` | Settings | `nav.settings` |
 | `share` | Share; a blacklist entry that the guild reads, and *What I share* (M33.2) | `action.BINGO_ASK_YES`, `action.BL_SHARE`, `action.RARES_SHARE`, `action.RARES_SHARE_TARGET`, `blacklist.shared`, `page.settings:share` |
 | `shield` | Tank role (always filled, like `medical_services`); identity of the profile | `profile.identity`, `role.tank` |
-| `shield_person` | Officers, everywhere; what waits for an officer (M30.4) | `legacy.officer`, `nav.officers`, `notice.officer`, `state.officer` |
+| `shield_person` | Officers, everywhere; what waits for an officer (M30.4); an official guild event (M32.4) | `event.official`, `legacy.officer`, `nav.officers`, `notice.officer`, `state.officer` |
 | `show_chart` | Trends over time: Personal's *Over time* page (M19.11) | `page.overtime` |
 | `shopping_bag` | Farming in the group types; nearly full bags in the reminders | `groupkind.farm`, `reminder.bags` |
 | `shopping_cart` | Shopping list | `action.SHOP_TITLE`, `page.shopping` |

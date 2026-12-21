@@ -198,7 +198,7 @@ opens the first time (for Officers *To review* or *Queue*, today *To review* or 
 | | History | Over time `overtime` (Gold, Time played), Diary `diary` | |
 | | Players | Played with `partners` (Partners, Graph, Statistics), Blacklist `blacklist` | |
 | Guild | none | Roster `roster`, Reputation `reputation` (Likes, Social, Bonds for officers, Someone new), Mentors `mentors`, Guild addons `addons`, *Guild blacklist* `gblacklist` (after Guild addons, only while the switch `guildblacklist` is on: [SPEC-31 §8](SPEC-31-shared-blacklist.md#8-pages-and-words-q322-q324), M33.2), Public profile `profile` | 5, then 6 |
-| Events (`groups`) | none | Group finder `groups:list`, Quests `quests`, Rallies `rallies`, Availability `availability`. *With the guild events (SPEC-30): Schedule first, Templates and repeats last* | 4, then 6 |
+| Events (`groups`) | none | Group finder `groups:list`, Quests `quests`, Rallies `rallies`, Availability `availability`. *Schedule* `schedule` first, only while the switch `schedule` is on ([SPEC-30 §9](SPEC-30-guild-events.md#9-pages-and-flows), M32.4); *Templates and repeats* last, with its second release | 4, then 6 |
 | Professions | none | Recipes `professions`, Orders `orders`, Shopping list `shopping`, Levelling `levelling` | 4 |
 | Economy | none | Bank `bank` (Tabs, Requests, Inbox for officers, Log, Donations, Money), Market `market` (Wishlist, Demand, Board), Goals `goals` | 3 |
 | Builds (`build`) | none | Builds `build`, Talent trees `talents`, Equipment `gear`, Stats `stats`, Guides `guides` | 5 |
@@ -379,7 +379,7 @@ A page that draws cards of its own, a card for its content or cards for its item
 | Home | MOTD history | Action Center, Notices (the digest and the notices), Announcements |
 | Personal | My characters, Search, Timers | Progress, To-do, Over time, Diary, Played with, Blacklist |
 | Guild | Roster, Mentors | Reputation, Guild addons, Guild blacklist, Public profile |
-| Events | Availability | Group finder, Post a group, My group, Quests (its panel of holders), Rallies |
+| Events | Availability | Group finder, Post a group, My group, Quests (its panel of holders), Rallies, Schedule |
 | Professions | Orders, Shopping list | Recipes, Levelling |
 | Economy | Market, Goals | Bank |
 | Builds | | Builds, Talent trees, Equipment, Stats, Guides |

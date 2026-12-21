@@ -107,7 +107,7 @@ Shell.VIEW_DEST = {
 	roster = "guild", reputation = "guild", mentors = "guild", addons = "guild", gblacklist = "guild", profile = "guild",
 	discover = "guilds", discovered = "guilds", applications = "guilds",
 	season = "raid", events = "raid", raid = "raid",
-	groups = "groups", quests = "groups", rallies = "groups", availability = "groups",
+	schedule = "groups", groups = "groups", quests = "groups", rallies = "groups", availability = "groups",
 	professions = "professions", orders = "professions", shopping = "professions", levelling = "professions",
 	bank = "economy", market = "economy", goals = "economy",
 	handbook = "community", polls = "community", kudos = "community", rares = "community", legacy = "community",
@@ -153,7 +153,7 @@ Shell.OWN_CARD = {
 	["actions:inbox"] = true, ["actions:notices"] = true, news = true,                           -- the digest, the notices, the posts
 	progress = true, todo = true, overtime = true, diary = true, partners = true, blacklist = true, -- Personal: their card beside the page
 	reputation = true, addons = true, gblacklist = true, profile = true,                         -- Guild
-	["groups:list"] = true, ["groups:form"] = true, ["groups:mine"] = true, quests = true, rallies = true,
+	["groups:list"] = true, ["groups:form"] = true, ["groups:mine"] = true, quests = true, rallies = true, schedule = true,
 	professions = true, levelling = true, bank = true,                                           -- a card beside their own menu
 	build = true, talents = true, gear = true, stats = true, guides = true, builds = true,       -- the Builds pages
 	legacy = true, bingo = true, quiz = true, santa = true,                                      -- Community: cards of items
@@ -174,7 +174,7 @@ Shell.PAGE_HELP = {
 	mentors = "PAGEHELP_MENTORS", addons = "PAGEHELP_ADDONS", season = "PAGEHELP_SEASON",
 	events = "PAGEHELP_EVENTS", raid = "PAGEHELP_RAID", availability = "PAGEHELP_AVAILABILITY",
 	["groups:list"] = "PAGEHELP_GROUPS_LIST", ["groups:form"] = "PAGEHELP_GROUPS_FORM",
-	["groups:mine"] = "PAGEHELP_GROUPS_MINE", quests = "PAGEHELP_QUESTS", rallies = "PAGEHELP_RALLIES",
+	["groups:mine"] = "PAGEHELP_GROUPS_MINE", schedule = "PAGEHELP_SCHEDULE", quests = "PAGEHELP_QUESTS", rallies = "PAGEHELP_RALLIES",
 	professions = "PAGEHELP_PROFESSIONS", orders = "PAGEHELP_ORDERS", shopping = "PAGEHELP_SHOPPING",
 	levelling = "PAGEHELP_LEVELLING", bank = "PAGEHELP_BANK", market = "PAGEHELP_MARKET", goals = "PAGEHELP_GOALS",
 	handbook = "PAGEHELP_HANDBOOK", builds = "PAGEHELP_BUILDS", polls = "PAGEHELP_POLLS", kudos = "PAGEHELP_KUDOS",
@@ -198,7 +198,7 @@ Shell.PAGE_ICONS = {
 	roster = "list", reputation = "favorite", mentors = "school", addons = "extension", gblacklist = "block",
 	season = "emoji_events", events = "calendar_month", raid = "dragon", availability = "schedule",
 	["groups:list"] = "group_eye", ["groups:form"] = "group_add", ["groups:mine"] = "group", quests = "explore",
-	rallies = "location_on",
+	rallies = "location_on", schedule = "calendar_month",
 	professions = "list_alt", orders = "handyman", shopping = "shopping_cart", levelling = "trending_up",
 	bank = "account_balance", market = "storefront", goals = "flag",
 	handbook = "menu_book", builds = "account_tree", polls = "ballot", kudos = "volunteer_activism", legacy = "crown",

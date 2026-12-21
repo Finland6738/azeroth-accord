@@ -1,6 +1,6 @@
 # M32 — Guild events: sign-ups, line-up, attendance, warnings
 
-> **Approved by the owner on 2026-12-20** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)), with the recommended answers to Q293–Q299 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). **M32.1 is done** (2026-12-20); the code of the events was to wait for the change-over. **On 2026-12-21 the owner said to start now with the switch off, and decided the limit of a login after days away ([Q338](../specs/SPEC-10-risks-open-questions.md)). M32.2 and M32.3 are done; nothing is shown yet. The limit of the login grows with the members online since the owner's answer to [Q339](../specs/SPEC-10-risks-open-questions.md): M32.4 may start.**
+> **Approved by the owner on 2026-12-20** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)), with the recommended answers to Q293–Q299 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). **M32.1 is done** (2026-12-20); the code of the events was to wait for the change-over. **On 2026-12-21 the owner said to start now with the switch off, and decided the limit of a login after days away ([Q338](../specs/SPEC-10-risks-open-questions.md)). M32.2 to M32.4 are done; nothing shows while the switch is off. The limit of the login grows with the members online since the owner's answer to [Q339](../specs/SPEC-10-risks-open-questions.md): M32.4 may start.**
 
 **Goal:** guild events inside the game, in the way Raid-Helper works on Discord: members sign up with a character, an organiser makes the line-up, officers record who came and may give a warning.
 
@@ -29,9 +29,9 @@ ESTIMATE, from [SPEC-30 §6](../specs/SPEC-30-guild-events.md#6-the-data). Each 
 
 | | Planned | Limit |
 |---|---:|---|
-| Lines that count for the sync | 10 used by M32.1, **12 by M32.2**, none by M32.3; about 5 to come | 46 left of 12,000: 11,954 with M31.4 (2026-12-21) |
-| Lines of `Data/` and `UI/` | 4,400 new, 2,300 removed. M32.2: `Data/GuildEvents.lua`, 538; M32.3: 188 more | none |
-| Texts, in nine languages | 220 | – |
+| Lines that count for the sync | 10 used by M32.1, **12 by M32.2**, none by M32.3 and M32.4; about 5 to come | 46 left of 12,000: 11,954 with M31.4 (2026-12-21) |
+| Lines of `Data/` and `UI/` | 4,400 new, 2,300 removed. M32.2: `Data/GuildEvents.lua`, 538; M32.3: 188 more; M32.4: `UI/Schedule.lua` and `UI/ScheduleCard.lua`, 1203 | none |
+| Texts, in nine languages | 220. M32.4: 86 | – |
 | Traffic of one client | 31 B/min in the worst ten minutes. **Measured (M32.3): 358 on average and 586 the busiest** in an evening with a new event and 40 sign-ups, everything else of the guild counted | 500 on average, 2,048 the busiest |
 | Many logins together, after a week | **Measured (M32.3): 2.9 KB each** | 10 KB each |
 | One login after a week away | 30 to 35 KB. **Measured (M32.2, 2026-12-21, offline): 43 to 47 KB** with one record for each sign-up, **34 to 36** with one for each player | 10 KB: over it in both shapes. **60 KB since 2026-12-21** (the owner, Q338). **Measured again on the real records (M32.3, five seeds): 42.9 KB** with 40 online, 47.5 with 30 other changes; **with 80 online 59.8, 61.6 with other changes, 65.7 in the first week of events**. Since Q339 the limit is 0.5 KB higher for each member online over 40, 80 KB with 80: inside it |
@@ -76,8 +76,12 @@ All steps: the switch `schedule` stays off until M32.7; no test or text of an ea
 ### M32.4 — Schedule and the card
 - Branch: `step/m32-4-schedule`. Size: large. Suggested: Opus, medium.
 - Scope: the list with sort, filters and search, *Your next event*, the card, the own answer, all the texts in nine languages; the images made again from the real texts.
-- Done when: [ ] `test_events_view` is green; the page stands in the narrow panel of the guild window too.
-- From the game: how it looks, with one event made by hand.
+- Done when: [x] `test_events_view` is green; the page stands in the narrow panel of the guild window too.
+- Built (2026-12-21): `UI/Schedule.lua` (the list) and `UI/ScheduleCard.lua` (the card and the own answer), with everything they show in plain functions. How the open points were read: SPEC-30 §9.2 and §9.3, *As built*. No line of `Engine/`. The images *events-list* and *events-card* are made from the addon's texts now.
+- For M32.5: *Create event* goes at the end of the filters' row; *Edit*, *Close* and *Cancel* have no place yet, the head of the card (`Card.HEAD`) has room at the right in a wide page, and in a narrow one it holds *Event* and *Sign-ups*. After publishing, `ScheduleView:Open(key)` shows the card.
+- For M32.6: the sign-ups' card has a title where *Sign-ups* and *Line-up* may be a choice. With a saved line-up the card already shows its places, its reserve, *added by hand*, *no longer signed up* and *Your place: group 2*.
+- For M32.7: `ScheduleView:Open(key)` for the notices and the Action Center; `/accord events` moves to this page; the texts that this page shares with the old one (`EVENTS_COL_*`, `EVENTS_ANSWER_NONE`, `EVENTS_NAME_ROLE`, `EVENTS_ERR_ROLE`) stay.
+- From the game: how it looks, with one event made by hand: [the checklist](../checklists/M32-guild-events.md), after M31.4.
 
 ### M32.5 — Creating, changing, cancelling
 - Branch: `step/m32-5-form`. Size: medium. Suggested: Sonnet, high.

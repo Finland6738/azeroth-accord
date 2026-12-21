@@ -51,6 +51,8 @@ local function collect()
 	for id, icon in pairs(a.QuestsView.CHIP_ICONS) do add("questchip", id, icon, L[a.QuestsView.CHIPS[id]]) end
 	each("rares", a.RaresView.ICONS)
 	each("blacklist", a.BlacklistView.ICONS)   -- the column Shared of the private blacklist (M33.2)
+	-- the guild events (M32.4), by their English word
+	for id, icon in pairs(a.ScheduleView.ICONS) do add("event", id, icon, L["EVT_" .. id:upper()]) end
 	each("role", Assets.roleIcons)
 	each("state", a.RecordState.ICONS)   -- the new sync engine (M30.4)
 	for id, m in pairs(a.BankView.modes) do add("bankmode", id, m.icon) end

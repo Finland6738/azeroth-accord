@@ -1,6 +1,6 @@
 # SPEC-30: Guild events (sign-ups, line-up, attendance, warnings)
 
-**Status: approved by the owner on 2026-12-20, with the recommended answer to each of the seven questions** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710), milestone [M32](../roadmap/M32-guild-events.md)). Their code was to start after the change-over of the guild to the new sync engine (M31.4). What the engine needed for them, a client that does not know a set (§6.5), was built before it (M32.1). **On 2026-12-21 the owner said to start before M31.4, with the switch `schedule` off, and gave the login of §6.4 a limit of its own (Q338). The records, the rights and the ends are built (M32.2, `Data/GuildEvents.lua`), and so are the places, the order and the reserve (M32.3); nothing is shown yet.** Until the new pages are released, [SPEC-14](SPEC-14-calendar-raids-season.md) describes what the addon does. The decision is [ADR 0049](../adr/0049-guild-events-in-accord-attendance-and-warnings-by-officers.md); the answers are in [SPEC-10](SPEC-10-risks-open-questions.md), Q293 to Q299, and in §15.
+**Status: approved by the owner on 2026-12-20, with the recommended answer to each of the seven questions** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710), milestone [M32](../roadmap/M32-guild-events.md)). Their code was to start after the change-over of the guild to the new sync engine (M31.4). What the engine needed for them, a client that does not know a set (§6.5), was built before it (M32.1). **On 2026-12-21 the owner said to start before M31.4, with the switch `schedule` off, and gave the login of §6.4 a limit of its own (Q338). The records, the rights and the ends are built (M32.2, `Data/GuildEvents.lua`), so are the places, the order and the reserve (M32.3), and the page *Schedule* with the card of an event and the own answer (M32.4); nothing of it shows while the switch is off.** Until the new pages are released, [SPEC-14](SPEC-14-calendar-raids-season.md) describes what the addon does. The decision is [ADR 0049](../adr/0049-guild-events-in-accord-attendance-and-warnings-by-officers.md); the answers are in [SPEC-10](SPEC-10-risks-open-questions.md), Q293 to Q299, and in §15.
 
 Guild events inside the game, in the way the Discord bot Raid-Helper works: officers and members create events, members sign up with a character, an organiser makes the line-up, officers record who came and may give a warning. Everything stays in the game: no bot, no Discord, no web service ([ADR 0001](../adr/0001-client-only-addon-guild-only-data.md)).
 
@@ -8,8 +8,8 @@ It is designed on the **new sync engine** ([SPEC-29](SPEC-29-sync-engine.md), [A
 
 | Image (a drawing, not a screenshot) | What it shows |
 |---|---|
-| [events-list](mockups/previews/events-list.webp) | the list of events |
-| [events-card](mockups/previews/events-card.webp) | the card of an event, with the sign-ups by role |
+| [events-list](mockups/previews/events-list.webp) | the page *Schedule*, with the texts of the addon (M32.4) |
+| [events-card](mockups/previews/events-card.webp) | the card of an event, with the sign-ups by role and the own answer, with the texts of the addon (M32.4) |
 | [events-create](mockups/previews/events-create.webp) | the form |
 | [events-lineup](mockups/previews/events-lineup.webp) | the line-up, for officers |
 | [events-attendance](mockups/previews/events-attendance.webp) | the attendance, for officers |
@@ -501,9 +501,30 @@ A table that can be sorted by every column: type, event, where, when, organiser,
 
 *Month* shows the same events in a month, as a second view of the page (second release).
 
+**As built (M32.4, `UI/Schedule.lua`).** What the lines above leave open:
+
+- *Past* begins with the end of an event, so a **cancelled** event stays in *Upcoming* until its evening is over: who had signed up reads it there. *Only mine* is what this account answered or created.
+- *Your next event* is the first, neither over nor cancelled, that this player comes to or waits for on the reserve. Without one the card is not there.
+- *Signed up* counts the places that are taken, not the reserve: the row's tooltip says how many wait, and everything that a smaller window leaves out. Under 1000 points the table has no *where* and no *organiser*; in the panel of the guild window, or under 700, the type is its icon alone.
+- Who has a place is worked out one event at a time over the frames (`Core/Executor.lua`); until then the row shows three dots. The states follow the clock without a new count. Nothing runs while the page is closed.
+- **Opening the page sends nothing**: the set is always in sync, so the page is not in `Shell.PAGE_SETS`.
+- *Loading the guild's events*: until the guild's file and the roster are here, and on an empty page for one minute at most when others are online and nothing of theirs has come yet.
+- `/accord schedule` opens it. `/accord events` still opens the old page, until M32.7. *To review* and the line at the foot of a page name *Schedule* for this set.
+- No button *Create event* yet (M32.5).
+
 ### 9.3 The card
 
 Left: what it is. Right: the sign-ups by role with class colour and specialisation, then late, tentative, reserve, not coming. Below, always in the same place: *You come with, As, Note*, the five answers, *Save*. Officers and the organiser also have *Line-up*, officers *Attendance*.
+
+**As built (M32.4, `UI/ScheduleCard.lua`).** The card shows what `GuildEvents:Standing` gives and decides nothing about places by itself.
+
+- **In a narrow page** the two cards take turns, *Event* and *Sign-ups*; the own answer stays below both.
+- **The lists** under the roles: *Late* (who also has a place above, with a clock), *Tentative*, *Reserve* in its order, *Not coming*, *Does not count*. Each line has the note, or the reason in words: no place for this role, only if needed, after the closing, not in the line-up, from level or rank, no longer in the guild, answered with another character, withdrawn, added by hand, no longer signed up. Who may change the event also sees who has not confirmed a new time. A click on a name opens the member card.
+- **Character and role are chosen already** (EVT-26): the season's MS1 when it was declared for that character, MS2 when the places of the first role are taken and those of the second are not, else the first specialisation of the class. The menu *As* has only the roles that `Data/Specs.lua` gives to each tree.
+- **One line under the answers says what Save will do**, when it is not plain: the event is moved and Save says that the time is good (EVT-18); no place is free, so the reserve; the sign-ups are closed, so the end of it; the level or the rank is not reached, so **the sign-up is saved and does not count**; the organiser gives the places; the event is closed when full. *Not coming* never has a warning (EVT-15).
+- **EVT-24**: with another character chosen the line asks *You answered with X. Change to Y?*, and the button says *Change*.
+- Save is off, with the reason under the mouse, until an answer is chosen and when nothing changed. What the player is writing stays when the data change. The label of the note says that the guild reads it.
+- *Line-up* and FDCP's line of §10.1 come with M32.6, *Attendance* with M32.8.
 
 ### 9.4 Three flows
 
@@ -529,7 +550,7 @@ In the Action Center: an official event of the next 7 days without an answer of 
 
 ### 9.6 Icons and look
 
-Everything is in Accord's own style ([ui-style](ui-style.md)); nothing is copied from Raid-Helper or Discord. Icons that already say the right thing ([ui-icons](ui-icons.md)): `event_available` coming, `schedule` late, `help` tentative, `hourglass_top` reserve, `event_busy` not coming, `shield_person` official, `group` member run, `calendar_add_on` create, `warning` warnings. For the attendance: `check` present, `schedule` late, `event_busy` excused, `close` did not come. **Three new ones** are needed, each with its row in `ui-icons.md` in the step that adds it: the page *Attendance*, *Repeats*, and *Stood in* (proposed: `fact_check`, `event_repeat`, `swap_horiz`). No state is said by colour alone.
+Everything is in Accord's own style ([ui-style](ui-style.md)); nothing is copied from Raid-Helper or Discord. Icons that already say the right thing ([ui-icons](ui-icons.md)): `event_available` coming, `schedule` late, `help` tentative, `hourglass_top` reserve, `event_busy` not coming, `shield_person` official, `group` member run (all seven in `ScheduleView.ICONS` since M32.4), `calendar_add_on` create, `warning` warnings. For the attendance: `check` present, `schedule` late, `event_busy` excused, `close` did not come. **Three new ones** are needed, each with its row in `ui-icons.md` in the step that adds it: the page *Attendance*, *Repeats*, and *Stood in* (proposed: `fact_check`, `event_repeat`, `swap_horiz`). No state is said by colour alone.
 
 ### 9.7 What is shown when something is missing
 
@@ -604,7 +625,8 @@ A test is written before the code it checks, with the number of the requirement 
 | `test_events_lineup` | one write for a save; *Fill by role*; a member without Accord; FDCP as the source: nothing written |
 | `test_events_log` | attendance prepared, confirmed, changed; nothing of it on `GUILD` or on a member's computer; a warning taken back stays; the counter over several characters, its end, the repair |
 | `test_events_unknown_set` (written, M32.1) | §6.5: an older client keeps the list, gets everything else, and its own lists stay equal to the others'; its update, the way back, deletions and ends, forged numbers |
-| `test_events_view`, `test_events_form`, `test_events_log_view` | every state, filter and text; keyboard; nothing runs while the pages are closed |
+| `test_events_view` (written, M32.4) | the list, its filters and states, the card with every list and reason, the own answer, the narrow panel; nothing sent by looking, nothing run while the page is closed, nothing there with the switch off. The widths in nine languages are in `test_locales` |
+| `test_events_form`, `test_events_log_view` | every state, filter and text; keyboard; nothing runs while the pages are closed |
 | `test_events_traffic` (written, M32.3) | the numbers of §6.4, five seeds, short form |
 
 ## 14. Acceptance

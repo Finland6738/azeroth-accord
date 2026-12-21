@@ -121,7 +121,7 @@ describe("slash commands", function()
 		local names = {}
 		for i, c in ipairs(AzerothAccord.commands) do names[i] = c.name end
 		eq(table.concat(names, " "), "inbox news motd polls kudos rares legacy bingo quiz santa builds roster professions "
-			.. "reputation bank market goals shopping level groups quests season events availability raid handbook recruit "
+			.. "reputation bank market goals shopping level groups quests schedule season events availability raid handbook recruit "
 			.. "welcome addons blacklist guild settings resetwindow away about backup sync demo debug measure help")
 	end)
 

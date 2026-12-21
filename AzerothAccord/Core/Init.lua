@@ -66,6 +66,7 @@ ACC.commands = {
 	{ name = "groups", feature = "groups", help = L["HELP_GROUPS"], handler = viewCommand("groups") },
 	{ name = "quests", feature = "quests", help = L["HELP_QUESTS"],
 		handler = function(self, input) if ns.QuestsView then ns.QuestsView.Command(input) end end },
+	{ name = "schedule", feature = "schedule", help = L["HELP_SCHEDULE"], handler = viewCommand("schedule") },
 	{ name = "season", feature = "season", help = L["HELP_SEASON"], handler = viewCommand("season") },
 	{ name = "events", feature = "season", help = L["HELP_EVENTS"], handler = viewCommand("events") },
 	{ name = "availability", feature = "season", help = L["HELP_AVAILABILITY"], handler = viewCommand("availability") },

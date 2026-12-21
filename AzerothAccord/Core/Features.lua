@@ -122,7 +122,7 @@
 --          new sync engine (Store:OnEngine). Off: the blacklist is private in everything, and `bnotes` is neither written,
 --          shown nor sent. Off until M33.4.
 --   schedule  the M32 guild events (docs/roadmap/M32-guild-events.md, SPEC-30, ADR 0049): events, sign-ups and line-ups inside Accord
---          (M32.2: the data set `events`, Data/GuildEvents.lua) and the steps that follow. It needs `season` (Features.REQUIRES) and the
+--          (M32.2: the data set `events`, Data/GuildEvents.lua; M32.4: the page Schedule and `/accord schedule`) and the steps that follow. It needs `season` (Features.REQUIRES) and the
 --          new sync engine (Store:OnEngine). Off: the events are those of the game calendar (SPEC-14), and `events` is neither written,
 --          accepted nor sent. Off until M32.7.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a

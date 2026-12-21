@@ -847,6 +847,65 @@ for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU"
 	end)
 end
 
+-- The page Schedule (M32.4) is there only while its switch is on: the list, the card of an event with every list of people, the form with its
+-- hints, and the narrow page.
+for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }) do
+	describe("a " .. client .. " client with the guild events on (M32.4)", function()
+		before_boot(function(M)
+			M.player.locale = client
+			M.useEngine, M.features = true, { season = true, raid = true, schedule = true }
+			M.guild.Set{ name = "Accord", myRank = 3, members = {
+				{ name = "Officer", level = 60, class = "PRIEST", rank = 1, guid = "Player-1-000000FF" },
+				{ name = "Bob", level = 40, class = "MAGE", rank = 3, guid = "Player-1-00000B0B" },
+				{ name = "Eve", level = 60, class = "ROGUE", rank = 3, guid = "Player-1-00000E0E" },
+			} }
+		end)
+
+		it("draws the list, the card and the form, and reports the texts wider than their box", function()
+			local A = AzerothAccord
+			local Lc, View, Card = A.Locales, A.ScheduleView, A.ScheduleCard
+			local OFF, BOB, EVE = "Player-1-000000FF", "Player-1-00000B0B", "Player-1-00000E0E"
+			local day = math.floor(A.Calendar.RealmNow() / 86400) + 2
+			local start, key = day * 86400 + 73800, ("o%d:%s:1"):format(day, OFF)
+			local function put(rec, name) rec.rev, rec.time = 1, GetServerTime() truthy(A.Store:Accept("events", rec, { sender = name, dist = "GUILD" })) end
+			put({ id = "E:" .. key, author = OFF, n = "Molten Core", c = "raid", i = 409, l = 180, x = 2, m = 2, r = { h = 1 }, v = 50, k = 3, d = "Bring flasks.", o = { "raids" }, s = start }, "Officer")
+			put({ id = ("E:m%d:%s:2"):format(day, BOB), author = BOB, n = "Two quick runs", c = "dungeon", w = "Scholomance", l = 90, s = start }, "Bob")
+			local function sign(guid, name, more)
+				local rec = { id = "S:" .. guid .. ":" .. key, author = guid, a = "c", s = 1, r = "h", t = start, p = GetServerTime() - 60 }
+				for k, v in pairs(more or {}) do rec[k] = v end
+				if rec.a == "w" then rec.p = nil end
+				put(rec, name)
+			end
+			sign(OFF, "Officer", { a = "l", n = "21:00" }) sign(BOB, "Bob") sign(EVE, "Eve", { r = "m", a = "w" })
+			local wide, seen = {}, {}
+			local function look(view, step)
+				Mock.Advance(2)
+				for _, line in ipairs(overflows(view, client == "enUS")) do
+					if not seen[line] then seen[line] = true; wide[#wide + 1] = line end
+				end
+				if step then step() end
+			end
+			local function size(w) View.frame:SetWidth(w) View.frame:SetHeight(520) Mock.RunScript(View.frame, "OnSizeChanged") end
+			truthy(View:Open())
+			size(1000)
+			look("schedule", function() View:SetTime("past") end)
+			look("schedule+past", function() View:SetTime("next") View:ShowEvent(key) end)
+			look("schedule+card")
+			for _, a in ipairs({ "l", "t", "r", "n", "c" }) do Card:Pick(a) look("schedule+card+" .. a) end
+			truthy(Card:Save())
+			look("schedule+saved", function() size(400) Card.part = "people" View:Draw() end)
+			look("schedule+narrow", function() View:ShowList() end)
+			look("schedule+narrow list")
+			eq(#Mock.errors, 0)
+			if #wide > 0 then
+				log(("width report %s (table %s): %d texts wider than their box"):format(client, Lc.current, #wide))
+				for i = 1, math.min(#wide, 3) do log("  " .. wide[i]) end
+			end
+			if WIDTH_STRICT[Lc.current] then deepEq(wide, {}) end
+		end)
+	end)
+end
+
 describe("the keys the code reads", function()
 	it("all exist in the English table (a missing one would show the key itself)", function()
 		local en = loadLocale("enUS")

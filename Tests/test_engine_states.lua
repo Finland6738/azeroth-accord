@@ -253,7 +253,7 @@ describe("the guild events in the states (M32.2)", function()
 		theirs(event, { n = "Blackwing Lair", st = "x", y = "Too few" })
 		theirs(S():Get("events", "L:" .. key), { p = "1t1-0000A001 0h1-00000B0B 0m1-000000FF" })
 		survey()
-		truthy(A().Shell:OpenView("events"))
+		truthy(A().Shell:OpenView("schedule"))
 		eq(A().Shell.content.states:IsShown(), true) matches(A().Shell.content.states.text:GetText(), "Two versions") matches(A().Shell.content.states.text:GetText(), "2")
 		truthy(A().Shell:OpenView("officers:toreview"))
 		local View = A().ReviewView
