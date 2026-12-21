@@ -1,6 +1,6 @@
 # M32 — Guild events: sign-ups, line-up, attendance, warnings
 
-> **Approved by the owner on 2026-12-20** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)), with the recommended answers to Q293–Q299 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). **M32.1 is done** (2026-12-20); the code of the events waits for the change-over. **On 2026-12-21 the owner said to start now with the switch off. M32.2 measured the login first and stopped by the rule below: nothing is built, [Q338](../specs/SPEC-10-risks-open-questions.md) is with the owner.**
+> **Approved by the owner on 2026-12-20** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)), with the recommended answers to Q293–Q299 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). **M32.1 is done** (2026-12-20); the code of the events was to wait for the change-over. **On 2026-12-21 the owner said to start now with the switch off, and decided the limit of a login after days away ([Q338](../specs/SPEC-10-risks-open-questions.md)). M32.2 is done; nothing is shown yet.**
 
 **Goal:** guild events inside the game, in the way Raid-Helper works on Discord: members sign up with a character, an organiser makes the line-up, officers record who came and may give a warning.
 
@@ -10,7 +10,7 @@ Specification: [SPEC-30](../specs/SPEC-30-guild-events.md), with six images. Dec
 
 ## When
 
-- **The code starts only after the change-over of the guild to the new engine ([M31.4](M31-engine-changeover.md))**, because it adds shared data and is designed on that engine only.
+- **The code was to start only after the change-over of the guild to the new engine ([M31.4](M31-engine-changeover.md))**, because it adds shared data and is designed on that engine only. On 2026-12-21, with M31.4 ready and waiting for the owner's checks in the game, the owner said to start with the switch off: it does nothing until the new engine runs.
 - **Except M32.1, done before it**: the owner decided on 2026-12-20 not to wait for the end of the seven days of M31.3, so it is in `v0.31.0` itself. Without it, whoever updates later would stop receiving other data of who updated first ([SPEC-30 §6.5](../specs/SPEC-30-guild-events.md#65-a-client-that-does-not-know-a-set)).
 - **Both releases come after `v1.0.0`** (owner, Q299): `v1.1.0` and `v1.2.0`. The steps may be written before it, with the switch off, while the new engine is watched for 30 days.
 
@@ -29,16 +29,16 @@ ESTIMATE, from [SPEC-30 §6](../specs/SPEC-30-guild-events.md#6-the-data). Each 
 
 | | Planned | Limit |
 |---|---:|---|
-| Lines that count for the sync | 10 used by M32.1; 17 to come | 58 left of 12,000: 11,942 with M31.4 and M33.1 (2026-12-21) |
-| Lines of `Data/` and `UI/` | 4,400 new, 2,300 removed | none |
+| Lines that count for the sync | 10 used by M32.1, **12 by M32.2**; about 5 to come | 46 left of 12,000: 11,954 with M31.4 (2026-12-21) |
+| Lines of `Data/` and `UI/` | 4,400 new, 2,300 removed. M32.2: `Data/GuildEvents.lua`, 538 | none |
 | Texts, in nine languages | 220 | – |
 | Traffic, the worst ten minutes | 31 B/min for each client | 500 on average |
-| One login after a week away | 30 to 35 KB. **Measured (M32.2, 2026-12-21, offline): 43 to 47 KB** with one record for each sign-up, **34 to 36** with one for each player | **10 KB: over it in both shapes** |
+| One login after a week away | 30 to 35 KB. **Measured (M32.2, 2026-12-21, offline): 43 to 47 KB** with one record for each sign-up, **34 to 36** with one for each player | 10 KB: over it in both shapes. **60 KB since 2026-12-21** (the owner, Q338), measured again in M32.3 |
 | Memory | 1.6 to 3.5 MB | the engine is over its goal already |
 
-**Rule of stop:** if M32.3 measures a login over 10 KB or more than 4 MB of memory, the work stops before any page is written, the sign-ups go into one record for each player (SPEC-30 §6.4), and it is measured again. A limit is never raised by a session.
+**Rule of stop:** if M32.3 measures one login after a week over 60 KB for the whole guild (ENG-N4a; it was 10 until the owner's answer to Q338), many logins together over 10 KB each, a client over 500 B/min on average or 2,048 at most, or more than 4 MB of memory, the work stops before any page is written and the owner is asked. A limit is never raised by a session.
 
-**Applied on 2026-12-21, in M32.2.** The login was measured before the code, because the way out would have undone part of this step. Both shapes are over, and so is every other one that was tried; a guild without any event is at the limit too, when 30 members change one small record each. The numbers and what they contain are in [SPEC-30 §6.4](../specs/SPEC-30-guild-events.md#64-traffic-memory-time). **No step goes on before the owner answers Q338.**
+**Applied on 2026-12-21, in M32.2.** The login was measured before the code, because the way out would have undone part of this step. Both shapes are over, and so is every other one that was tried; a guild without any event is at the limit too, when 30 members change one small record each. The numbers and what they contain are in [SPEC-30 §6.4](../specs/SPEC-30-guild-events.md#64-traffic-memory-time). The owner answered Q338 the same day: one record for each sign-up, and the limit above.
 
 All steps: the switch `schedule` stays off until M32.7; no test or text of an earlier step is loosened; nothing is sent by a page that is only looked at.
 
@@ -56,8 +56,9 @@ All steps: the switch `schedule` stays off until M32.7; no test or text of an ea
 - Branch: `step/m32-2-records`. Size: large. Suggested: Opus, high.
 - Depends on: M31.4, M32.1.
 - Scope: the set `events` (`E:`, `S:`, `L:`; the kinds of the second release are known and not written, SPEC-30 §6.5), with its rows in `Engine/Sets.lua`, `Store.SETS` and [annex A](../specs/SPEC-29-data-sets.md); who may write each record; the choice of the ranks (`guildcfg`); the end worked out from the name; the switch `schedule`.
-- Done when: [ ] `test_events_data` is green, with every refusal of SPEC-30 §6.1 tried by a client that cheats.
-- **Stopped on 2026-12-21 before any code**, after the measure of the two shapes of the sign-ups (see *Rule of stop*). It starts again with the owner's answer to Q338, which decides the shape.
+- Done when: [x] `test_events_data` is green, with every refusal of SPEC-30 §6.1 tried by a client that cheats.
+- Built (2026-12-21), after the measure and the owner's answer (see *Rule of stop*): `Data/GuildEvents.lua` with every kind of record, its limits, its end and who may write it; creating, changing, closing, cancelling and deleting an event, the own sign-up, the save of a line-up and the choice of the ranks, called by nobody until the pages come. `test_events_data` (108 wrong records) and `test_events_cheat` (whole clients, one with a changed addon). No text yet.
+- For M32.3: `SignUps(key)` gives one record for each character; EVT-24 (one for each player, the later one), the order by `p` and what does not count (level, rank) are still to be worked out. For M32.5: the reasons of a refusal are in the header of the module; the text of an event in other alphabets has to be shorter (SPEC-30 §6.2).
 - From the game: nothing.
 
 ### M32.3 — Places, order, reserve, and the measure

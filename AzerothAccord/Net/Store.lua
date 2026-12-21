@@ -417,7 +417,7 @@ Store.SETS = {
 		maxBytes = 768,                           -- Core/Features.lua (M10; also on with "raid"): off, neither written, accepted nor sent
 		authority = function() return true end,   -- written and passed on only by officers (NET-12)
 		authorAny = true,                         -- the choice stays valid after its officer left or was demoted
-		owner = function(rec) return ns.Integrations ~= nil and ns.Integrations.ValidRecord(rec) end,
+		owner = function(rec) if not ns.Integrations then return false end return ns.Integrations.ValidRecord(rec) end,
 	},
 	handbook = {   -- the guild handbook (Data/Handbook.lua, M11.2, SPEC-15 §3): "P:<slug>" a page, "seeded" the default pages' seeding
 		feature = "raid",                         -- Core/Features.lua: with the switch off, neither written, accepted nor sent
@@ -774,6 +774,17 @@ Store.SETS = {
 		owner = function(rec, s) return ns.CooldownShare ~= nil and ns.CooldownShare.ValidRecord(rec, s) end,
 		expires = function(rec, t) return ns.CooldownShare ~= nil and ns.CooldownShare.Expired(rec, t) end,   -- 14 days
 	},
+	events = {     -- guild events, sign-ups, line-ups (Data/GuildEvents.lua, M32.2, SPEC-30 §6.1), and the kinds of the second release
+		feature = "schedule",                      -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+		active = function() return Store:OnEngine() end,   -- a set of the new engine alone, as `bnotes`
+		maxBytes = 2048,                           -- a line-up; the other kinds are held smaller by GuildEvents.ValidRecord
+		summary = "events",                        -- never joins a summary of today's sync
+		owner = function(rec, s) return ns.GuildEvents ~= nil and ns.GuildEvents.ValidRecord(rec, s) end,
+		authority = function(rec) return ns.GuildEvents ~= nil and ns.GuildEvents.ByOfficer(rec) end,        -- an officer's hand on a member's run
+		writer = function(_, member) return ns.GuildEvents ~= nil and ns.GuildEvents.IsWriter(member) end,   -- official ones: the chosen ranks too
+		rate = function(rec) return ns.GuildEvents ~= nil and ns.GuildEvents.Within(rec) end,
+		expires = function(rec, t) return ns.GuildEvents ~= nil and ns.GuildEvents.Expired(rec, t) end,      -- 10 days after the first day
+	},
 	bnotes = {     -- the notes of the shared blacklist (Data/GuildBlacklist.lua, M33.1, SPEC-31 §9.1): id = "<author GUID>:<listed GUID, or ~name>",
 	               -- { n, r, g, w }, or { off, n, w } once an officer took the note off, or { del }
 		feature = "guildblacklist",                -- Core/Features.lua: with the switch off, neither written, accepted nor sent
@@ -865,7 +876,7 @@ Store.SETS = {
 		group = function() return "ocfg" end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "glogo", "gcat", "gstats", "cdown", "bnotes", "secwatch", "seclabel", "gapp", "gblock" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "glogo", "gcat", "gstats", "cdown", "events", "bnotes", "secwatch", "seclabel", "gapp", "gblock" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage

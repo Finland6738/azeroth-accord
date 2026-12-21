@@ -135,14 +135,15 @@ The tests are those of §12.2.
 
 ### 5.3 Limits
 
-The traffic and time limits that the tests enforce today stay. None is raised for this work.
+The traffic and time limits that the tests enforce today stay. None is raised for this work. ENG-N4a was added for a case that ENG-N4 never measured (§9.5).
 
 | # | Measure | Limit | From | Tests |
 |---|---|---|---|---|
 | **ENG-N1** | Our work in a frame | 2 ms; 0 in a fight. One unit at most 1 ms in the real client | today; the unit is PROPOSAL | T33 |
 | **ENG-N2** | Sent per client at rest, average / busiest | 100 / 200 B/min | today | T30 |
 | **ENG-N3** | Sent with logins and logouts, average / busiest | 500 / 2,048 B/min | today | T30 |
-| **ENG-N4** | Cost of one login for the guild | 10 KB | today | T30 |
+| **ENG-N4** | Cost of one login for the guild, when many log in together | 10 KB | today | T30 |
+| **ENG-N4a** | Cost for the guild of one login alone, after days away, with the guild events of [SPEC-30](SPEC-30-guild-events.md#64-traffic-memory-time) | 60 KB | owner, 2026-12-21 (SPEC-10 Q338) | `events_traffic` (M32.3) |
 | **ENG-N5** | A change reaches everybody online | 99% within 3 minutes with 1% of the packets lost | PROPOSAL; today up to 25 minutes | T30 |
 | **ENG-N6** | A newcomer sees the data of the pages they open first | 2 minutes with three peers online | PROPOSAL | T31 |
 | **ENG-N7** | Memory of the engine with 5,000 records | not over today's, measured the same way. **Missed: 1.5 times** (§7.1), accepted by the owner on 2026-12-20 | PROPOSAL | T12 |
@@ -299,7 +300,7 @@ Rules of the facade, each with a test (`engine_facade`, `engine_live`); what the
 
 ### 6.6 Inside an instance (M30.2)
 
-**The same as today** ([SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation) point 8): in a dungeon, a raid, a battleground, on a flight and in a vehicle the exchange rests, and the sets that a raid needs while it plays go on: `raidev`, `season`, `guildcfg`, `legacy` (`raid` in `Engine/Sets.lua`, the same list as `Sync.INSTANCE_SETS`; a test compares them) and the short-lived ones. In a fight, in the pause after it, during a boss and while the client holds messages back, everything waits.
+**The same as today** ([SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation) point 8): in a dungeon, a raid, a battleground, on a flight and in a vehicle the exchange rests, and the sets that a raid needs while it plays go on: `raidev`, `events` (M32.2), `season`, `guildcfg`, `legacy` (`raid` in `Engine/Sets.lua`, the same list as `Sync.INSTANCE_SETS`; a test compares them) and the short-lived ones. In a fight, in the pause after it, during a boss and while the client holds messages back, everything waits.
 
 | Inside | What happens (`Engine/Away.lua`) |
 |---|---|
@@ -394,6 +395,8 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 | `Net/Transport.lua` 1,516 and `Net/Codec.lua` 199: the messages between two players and those of players without a guild go on using them (§9.3), so they stay after M31.5 | 1,715 |
 | the table `Store.SETS` of `Net/Store.lua`: the rules of the 48 sets | 491 |
 | **All of it** | **11,360** |
+
+**After the records of the guild events (M32.2, 2026-12-21): 12 lines more**, 1 in `Engine/Sets.lua` and 11 in `Store.SETS`: **11,954 with M31.4**, so 46 are left. The module is `Data/GuildEvents.lua`, outside the count.
 
 **Like with like, the new engine is larger than today's sync.** The 8,992 lines of M25 have `Transport`, `Codec`, `Executor` and the whole `Store` in them, and no signatures. Against them stand these 11,360, or 10,640 without the signatures: about a quarter and a fifth more. The earlier counts of this section (6,503, 7,961, 8,443, 8,532) left `Transport`, `Codec`, `Executor`, `Store.SETS` and, by mistake, `Field25519` out, and so compared a part with the whole. The first goal, 6,500 lines, is missed whichever way it is counted. What M31.5 leaves of `Net/Store.lua` besides the table is the door of the facade; that step counts it too.
 
@@ -511,7 +514,7 @@ The 48 sets of `Net/Store.lua`, by policy. [Annex A](SPEC-29-data-sets.md) has o
 | **append** | written once: the first valid one counts, and a new one names nothing: of two who wrote without knowing of each other the first is right, not the last to arrive | `likes`, `ballots`, `quiz`, `motd`, automatic entries of `legacy` |
 | **union** | the contents are joined | `recipecat` |
 | **steps** | fixed order of states, as today | `bankreq`, `orders`, `board`, `auction`, `gapp`, `trials` |
-| **review** | all stay, the interface says so, an officer settles | `onotes`, `handbook`, `guildcfg`, `ocfg`, `goals`, `news`, `polls`, `raidev`, `season`, `builds`, `buildkit`, `gprofile`, `glogo`, `gcat`, `community`, `bingo`, `santa`, `addonpins`, `absence`, `seclabel`, `gblock` |
+| **review** | all stay, the interface says so, an officer settles | `onotes`, `handbook`, `guildcfg`, `ocfg`, `goals`, `news`, `polls`, `raidev`, `events` (but the sign-ups: own), `season`, `builds`, `buildkit`, `gprofile`, `glogo`, `gcat`, `community`, `bingo`, `santa`, `addonpins`, `absence`, `seclabel`, `gblock` |
 | none | `secwatch` is *own*, and each client shows the best three copies of a week, by a common rule ([annex A §4](SPEC-29-data-sets.md#4-study-secwatch)); `groups` and `rally` are short-lived and use Ephemeral | `secwatch`, `groups`, `rally` |
 
 - In a *review* set one revision is shown until the choice is made, the same on every client (newest), **with a mark that there is another**. A change made while somebody else deleted the record is shown, and asks for a choice: a deletion never hides it. The same content written twice is no conflict.
@@ -765,7 +768,7 @@ The model was **not** a fair race with M25: it has no lockdowns, no officers' ch
 | at rest, average, B/min | 100 | 79 | 1.5 |
 | a change reaches everybody, 1% of the packets lost (30 clients, 3 seeds, 3,600 deliveries) | 99% in 3 min | up to 25 min | **99% in 95 s**, the last after 6 min |
 
-**One login alone, after days away, is another case and costs more** (measured on 2026-12-21 for M32, 40 clients, two seeds): 2 KB when nothing was written meanwhile, **9 to 12 KB when 30 members changed one small record each**. Nobody else asks at the same time, and every list that changed has its signature to bring. The table above is about logins together. What the guild events would add: [SPEC-30 §6.4](SPEC-30-guild-events.md#64-traffic-memory-time) and Q338.
+**One login alone, after days away, is another case and costs more** (measured on 2026-12-21 for M32, 40 clients, two seeds): 2 KB when nothing was written meanwhile, **9 to 12 KB when 30 members changed one small record each**. Nobody else asks at the same time, and every list that changed has its signature to bring. The table above is about logins together. What the guild events add: [SPEC-30 §6.4](SPEC-30-guild-events.md#64-traffic-memory-time); the owner gave this case a limit of its own (ENG-N4a, Q338).
 
 **The verdict: one seed of fifteen is over the limit (513, on a first day).** The criterion of M29 asks for every one of the five, and the two rounds of tuning are used. The work stopped, and the owner accepted it as it is for `v0.29.0` (2026-12-14). **The limit is not raised:** it stays 500, and it is measured again in M30.6.
 

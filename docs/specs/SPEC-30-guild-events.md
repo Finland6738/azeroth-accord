@@ -1,6 +1,6 @@
 # SPEC-30: Guild events (sign-ups, line-up, attendance, warnings)
 
-**Status: approved by the owner on 2026-12-20, with the recommended answer to each of the seven questions** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710), milestone [M32](../roadmap/M32-guild-events.md)). **Of the events nothing is built yet:** their code starts after the change-over of the guild to the new sync engine (M31.4). What the engine needed for them, a client that does not know a set (§6.5), was built before it (M32.1). **On 2026-12-21 the owner said to start before M31.4, with the switch off; the first measure stopped the work before any code (§6.4), and question Q338 is with the owner.** Until the new pages are released, [SPEC-14](SPEC-14-calendar-raids-season.md) describes what the addon does. The decision is [ADR 0049](../adr/0049-guild-events-in-accord-attendance-and-warnings-by-officers.md); the answers are in [SPEC-10](SPEC-10-risks-open-questions.md), Q293 to Q299, and in §15.
+**Status: approved by the owner on 2026-12-20, with the recommended answer to each of the seven questions** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710), milestone [M32](../roadmap/M32-guild-events.md)). Their code was to start after the change-over of the guild to the new sync engine (M31.4). What the engine needed for them, a client that does not know a set (§6.5), was built before it (M32.1). **On 2026-12-21 the owner said to start before M31.4, with the switch `schedule` off, and gave the login of §6.4 a limit of its own (Q338). The records, the rights and the ends are built (M32.2, `Data/GuildEvents.lua`); nothing is shown yet.** Until the new pages are released, [SPEC-14](SPEC-14-calendar-raids-season.md) describes what the addon does. The decision is [ADR 0049](../adr/0049-guild-events-in-accord-attendance-and-warnings-by-officers.md); the answers are in [SPEC-10](SPEC-10-risks-open-questions.md), Q293 to Q299, and in §15.
 
 Guild events inside the game, in the way the Discord bot Raid-Helper works: officers and members create events, members sign up with a character, an organiser makes the line-up, officers record who came and may give a warning. Everything stays in the game: no bot, no Discord, no web service ([ADR 0001](../adr/0001-client-only-addon-guild-only-data.md)).
 
@@ -238,7 +238,7 @@ Today they can answer in the game calendar; with EVT-02 they cannot. In the owne
 
 ### 6.1 Two new sets
 
-Nothing of them exists in the code; their rows enter [SPEC-29 annex A](SPEC-29-data-sets.md) with the step that adds them, because `tools/check_data_sets.py` compares that table with the code.
+`events` is in the code since M32.2, with its switch off; `eventlog` comes with M32.8, and its row enters [SPEC-29 annex A](SPEC-29-data-sets.md) then, because `tools/check_data_sets.py` compares that table with the code.
 
 | Set | Shelf | Inside an instance | What |
 |---|---|---|---|
@@ -257,12 +257,22 @@ The name of an event is its key: `<o or m><first day>:<creator>:<number>`, for a
 | Sign-up | `S:<character>:<key>` | answer, specialisation, role, note, time of the place, start it was given for | only the account of the character | *own*: the newest | the same |
 | Repeat | `R:<creator>:r<number>` | the form, weekday, first and last day | officers and the chosen ranks | *review* | 10 days after the last day |
 | Template | `T:<creator>:<number>` | the form | the same | *review* | 400 days after the last change |
-| Mark of the counter | `K:<number of the warning>` | the character, nothing else | officers | *review* | with the counting (Q296) |
+| Mark of the counter | `K:<number of the warning>`, which is `<officer>:<number>` | the character, nothing else | officers | *review* | with the counting (Q296) |
 | Attendance | `A:<key>` (in `eventlog`) | title, start, one state for each character | officers | *review* | 180 days (Q296) |
 | Warning | `W:<number>` (in `eventlog`) | character, kind, event, text of up to 200 characters; if taken back, by whom, when and why | officers | *review* | 180 days (Q296) |
 
 - **EVT-40** A member **cannot** make an official event: the letter in the name of the record decides who may write it, and every client asks the roster of now. The same for a line-up of an official event.
 - **EVT-41** A change by an officer who is no longer one needs the confirmation of a present officer. The engine does it by itself (SPEC-29 §10.4).
+**As built (M32.2).** The fields are in the header of `Data/GuildEvents.lua`. What the table does not say:
+
+- **The number of an event, a template or a warning is made with its creator**, so that two people, or two computers of one player, do not take the same one: it is the second of the day in which it was written, or the next free one.
+- **An officer's hand on a member's run is written in the record** (a field that says so). The right to write that version is an officer's, so a member cannot use it, and who looks at the run later knows that it was not its creator.
+- **An event is for a day at most 60 days after it was written**, also when a changed client writes it, and so are its sign-ups and line-up: with the end in the name, a far one would stay for years.
+- **How many there may be** (60 official, three runs for each player) and the rank from which a member may create runs are asked by the client that creates, never of a record that comes: two clients would disagree on which one is the fourth. A member with a changed addon can make more than three; an officer cancels them.
+- An event that is deleted by mistake with sign-ups on the way is not brought back: *no sign-ups* is what the deleting client has.
+- **At most 60 versions of one author in an hour** are taken from the others; the rest waits and comes later.
+- The time of the place is in the sign-up, and nobody's can be later than the sign-up itself. Earlier it can be (§4.2).
+
 - **EVT-42** In a *review* record both versions stay until somebody chooses, on the page *To review* that exists (M30.4). An officer cannot overwrite another one's change in silence.
 
 ### 6.2 Sizes
@@ -271,13 +281,15 @@ ESTIMATE, worked out offline with invented data and the compression of the engin
 
 | Record | Text | Compressed | One change on the wire | Largest allowed |
 |---|---:|---:|---:|---:|
-| Sign-up | 96 to 160 | 83 to 135 | 225 to 275; counted as 310 | 256 |
+| Sign-up | 96 to 160 | 83 to 135 | 225 to 275; counted as 310 | 448 |
 | Event, 300 to 700 characters of text | 440 to 840 | 267 to 407 | 410 to 550 | 1,536 |
 | Line-up of 25 and 5 / of 40 and 10 | 513 / 823 | 241 / 351 | 380 / 490 | 2,048 |
 | Repeat, template | 855 | 412 | 550 | 1,536 |
 | Attendance of 45 | 743 | 324 | 465, on `OFFICER` | 2,048 |
 | Warning, 200 characters | 312 | 213 | 355, on `OFFICER` | 768 |
-| Mark | 34 | 34 | 175 | 128 |
+| Mark | 34 | 34 | 175 | 192 |
+
+The largest sizes are counted as the addon counts them, with names and author, and M32.2 set two of them by the longest record that the fields allow: a sign-up with 60 letters of three bytes (400), a mark (147). An event with everything at its largest has 1,367 with a text of 700 plain letters. In an alphabet with two or three bytes for each letter the text has to be shorter then, about 430 or 290 letters: the form will say it.
 
 A sign-up takes one packet of 255 bytes or two, everything else at most three.
 
@@ -306,7 +318,7 @@ ESTIMATE for a guild of 100 members, 80 with Accord, 40 of them online in the ev
 | Saved file | + 0.13 MB | 4.4 MB measured offline in M30.6 |
 | Memory, at 3 to 6.7 KB for each record as M30.6 measured | + 1.6 to 3.5 MB | 35.5 MB measured, **already over its goal** |
 | Officers, 180 days of register (about 155 records) | + 0.12 MB of file, at most 1 MB of memory | – |
-| **One login after a week away** | 30 to 35 KB for the guild; **measured 43 to 47** (below) | **10 KB (ENG-N4): over it** |
+| **One login after a week away** | 30 to 35 KB for the guild; **measured 43 to 47** (below) | 10 KB (ENG-N4): over it. **60 KB of its own** since 2026-12-21 (ENG-N4a, Q338) |
 
 Two of these are weak points, said openly:
 
@@ -342,7 +354,7 @@ Other ways that were tried, seed 7:
 - **What each client sends stays low.** 20 players who log in one every three minutes after a day away: 159 B/min for each client with a day of events, 119 with 20 ordinary changes and no event; the limit is 500 (ENG-N3). For one login after a week the client that sends most sends 4 to 13 KB with one record for each sign-up (16 with the other changes too) and 3 to 5 with one for each player; the player is in step within four minutes (six with the other changes). If 20 come back together after a week, for those three minutes and a half it is 508 B/min on average and 3,940 for the busiest, over the 500 and 2,048 that are measured over 45 minutes.
 - One record for each player saves a fifth to a quarter and has its price (two computers of one player can overwrite each other's sign-up). It does not solve anything.
 
-So the step stopped here, by the rule of [M32](../roadmap/M32-guild-events.md#budget). The choice is the owner's: [Q338](SPEC-10-risks-open-questions.md). The memory was not measured.
+So the step stopped here, by the rule of [M32](../roadmap/M32-guild-events.md#budget). **The owner decided the same day ([Q338](SPEC-10-risks-open-questions.md)): one record for each sign-up, and 60 KB for the whole guild as the limit of one login alone after days away (ENG-N4a).** The limits of many logins together and of each client stay. All of them, and the memory, are measured on the real records in M32.3.
 
 **Lines.** The sync may have 12,000, everything counted; 98 are left after M32.1 (SPEC-29 §7.2), which took 10 of the 20 planned. The two sets need about 25 and the retired `raidev` gives back 8, because its line in `Engine/Sets.lua` stays: **about 17 lines**. The rest is in `Data/` and `UI/`, outside that count: about 4,400 new lines, about 2,300 removed, and 220 texts in nine languages.
 
@@ -353,7 +365,7 @@ Found while this specification was written: in the engine as it was, a list that
 - **EVT-43** Before these sets are sent, every client in the guild must be able to **keep a list with a set that it does not know**: it checks the signature, keeps the entry, does not ask for its content, and goes on with the rest.
 - **Built in M32.1, before the change-over** (owner, 2026-12-20: it does not wait for the end of the seven days of M31.3), so it is in `v0.31.0` and nobody is left behind. How it works, the cases and the rules for who adds a set are in [SPEC-29 §9.8](SPEC-29-sync-engine.md#98-a-set-of-a-later-version-m321).
 - `events` takes the number **50** and `eventlog` **51**.
-- **M32.2 must know every kind of record of §6.1**, also those that only the second release writes (`R:`, `T:`, `K:`). A client that knows the set and not the kind refuses the record and remembers the refusal for 30 days, also after its update.
+- **M32.2 must know every kind of record of §6.1**, also those that only the second release writes (`R:`, `T:`, `K:`). It does, with their fields and those that the second release adds to a line-up (who answered on Discord, §10.2). A client that knows the set and not the kind refuses the record and remembers the refusal for 30 days, also after its update.
 
 ### 6.6 Two people at the same time, and nobody online
 
@@ -424,7 +436,7 @@ Found while this specification was written: in the engine as it was, a list that
 | Give, read and take back warnings | yes | **no** | no |
 | Choose the ranks | yes | no | no |
 
-- **EVT-52** The ranks are chosen in a dialog of the Schedule page, like *Who writes* of the handbook: rank by rank, kept with its name, so that a renamed rank stops counting until it is confirmed. They are one more record (`events`) of `guildcfg`. Without it: official events from officers only.
+- **EVT-52** The ranks are chosen in a dialog of the Schedule page, like *Who writes* of the handbook: rank by rank, kept with its name, so that a renamed rank stops counting until it is confirmed. They are one more record (`events`) of `guildcfg`. While the switch is off that record is *not known yet*, never refused: a refusal is remembered for 30 days, also after the update that turns the switch on. An event of a chosen rank that arrives before the choice is looked at again when the choice comes. Without it: official events from officers only.
 - A *raid leader* of the issue is such a rank. It cannot record the attendance: that data is on the officers' channel, and who is no officer for the game can neither hear nor write there. It also matches EVT-01.
 
 ## 9. Pages and flows
@@ -550,7 +562,8 @@ A test is written before the code it checks, with the number of the requirement 
 
 | File | What it proves |
 |---|---|
-| `test_events_data` | validity and limits of each record; a member's official event, a line-up by somebody without the right, a sign-up for somebody else: refused; the end worked out from the name; an event cannot be moved over 3 days |
+| `test_events_data` (written, M32.2) | validity and limits of each record; a member's official event, a line-up by somebody without the right, a sign-up for somebody else: refused; the end worked out from the name; an event cannot be moved over 3 days |
+| `test_events_cheat` (written, M32.2) | whole clients, one of which signs what its own addon refuses: the others show none of it, and take its honest records; an event before the choice of the ranks, and after it is taken away |
 | `test_events_places` | order, role limits, reserve, moving up, after the closing, one character for each player; the same result for 200 random orders of arrival |
 | `test_events_sync` | two sign-ups at once give two records and no double; two officers' changes both stay; a deleted event does not come back from a file of a month ago; a client away for a week ends like the others |
 | `test_events_repeat` | the same evenings with the same names on every client, also over a change of summer time; one evening changed; the end of a repeat |
@@ -591,7 +604,7 @@ The options and their consequences are in [SPEC-10](SPEC-10-risks-open-questions
 
 ## 16. Not verified
 
-- Nothing of this has run. Sizes and most of the traffic are worked out on paper; the login of §6.4 was measured in a simulation with invented records; the memory comes from a measure of other records.
+- Nothing of this has run in the game. Sizes and most of the traffic are worked out on paper; the login of §6.4 was measured in a simulation with invented records; the memory comes from a measure of other records.
 - FDCP was read, not run: the two addons were never tried together for this.
 - The calls that change the game's raid group, and whether officers' messages reach only officers (measure B-O of SPEC-29).
 - How Raid-Helper works comes from the owner's text in the issue. No page of it was read again for this document.

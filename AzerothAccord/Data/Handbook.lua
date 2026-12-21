@@ -130,7 +130,11 @@ end
 -- The owner rule of the `guildcfg` record "handbook" (Data/Integrations.lua calls it with "raid" on).
 function Handbook.ValidWriters(rec)
 	if type(rec) ~= "table" or rec.id ~= Handbook.WRITERS_ID or not onlyFields(rec, { ranks = true }) then return false end
-	local ranks = rec.ranks
+	return Handbook.ValidRanks(rec.ranks)
+end
+
+-- A choice of ranks, { { i, n }, ... } (also of Data/GuildEvents.lua): index and name of each, none twice.
+function Handbook.ValidRanks(ranks)
 	if type(ranks) ~= "table" then return false end
 	local n, seen = 0, {}
 	for k in pairs(ranks) do
@@ -175,9 +179,14 @@ end
 function Handbook.IsWriter(member)
 	if type(member) ~= "table" then return false end
 	if member.rankIndex == 0 or member.officer == true then return true end
+	return Handbook.InRanks(member, Handbook:ChosenRanks())
+end
+
+-- true when the member has one of these ranks and it still has the name it was chosen with.
+function Handbook.InRanks(member, ranks)
 	if member.rankIndex == nil then return false end
 	local names
-	for _, r in ipairs(Handbook:ChosenRanks()) do
+	for _, r in ipairs(ranks) do
 		if r.i == member.rankIndex then
 			names = names or rankNames()
 			if Handbook:RankStillValid(r, names) then return true end
@@ -206,18 +215,25 @@ end
 function Handbook:SetWriters(indexes)
 	if not ready() then return false, "off" end
 	if not (ns.Role and ns.Role:IsOfficer()) then return false, "officer" end
+	local ranks = Handbook.NamedRanks(indexes)
+	if not ranks then return false, "rank" end
+	local rec, why = store():Put("guildcfg", Handbook.WRITERS_ID, { ranks = ranks })
+	if not rec then return false, why end
+	return true
+end
+
+-- The ranks with these indexes and their names of now, in order, or nil: one of them is no rank.
+function Handbook.NamedRanks(indexes)
 	local names, ranks, seen = rankNames(), {}, {}
 	for _, i in ipairs(indexes or {}) do
-		if type(i) ~= "number" or i < 1 or i > 9 or not names[i] then return false, "rank" end
+		if type(i) ~= "number" or i < 1 or i > 9 or not names[i] then return nil end
 		if not seen[i] then
 			seen[i] = true
 			ranks[#ranks + 1] = { i = i, n = names[i]:sub(1, Handbook.RANK_NAME_MAX) }
 		end
 	end
 	sort(ranks, function(a, b) return a.i < b.i end)
-	local rec, why = store():Put("guildcfg", Handbook.WRITERS_ID, { ranks = ranks })
-	if not rec then return false, why end
-	return true
+	return ranks
 end
 
 ---------------------------------------------------------------------------------------------------------------------

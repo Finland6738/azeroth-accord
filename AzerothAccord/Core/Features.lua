@@ -121,6 +121,10 @@
 --          steps that follow (the two pages, the box, the officers' part). It needs `personal` (Features.REQUIRES) and the
 --          new sync engine (Store:OnEngine). Off: the blacklist is private in everything, and `bnotes` is neither written,
 --          shown nor sent. Off until M33.4.
+--   schedule  the M32 guild events (docs/roadmap/M32-guild-events.md, SPEC-30, ADR 0049): events, sign-ups and line-ups inside Accord
+--          (M32.2: the data set `events`, Data/GuildEvents.lua) and the steps that follow. It needs `season` (Features.REQUIRES) and the
+--          new sync engine (Store:OnEngine). Off: the events are those of the game calendar (SPEC-14), and `events` is neither written,
+--          accepted nor sent. Off until M32.7.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).
@@ -130,7 +134,7 @@ ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
 	bulletin = true, auctions = true, community = true, quests = true, professions = true,
 	groupfinder = true, buildkit = true, personal = true, discovery = true, security = true, applications = true, catalog = true,
-	guildblacklist = false, memberRecipes = false }
+	guildblacklist = false, schedule = false, memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 
@@ -143,7 +147,7 @@ Features.IMPLIES = IMPLIES
 -- Builds destination holds the guild builds of M15.
 local REQUIRES = { auctions = { "econ" }, professions = { "econ" }, groupfinder = { "groups" },
 	buildkit = { "community" }, applications = { "discovery" }, catalog = { "discovery" },
-	guildblacklist = { "personal" } }
+	guildblacklist = { "personal" }, schedule = { "season" } }
 Features.REQUIRES = REQUIRES
 
 -- True while the switch `name` is on (or a switch that implies it) and the switches it requires are; false for a name

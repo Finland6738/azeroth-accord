@@ -115,6 +115,7 @@ Data\Social.lua
 Data\GroupMap.lua
 Data\Partners.lua
 Data\Blacklist.lua
+Data\GuildEvents.lua
 Data\GuildBlacklist.lua
 Data\GuildBlacklistNotices.lua
 Data\Recipes.lua

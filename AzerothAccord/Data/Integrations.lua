@@ -165,6 +165,7 @@ function Integrations.ValidRecord(rec)
 	if ns.Loot and rec.id == ns.Loot.ID then
 		return ns.Features ~= nil and ns.Features.On("raid") and ns.Loot.ValidRecord(rec)
 	end
+	if ns.GuildEvents and rec.id == ns.GuildEvents.CONFIG_ID then return ns.GuildEvents.ValidRanks(rec) end   -- who makes official events (M32.2)
 	if rec.id ~= Integrations.SOURCES_ID then return false end
 	for _, datum in ipairs(Integrations.DATA) do
 		if not valid(datum, rec[datum]) then return false end

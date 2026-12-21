@@ -232,7 +232,7 @@ Sync.COMBAT_TYPES = { HELLO = true, BHELLO = true, OHELLO = true, DIGEST = true,
 -- sign-ups, its season roster and the guild settings of the loot (M10, M11), and the guild's firsts (M15.3): a boss kill is
 -- written by one or two of the raid after a random wait only when the others hear it (LEG-03); paused, all 40 wrote their
 -- own and, merged after the raid, one author's entries went over LEG-04's 5 an hour (M25.8)
-Sync.INSTANCE_SETS = { raidev = true, season = true, guildcfg = true, legacy = true }
+Sync.INSTANCE_SETS = { raidev = true, season = true, guildcfg = true, legacy = true, events = true }
 Sync.REQ_TRIES = 3                  -- providers tried for one group (NACK, SYN-42) ...
 Sync.REQ_TRIES_RESET = 600          -- ... in this many seconds
 Sync.REQ_BYTES = 3072               -- estimated bytes of one REQ at most: a round's request is split in parts (#670)
@@ -260,7 +260,7 @@ Sync.HI_REPLIERS = 1                -- peers chosen by hash who answer a newcome
 -- LEVELS is false only in the offline tests that do not ask for it (Tests/lib/harness.lua): there every set is wanted.
 Sync.LEVELS = true
 Sync.ALWAYS = { accounts = true, bankreq = true, raidev = true, news = true, motd = true, guildcfg = true, community = true,
-	orders = true, auction = true, board = true, goals = true, bnotes = true }
+	orders = true, auction = true, board = true, goals = true, bnotes = true, events = true }
 Sync.PENDING_MAX = 500              -- records changed before the summary is read whole again (in slices, #669)
 Sync.REBUILD_TRIES = 3              -- reads in slices of the summary tried in one job before giving up (#669)
 Sync.LOAD_MAX = 60                  -- seconds a request keeps its page "loading" at most (no answer, no NACK)
