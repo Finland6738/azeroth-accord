@@ -43,7 +43,7 @@ All steps: the switch `guildblacklist` (it needs `personal` and the new engine) 
 - Branch: `step/m33-2-pages`. Size: medium. Suggested: Sonnet, high.
 - Scope: the two buttons of the form and the column *Shared*; the page *Guild blacklist*; *What I share*; the texts in nine languages; the images made again from them.
 - Done when: [x] `test_guild_blacklist_view` is green, also in the narrow panel and with the tabs at the top.
-- Built (2026-12-21): the two buttons and the column *Shared* in `UI/Blacklist.lua`; the page *Guild blacklist* (`UI/GuildBlacklist.lua`, order 71, after *Guild addons*) with *What I share* as its second chip; `/accord blacklist guild`; 41 texts in nine languages; the images `blacklist-guild` and `blacklist-share` drawn again from the real texts. All of it only while the switch is on. The box and the officers' part (*Take off*, *In the guild now*, *Taken off*) are M33.3. Q336 asks the owner two small things.
+- Built (2026-12-21): the two buttons and the column *Shared* in `UI/Blacklist.lua`; the page *Guild blacklist* (`UI/GuildBlacklist.lua`, order 71, after *Guild addons*) with *What I share* as its second chip; `/accord blacklist guild`; 41 texts in nine languages; the images `blacklist-guild` and `blacklist-share` drawn again from the real texts. All of it only while the switch is on. The box and the officers' part (*Take off*, *In the guild now*, *Taken off*) are M33.3. Q336, two small things, was decided by the owner on 2026-12-21: both stay as built.
 - From the game: how it looks.
 
 ### M33.3 — The box, and the officers
