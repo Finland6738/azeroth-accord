@@ -102,7 +102,7 @@ There is no reminder that a note is about to end: who still needs it meets the p
 - Who is in the box is asked again when it is drawn. In a fight or an instance the notice waits in the list; after a `/reload` in the instance it is posted again. The rule of the instance holds also for who lets the other notices out there, and the player's quiet hours hold the box like the rest.
 - *Once for each player and group* is `personal.groupTold` in the personal file: the GUID and the name of who was told of, removed when the group ends. It never leaves the computer.
 - Several players: the title has the names, each line one player's newest note, three at most.
-- **A guildmate makes no box for a shared note, for officers either** ([Q337](SPEC-10-risks-open-questions.md)); a private note about one does, as today.
+- **A guildmate makes no box for a shared note, for officers either** ([Q337](SPEC-10-risks-open-questions.md), decided by the owner on 2026-12-21); a private note about one does, as today.
 - **With the box switched off** in the Settings, *joined your group* of the private list is back as it was. With the private list's notices off, a player that only the private list has makes no box.
 - The entries of the box hold private words, so they are of the session and are never saved in the guild's file. A name or a GUID that the client hides is compared with nothing.
 
