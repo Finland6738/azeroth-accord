@@ -215,7 +215,7 @@ Not taken from the issue: **Invited**. It is not something the player says. Offi
 
 **As built (M32.3, `GuildEvents.Work`).** One function works out the places from the event, its sign-ups, the line-up and the roster, the same on every client. What the rules above leave open:
 
-- **Who gets a place by themselves**: only who said *coming* or *late* in time. The reserve has three parts, in this order: who found no place; who said *reserve*, because they come only if needed; who signed up after the closing. The second and the third get a place only from the organiser's line-up, also when places are free.
+- **Who gets a place by themselves**: only who said *coming* or *late* in time. The reserve has three parts, in this order: who found no place; who said *reserve*, because they come only if needed; who signed up after the closing. The second and the third get a place only from the organiser's line-up, also when places are free. **Confirmed by the owner on 2026-12-21: the organiser decides.**
 - A place of a role goes to the first who has that role: a tank who waits does not stop the healer behind.
 - **One character for each player**: the later answer counts, whatever it says, so *not coming* with one takes away *coming* with the other. *Later* is when the record was written, not the time of the place.
 - The sign-up of a character that is no longer in the guild does not count.
