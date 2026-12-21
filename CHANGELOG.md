@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- **The notices page no longer raises *Missing entry for 'WHATSNEW_NOTE'*** ([#828](https://github.com/Finland6738/azeroth-accord/issues/828)). A notice stored by an older build can name a text that no longer exists (the old what's-new notice). Such entries are now left out of the history, the unread count and the page, and `Notify.Text` gives an empty text for them, instead of asking the locale. Not checked in the game.
+
 - **The filter chips of the Action Center no longer run out of the window** ([#801](https://github.com/Finland6738/azeroth-accord/issues/801)). The inbox shows a chip only for a provider with something waiting now, with its count (*Bank 3*), the most first; *All* stays first and the chosen chip stays even when it empties. A long provider name is cut on its chip and whole in its tooltip. `Widgets.ChipRow` measures its frame: chips without room hide behind a last chip *More* (the wording and menu of the shell's tabs) that lists them, the selected chip always stays, and the row is placed again when the frame changes its width. Every view that uses a chip row gets the same limit. No new text. Not checked in the game.
 
 - **Three tests that were red on `main`.** Nothing changes for a player.

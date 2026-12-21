@@ -324,6 +324,12 @@ local function indexOf(list, entry)
 	return nil
 end
 
+-- A stored entry whose text key no build knows any more (a notice of an older build, issue #828): the lookup in the
+-- locale would report a missing entry, so such an entry is left out of every list.
+local function known(entry)
+	return type(entry.text) ~= "string" or rawget(ns.L, entry.text) ~= nil
+end
+
 local function mine(entry)
 	if entry.char == nil then return true end
 	return entry.char == (compat() and compat().Player.GUID())
@@ -336,7 +342,7 @@ function Notify:Entries(unreadOnly)
 	prune(b)
 	for i = #b.list, 1, -1 do
 		local e = b.list[i]
-		if mine(e) and not (unreadOnly and e.read) then out[#out + 1] = e end
+		if mine(e) and known(e) and not (unreadOnly and e.read) then out[#out + 1] = e end
 	end
 	return out
 end
@@ -382,6 +388,7 @@ end
 -- The text of an entry in the language of today.
 function Notify.Text(entry)
 	if type(entry) ~= "table" or type(entry.text) ~= "string" then return "" end
+	if rawget(ns.L, entry.text) == nil then return "" end
 	local ok, text = pcall(function() return ns.L[entry.text]:format(unpack(entry.args or {})) end)
 	return ok and text or entry.text
 end

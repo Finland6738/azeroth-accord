@@ -335,6 +335,19 @@ describe("read and unread", function()
 		eq(#entries(), 0)
 	end)
 
+	it("leaves out a stored entry whose text no build knows any more (#828)", function()
+		late()
+		request(BOB, 1)
+		wait()
+		eq(#entries(), 1)
+		local list = A().GuildKey:Data().notify.list
+		list[#list + 1] = { module = "bank", kind = "request", text = "WHATSNEW_NOTE", args = {}, time = GetServerTime(), read = false }
+		eq(#entries(), 1, "the unknown text is not listed")
+		eq(Notify():Unread(), 1, "nor counted")
+		eq(Notify().Text(list[#list]), "")
+		eq(#View().NoticeRows("all"), 1)
+	end)
+
 	it("shows the entries of this character and of the account, not of another character", function()
 		late()
 		module("t")
