@@ -45,6 +45,6 @@ Two facts were checked again for this decision.
 ## Consequences
 
 - Positive: one place for all kinds of events; role, order, reserve and line-up that the calendar cannot hold; no more calls to a calendar that was never confirmed from an addon; about 2,300 lines of today go.
-- Negative: members without Accord cannot sign up by themselves; FDCP loses a label and a hint; about 530 more records in an engine whose memory is already over its goal; a login after a week away goes over the limit of one login, to be measured first; officers keep notes about people, which asks for care and an end.
+- Negative: members without Accord cannot sign up by themselves; FDCP loses a label and a hint; about 530 more records in an engine whose memory is already over its goal; a login after a week away goes over the limit of one login (measured on 2026-12-21, before any code: 43 to 47 KB for the guild against 10, 34 to 36 with one record for each player, [SPEC-30 §6.4](../specs/SPEC-30-guild-events.md#64-traffic-memory-time); the work stopped there, [Q338](../specs/SPEC-10-risks-open-questions.md)); officers keep notes about people, which asks for care and an end.
 - The number of warnings shows no name, but the saved file of every member holds who signed each mark and when, as for every record of the engine (SPEC-30 §11).
-- Not verified: everything. Nothing has run, in the game or outside it.
+- Not verified: everything. Nothing has run in the game; outside it only the login was measured, with invented records.

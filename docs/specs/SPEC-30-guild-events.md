@@ -1,6 +1,6 @@
 # SPEC-30: Guild events (sign-ups, line-up, attendance, warnings)
 
-**Status: approved by the owner on 2026-12-20, with the recommended answer to each of the seven questions** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710), milestone [M32](../roadmap/M32-guild-events.md)). **Of the events nothing is built yet:** their code starts after the change-over of the guild to the new sync engine (M31.4). What the engine needed for them, a client that does not know a set (§6.5), was built before it (M32.1). Until the new pages are released, [SPEC-14](SPEC-14-calendar-raids-season.md) describes what the addon does. The decision is [ADR 0049](../adr/0049-guild-events-in-accord-attendance-and-warnings-by-officers.md); the answers are in [SPEC-10](SPEC-10-risks-open-questions.md), Q293 to Q299, and in §15.
+**Status: approved by the owner on 2026-12-20, with the recommended answer to each of the seven questions** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710), milestone [M32](../roadmap/M32-guild-events.md)). **Of the events nothing is built yet:** their code starts after the change-over of the guild to the new sync engine (M31.4). What the engine needed for them, a client that does not know a set (§6.5), was built before it (M32.1). **On 2026-12-21 the owner said to start before M31.4, with the switch off; the first measure stopped the work before any code (§6.4), and question Q338 is with the owner.** Until the new pages are released, [SPEC-14](SPEC-14-calendar-raids-season.md) describes what the addon does. The decision is [ADR 0049](../adr/0049-guild-events-in-accord-attendance-and-warnings-by-officers.md); the answers are in [SPEC-10](SPEC-10-risks-open-questions.md), Q293 to Q299, and in §15.
 
 Guild events inside the game, in the way the Discord bot Raid-Helper works: officers and members create events, members sign up with a character, an organiser makes the line-up, officers record who came and may give a warning. Everything stays in the game: no bot, no Discord, no web service ([ADR 0001](../adr/0001-client-only-addon-guild-only-data.md)).
 
@@ -306,12 +306,43 @@ ESTIMATE for a guild of 100 members, 80 with Accord, 40 of them online in the ev
 | Saved file | + 0.13 MB | 4.4 MB measured offline in M30.6 |
 | Memory, at 3 to 6.7 KB for each record as M30.6 measured | + 1.6 to 3.5 MB | 35.5 MB measured, **already over its goal** |
 | Officers, 180 days of register (about 155 records) | + 0.12 MB of file, at most 1 MB of memory | – |
-| **One login after a week away** | 30 to 35 KB for the guild | **10 KB (ENG-N4): over it** |
+| **One login after a week away** | 30 to 35 KB for the guild; **measured 43 to 47** (below) | **10 KB (ENG-N4): over it** |
 
 Two of these are weak points, said openly:
 
 - **The memory** of the new engine is four times today's (SPEC-29 §7.1), and this adds up to a tenth to it.
-- **The login after a week** goes over the limit of one login. It was already missed once, with a long recipe list (annex C §5.2). Step M32.3 measures it before any page is written. If it is confirmed, the way out is one record for each player with all the open sign-ups: a fifth of the records. Its price is that two computers of one player can overwrite each other's sign-up.
+- **The login after a week** goes over the limit of one login. It was already missed once, with a long recipe list (annex C §5.2). Step M32.3 measures it before any page is written. If it is confirmed, the way out is one record for each player with all the open sign-ups: a fifth of the records. Its price is that two computers of one player can overwrite each other's sign-up. **Measured on 2026-12-21, before M32.3: see below; that way out is not enough.**
+
+**MEASURED before building (M32.2, 2026-12-21): the login is over its limit in both shapes, so nothing was built.** The engine's own code, 40 clients all online, 1% of the packets lost (`Tests/lib/engine_net.lua`). The records are invented, of the kinds of §6.1: 14 events of 314 bytes, two line-ups saved for each (366 bytes), 170 sign-ups of 80 bytes, a quarter of them changed; the 30 members who stayed wrote them. Ten players come back one after the other; the figure is their average, everything that the whole guild sends counted. Not in the game.
+
+| One login after a week away | Seed 7 | Seed 3 | Limit |
+|---|---:|---:|---:|
+| nothing was written meanwhile | 2.0 KB | – | 10 KB |
+| **one record for each sign-up** (§6.1) | **46.8** | **42.8** | 10 |
+| **one record for each player**, with all the open sign-ups | **36.4** | **34.2** | 10 |
+| **no event at all**: 30 members changed one record of 66 bytes each, in another set | **12.1** | 9.3 | 10 |
+| the events, and those 30 changes too: one for each sign-up / one for each player | 55.2 / 42.6 | 52.4 / – | 10 |
+
+The two lines in bold with the sign-ups are the events in a guild in which nothing else changed: 2.0 KB of each figure is that guild, the rest is the events. With 80 clients online, the 70 who stayed writing the same week: 60.0 and 57.6 KB.
+
+Other ways that were tried, seed 7:
+
+| | One login after a week | The page opened afterwards |
+|---|---:|---:|
+| events and line-ups alone, no sign-up at all | 14.9 KB | – |
+| sign-ups on the shelf `page`: one each / one for each player | 27.0 / 22.0 | 17.1 / 15.2 |
+| sign-ups, line-ups and descriptions on `page`: one each / one for each player | 22.7 / 16.1 | 22.8 / 18.9 |
+| half the events | 27.7 | – |
+| **one day away**, a seventh of the events: one each / one for each player | 16.0 / 16.2 | – |
+
+**What this says.**
+
+- **No shape fits.** What costs is how many members wrote something: each has a list to sign and to bring, whatever is in it. Thirty members who change one small thing cost as much as the limit, without any event. Without any answer given twice the week would still be about 25 to 30 KB (ESTIMATE).
+- **The limit was measured in another case.** ENG-N4 is the test T30: everybody logs in within two minutes, and one answer serves all. There a week of events costs **3.5 KB for each login** (2.7 with one record for each player), and a day of them 1.2: inside the limit.
+- **What each client sends stays low.** 20 players who log in one every three minutes after a day away: 159 B/min for each client with a day of events, 119 with 20 ordinary changes and no event; the limit is 500 (ENG-N3). For one login after a week the client that sends most sends 4 to 13 KB with one record for each sign-up (16 with the other changes too) and 3 to 5 with one for each player; the player is in step within four minutes (six with the other changes). If 20 come back together after a week, for those three minutes and a half it is 508 B/min on average and 3,940 for the busiest, over the 500 and 2,048 that are measured over 45 minutes.
+- One record for each player saves a fifth to a quarter and has its price (two computers of one player can overwrite each other's sign-up). It does not solve anything.
+
+So the step stopped here, by the rule of [M32](../roadmap/M32-guild-events.md#budget). The choice is the owner's: [Q338](SPEC-10-risks-open-questions.md). The memory was not measured.
 
 **Lines.** The sync may have 12,000, everything counted; 98 are left after M32.1 (SPEC-29 §7.2), which took 10 of the 20 planned. The two sets need about 25 and the retired `raidev` gives back 8, because its line in `Engine/Sets.lua` stays: **about 17 lines**. The rest is in `Data/` and `UI/`, outside that count: about 4,400 new lines, about 2,300 removed, and 220 texts in nine languages.
 
@@ -560,7 +591,7 @@ The options and their consequences are in [SPEC-10](SPEC-10-risks-open-questions
 
 ## 16. Not verified
 
-- Nothing of this has run. Sizes and traffic are worked out on paper; the memory comes from a measure of other records.
+- Nothing of this has run. Sizes and most of the traffic are worked out on paper; the login of §6.4 was measured in a simulation with invented records; the memory comes from a measure of other records.
 - FDCP was read, not run: the two addons were never tried together for this.
 - The calls that change the game's raid group, and whether officers' messages reach only officers (measure B-O of SPEC-29).
 - How Raid-Helper works comes from the owner's text in the issue. No page of it was read again for this document.

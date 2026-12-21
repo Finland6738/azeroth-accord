@@ -765,6 +765,8 @@ The model was **not** a fair race with M25: it has no lockdowns, no officers' ch
 | at rest, average, B/min | 100 | 79 | 1.5 |
 | a change reaches everybody, 1% of the packets lost (30 clients, 3 seeds, 3,600 deliveries) | 99% in 3 min | up to 25 min | **99% in 95 s**, the last after 6 min |
 
+**One login alone, after days away, is another case and costs more** (measured on 2026-12-21 for M32, 40 clients, two seeds): 2 KB when nothing was written meanwhile, **9 to 12 KB when 30 members changed one small record each**. Nobody else asks at the same time, and every list that changed has its signature to bring. The table above is about logins together. What the guild events would add: [SPEC-30 §6.4](SPEC-30-guild-events.md#64-traffic-memory-time) and Q338.
+
 **The verdict: one seed of fifteen is over the limit (513, on a first day).** The criterion of M29 asks for every one of the five, and the two rounds of tuning are used. The work stopped, and the owner accepted it as it is for `v0.29.0` (2026-12-14). **The limit is not raised:** it stays 500, and it is measured again in M30.6.
 
 | Round | First day | Any day, ordinary records | Any day, tiny records | What changed |

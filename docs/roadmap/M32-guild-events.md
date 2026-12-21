@@ -1,6 +1,6 @@
 # M32 — Guild events: sign-ups, line-up, attendance, warnings
 
-> **Approved by the owner on 2026-12-20** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)), with the recommended answers to Q293–Q299 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). **M32.1 is done** (2026-12-20); the code of the events waits for the change-over.
+> **Approved by the owner on 2026-12-20** (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)), with the recommended answers to Q293–Q299 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). **M32.1 is done** (2026-12-20); the code of the events waits for the change-over. **On 2026-12-21 the owner said to start now with the switch off. M32.2 measured the login first and stopped by the rule below: nothing is built, [Q338](../specs/SPEC-10-risks-open-questions.md) is with the owner.**
 
 **Goal:** guild events inside the game, in the way Raid-Helper works on Discord: members sign up with a character, an organiser makes the line-up, officers record who came and may give a warning.
 
@@ -29,14 +29,16 @@ ESTIMATE, from [SPEC-30 §6](../specs/SPEC-30-guild-events.md#6-the-data). Each 
 
 | | Planned | Limit |
 |---|---:|---|
-| Lines that count for the sync | 10 used by M32.1; 17 to come | 98 left of 12,000 |
+| Lines that count for the sync | 10 used by M32.1; 17 to come | 58 left of 12,000: 11,942 with M31.4 and M33.1 (2026-12-21) |
 | Lines of `Data/` and `UI/` | 4,400 new, 2,300 removed | none |
 | Texts, in nine languages | 220 | – |
 | Traffic, the worst ten minutes | 31 B/min for each client | 500 on average |
-| One login after a week away | 30 to 35 KB | **10 KB: over it.** M32.3 decides |
+| One login after a week away | 30 to 35 KB. **Measured (M32.2, 2026-12-21, offline): 43 to 47 KB** with one record for each sign-up, **34 to 36** with one for each player | **10 KB: over it in both shapes** |
 | Memory | 1.6 to 3.5 MB | the engine is over its goal already |
 
 **Rule of stop:** if M32.3 measures a login over 10 KB or more than 4 MB of memory, the work stops before any page is written, the sign-ups go into one record for each player (SPEC-30 §6.4), and it is measured again. A limit is never raised by a session.
+
+**Applied on 2026-12-21, in M32.2.** The login was measured before the code, because the way out would have undone part of this step. Both shapes are over, and so is every other one that was tried; a guild without any event is at the limit too, when 30 members change one small record each. The numbers and what they contain are in [SPEC-30 §6.4](../specs/SPEC-30-guild-events.md#64-traffic-memory-time). **No step goes on before the owner answers Q338.**
 
 All steps: the switch `schedule` stays off until M32.7; no test or text of an earlier step is loosened; nothing is sent by a page that is only looked at.
 
@@ -55,6 +57,7 @@ All steps: the switch `schedule` stays off until M32.7; no test or text of an ea
 - Depends on: M31.4, M32.1.
 - Scope: the set `events` (`E:`, `S:`, `L:`; the kinds of the second release are known and not written, SPEC-30 §6.5), with its rows in `Engine/Sets.lua`, `Store.SETS` and [annex A](../specs/SPEC-29-data-sets.md); who may write each record; the choice of the ranks (`guildcfg`); the end worked out from the name; the switch `schedule`.
 - Done when: [ ] `test_events_data` is green, with every refusal of SPEC-30 §6.1 tried by a client that cheats.
+- **Stopped on 2026-12-21 before any code**, after the measure of the two shapes of the sign-ups (see *Rule of stop*). It starts again with the owner's answer to Q338, which decides the shape.
 - From the game: nothing.
 
 ### M32.3 — Places, order, reserve, and the measure
