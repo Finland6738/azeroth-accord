@@ -22,9 +22,10 @@
 --   * one line for several: when one look finds more than one thing of a kind, a single notice says how many. In the window after a login
 --     (NTF-05) each thing is posted by itself and Notify counts them, so the line is not counted twice.
 -- The memory, so that the same thing is said once, after /reload and with another character of the same account: `Notify:Seen("events")`,
--- of the account for each guild, in the saved file. For each live event at most { n, c, p, t, s } (told as new; the start or "x" of the last
--- change told; the place last seen and the time of the own answer; the start of the last "soon"; the start): about 100 bytes, so a guild with
--- 100 live events keeps about 10 KB, and 360 (60 official and three runs for each of 100 players, never reached) about 36 KB. An event goes from
+-- of the account for each guild, in the saved file. For each live event at most { n, c, a, p, t, s, k } (told as new; the start or "x" of the last
+-- change told or answered for, and the time of the own answer seen then; the place last seen and the time of the own answer; the start of the last
+-- "soon"; the start; how many notices were told, which is in their key): about 120 bytes, so a guild with 100 live events keeps about 12 KB, and 360
+-- (60 official and three runs for each of 100 players, never reached) about 43 KB. An event goes from
 -- it 12 days after its start, when it is not there any more: the same day as its records (GuildEvents.KEEP) and two more.
 --
 -- The Action Center (SPEC-13 §2): the provider "schedule" has a row for each official event of the next 7 days that has no answer of this
@@ -50,7 +51,7 @@ N.WEEK = 7 * DAY       -- how far ahead the Action Center asks for an answer
 N.FORGET = 12          -- days after its start that an event that is not there any more is forgotten
 N.COUNTS = { c = true, l = true, t = true, r = true }   -- the answers of who signed up (not coming and withdrawn are not)
 
-local state = { first = nil, token = nil, again = false, last = nil }
+local state = { first = nil, token = nil, last = nil }
 
 local function GE() return ns.GuildEvents end
 local function store() return ns.Store end
@@ -183,6 +184,13 @@ function N.Remembered()
 	return n
 end
 
+-- The number of the next notice of an event that says something: it is in the key, so that the same state told again (a move back, a group
+-- and back, the reserve twice) is a new notice and not the old one moved up (NTF-07). It is kept in the memory of the event.
+local function serial(m)
+	m.k = (m.k or 0) + 1
+	return m.k
+end
+
 -- One event: what is to be told goes into `batch`, what was seen is remembered. `quiet`: the first look in this guild, only remembered.
 local function look(x, m, chars, quiet, batch, realmNow)
 	local e, key = x.event, x.key
@@ -200,16 +208,21 @@ local function look(x, m, chars, quiet, batch, realmNow)
 		end
 	end
 
-	-- changed: to who signed up, once for each new start and once for the cancellation
+	-- changed: to who signed up, each time the start is not the one the player last read or answered for (a move back is a change too), and
+	-- once for the cancellation. m.c is that start, m.a the time of the own answer that was seen: a newer one is the player's own doing.
 	if sign and N.COUNTS[sign.a] and not ended then
 		if cancelled then
 			if m.c ~= "x" then
 				m.c = "x"
-				if not quiet and not by then batch.changed[#batch.changed + 1] = { x = x, why = "cancelled" } end
+				if not quiet and not by then batch.changed[#batch.changed + 1] = { x = x, why = "cancelled", n = serial(m) } end
 			end
-		elseif sign.t ~= e.s and m.c ~= e.s then
-			m.c = e.s
-			if not quiet and not by then batch.changed[#batch.changed + 1] = { x = x, why = "moved" } end
+		else
+			local known = type(m.c) == "number" and m.c or sign.t
+			local mineNow = m.a ~= nil and m.a ~= sign.time and sign.t == e.s
+			m.c, m.a = e.s, sign.time
+			if not quiet and not by and not mineNow and known ~= e.s then
+				batch.changed[#batch.changed + 1] = { x = x, why = "moved", n = serial(m) }
+			end
 		end
 	end
 
@@ -226,7 +239,7 @@ local function look(x, m, chars, quiet, batch, realmNow)
 		m.p = sig .. "|" .. own
 		-- put in by the organiser without an answer of the player: that is something to tell, once
 		if not quiet and not sign and named and saved == 0 and seated(sig) then
-			batch.place[#batch.place + 1] = { x = x, sig = sig, was = "-", fdcp = GE().ByFDCP(e) }
+			batch.place[#batch.place + 1] = { x = x, sig = sig, was = "-", fdcp = GE().ByFDCP(e), n = serial(m) }
 		end
 	else
 		local was, at = m.p:match("^([^|]*)|(%d+)$")
@@ -235,7 +248,7 @@ local function look(x, m, chars, quiet, batch, realmNow)
 		-- an answer or a line-up of this account since the last look: its own doing, not told
 		if not quiet and tonumber(at) == own then
 			local what = N.Change(was, sig)
-			if what then batch.place[#batch.place + 1] = { x = x, sig = sig, was = was, what = what, fdcp = GE().ByFDCP(e) } end
+			if what then batch.place[#batch.place + 1] = { x = x, sig = sig, was = was, what = what, fdcp = GE().ByFDCP(e), n = serial(m) } end
 		end
 	end
 	if seated(sig) and e.s > realmNow and e.s - realmNow <= N.SOON and m.t ~= e.s then
@@ -288,20 +301,20 @@ local function tell(kind, list)
 		local n = 0
 		for _, item in ipairs(list) do
 			local text, args = TEXT[kind](item)
-			-- the start is in the key: a second move is another notice, not the first one written over
-			if post(kind, kind .. ":" .. item.x.key .. ":" .. tostring(item.why or item.sig or "") .. ":" .. item.x.event.s, text, args, item.x.key, kind ~= "changed" and alive(item.x.key) or nil) then n = n + 1 end
+			-- the number of the notice is in the key: the same thing again is another notice, not the first one written over
+			if post(kind, kind .. ":" .. item.x.key .. ":" .. tostring(item.n or item.x.event.s), text, args, item.x.key, kind ~= "changed" and alive(item.x.key) or nil) then n = n + 1 end
 		end
 		return n
 	end
 	local first = list[1].x.key
-	return post(kind, kind .. ":" .. first .. "+" .. #list, MANY[kind], { #list }, nil) and #list or 0
+	return post(kind, kind .. ":" .. first .. ":" .. tostring(list[1].n or "") .. "+" .. #list, MANY[kind], { #list }, nil) and #list or 0
 end
 
 -- The work of one look, over the frames: the events in their order, then what they say.
 function N:Work(yield)
 	local C = compat()
 	if not N.Enabled() or not store():RosterReady() then return end
-	if C.InCombat() or C.EncounterInProgress() then state.again = true return end
+	if C.InCombat() or C.EncounterInProgress() then return end   -- the next look (a change of the records, or the minute) does it
 	local seen = book()
 	if not seen then return end
 	local quiet = seen.on ~= true
@@ -326,8 +339,8 @@ function N:Work(yield)
 end
 
 -- One look, a moment later: it waits until the records have been quiet for `seconds`, and at most MAX_WAIT, so a first sync or the records of a
--- login after days away, which come over a minute, are one look and one line. It waits in a fight, in an instance and during a boss (the executor
--- gives it no room there, and Work looks again).
+-- login after days away, which come over a minute, are one look and one line. In a fight, in an instance and during a boss the executor gives it
+-- no room, or Work does nothing; the look comes with the next change of the records or the check of the minute.
 function N:Ask(seconds)
 	if not N.Enabled() then return end
 	local C = compat()
@@ -340,7 +353,6 @@ function N:Ask(seconds)
 		if token ~= state.token then return end   -- a later change asked again
 		state.first, state.token = nil, nil
 		if not N.Enabled() then return end
-		state.again = false
 		ns.Executor:Run("check", "guild event notices", function(yield) N:Work(yield) end, { key = "events.notices" })
 	end
 	if not C.After(wait, run) then run() end
@@ -351,7 +363,7 @@ function N:Check()
 	if N.Enabled() then self:Ask(1) end
 end
 
-function N:Reset() state = { first = nil, token = nil, again = false, last = nil } end
+function N:Reset() state = { first = nil, token = nil, last = nil } end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- The Action Center

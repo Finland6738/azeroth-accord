@@ -324,6 +324,48 @@ describe("events.changed: to who signed up, the time changed or the event cancel
 		eq(#mine("changed"), 2)
 	end)
 
+	it("a move that is undone, and a move again, are told each time, in the chat too; once after a /reload", function()
+		local key = come("o", OFF, 2, { n = "Back and forth" })
+		sign(ME, key, 60)
+		ready()
+		local first = GE():Event(key).s
+		local function move(to, entries, line)
+			again(key, OFF, { s = to })
+			look()
+			eq(#mine("changed"), entries, "entries")
+			eq(lines("The time changed: Back and forth"), line, "chat lines")
+			eq(Notify().Text(mine("changed")[1]), "The time changed: Back and forth, now " .. A().Dates.Stamp(to), "the time that is true now")
+		end
+		move(first + HOUR, 1, 1)
+		move(first, 2, 2)           -- back to the time the player signed up for
+		move(first + HOUR, 3, 3)    -- the same start again
+		move(first + 2 * HOUR, 4, 4)
+		move(first + HOUR, 5, 5)    -- three moves, the last one back
+		Mock.Reload()
+		Mock.ClearOutput()
+		Mock.Advance(Notify().LOGIN_MAX + 5)
+		N():Ask(0) Mock.Advance(10)
+		eq(#mine("changed"), 5) eq(lines("The time changed"), 0, "nothing again after a /reload")
+		look() eq(lines("The time changed"), 0)
+	end)
+
+	it("an answer for the new start is the player's own: a move back after it is told, the answer itself is not", function()
+		local key = come("o", OFF, 2, { n = "Own answer" })
+		sign(ME, key, 60)
+		ready()
+		local first = GE():Event(key).s
+		again(key, OFF, { s = first + HOUR })
+		look()
+		eq(#mine("changed"), 1)
+		Mock.Advance(2)
+		S():Put(SET, "S:" .. ME .. ":" .. key, { a = "c", s = 1, r = "r", p = GetServerTime() - 60, t = first + HOUR })
+		look()
+		eq(#mine("changed"), 1, "the player's own answer says nothing")
+		again(key, OFF, { s = first })
+		look()
+		eq(#mine("changed"), 2) eq(lines("The time changed: Own answer"), 2)
+	end)
+
 	it("a cancellation says its reason; nobody is told who did not sign up, said no, or cancelled it themselves", function()
 		local a, b, c = come("o", OFF, 2, { n = "Signed" }), come("o", OFF, 2, { n = "Unsigned" }), come("o", OFF, 2, { n = "Not coming" })
 		sign(ME, a, 60) sign(ME, c, 60, { a = "n" })
@@ -393,6 +435,30 @@ describe("events.place: you have a place now, your place in the line-up changed"
 		truthy(GE():SaveLineup(own, "2t1-0000A001"))
 		look()
 		eq(#mine("place"), 3, "a line-up of this account is the player's own doing")
+	end)
+
+	it("a place that comes back is told each time, in the chat too: group and back, the reserve twice; once after a /reload", function()
+		local key = come("o", OFF, 2, { n = "Line-up night" })
+		sign(ME, key, 60)
+		ready()
+		local function step(places, entries, groups, reserves)
+			lineup(key, places)
+			look()
+			eq(#mine("place"), entries, "entries")
+			eq(lines("Your place in Line-up night: group"), groups, "group lines")
+			eq(lines("You are on the reserve of Line-up night"), reserves, "reserve lines")
+		end
+		step("1t1-0000A001", 1, 1, 0)
+		step("3t1-0000A001", 2, 2, 0)
+		step("1t1-0000A001", 3, 3, 0)   -- group 1 again
+		step("0t1-0000A001", 4, 3, 1)
+		step("1t1-0000A001", 5, 4, 1)   -- the place back
+		step("0t1-0000A001", 6, 4, 2)   -- the reserve again
+		Mock.Reload()
+		Mock.ClearOutput()
+		Mock.Advance(Notify().LOGIN_MAX + 5)
+		N():Ask(0) Mock.Advance(10)
+		eq(#mine("place"), 6) eq(lines("Line-up night"), 0, "nothing again after a /reload")
 	end)
 
 	it("put in by hand without an answer is told once", function()

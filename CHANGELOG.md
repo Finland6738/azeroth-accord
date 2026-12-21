@@ -13,6 +13,8 @@ All notable changes to this project are documented here. The format follows [Kee
   - *Guild that changes its name* (M31.8): the test was wrong, not the addon. An officer's client confirms a new key 30 seconds to 15 minutes after it heard it, at a random moment, and that moment is another one on Linux. The test now allows only a first confirmation, and still fails on anything lost, written again, or signed again for nothing. Tried on 21 other histories.
   - *Contacts*: the check that no setting turns the sharing off names its one exception, the crafter's own choice about cooldowns ([ADR 0052](docs/adr/0052-profession-cooldowns-shared-only-when-the-crafter-chooses.md)).
 
+- **Guild event notices that stayed silent when something went back** (M32.7a, switch off): a move that is undone or repeated, a group and back, the reserve twice are told each time, in chat and toast too, once after a `/reload`. Nothing changes for a player while the switch is off.
+
 ### Added
 
 - **The notices of the guild events, their rows in the Action Center and what gives way to the new page, behind the same switch that is off** (M32.7, first part, [#710](https://github.com/Finland6738/azeroth-accord/issues/710), [SPEC-30 §9.5, §12](docs/specs/SPEC-30-guild-events.md#95-notices)). **Nothing changes for a player: with the switch off no notice, no row, and the page *Events*, the game calendar, the Raid-Helper paste and `raidev` work as they did.** The release, the switch on and taking the old code out of the source are the second part, after the change-over and `v1.0.0`.
