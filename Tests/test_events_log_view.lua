@@ -599,3 +599,215 @@ describe("who is no officer any more", function()
 		isNil(AM().drafts[key]) isNil(V().model)
 	end)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- The page Warnings, the line of the member card and the column of the Roster (M32.9; SPEC-30 §7.2, §9.1, §9.6; EVT-48 to EVT-51, EVT-54)
+---------------------------------------------------------------------------------------------------------------------
+local function GW() return AzerothAccord.GuildWarnings end
+local function WV() return AzerothAccord.WarningsView end
+local TEXT = "Signed up and placed in group 1, did not come."
+local function hasWarnings() for _, p in ipairs(Shell():PageList("officers")) do if p.key == "officers:warnings" then return true end end return false end
+local function wsize(w) local f = WV().holder f:SetWidth(w) f:SetHeight(560) Mock.RunScript(f, "OnSizeChanged") settle() end
+local function wopen(guid, w) truthy(WV():Open(guid)) wsize(w or 1000) return WV().holder end
+local function section(guid)
+	local s = WV().CardSection(A().MemberCard.EntryFor(guid))
+	local out = {}
+	for i, l in ipairs(s and s.lines or {}) do out[i] = l.text end
+	return s, table.concat(out, " | ")
+end
+local function click(b) b:Click() Mock.Advance(1) end   -- the second click of a confirm comes after its guard
+
+describe("the warnings with the switch off (SPEC-30 §12)", function()
+	before_boot(setup{ features = { season = true, raid = true, schedule = false } })
+	it("no page, no line on the card, no column, no write", function()
+		truthy(Shell():OpenView("officers"))
+		falsy(hasWarnings()) falsy(GW().CanSee()) eq(WV():Open(), false) isNil(WV().holder)
+		isNil(WV().CardSection(A().MemberCard.EntryFor(BOB)))
+		falsy(A().RosterModel.ColumnOn(A().RosterModel.COLUMN.warnings))
+		eq(puts(function() eq(select(2, GW():Give(BOB, "n", TEXT)), "off") end), 0)
+	end)
+end)
+
+describe("who sees the warnings (EVT-03, §8)", function()
+	describe("a raid leader of a chosen rank", function()
+		before_boot(setup{ rank = 2 })
+		it("sees the number like everybody and no page, no button, no register", function()
+			accept({ id = "events", author = OFF, ranks = { { i = 2, n = "Raid lead" } } }, "guildcfg")
+			truthy(GE().CanOfficial()) falsy(GW().CanSee()) falsy(hasWarnings()) eq(WV():Open(EVE), false)
+			accept({ id = "K:" .. OFF .. ":5", author = OFF, c = EVE, time = GetServerTime() - HOUR })
+			local s, text = section(EVE)
+			eq(s.count, 1) contains(text, "Warnings: 1") lacks(text, "Give a warning")
+			eq(select(2, GW():Give(EVE, "n", TEXT)), "authority") eq(#GW():List(), 0)
+		end)
+	end)
+
+	describe("a member", function()
+		before_boot(setup{ rank = 3 })
+		it("finds no page, and a warning that somebody sends is refused on every channel", function()
+			falsy(hasWarnings()) falsy(GW().CanSee())
+			local rec = { id = "W:" .. OFF .. ":5", author = OFF, rev = 1, time = GetServerTime(), c = EVE, k = "n", n = TEXT, d = GetServerTime() }
+			for _, dist in ipairs({ "GUILD", "WHISPER", "OFFICER" }) do falsy(S():Accept("eventlog", rec, { sender = "Officer", dist = dist }), dist) end
+			eq(S():Count("eventlog"), 0)
+		end)
+	end)
+end)
+
+describe("the page Warnings (EVT-48 to EVT-51)", function()
+	before_boot(setup())
+
+	it("is under Officers, Members, after Attendance, with the icon warning", function()
+		truthy(Shell():OpenView("officers")) truthy(hasWarnings())
+		local list = Shell().CATEGORIES and Shell().CATEGORIES.officers
+		local pages = {}
+		for _, c in ipairs(list or {}) do if c.id == "members" then pages = c.pages end end
+		local at = {}
+		for i, p in ipairs(pages) do at[p] = i end
+		truthy(at["officers:warnings"] and at["officers:attendance"] and at["officers:warnings"] == at["officers:attendance"] + 1, "after Attendance")
+		eq(Shell().PAGE_ICONS["officers:warnings"], "warning")
+	end)
+
+	it("EVT-48: the form shows the player's warnings first, and gives one only with the second click", function()
+		local old = GW():Give(BOB, "l", "Came late without a word.")
+		local f = wopen(BOB)
+		eq(WV().mode, "give") truthy(f.pick:IsShown()) falsy(f.table:IsShown())
+		contains(said(f.has), "Their number now: 1. In the register: 1.") contains(said(f.has), "Late without a word")
+		falsy(f.send:IsEnabled(), "nothing chosen yet")
+		f.kinds:Select("n") settle()
+		f.text:SetText(TEXT) settle()
+		truthy(f.send:IsEnabled())
+		eq(puts(function() click(f.send) end), 0, "the first click writes nothing")
+		eq(f.send:GetLabel(), "Confirm") contains(said(f.say), "Press Confirm to give the warning.")
+		eq(puts(function() click(f.send) settle() end), 2, "the second: the warning and its mark")
+		eq(WV().mode, "list") eq(GW().Count(BOB), 2) contains(said(f.say), "Warning given.")
+		eq(WV().row.text, TEXT) eq(WV().row.kind, "n")
+		-- a change after the first click asks again
+		WV():Give(EVE) settle()
+		f.kinds:Select("o") settle() f.text:SetText("Rude in the raid chat.") settle()
+		click(f.send) f.text:SetText("Rude in the raid chat, twice.") settle()
+		eq(puts(function() click(f.send) end), 0, "the text changed: the click arms it again")
+		eq(old.c, BOB)
+	end)
+
+	it("what is wrong is said in words beside the form, and Cancel leaves without writing", function()
+		local f = wopen(BOB)
+		f.kinds:Select("b") settle() f.text:SetText("|cffff0000red") settle()
+		click(f.send) click(f.send) settle()
+		contains(said(f.say), "Write what happened: up to 200 letters, no codes.") eq(WV().mode, "give")
+		eq(puts(function() click(f.cancel) settle() end), 0) eq(WV().mode, "list")
+		eq(WV().ErrorText("nonsense"), "Not saved (nonsense).")
+	end)
+
+	it("the register: filters with their counts, a row opens what happened, EVT-49 takes it back with why and a second click", function()
+		local a1 = GW():Give(BOB, "n", TEXT)
+		GW():Give(EVE, "b", "Rude in the raid chat.")
+		local f = wopen()
+		eq(#WV().rows, 2, "both count")
+		WV():Select(a1.id) settle()
+		truthy(f.detail:IsShown()) contains(said(f.dText), TEXT) contains(said(f.dBy), "Given by " .. (A().ScheduleView.Who(ME)))
+		click(f.takeBack) click(f.takeBack) settle()
+		contains(said(f.say), "Write why: up to 100 letters.") eq(GW().Count(BOB), 1)
+		f.why:SetText("A mistake: he had told us.") settle()
+		eq(puts(function() click(f.takeBack) end), 0, "the first click") eq(f.takeBack:GetLabel(), "Confirm")
+		click(f.takeBack) settle()
+		eq(GW().Count(BOB), 0, "at once") contains(said(f.say), "Taken back. It no longer counts.")
+		truthy(WV().row.back) falsy(f.takeBack:IsShown()) contains(said(f.dBack), "Taken back by " .. (A().ScheduleView.Who(ME))) contains(said(f.dBack), "A mistake: he had told us.")
+		WV():SetFilter("counting") settle() eq(#WV().rows, 1)
+		WV():SetFilter("back") settle() eq(#WV().rows, 1) eq(WV().rows[1].id, a1.id)
+		WV():SetFilter("all") settle() eq(#WV().rows, 2)
+		O():OnSearch("rude") settle() eq(#WV().rows, 1) O():OnSearch("")
+		local tip = {}
+		for i, l in ipairs(WV().Tip(WV().rows[1])) do tip[i] = type(l) == "table" and l.text or l end
+		truthy(#tip >= 3)
+	end)
+
+	it("EVT-51: the foot says that the number and the register do not agree, and Put it right repairs it", function()
+		local put = S().Put
+		S().Put = function(self, set, id, body) if set == "events" then return nil, "size" end return put(self, set, id, body) end
+		local rec, why = GW():Give(BOB, "n", TEXT)
+		S().Put = put
+		eq(why, "mark")
+		Mock.Advance(GW().GRACE + 1, 5)
+		local f = wopen()
+		truthy(f.repair:IsShown()) contains(said(f.say), "The number and the register do not agree: 1")
+		WV():Select(rec.id) settle() contains(said(f.dBack), "Not counted: its mark is missing.")
+		eq(puts(function() f.repair:Click() settle() end), 1)
+		eq(GW().Count(BOB), 1) falsy(f.repair:IsShown()) contains(said(f.say), "Put right: 1.")
+	end)
+
+	it("the card beside says what every member sees and what the warned player reads; never the officer or why", function()
+		local rec = GW():Give(BOB, "n", TEXT)
+		local f = wopen()
+		WV():Select(rec.id) settle()
+		local c = f.side
+		truthy(c:IsShown())
+		eq(said(c.head1), "What every member sees") eq(said(c.count), "Warnings: 1") contains(said(c.text1), "No reason, no event, no officer.")
+		eq(said(c.head2), "What Bob also sees") contains(said(c.body), TEXT) contains(said(c.text2), "without the officer's name")
+		for _, fs in ipairs({ c.what, c.body, c.text2 }) do lacks(said(fs), "Officer") end
+		GW():TakeBack(rec.id, "A mistake.") settle()
+		contains(said(c.text2), "Told that it was taken back, without why.") lacks(said(c.text2), "A mistake.")
+		wsize(500)
+		falsy(f.side:IsShown(), "a narrow page has no card beside") eq(#Mock.errors, 0)
+	end)
+
+	it("EVT-50: the line of the member card for everybody, the button for officers, and the Roster column the player switches on", function()
+		GW():Give(BOB, "n", TEXT)
+		local s, text = section(BOB)
+		eq(s.id, "warnings") eq(s.count, 1) contains(text, "Warnings: 1") contains(text, "Give a warning") lacks(text, TEXT)
+		local _, mine = section(ME)
+		contains(mine, "Warnings: 0")
+		local M = A().RosterModel
+		local col = M.COLUMN.warnings
+		truthy(M.ColumnOn(col))
+		local default = false
+		for _, id in ipairs(M.DEFAULT_COLUMNS) do if id == "warnings" then default = true end end
+		falsy(default, "the player switches it on")
+		eq((M.Cell("warnings", A().Roster:ByGUID(BOB))), "1") eq((M.Cell("warnings", A().Roster:ByGUID(EVE))), "")
+		for _, l in ipairs(s.lines) do if l.onClick then l.onClick() end end
+		settle()
+		eq(WV().mode, "give") eq(WV().draft.char, BOB)
+	end)
+
+	it("EVT-54: the own card lists the own warnings as they came, without the officer's name; the notice opens it", function()
+		local W = GW()
+		W.File({ t = "WARN", k = "w", r = "1234abcd", c = ME, w = "l", n = "Came an hour late.", d = GetServerTime() - DAY, h = "Molten Core", s = A().Calendar.RealmNow() - DAY })
+		local _, text = section(ME)
+		contains(text, "Late without a word") contains(text, "Molten Core") contains(text, "Came an hour late.") contains(text, "Counts until")
+		lacks(text, "Officer")
+		truthy(A().Notify:Find("events", "warned:1234abcd"))
+		W.File({ t = "WARN", k = "w", r = "1234abcd", c = ME, w = "l", n = "Came an hour late.", d = GetServerTime() - DAY, h = "Molten Core", s = A().Calendar.RealmNow() - DAY, b = true })
+		_, text = section(ME)
+		contains(text, "Taken back")
+		W.File({ t = "WARN", k = "w", r = "1234abcd", c = ME, w = "l", n = "Came an hour late.", d = GetServerTime() - DAY })
+		_, text = section(ME)
+		contains(text, "Taken back", "a taken back one never counts again")
+	end)
+
+	it("What I share: how many warnings this officer gave, and the marks, never who or why", function()
+		GW():Give(EVE, "n", TEXT)
+		local all = {}
+		for _, r in ipairs(A().ShareModel.Describe()) do for _, l in ipairs(r.lines) do all[#all + 1] = l end end
+		all = table.concat(all, " | ")
+		contains(all, "Warnings you gave or took back: 1") contains(all, "mark of a warning you gave") lacks(all, EVE) lacks(all, TEXT)
+	end)
+end)
+
+describe("the warnings in a narrow page", function()
+	before_boot(setup{ narrow = true })
+	it("has the register without the card beside, and the form", function()
+		GW():Give(BOB, "n", TEXT)
+		local f = wopen(nil, 500)
+		falsy(f.side:IsShown()) eq(#WV().rows, 1)
+		WV():Give(BOB) settle() truthy(f.text:IsShown())
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("an officer who is no officer any more", function()
+	before_boot(setup())
+	it("loses the form and the page at once (OFF-10)", function()
+		wopen(BOB)
+		notNil(WV().draft)
+		A().Bus:Emit("OFFICER_PURGED", 0)
+		isNil(WV().draft) eq(WV().mode, "list")
+	end)
+end)

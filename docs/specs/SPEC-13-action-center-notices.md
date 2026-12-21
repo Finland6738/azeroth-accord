@@ -179,6 +179,7 @@ A module publishes with `Notify:Post(module, kind, n)`, `n = { key, level, text,
 | `events.changed` (M32.7a) | `alert` | who signed up: the time changed, or the event was cancelled, with its reason | chat, toast | `notify.events.off.changed` |
 | `events.place` (M32.7a) | `normal` | you have a place now; your place in the line-up changed | chat, toast | `notify.events.off.place` |
 | `events.soon` (M32.7a) | `alert` | who has a place: 30 minutes before the start | chat, toast | `notify.events.off.soon` |
+| `events.warned` (M32.9) | `alert` | the warned player: a warning of theirs arrived by whisper, or was taken back; never its words ([SPEC-30 §7.2](SPEC-30-guild-events.md#72-warnings)) | chat, toast | `notify.events.off.warned` |
 | `officer.back` | `quiet` | officers: an absence ended | — | — |
 | `likes.received` | `quiet` | whoever receives a like (only the number) | — | — |
 | `digest` | `normal` | the summary (§5) | chat | `notify.digest.chat` |

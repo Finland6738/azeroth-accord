@@ -475,7 +475,7 @@ local function tableColumns(self)
 	local out = {}
 	for i, col in ipairs(self:Model():VisibleColumns()) do
 		out[i] = { id = col.id, title = L[col.label], width = col.width, grow = col.grow,
-			headIcon = col.headIcon, tip = col.tipKey and L[col.tipKey],   -- locale-key: COL_ADDON_TIP
+			headIcon = col.headIcon, tip = col.tipKey and L[col.tipKey],   -- locale-key: COL_ADDON_TIP COL_WARNINGS_TIP
 			mono = NUMERIC[col.id] or nil, render = renderCell(self, i, col.id) }
 	end
 	return out

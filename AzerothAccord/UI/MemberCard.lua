@@ -49,7 +49,8 @@ Card.ICON = 16             -- the icon before a line that can be clicked, and be
 -- The picture of each section's heading, by its id; a section without one has "info".
 Card.SECTION_ICONS = { details = "info", professions = "construction", account = "group", contacts = "contacts",
 	likes = "favorite", social = "forum", onotes = "menu_book", trial = "hourglass_top", absence = "event_busy",
-	mentors = "school", market = "storefront", timeline = "timeline", fdcp = "paid", security = "security" }
+	mentors = "school", market = "storefront", timeline = "timeline", fdcp = "paid", security = "security",
+	warnings = "warning" }   -- the number of warnings of the guild events (M32.9)
 
 Card.CONTACTS_ORDER = 4    -- the contacts' place among the added sections (the equipment comes before them, #492)
 Card.extra = {}            -- later steps: { { id, order, fn(entry) -> section | nil } }

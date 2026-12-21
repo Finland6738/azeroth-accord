@@ -1,7 +1,7 @@
 """The design previews of the guild events (SPEC-30, issue #710, milestone M32). The list of events and the card of an event with the
 sign-ups by role are built and switched off until M32.7 (M32.4), and so are the form (M32.5) and the line-up (M32.6): their texts are read from the
-locale tables, and they are drawn as the addon draws them. The warnings are approved and not built: their texts are written here,
-because a key is added only with the code. Registered after the scenes of the new sync engine. Original layout in Accord's own pieces; invented data."""
+locale tables, and they are drawn as the addon draws them. The attendance (M32.8) and the warnings (M32.9) are built
+and switched off too, and read their texts the same way. Registered after the scenes of the new sync engine. Original layout in Accord's own pieces; invented data."""
 from mockup_lib import *  # noqa: F401,F403
 import mockup_lib as lib
 from mockup_scenes import scene
@@ -367,32 +367,47 @@ def s_attendance():
     return attendance_window(main + side + hint)
 
 
-WARNINGS = [("Joren", "Did not come", "Molten Core, 2026-12-24", "Cora", "2027-03-24"), ("Joren", "Late without a word", "Zul'Gurub, 2026-12-12", "Aldric", "2027-03-12"),
-            ("Sable", "Behaviour", "Onyxia, 2026-12-09", "Aldric", "2027-03-09"), ("Kestrel", "Did not come", "Molten Core, 2026-12-03", "Brynn", "")]
+WARNINGS = [("Joren", "WRN_KIND_N", "Molten Core, 2026-12-24", "Cora", "2027-03-24"), ("Joren", "WRN_KIND_L", "Zul'Gurub, 2026-12-12", "Aldric", "2027-03-12"),
+            ("Sable", "WRN_KIND_B", "Onyxia, 2026-12-09", "Aldric", "2027-03-09"), ("Kestrel", "WRN_KIND_N", "Molten Core, 2026-12-03", "Brynn", "")]
 
 
-@scene("events-warnings", f"Officers, Warnings: the register that only officers read, and the only thing everybody else sees, a number ({NOT_BUILT})")
+def warnings_window(body):
+    """The page Warnings in the standalone window at its default size, with the menu of pages at the side (M32.9)."""
+    from mockup_sidemenu import light, open_menu, page_bar, window as real_window
+    pages = [("Open work", [("toreview", "OFF_PAGE_REVIEW", "difference"), ("queue", "OFF_PAGE_QUEUE", "pending_actions")]),
+             ("Members", [("inactive", "OFF_PAGE_INACTIVE", "person_off"), ("timeline", "OFF_PAGE_TIMELINE", "timeline"), ("attendance", "OFF_PAGE_ATTENDANCE", "fact_check"),
+                          ("warnings", "OFF_PAGE_WARNINGS", "warning"), ("security", "OFF_PAGE_SECURITY", "security"), ("accounts", "OFF_PAGE_ACCOUNTS", "link")]),
+             ("Recruitment", [("applications", "OFF_PAGE_APPLICATIONS", "assignment"), ("trials", "OFF_PAGE_TRIALS", "hourglass_top"), ("profile", "OFF_PAGE_PROFILE", "workspace_premium")])]
+    bar = page_bar(T("NAV_OFFICERS"), T("OFF_PAGE_WARNINGS"), width=240)
+    channel = f'<div class="small muted" style="position:absolute;right:0;top:0">{esc(T("TL_CHANNEL_OK"))}</div>'
+    return light(real_window(1380, 720, "officers", open_menu(pages, "warnings"), bar, f'{channel}<div style="position:absolute;left:0;right:0;top:24px;bottom:0">{body}</div>', zoom=0.85, officer=True))
+
+
+@scene("events-warnings", "Officers, Warnings: the register that only officers read, and the only thing everybody else sees, a number (built, off until the second release of M32)")
 def s_warnings():
     cells = []
     for n, what, event, by, until in WARNINGS:
-        state = f'<span class="mono" style="font-size:12px">{until}</span>' if until else pill("Taken back")
-        cells.append([who(n), esc(what), f'<span style="color:var(--text-2)">{esc(event)}</span>', who(by), state])
-    cols = [("Player", 104), ("What", 150), ("Event", 190), ("Officer", 100), ("Counts until", 116)]
-    top = f'<div style="width:660px">{tools(seg(["Counting (3)", "Taken back (1)", "All (4)"], 2), right=btn("Give a warning", "filled", dense=True))}</div>'
-    tbl = f'<div style="position:absolute;left:0;top:44px;width:660px">{tall(table(cols, cells, sel=(0,)))}</div>'
-    detail = (f'<div class="card" style="position:absolute;left:0;top:240px;width:660px;height:176px"><div style="display:flex;align-items:center"><h2 style="margin:0">{who("Joren")} '
-              f'<span style="color:var(--text-2);font-weight:400">did not come, Molten Core</span></h2><span class="grow"></span><span class="small muted">Cora, 2026-12-24 23:52</span></div>'
-              '<div style="margin:12px 0;color:var(--text-2);line-height:1.5">Signed up and placed in group 1, did not come. No whisper, not online all evening. We started forty minutes late.</div>'
-              f'<div style="display:flex;gap:8px;position:absolute;left:16px;bottom:14px">{btn("Take it back", "outlined", dense=True)}{btn("Whisper", "text", dense=True)}</div></div>')
-    note = ('<div class="small" style="position:absolute;left:0;top:430px;width:660px;color:var(--text-2);line-height:1.5">A warning is never deleted by hand: an officer takes it back and writes why. '
-            'It counts for 90 days and stays in this register for 180.</div>')
+        state = f'<span class="mono" style="font-size:12px">{until}</span>' if until else f'<span class="muted">{esc(T("WRN_TAKEN_BACK"))}</span>'
+        cells.append([who(n), esc(T(what)), f'<span style="color:var(--text-2)">{esc(event)}</span>', f'<span style="color:var(--text-2)">{esc(by)}</span>', state])
+    cols = [(T("WRN_COL_PLAYER"), 110), (T("WRN_COL_WHAT"), 160), (T("WRN_COL_EVENT"), 200), (T("WRN_COL_OFFICER"), 100), (T("WRN_COL_UNTIL"), 118)]
+    top = (f'<div style="display:flex;gap:8px;align-items:center;height:32px">{seg([T("WRN_COUNTING", 3), T("WRN_BACK_FILTER", 1), T("WRN_ALL", 4)], 0)}'
+           f'{btn(T("WRN_GIVE"), "filled", dense=True)}</div>')
+    tbl = f'<div style="margin-top:8px">{tall(table(cols, cells, sel=(0,)))}</div>'
+    text = "Signed up and placed in group 1, did not come. No whisper, not online all evening."
+    why = (f'<div style="width:260px;height:32px;box-sizing:border-box;border:1px solid var(--outline);background:var(--surface-2);display:flex;align-items:center;padding:0 12px;'
+           f'color:var(--text-3)">{esc(T("WRN_WHY_HINT"))}</div>')
+    detail = (f'<div style="position:absolute;left:16px;right:16px;bottom:56px"><b style="font-weight:500">Joren · {esc(T("WRN_KIND_N"))}, Molten Core, 2026-12-24</b>'
+              f'<div class="small muted" style="margin:4px 0 6px">{esc(T("WRN_BY", "Cora", "2026-12-24 23:52"))}</div><div style="line-height:1.5">{esc(text)}</div>'
+              f'<div style="display:flex;gap:8px;align-items:center;margin-top:10px">{why}{btn(T("WRN_TAKE_BACK"), "outlined", dense=True)}</div></div>')
+    foot = (f'<div class="small" style="position:absolute;left:16px;right:16px;bottom:10px;height:36px;display:flex;align-items:center;color:var(--text-3);line-height:1.4">'
+            f'{esc(T("WRN_FOOT", 90, 180))}</div>')
+    main = f'<div class="card" style="position:absolute;left:0;right:262px;top:0;bottom:0;padding:16px">{top}{tbl}{detail}{foot}</div>'
     warrior = color_of("WARRIOR")
-    member = (f'<div class="card" style="position:absolute;left:684px;right:0;top:0;height:230px"><div class="eyebrow" style="margin-bottom:14px;letter-spacing:.12em">What every member sees</div>'
-              f'<div style="display:flex;align-items:center;gap:10px"><span class="sq lg" style="--c:{warrior}"></span><div><b style="font:600 16px/1.2 var(--body);color:{warrior}">Joren</b>'
-              '<div class="small" style="color:var(--text-2)">Warrior 60, Member</div></div></div><div class="sep" style="margin:14px 0"></div>'
-              f'<div style="display:flex;align-items:center;gap:8px">{ico("warning", "warn", 18)}<span style="flex:1">Warnings</span><b style="font:600 18px/1 var(--mono)">2</b></div>'
-              '<div class="small muted" style="margin-top:12px;line-height:1.45">One number for each player, over all their characters. No reason, no event, no officer.</div></div>')
-    own = (f'<div class="card" style="position:absolute;left:684px;right:0;top:242px;height:186px;"><div class="eyebrow" style="margin-bottom:14px;letter-spacing:.12em">What Joren also sees</div>'
-           '<div style="line-height:1.6"><b style="font-weight:600">Did not come</b>, Molten Core, 2026-12-24<br><span style="color:var(--text-2)">Signed up and placed in group 1, did not come. No whisper, not online all evening.</span></div>'
-           '<div class="small muted" style="margin-top:10px">Sent by whisper from an officer\'s computer. Counts until 2027-03-24.</div></div>')
-    return officers_window("Warnings", top + tbl + detail + note + member + own, searchable=False)
+    side = (f'<div class="card" style="position:absolute;right:0;width:250px;box-sizing:border-box;top:0;bottom:0;padding:16px">'
+            f'<div class="eyebrow" style="margin-bottom:10px;letter-spacing:.12em;color:var(--accent-text)">{esc(T("WRN_SIDE_ALL"))}</div>'
+            f'<b style="font:600 16px/1.2 var(--body);color:{warrior}">Joren</b><div style="margin:10px 0 8px">{esc(T("WRN_CARD_COUNT", 2))}</div>'
+            f'<div class="small" style="color:var(--text-2);line-height:1.45">{esc(T("WRN_SIDE_ALL_TEXT"))}</div><div class="sep" style="margin:14px 0"></div>'
+            f'<div class="eyebrow" style="margin-bottom:10px;letter-spacing:.12em;color:var(--accent-text)">{esc(T("WRN_SIDE_ONE", "Joren"))}</div>'
+            f'<b style="font-weight:500">{esc(T("WRN_KIND_N"))}, Molten Core, 2026-12-24 · 2026-12-24</b><div style="margin:6px 0 8px;line-height:1.5">{esc(text)}</div>'
+            f'<div class="small" style="color:var(--text-2);line-height:1.45">{esc(T("WRN_SIDE_ONE_TEXT", "2027-03-24"))}</div></div>')
+    return warnings_window(main + side)

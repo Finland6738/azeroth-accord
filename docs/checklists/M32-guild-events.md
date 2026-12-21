@@ -147,3 +147,24 @@ If the member sees it, **stop here**: the attendance must not be used, and SPEC-
 | 12 | An official raid with FDCP as the source | the place is the one of FDCP's night; FDCP's own attendance and credits are as before |
 | 13 | The guild window (narrow), the themes, your language | nothing cut, the icons not over the names |
 | 14 | An evening with 40 names | no slow frame at a click |
+
+## 6. The warnings and their number (M32.9)
+
+Same switch as in part 1, on a guild that is on the new engine. **Two accounts**: one an officer, the other a member (SPEC-30 §14, points 7 and 8). The owner has one account: this part needs a guildmate. **A warning is about a real person**: give it to the second account's own character, with a text that says it is a test, and take it back at the end. Do part 5 first (the measure B-O and an attendance confirmed after a raid, then corrected the day after: point 7).
+
+| | Do | Look at |
+|---|---|---|
+| 1 | The officer: *Officers*, category *Members* | *Warnings*, with the triangle, after *Attendance*; the member does not have it, nor a rank that was only chosen for the events |
+| 2 | The member: *Roster*, the button of the columns | a column *Warnings* to switch on, off at first; switched on, empty for everybody |
+| 3 | The officer: the member's card, *Give a warning* | the form inside the page, the member chosen, *No warning in the register for this player.* |
+| 4 | Choose *Other*, no event, write *Test of the warnings, please ignore*; *Give the warning* once | the button says *Confirm*; nothing is written yet |
+| 5 | *Confirm* | *Warning given.*; the register has it under *Counting (1)* with *Counts until* in 90 days |
+| 6 | The member, within a minute (both online) | a notice *An officer gave you a warning...*; a click opens the own card: *Warnings: 1*, *Other*, the date, the text, *Counts until*; **no officer's name anywhere** |
+| 7 | The member: an alt of the same account, its card | *Warnings: 1* also there (the alt must be linked as in *Characters of the same account*) |
+| 8 | Another member's client, if there is one: the member's card | *Warnings: 1* and nothing else: no text, no event, no officer |
+| 9 | The member: `/accord debug`, *Settings*, *What I share* | counts only; *Warnings you received, kept only on this computer: 1*; nothing of the attendance |
+| 10 | The officer: the row, *Take it back* without a reason | *Write why: up to 100 letters.* |
+| 11 | A reason, *Take it back*, *Confirm* | *Taken back. It no longer counts.*; the row under *Taken back (1)* with who and why |
+| 12 | The member | a notice *A warning you had was taken back.*; the card says *Warnings: 0* and *Taken back*; **the reason is not there** |
+| 13 | The officer logs out and in, then waits ten minutes on the page | no *The number and the register do not agree* |
+| 14 | The guild window (narrow), the themes, your language | nothing cut; no card beside in the narrow window |

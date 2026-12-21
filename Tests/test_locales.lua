@@ -1020,6 +1020,69 @@ for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU"
 	end)
 end
 
+-- The officers' warnings of the guild events (M32.9), in every language, wide and narrow: the register, a warning opened and taken back, the form,
+-- the foot when the number and the register do not agree, and the line of the member card.
+for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }) do
+	describe("a " .. client .. " client with the warnings of the guild events (M32.9)", function()
+		before_boot(function(M)
+			M.player.locale = client
+			M.useEngine, M.features = true, { season = true, raid = true, schedule = true }
+			M.guild.Set{ name = "Accord", myRank = 1, members = {
+				{ name = "Officer", level = 60, class = "PRIEST", rank = 1, guid = "Player-1-000000FF" },
+				{ name = "Bob", level = 60, class = "MAGE", rank = 3, guid = "Player-1-00000B0B" },
+				{ name = "Eve", level = 60, class = "WARRIOR", rank = 3, guid = "Player-1-00000E0E" },
+			} }
+		end)
+
+		it("draws the page with what it says at each step, and reports the texts wider than their box", function()
+			local A = AzerothAccord
+			local Lc, View, W = A.Locales, A.WarningsView, A.GuildWarnings
+			local BOB, EVE = "Player-1-00000B0B", "Player-1-00000E0E"
+			local start = math.floor((A.Calendar.RealmNow() - 5 * 3600) / 60) * 60
+			local key = ("o%d:%s:1"):format(math.floor(start / 86400), "Player-1-000000FF")
+			truthy(A.Store:Accept("events", { id = "E:" .. key, author = "Player-1-000000FF", rev = 1, time = GetServerTime() - 2 * 86400, n = "Molten Core", c = "raid", i = 409, l = 180, s = start }, { sender = "Officer", dist = "GUILD" }))
+			local one = W:Give(BOB, "n", "Signed up and placed in group 1, did not come. No whisper, not online all evening.", key)
+			W:Give(EVE, "l", "Came an hour late without a word.")
+			local wide, seen = {}, {}
+			local function look(view, step)
+				Mock.Advance(2)
+				for _, line in ipairs(overflows(view, client == "enUS")) do
+					if not seen[line] then seen[line] = true; wide[#wide + 1] = line end
+				end
+				if step then step() end
+			end
+			local function size(w) View.holder:SetWidth(w) View.holder:SetHeight(560) Mock.RunScript(View.holder, "OnSizeChanged") end
+			truthy(View:Open()) size(1000)
+			look("warnings", function() View:Select(one.id) end)
+			look("warnings+opened", function() View:TakeBack() end)
+			look("warnings+why", function() View.holder.why:SetText("A mistake: he had told us.") View:TakeBack() end)
+			look("warnings+armed", function() Mock.Advance(1) View:TakeBack() end)
+			look("warnings+taken back", function() View:SetFilter("back") end)
+			look("warnings+filter", function()
+				local put = A.Store.Put
+				A.Store.Put = function(self, set, id, body) if set == "events" then return nil, "size" end return put(self, set, id, body) end
+				W:Give(EVE, "b", "Rude in the raid chat.")
+				A.Store.Put = put
+				Mock.Advance(W.GRACE + 1, 5)
+				View:SetFilter("all")
+			end)
+			look("warnings+disagree", function() View:Give(BOB) end)
+			look("form", function() View.holder.kinds:Select("o") View.holder.text:SetText("x") View:Send() end)
+			look("form+armed", function() View.draft.text = "|cff" Mock.Advance(1) View:Send() end)
+			look("form+reason", function() size(500) end)
+			look("form+narrow", function() View:Cancel() end)
+			look("warnings+narrow", function() size(1000) A.MemberCard:ShowGUID(BOB) end)
+			look("card")
+			eq(#Mock.errors, 0)
+			if #wide > 0 then
+				log(("width report %s (warnings): %d texts wider than their box"):format(client, #wide))
+				for i = 1, math.min(#wide, 3) do log("  " .. wide[i]) end
+			end
+			if WIDTH_STRICT[Lc.current] then deepEq(wide, {}) end
+		end)
+	end)
+end
+
 -- The line-up of a guild event (M32.6), in every language, wide and narrow: who makes it, who reads it, and FDCP as the source.
 for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }) do
 	describe("a " .. client .. " client with the line-up of a guild event (M32.6)", function()

@@ -9,7 +9,8 @@
 --   place     you have a place now; your place in the line-up changed (a group, the reserve). With FDCP as the source of the raid it says only
 --             what the card says: the place by the order of the sign-ups, never a group (a member's client has no night of FDCP, EVT-39)
 --   soon      30 minutes before the start, to who has a place
--- `events.warned` is the second release's (M32.9): not here.
+-- A fifth kind, `warned` (M32.9), is registered here and posted by Data/GuildWarnings.lua when a warning of this player arrives by whisper or
+-- is taken back (EVT-54): its words never, and its click opens the own member card.
 --
 -- Quiet hours, a fight and the silence during a boss are Data/Notify.lua's, as for every notice; this module also does nothing while the player
 -- fights or a boss encounter runs, and works in slices through Core/Executor.lua, so a long list costs no slow frame. Standing (the places) is
@@ -401,6 +402,9 @@ end
 local function open(entry)
 	local V = ns.ScheduleView
 	if not V then return end
+	if entry.kind == "warned" then   -- the own warnings are on the own member card (M32.9, EVT-54)
+		return ns.MemberCard and ns.Compat.Player.GUID() and ns.MemberCard:Open(ns.Compat.Player.GUID())
+	end
 	if (entry.count or 1) > 1 or not entry.page then return V:Open() end   -- several: the list
 	return V:Notice(entry.page)
 end
@@ -420,6 +424,8 @@ if ns.Notify then
 			{ id = "changed", level = "alert", off = "SET_NOTICE_EVT_CHANGED", group = "EVT_NOTICE_CHANGED_MANY" },
 			{ id = "place", level = "normal", off = "SET_NOTICE_EVT_PLACE", group = "EVT_NOTICE_PLACE_MANY" },
 			{ id = "soon", level = "alert", off = "SET_NOTICE_EVT_SOON", group = "EVT_NOTICE_SOON_MANY" },
+			-- posted by Data/GuildWarnings.lua when a warning of this player arrives by whisper, or is taken back (M32.9, Q295): never its words
+			{ id = "warned", level = "alert", off = "SET_NOTICE_EVT_WARNED", group = "EVT_NOTICE_WARNED_MANY" },
 		} })
 end
 

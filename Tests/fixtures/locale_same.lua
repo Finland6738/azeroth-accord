@@ -153,6 +153,7 @@ frFR = {
 	VIEW_KUDOS = true, VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 deDE = {
+	WRN_COL_EVENT = true,   -- M32.9: "Event" is the German word of the events too
 	EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
 	EVT_RESERVE = true, EVT_RESERVE_N = true,   -- M32.4: "Reserve" in German too
 	MYCH_COL_IL = true,   -- #504: "iLvl" in this language too

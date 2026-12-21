@@ -215,7 +215,7 @@ that it is in the atlas without use.
 | `view_column` | Columns | — |
 | `visibility` | Show, preview; rare sightings, everywhere; the header of the bank log's last column, *Seen by* (#521: how many guildmates' addons saw an entry) | `action.HANDBOOK_PREVIEW`, `action.MYCH_SHOW`, `action.MYCH_SHOW_HIDDEN`, `action.OPS_REVIEW`, `community.rares`, `notice.rares`, `page.rares`, `rares.rare` |
 | `volunteer_activism` | Kudos, everywhere (the `favorite` heart stays with the likes; the Bank's Donations have `send_money`) | `notice.kudos`, `page.kudos` |
-| `warning` | Warning, medium urgency; Security's yellow light, worth a look: triangle (M21.5); an application open for the last 7 days (#507) | `cue.warn`, `tone.warn`, `urgency.2` |
+| `warning` | Warning, medium urgency; Security's yellow light, worth a look: triangle (M21.5); an application open for the last 7 days (#507); the warnings of the guild events: their page for officers, *Give a warning*, the number on the member card and its column in the Roster (M32.9) | `action.WRN_GIVE`, `card.warnings`, `cue.warn`, `page.officers:warnings`, `tone.warn`, `urgency.2` |
 | `workspace_premium` | The guild's public profile (officers' editor, members' view) | `page.officers:profile`, `page.profile` |
 
 ## 4. Exceptions

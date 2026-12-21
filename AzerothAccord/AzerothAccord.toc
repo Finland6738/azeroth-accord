@@ -118,6 +118,7 @@ Data\Blacklist.lua
 Data\GuildEvents.lua
 Data\GuildEventLog.lua
 Data\GuildEventNotices.lua
+Data\GuildWarnings.lua
 Data\GuildBlacklist.lua
 Data\GuildBlacklistNotices.lua
 Data\Recipes.lua
@@ -361,6 +362,7 @@ UI\ScheduleLineupModel.lua
 UI\ScheduleLineup.lua
 UI\AttendanceModel.lua
 UI\Attendance.lua
+UI\Warnings.lua
 UI\MemberCardMenu.lua
 UI\SettingsModel.lua
 UI\Settings.lua

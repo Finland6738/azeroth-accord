@@ -27,7 +27,7 @@ States.CUT = 160             -- characters of a value that only a program reads
 -- The sets of the pages that Shell.PAGE_SETS does not name: they need nothing more from the guild.
 States.SETS = {
 	news = { "news" }, motd = { "motd" }, roster = { "onotes", "accounts", "contacts" }, orders = { "orders" }, goals = { "goals" },
-	["officers:inactive"] = { "absence", "ocfg" }, ["officers:timeline"] = { "timeline" }, ["officers:attendance"] = { "eventlog" }, ["officers:trials"] = { "trials" },
+	["officers:inactive"] = { "absence", "ocfg" }, ["officers:timeline"] = { "timeline" }, ["officers:attendance"] = { "eventlog" }, ["officers:warnings"] = { "eventlog", "events" }, ["officers:trials"] = { "trials" },
 	["officers:applications"] = { "gapp", "gblock" }, ["officers:security"] = { "secwatch", "seclabel" }, ["officers:accounts"] = { "accounts", "contacts" }, ["officers:profile"] = { "gprofile", "glogo", "gcat" },
 	["settings:community"] = { "community" }, events = { "raidev", "season", "guildcfg" }, schedule = { "events", "guildcfg" },
 }
@@ -211,6 +211,22 @@ local function attendanceLines(rec)
 end
 local function isAttendance(set, id) return set == "eventlog" and ns.GuildEventLog ~= nil and ns.GuildEventLog.EventOf(id) ~= nil end
 
+-- A warning (Data/GuildWarnings.lua, M32.9) and its mark: the player and the words, never the letters of the record. Officers only read *To review*.
+local function isWarning(set, id) return type(id) == "string" and (set == "eventlog" and id:sub(1, 2) == "W:" or set == "events" and id:sub(1, 2) == "K:") end
+local function warningLines(rec)
+	local out = { { label = L["WRN_COL_PLAYER"], text = ns.Provenance.AuthorName(rec.c) } }
+	if rec.id:sub(1, 2) == "K:" then return out end
+	local GW = ns.GuildWarnings
+	out[#out + 1] = { label = L["WRN_COL_WHAT"], text = L[GW.WORDS[rec.k] or "REVF_OTHER"] }
+	if rec.h then out[#out + 1] = { label = L["WRN_COL_EVENT"], text = escape(rec.h) .. ", " .. ns.Dates.UtcDay(rec.s) } end
+	out[#out + 1] = { label = L["WRN_TEXT"], text = escape(rec.n) }
+	if rec.b then
+		out[#out + 1] = { label = L["WRN_BACK_BY"], text = ns.Provenance.AuthorName(rec.b) .. ", " .. ns.Dates.Time(rec.z) }
+		out[#out + 1] = { label = L["WRN_WHY"], text = escape(rec.y) }
+	end
+	return out
+end
+
 local FORMED = { E = true, R = true, T = true }
 local function eventKind(set, id) return set == "events" and ns.GuildEvents and ns.GuildEvents.Key(id) or nil end
 
@@ -226,6 +242,7 @@ function States.Lines(set, rec)
 	if not rec then return {} end
 	if rec.del then return { { text = L["REV_DELETED"], gone = true } } end
 	if isAttendance(set, rec.id) then return attendanceLines(rec) end
+	if isWarning(set, rec.id) then return warningLines(rec) end
 	local x = eventKind(set, rec.id)
 	if x and FORMED[x.rec] then return eventLines(rec) elseif x and x.rec == "L" then return lineupLines(rec) end
 	local out, rest = {}, {}
@@ -268,7 +285,8 @@ end
 function States.Title(set, rec, id)
 	local _, page = States.PageOf(set)
 	local x = eventKind(set, id or rec and rec.id)
-	local name = x and eventName(x, rec) or isAttendance(set, id or rec and rec.id) and rec and escape(rec.n) or nil
+	local name = isWarning(set, id or rec and rec.id) and rec and type(rec.c) == "string" and ns.Provenance.AuthorName(rec.c) or nil
+	name = name or x and eventName(x, rec) or isAttendance(set, id or rec and rec.id) and rec and escape(rec.n) or nil
 	for _, key in ipairs(TITLE) do if not name and rec and type(rec[key]) == "string" and rec[key] ~= "" then name = escape(rec[key]) end end
 	local guid = tostring(id or rec and rec.id or ""):match("Player%-%d+%-%x+")
 	if not name and rec and type(rec.char) == "string" then guid = rec.char end

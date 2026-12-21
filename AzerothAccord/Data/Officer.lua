@@ -24,6 +24,7 @@ local type, pairs, ipairs, next = type, pairs, ipairs, next
 Officer.VISIBLE_TO = { timeline = "officers", inactivity = "officers", absences = "officers", notes = "officers", export = "officers",
 	trials = "officers",   -- trials (M12.3): the owner's answer to SPEC-10 Q35
 	attendance = "officers",   -- of the guild events (M32.8, SPEC-30 §8, EVT-45): not a rank that only makes them
+	warnings = "officers",     -- of the guild events (M32.9, SPEC-30 §8, EVT-03): the same
 	accountlinks = "officers" }   -- the account links to check (#520, SPEC-05 §7): only officers, read-only
 
 -- The data sets of the officer tools, in the order they were added (a step of M8 appends its own).

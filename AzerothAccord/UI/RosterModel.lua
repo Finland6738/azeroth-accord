@@ -96,6 +96,10 @@ Model.COLUMNS = {
 	-- the light and the score of the guild security (M21.5, SPEC-26 §8.2): only for an officer, only while the switch
 	-- `security` is on; shown, it takes its room from the names, like the item level
 	{ id = "security", label = "COL_SECURITY", width = 74, feature = "security", officer = true, fromName = true },
+	-- the number of warnings of the guild events (M32.9, EVT-50): for everybody, a column the player switches on, only while the switch
+	-- `schedule` is on and the guild is on the new engine; the header is the icon
+	{ id = "warnings", label = "COL_WARNINGS", width = 56, feature = "schedule", headIcon = "warning", tipKey = "COL_WARNINGS_TIP", fromName = true,
+		on = function() return ns.GuildWarnings ~= nil and ns.GuildWarnings.Enabled() end },
 }
 Model.NAME_MIN = 140   -- the columns with `fromName` never leave the names narrower than this
 Model.DEFAULT_COLUMNS = { "name", "level", "class", "rank", "zone", "lastOnline", "prof1", "prof2", "addon" }
@@ -106,6 +110,7 @@ function Model.ColumnOn(c)
 	if type(c) ~= "table" then return false end
 	if c.officer and not (ns.SecurityModel and ns.SecurityModel.Allowed()) then return false end   -- officers only (SEC-02)
 	if c.season and not (Model.Season() and ns.Season.Source() == "accord") then return false end
+	if c.on and not c.on() then return false end
 	return c.feature == nil or (ns.Features ~= nil and ns.Features.On(c.feature))
 end
 
@@ -305,6 +310,11 @@ function Model.Cell(id, e, season, addon)
 		-- the light and the score of an officer's view (M21.5); nothing for anyone else
 		if ns.SecurityModel then return ns.SecurityModel.Cell(e) end
 		return ""
+	elseif id == "warnings" then
+		-- one number for each player (M32.9, EVT-50); nothing when there is none
+		local n = e.guid and not e.notInGuild and ns.GuildWarnings and ns.GuildWarnings.Count(e.guid) or 0
+		if n == 0 then return "" end
+		return tostring(n)
 	elseif id == "social" then
 		-- the index; a dash when the member has group play but under 5 hours (SOC-04)
 		local x = ns.Social
@@ -346,6 +356,9 @@ local function sortValue(id, e, season, addon)
 		return rank * 1e10 + (Model.VersionNumber(e.addonVersion) or 0)
 	elseif id == "security" then
 		return ns.SecurityModel and ns.SecurityModel.Sort(e) or nil
+	elseif id == "warnings" then
+		local n = e.guid and not e.notInGuild and ns.GuildWarnings and ns.GuildWarnings.Count(e.guid) or 0
+		return n > 0 and n or nil
 	elseif id == "social" then
 		local x = ns.Social
 		return x and x.Index and x:Index(e.guid) or nil

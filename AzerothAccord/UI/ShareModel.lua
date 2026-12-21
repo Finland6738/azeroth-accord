@@ -204,10 +204,12 @@ builders.otools = function(guid)
 		end
 		if nt + nn > 0 then lines[#lines + 1] = L["SHARE_TRIALS_WRITTEN"]:format(nt, nn) end
 	end
-	-- the attendances of guild events this officer confirmed (M32.8): a count, never who
-	local attended = {}
+	-- the attendances of guild events this officer confirmed (M32.8) and the warnings they gave or took back (M32.9): counts, never who
+	local attended, warned = {}, 0
 	if ns.GuildEventLog and ns.GuildEventLog.CanSee() then attended = own("eventlog", guid) end
-	if #attended > 0 then lines[#lines + 1] = L["SHARE_ATTENDANCE_WRITTEN"]:format(#attended) end
+	for _, r in ipairs(attended) do if type(r.id) == "string" and r.id:sub(1, 2) == "W:" then warned = warned + 1 end end
+	if #attended > warned then lines[#lines + 1] = L["SHARE_ATTENDANCE_WRITTEN"]:format(#attended - warned) end
+	if warned > 0 then lines[#lines + 1] = L["SHARE_WARNINGS_WRITTEN"]:format(warned) end
 	for _, r in ipairs(cfg) do
 		if ns.Inactivity and ns.Inactivity.ValidConfig(r) then
 			lines[#lines + 1] = L["SHARE_TIERS"]:format(table.concat(r.tiers, " / "))
@@ -370,7 +372,7 @@ builders.events = function(guid)
 	local GE = ns.GuildEvents
 	for _, rec in ipairs(own("events", guid)) do
 		local x = GE and GE.Key(rec.id)
-		local e = x and GE:Event(x.key)
+		local e = x and x.key and GE:Event(x.key)
 		if x and rec.del == nil then
 			if x.rec == "E" and type(rec.n) == "string" then
 				recs[#recs + 1] = rec
@@ -382,10 +384,16 @@ builders.events = function(guid)
 			elseif x.rec == "L" then
 				recs[#recs + 1] = rec
 				lines[#lines + 1] = L["SHARE_EVENTS_LINE"]:format(e and e.n or "?", L["SHARE_EVENTS_LINEUP"])
+			elseif x.rec == "K" then   -- the mark of a warning this officer gave (M32.9): it names the character, never why
+				recs[#recs + 1] = rec
+				lines[#lines + 1] = L["SHARE_EVENTS_MARK"]
 			end
 		end
 	end
 	if #recs == 0 then lines[1] = L["SHARE_NOTHING_YET"] end
+	-- the warnings received (M32.9, SPEC-30 §11): kept only on this computer, never sent
+	local got = ns.GuildWarnings and ns.GuildWarnings.Enabled() and #ns.GuildWarnings:Mine() or 0
+	if got > 0 then lines[#lines + 1] = L["SHARE_WARNINGS_GOT"]:format(got) end
 	return lines, recs
 end
 Model.Add("events", { set = "events", feature = "schedule", build = builders.events, title = "SHARE_SCHEDULE",

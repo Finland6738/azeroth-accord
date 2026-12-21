@@ -265,3 +265,312 @@ describe("between clients (EVT-45)", function()
 		for i = 1, 2 do eq(#a(sim, i).GuildEventLog:Evenings(), 0) end
 	end)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- The warnings and their number (M32.9; SPEC-30 §7.2, §11; EVT-48 to EVT-51, EVT-54; Q295, Q296). The page: test_events_log_view.
+---------------------------------------------------------------------------------------------------------------------
+local function GW() return AzerothAccord.GuildWarnings end
+local TEXT, WHY = "Signed up and placed in group 1, did not come.", "Was ill and told us the day after."
+
+describe("the warnings (EVT-48 to EVT-51)", function()
+	before_boot(single())
+	local function mark(id) return S():Get("events", GW().MarkId(id)) end
+
+	it("EVT-48: a warning and its mark are written together, the warning first; what is wrong is refused and nothing is written", function()
+		local put, writes = S().Put, {}
+		S().Put = function(self, set, id, body) writes[#writes + 1] = set .. " " .. id:sub(1, 2) return put(self, set, id, body) end
+		local rec, why = GW():Give(BOB, "n", "  " .. TEXT .. " ")
+		S().Put = put
+		truthy(rec, why) isNil(why)
+		eq(table.concat(writes, ", "), "eventlog W:, events K:")
+		eq(rec.c, BOB) eq(rec.k, "n") eq(rec.n, TEXT) eq(rec.d, GetServerTime()) isNil(rec.e) truthy(rec.id:find("^W:" .. ME:gsub("%-", "%%-") .. ":%d+$"), rec.id)
+		local m = mark(rec.id)
+		eq(m.c, BOB) eq(m.author, ME) eq(m.id, "K:" .. rec.id:sub(3))
+		local fields = {}
+		for k in pairs(m) do if not ({ id = 1, author = 1, rev = 1, time = 1 })[k] then fields[#fields + 1] = k end end
+		eq(table.concat(fields, ","), "c", "the mark says the character and nothing else")
+		eq(GW().Count(BOB), 1)
+		local n = S():Count("eventlog")
+		for _, case in ipairs({ { "Player-1-0000DEAD", "n", TEXT, nil, "player" }, { "Bob", "n", TEXT, nil, "player" }, { BOB, "x", TEXT, nil, "kind" }, { BOB, nil, TEXT, nil, "kind" },
+			{ BOB, "n", "   ", nil, "text" }, { BOB, "n", ("x"):rep(201), nil, "text" }, { BOB, "n", "|cffff0000red", nil, "text" }, { BOB, "n", "a\nb", nil, "text" },
+			{ BOB, "n", TEXT, "o20600:" .. OFF .. ":1", "event" } }) do
+			eq(select(2, GW():Give(case[1], case[2], case[3], case[4])), case[5], case[5])
+		end
+		eq(S():Count("eventlog"), n, "nothing more was written") eq(GW().Count(BOB), 1)
+		eq(select(2, GW():Give(BOB, "o", ("é"):rep(200))) , nil, "200 letters of two bytes fit")
+	end)
+
+	it("EVT-48: with an event, its title and its start; the attendance of an event that is gone may be named too", function()
+		local s = math.floor((A().Calendar.RealmNow() - 5 * HOUR) / 60) * 60
+		local key = ("o%d:%s:1"):format(math.floor(s / DAY), OFF)
+		truthy(S():Accept("events", { id = "E:" .. key, author = OFF, rev = 1, time = GetServerTime() - DAY, n = "Molten Core", c = "raid", i = 409, l = 180, s = s }, { sender = "Officer", dist = "GUILD" }))
+		local rec = GW():Give(BOB, "l", "Came an hour late, said nothing.", key)
+		eq(rec.e, key) eq(rec.h, "Molten Core") eq(rec.s, s)
+		eq(GW():List()[1].event.title, "Molten Core")
+	end)
+
+	it("EVT-49: taken back with why, it stops counting at once and stays in the register; nobody deletes one", function()
+		local rec = GW():Give(BOB, "b", TEXT)
+		eq(GW().Count(BOB), 1)
+		eq(select(2, GW():TakeBack(rec.id, "")), "why") eq(select(2, GW():TakeBack(rec.id, ("y"):rep(101))), "why") eq(select(2, GW():TakeBack("W:" .. OFF .. ":999", WHY)), "missing")
+		eq(GW().Count(BOB), 1, "a refused taking back changes nothing")
+		local back = GW():TakeBack(rec.id, WHY)
+		truthy(back)
+		eq(GW().Count(BOB), 0, "at once") eq(mark(rec.id).del, true)
+		eq(back.n, TEXT) eq(back.c, BOB) eq(back.d, rec.d) eq(back.b, ME) eq(back.y, WHY) eq(back.z, GetServerTime())
+		local x = GW():List()[1]
+		truthy(x.back) falsy(x.counting) eq(x.why, WHY) eq(x.text, TEXT)
+		eq(select(2, GW():TakeBack(rec.id, WHY)), "back")
+		isNil(GW().Delete) isNil(GW().Remove)
+		Mock.StepClock(EL().DAYS * DAY - 10)
+		eq(#GW():List(), 1, "it stays until its end") Mock.StepClock(20) eq(#GW():List(), 0)
+	end)
+
+	it("EVT-50, Q296: one number over all the characters of a player; each mark ends 90 days after it was written, by itself", function()
+		local ALT = "Player-1-00000A17"
+		table.insert(Mock.guild.members, { name = "Bobalt", rank = 3, guid = ALT, level = 60, class = "WARLOCK", online = true, zone = "Orgrimmar", note = "", officerNote = "" })
+		Mock.Fire("GUILD_ROSTER_UPDATE") S():RosterChanged() Mock.Advance(2)
+		local proved = A().Accounts.ProvedChars
+		A().Accounts.ProvedChars = function(self, g) if g == BOB or g == ALT then return { BOB, ALT } end return proved(self, g) end
+		local one = GW():Give(BOB, "n", TEXT)
+		Mock.StepClock(DAY)
+		local two = GW():Give(ALT, "l", "Late again.")
+		eq(GW().Count(BOB), 2) eq(GW().Count(ALT), 2) eq(GW().Count(OFF), 0)
+		local ends1, ends2 = mark(one.id).time + 90 * DAY, mark(two.id).time + 90 * DAY
+		eq(GW().Count(BOB, ends1 - 1), 2) eq(GW().Count(BOB, ends1), 1) eq(GW().Count(ALT, ends2 - 1), 1) eq(GW().Count(ALT, ends2), 0)
+		eq(GW():List()[1].till, ends2)
+		A().Accounts.ProvedChars = proved
+	end)
+
+	it("EVT-51: when the mark or the warning is missing, the page is told and one click puts it right", function()
+		-- the mark cannot be written: the warning is, and the reason says so
+		local put = S().Put
+		S().Put = function(self, set, id, body) if set == "events" then return nil, "size" end return put(self, set, id, body) end
+		local rec, why, more = GW():Give(BOB, "n", TEXT)
+		S().Put = put
+		truthy(rec) eq(why, "mark") eq(more, "size")
+		eq(GW().Count(BOB), 0)
+		eq(#GW():Disagree(), 0, "not before the other half had the time to come")
+		Mock.Advance(GW().GRACE + 1, 5)
+		local d = GW():Disagree()
+		eq(#d, 1) eq(d[1].id, rec.id) eq(d[1].fix, "mark")
+		eq(GW():Repair(), 1)
+		eq(GW().Count(BOB), 1) eq(#GW():Disagree(), 0)
+		-- taken back, and the mark could not be deleted
+		S().Put = function(self, set, id, body) if set == "events" then return nil, "rev" end return put(self, set, id, body) end
+		truthy(GW():TakeBack(rec.id, WHY))
+		S().Put = put
+		eq(GW().Count(BOB), 1) Mock.Advance(GW().GRACE + 1, 5)
+		d = GW():Disagree()
+		eq(#d, 1) eq(d[1].fix, "unmark")
+		eq(GW():Repair(), 1) eq(GW().Count(BOB), 0)
+		-- a mark without any warning: said only once this computer has been here long enough to have the register
+		truthy(S():Put("events", "K:" .. OFF .. ":77", { c = BOB }))
+		eq(GW().Count(BOB), 1)
+		Mock.Advance(GW().GRACE + 1, 5)
+		GW().Reset()
+		eq(#GW():Disagree(), 0, "just logged in: the register may still be coming")
+		Mock.Advance(GW().SETTLE + 1, 5)
+		d = GW():Disagree()
+		eq(#d, 1) eq(d[1].id, "W:" .. OFF .. ":77") eq(d[1].fix, "unmark")
+		eq(GW():Repair(), 1) eq(GW().Count(BOB), 0) eq(#GW():Disagree(), 0)
+	end)
+
+	it("EVT-42: two versions of a warning are said in words in To review, never the letters or a GUID", function()
+		local rec = GW():Give(BOB, "n", TEXT)
+		local RS, words = A().RecordState, {}
+		for _, l in ipairs(RS.Lines("eventlog", GW():TakeBack(rec.id, WHY))) do words[#words + 1] = (l.label or "") .. ": " .. l.text end
+		words = table.concat(words, " | ")
+		truthy(words:find("Player: Bob", 1, true), words) truthy(words:find("What: Did not come", 1, true), words) truthy(words:find("What happened: " .. TEXT, 1, true), words)
+		truthy(words:find("Taken back by: " .. A().Provenance.AuthorName(ME), 1, true), words) truthy(words:find("Why: " .. WHY, 1, true), words) falsy(words:find("00000B0B", 1, true), words)
+		truthy(RS.Title("eventlog", S():Get("eventlog", rec.id)):find("Bob", 1, true), "the title names the warned player, not the officer")
+		local m = { id = "K:" .. rec.id:sub(3), author = OFF, c = BOB }
+		eq(RS.Lines("events", m)[1].text, "Bob")
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- The whispers of a warning: the WARN messages one client sent, put together and read with its own codec
+local function whispers(sim, i)
+	local out, parts, c = {}, {}, sim:client(i)
+	for _, e in ipairs(c.Mock.chat.sent) do
+		if e.chatType == "WHISPER" then
+			local m, key, text = e.message, tostring(e.target), nil
+			local first = m:byte(1)
+			if first == 1 then parts[key] = m:sub(2)
+			elseif first == 2 then parts[key] = (parts[key] or "") .. m:sub(2)
+			elseif first == 3 then text, parts[key] = (parts[key] or "") .. m:sub(2), nil
+			elseif first == 4 then text = m:sub(2)
+			else text = m end
+			local msg = text and c:addon().Codec:Decode(text)
+			if type(msg) == "table" and msg.t == "WARN" then out[#out + 1] = { to = key:lower():gsub("%-.*$", ""), msg = msg } end
+		end
+	end
+	return out
+end
+local SAID = { t = true, v = true, k = true, r = true, c = true, w = true, n = true, d = true, h = true, s = true, b = true }   -- what EVT-54 allows, the answer, and the codec's version
+
+describe("the warnings between clients (EVT-54, Q295, §11)", function()
+	it("the warned player reads kind, event, date and text, by whisper, once from each officer's computer; never the officer, why or the attendance; nobody else reads any of it", function()
+		local sim = guild{ clients = 4, officers = { 1, 2 }, seed = 141 }
+		local key = over(sim)
+		sim:advance(60)
+		truthy(a(sim, 1).GuildEventLog:Confirm(key, { [guid(3)] = "n", [guid(4)] = "p" }))
+		local rec, why = a(sim, 1).GuildWarnings:Give(guid(3), "n", TEXT, key)
+		truthy(rec, why) isNil(why)
+		sim:advance(240)
+		for i = 1, 4 do eq(a(sim, i).GuildWarnings.Count(guid(3)), 1, "the number on client " .. i) eq(a(sim, i).GuildWarnings.Count(guid(4)), 0) end
+		-- the player
+		local mine = a(sim, 3).GuildWarnings:Mine()
+		eq(#mine, 1) eq(mine[1].kind, "n") eq(mine[1].text, TEXT) eq(mine[1].event.title, "Molten Core") eq(mine[1].at, rec.d) falsy(mine[1].back)
+		local book = a(sim, 3).GuildWarnings.Book()
+		for _, w in pairs(book) do for k in pairs(w) do truthy(({ k = 1, n = 1, d = 1, h = 1, s = 1, b = 1, at = 1 })[k], "field " .. k) end end
+		for _, needle in ipairs({ guid(1), guid(2), sim:charName(1), sim:charName(2) }) do falsy(holds(book, needle), needle) end
+		eq(a(sim, 3).Store:Count("eventlog"), 0, "no attendance, no register") isNil(a(sim, 3).GuildWarnings:Get(rec.id)) eq(#a(sim, 3).GuildWarnings:List(), 0)
+		truthy(a(sim, 3).Notify:Find("events", "warned:" .. a(sim, 3).GuildWarnings.Ref(rec.id)), "the notice")
+		-- the whispers: only to the warned player, with only what EVT-54 allows
+		local function check(when)
+			local told = 0
+			for i = 1, 4 do
+				for _, w in ipairs(whispers(sim, i)) do
+					if w.msg.k == "w" then
+						told = told + 1
+						truthy(i == 1 or i == 2, when .. ": sent by an officer") eq(w.to, sim:charName(3):lower(), when .. ": only to the warned player")
+						for k, v in pairs(w.msg) do
+							truthy(SAID[k], when .. ": the field " .. tostring(k))
+							for _, needle in ipairs({ guid(1), guid(2), sim:charName(1), sim:charName(2), WHY, "Officer" }) do falsy(tostring(v):find(needle, 1, true), when .. ": " .. needle) end
+						end
+					else eq(i, 3, "only the player answers") end
+				end
+			end
+			return told
+		end
+		local told = check("given")
+		truthy(told >= 1 and told <= 2, "once from each officer's computer: " .. told)
+		sim:advance(600)
+		eq(check("later"), told, "nothing again once it arrived")
+		-- nobody else
+		eq(#a(sim, 4).GuildWarnings:Mine(), 0)
+		for i = 3, 4 do
+			for _, db in ipairs({ sim:client(i).E.AzerothAccordVaultDB, sim:client(i).E.AzerothAccordDB, sim:client(i).E.AzerothAccordCharDB }) do
+				if i == 4 then falsy(holds(db, TEXT), "client 4's file") end
+				falsy(holds(db, WHY), "client " .. i)
+			end
+		end
+		-- /accord debug, What I share, export: counts only
+		for i = 1, 4 do
+			sim:client(i):slash("/accord debug")
+			local out = table.concat(sim:client(i):output(), "\n")
+			truthy(out:find("GuildWarnings: ", 1, true), "the counts are there") falsy(out:find(TEXT, 1, true), "debug of client " .. i) falsy(out:find(sim:charName(3), 1, true) and i < 3, "no name")
+		end
+		local share = {}
+		for _, row in ipairs(a(sim, 3).ShareModel.Describe()) do for _, l in ipairs(row.lines) do share[#share + 1] = l end end
+		share = table.concat(share, " | ")
+		truthy(share:find("Warnings you received, kept only on this computer: 1", 1, true), share) falsy(share:find(TEXT, 1, true), share)
+		falsy(a(sim, 3).Export.Allowed(), "a member exports no officers' table")
+		-- taken back by the other officer: at once there, the same day everywhere; the player is told, without why
+		truthy(a(sim, 2).GuildWarnings:TakeBack(rec.id, WHY))
+		eq(a(sim, 2).GuildWarnings.Count(guid(3)), 0, "at once")
+		sim:advance(240)
+		for i = 1, 4 do eq(a(sim, i).GuildWarnings.Count(guid(3)), 0, "client " .. i) end
+		mine = a(sim, 3).GuildWarnings:Mine()
+		eq(#mine, 1) truthy(mine[1].back) eq(mine[1].text, TEXT)
+		truthy(a(sim, 3).Notify:Find("events", "warned:" .. a(sim, 3).GuildWarnings.Ref(rec.id) .. ":b"), "told that it was taken back")
+		check("taken back")
+		falsy(holds(sim:client(3).E.AzerothAccordVaultDB, WHY)) falsy(holds(sim:client(4).E.AzerothAccordVaultDB, WHY))
+		eq(a(sim, 1).GuildWarnings:Get(rec.id).y, WHY, "why stays with the officers")
+		for i = 1, 4 do eq(#sim:client(i).Mock.errors, 0) end
+	end)
+
+	it("a member, a changed addon and a demoted officer neither write nor read the register; a whisper of a member is not taken", function()
+		local sim = guild{ clients = 5, officers = { 1, 2, 3 }, seed = 142 }
+		local rec = a(sim, 1).GuildWarnings:Give(guid(4), "b", TEXT)
+		truthy(rec)
+		sim:advance(240)
+		for i = 1, 3 do truthy(a(sim, i).GuildWarnings:Get(rec.id), "officer " .. i) end
+		eq(select(2, a(sim, 5).GuildWarnings:Give(guid(4), "o", "Something")), "authority") eq(select(2, a(sim, 5).GuildWarnings:TakeBack(rec.id, WHY)), "authority")
+		eq(#a(sim, 5).GuildWarnings:List(), 0) eq(a(sim, 5).Store:Count("eventlog"), 0) falsy(holds(fileOf(sim, 5), TEXT))
+		-- client 5 has a changed addon: it signs a warning and a mark of its own, and the deletion of the officer's mark
+		local t = a(sim, 5).Compat.ServerTime()
+		force(sim, 5, "eventlog", "W:" .. guid(5) .. ":7", { c = guid(4), k = "o", n = "Forged by a member.", d = t })
+		force(sim, 5, "events", "K:" .. guid(5) .. ":7", { c = guid(4) })
+		force(sim, 5, "events", a(sim, 5).GuildWarnings.MarkId(rec.id), { del = true })
+		-- and whispers a warning of its own to the player
+		a(sim, 5).Transport:Send("WHISPER", { t = "WARN", k = "w", r = "0badf00d", c = guid(4), w = "o", n = "Forged by a member.", d = t }, { target = sim:charName(4) })
+		sim:advance(300)
+		for i = 1, 4 do
+			eq(a(sim, i).GuildWarnings.Count(guid(4)), 1, "client " .. i .. ": only the officer's mark")
+			isNil(a(sim, i).Store:Get("eventlog", "W:" .. guid(5) .. ":7"))
+		end
+		for _, w in ipairs(a(sim, 4).GuildWarnings:Mine()) do eq(w.text, TEXT) end
+		eq(#a(sim, 4).GuildWarnings:Mine(), 1)
+		-- officer 3 is demoted
+		setRank(sim, 3, 3)
+		sim:advance(200)
+		eq(a(sim, 3).Store:Count("eventlog"), 0) falsy(holds(fileOf(sim, 3), TEXT)) eq(#a(sim, 3).GuildWarnings:List(), 0)
+		eq(select(2, a(sim, 3).GuildWarnings:Give(guid(4), "o", "Something")), "authority") eq(select(2, a(sim, 3).GuildWarnings:TakeBack(rec.id, WHY)), "authority")
+		isNil((a(sim, 3).Officer:Peek() or {}).warnSent)
+		eq(a(sim, 3).GuildWarnings.Count(guid(4)), 1, "the number is everybody's")
+		for i = 1, 4 do eq(#sim:client(i).Mock.errors, 0) end
+	end)
+
+	it("EVT-50: the number goes down on the same day on every client, with no message", function()
+		local sim = guild{ clients = 3, officers = { 1 }, seed = 143 }
+		local rec = a(sim, 1).GuildWarnings:Give(guid(3), "l", "Came an hour late, said nothing.")
+		sim:advance(200)
+		local m = a(sim, 1).Store:Get("events", a(sim, 1).GuildWarnings.MarkId(rec.id))
+		local ends = m.time + 90 * DAY
+		for i = 1, 3 do
+			eq(a(sim, i).Store:Get("events", m.id).time, m.time, "the same mark on client " .. i)
+			eq(a(sim, i).GuildWarnings.Count(guid(3), ends - 1), 1) eq(a(sim, i).GuildWarnings.Count(guid(3), ends), 0)
+		end
+		-- the clocks are moved there: before any message can arrive, every client says 0
+		for i = 1, 3 do sim:client(i).Mock.SetServerTime(ends) end
+		for i = 1, 3 do eq(a(sim, i).GuildWarnings.Count(guid(3)), 0, "client " .. i) end
+	end)
+
+	it("§6.5: an officer of a version without the sets, and a player of a version that does not answer, keep working; the whispers to it thin out", function()
+		local sim = guild({ clients = 4, officers = { 1, 2, 3 }, seed = 144 }, function(sim)
+			local old = a(sim, 3)   -- a version before M32: lines 50 and 51 are not there, nor the events
+			old.Features.schedule = false
+			local Sets = old.Engine.Sets
+			for _, set in ipairs({ "events", "eventlog" }) do
+				Sets.LIST[set], old.Store.SETS[set] = nil, nil
+				for i, s in ipairs(old.Store.SET_ORDER) do if s == set then table.remove(old.Store.SET_ORDER, i) end end
+			end
+			for i, set in ipairs(old.Officer.SETS) do if set == "eventlog" then table.remove(old.Officer.SETS, i) end end
+			local by, name = Sets.ByCode, Sets.Name
+			Sets.ByCode = function(code) if code == 50 or code == 51 then return nil end return by(code) end
+			Sets.Name = function(code) if code == 50 or code == 51 then return code end return name(code) end
+			a(sim, 4).GuildWarnings.OnMessage = function() end   -- a version of M32.8: it knows the records and not the whisper
+		end)
+		local rec = a(sim, 1).GuildWarnings:Give(guid(4), "n", TEXT)
+		truthy(rec)
+		sim:advance(60)
+		truthy(a(sim, 1).OfficerNotes:Set(guid(4), "written after the warning"))
+		sim:advance(240)
+		eq((a(sim, 3).Store:Get("onotes", guid(4)) or {}).text, "written after the warning", "the older officer gets everything else")
+		eq(a(sim, 2).GuildWarnings.Count(guid(4)), 1) eq(a(sim, 4).GuildWarnings.Count(guid(4)), 1, "the M32.8 player counts the mark")
+		eq(#sim:client(3).Mock.errors, 0) eq(#sim:client(4).Mock.errors, 0)
+		sim:setStep(2)
+		sim:advance(3600)
+		for i = 1, 2 do
+			local n = 0
+			for _, w in ipairs(whispers(sim, i)) do if w.msg.k == "w" then n = n + 1 end end
+			truthy(n <= 7, "officer " .. i .. " whispered " .. n .. " times in an hour and more to a computer that never answers")
+		end
+	end)
+
+	it("with the switch off nothing is written, whispered, counted or taken", function()
+		local sim = guild{ clients = 3, officers = { 1, 2 }, seed = 145 }
+		for i = 1, 3 do a(sim, i).Features.schedule = false end
+		local t = a(sim, 1).Compat.ServerTime()
+		eq(select(2, a(sim, 1).GuildWarnings:Give(guid(3), "n", TEXT)), "off") falsy(a(sim, 1).GuildWarnings.CanSee())
+		eq(a(sim, 1).GuildWarnings.Count(guid(3)), 0) eq(a(sim, 1).GuildWarnings:Deliver(), 0)
+		a(sim, 1).Transport:Send("WHISPER", { t = "WARN", k = "w", r = "0badf00d", c = guid(3), w = "o", n = TEXT, d = t }, { target = sim:charName(3) })
+		sim:advance(120)
+		eq(#a(sim, 3).GuildWarnings:Mine(), 0) isNil(a(sim, 3).GuildWarnings.Book())
+		isNil(a(sim, 3).WarningsView.CardSection({ guid = guid(3) }))
+		eq(#whispers(sim, 3), 0, "no answer")
+	end)
+end)

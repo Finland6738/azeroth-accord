@@ -135,8 +135,10 @@ Split on 2026-12-21 in two parts, because the guild still runs the old engine an
 ### M32.9 — Warnings and the number
 - Branch: `step/m32-9-warnings`. Size: medium. Suggested: Opus, high: it is data about people.
 - Scope: the register, the marks, the number on the member card and in the Roster, taking back, the repair, what the warned player reads (Q295).
-- Done when: [ ] the warnings part of `test_events_log` is green; [ ] points 7 and 8 of SPEC-30 §14 pass in the game.
-- From the game: two accounts, one of them an officer.
+- Done when: [x] the warnings part of `test_events_log` is green; [ ] points 7 and 8 of SPEC-30 §14 pass in the game.
+- Built (2026-12-21), switch off: `Data/GuildWarnings.lua` (give: the warning `W:` in `eventlog`, then the mark `K:` in `events`; take back with why, which deletes the mark; the number over the proved characters of a player; the repair; the whisper `WARN` to the warned player and its answer, once from each officer's computer, a silence doubling the wait up to an hour), `UI/Warnings.lua` (the page under Officers, Members, with the form inside it, the card beside, the section of the member card for everybody, the Roster column the player switches on), the notice `events.warned`, rows of *What I share*, the words of a warning in *To review*. No line of `Engine/`, no new shape of record. 74 texts in nine languages; the icon `warning` for the page, the button and the card. How the open points were read: SPEC-30 §7.2, *As built*. The image *events-warnings* drawn again with the texts and the arrangement of the page.
+- **Read otherwise than the text**, to know: a mark put back by the repair counts 90 days from the repair; the player reads the warnings on the own member card; a player may hear one warning once from each officer's computer that is online.
+- From the game: two accounts, one of them an officer: part 6 of [the checklist](../checklists/M32-guild-events.md).
 
 ### M32.10 — Templates and repeats
 - Branch: `step/m32-10-repeats`. Size: medium. Suggested: Opus, medium.

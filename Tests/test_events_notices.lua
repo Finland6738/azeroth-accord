@@ -271,13 +271,13 @@ end)
 describe("each kind has its own switch in Settings, Notices (SPEC-13 §3.2)", function()
 	before_boot(setup())
 
-	it("the module has its row with the four kinds, each switch off on its own, and the outputs of the module", function()
+	it("the module has its row with the five kinds (warned since M32.9), each switch off on its own, and the outputs of the module", function()
 		local def
 		for _, d in ipairs(A().SettingsModel.NoticeModules()) do if d.id == "events" then def = d end end
 		notNil(def, "the module is in the card while the switch is on")
 		local ids = {}
 		for i, k in ipairs(def.kinds) do ids[i] = k.id notNil(rawget(LibStub("AceLocale-3.0"):GetLocale("AzerothAccord"), k.off), k.off) end
-		eq(table.concat(ids, " "), "new changed place soon")
+		eq(table.concat(ids, " "), "new changed place soon warned")
 		for _, kind in ipairs(ids) do
 			truthy(A().SettingsModel.GetKind("events", kind))
 			truthy(A().SettingsModel.SetKind("events", kind, false))
