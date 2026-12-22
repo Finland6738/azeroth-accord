@@ -1,4 +1,4 @@
--- Engine/Demoted: the officers' data of somebody who is an officer no more (OFF-10, M30.3, SPEC-29 §10.4). Lua 5.1. The engine is off.
+-- Engine/Demoted: the officers' data of somebody who is an officer no more (OFF-10, M30.3, SPEC-29 §10.4). Lua 5.1. On since M31.4.
 --
 -- They belong to the account, and go when no character of it in the guild is an officer any more. In two looks, because nobody may be able
 -- to give them back, and a rank, a roster or a guild that is not known is never a "no" (ENG-S3, ENG-S4):

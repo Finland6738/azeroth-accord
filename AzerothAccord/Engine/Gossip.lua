@@ -1,4 +1,4 @@
--- Engine/Gossip: who lacks what (M29.2, SPEC-29 §9.2). Lua 5.1. The engine is off.
+-- Engine/Gossip: who lacks what (M29.2, SPEC-29 §9.2). Lua 5.1. On since M31.4.
 --
 -- A LINE is one writer and one shelf: the stamp of the newest open list and a short hash of all the open ones. Every client of an
 -- audience (the members, the officers) knows every line of it, also of shelves whose contents it did not download: so what it

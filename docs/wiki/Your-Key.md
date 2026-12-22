@@ -1,6 +1,6 @@
 # Your key
 
-> **Not active yet.** This page describes a part of Accord's new way of keeping the guild in sync. It is switched off in every version you can download. It will be switched on for the whole guild together, in `v0.31.0`. Until then there is no key and no such page in the game, and nothing here has been checked in the real game.
+> **From `v0.31.0`.** This page describes a part of Accord's new way of keeping the guild in sync, on for the whole guild together from `v0.31.0` ([[Bringing the old data over|Bringing-Over]]). Older versions have no key and no such page. Nothing here has been checked in the real game yet.
 
 ## What it is
 

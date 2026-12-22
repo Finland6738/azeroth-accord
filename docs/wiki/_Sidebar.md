@@ -36,7 +36,7 @@
 - [[Raid and Loot Addons|Raid-and-Loot-Addons]]
 - [[Guild handbook|Guild-Handbook]]
 
-**Coming with the new sync (not active yet)**
+**The new sync (from `v0.31.0`)**
 - [[Two versions of the same thing|Two-Versions]]
 - [[Your key|Your-Key]]
 - [[Bringing the old data over|Bringing-Over]]

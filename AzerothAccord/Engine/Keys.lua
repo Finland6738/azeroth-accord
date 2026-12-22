@@ -1,5 +1,5 @@
 -- Engine/Keys: this computer's key, and the announcement "this key speaks for this character" (M28.3, SPEC-29 §10.3). Lua 5.1.
--- The engine is off.
+-- On since M31.4.
 --
 -- One key for each saved file, so one for each computer and account. It is in plain text in the file (ENG-X7): it is never sent,
 -- never in the personal backup, never in a report. A lost key is replaced by a new one, because the rights belong to the

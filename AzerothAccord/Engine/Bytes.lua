@@ -1,5 +1,5 @@
--- Engine/Bytes: the small text and number forms of the new sync engine (M27.1, SPEC-29 §8). Lua 5.1. The engine is off: no
--- other part of Accord calls it until M30.
+-- Engine/Bytes: the small text and number forms of the new sync engine (M27.1, SPEC-29 §8). Lua 5.1. On since M31.4; no
+-- other part of Accord called it until M30.
 --
 -- Fingerprints are kept as text in memory and on disk, never as raw bytes: 16 bytes are 22 characters of Base64 without the
 -- padding, and the first 12 characters are the first 9 bytes. The wire and the hashes use the bytes.

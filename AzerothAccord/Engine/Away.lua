@@ -1,5 +1,5 @@
--- Engine/Away: the engine while the player is in an instance, on a flight or in a vehicle (M30.2, SPEC-29 §6.6, SPEC-02 §4.8). Lua 5.1. The
--- engine is off.
+-- Engine/Away: the engine while the player is in an instance, on a flight or in a vehicle (M30.2, SPEC-29 §6.6, SPEC-02 §4.8). Lua 5.1.
+-- On since M31.4.
 --
 -- Nothing of the exchange runs then: no beacon, no line, no question, no answer, nobody's list is looked at. What goes on:
 --   the raid's sets  (`raid` in Engine/Sets.lua) travel FIRST HAND. Who writes one signs its list as always and tells it with the content; who

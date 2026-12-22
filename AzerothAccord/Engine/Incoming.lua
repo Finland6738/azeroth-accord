@@ -1,6 +1,6 @@
 -- Engine/Incoming: the part of Engine/Exchange.lua that reads what comes: lists and their differences, contents, slices of a content,
--- lists in pieces (M29.3, SPEC-29 §9.3, §9.4; a file of its own since M30.1). Everything goes through Engine/Gate.lua. Lua 5.1. The
--- engine is off.
+-- lists in pieces (M29.3, SPEC-29 §9.3, §9.4; a file of its own since M30.1). Everything goes through Engine/Gate.lua. Lua 5.1.
+-- On since M31.4.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 ns.Engine = ns.Engine or {}

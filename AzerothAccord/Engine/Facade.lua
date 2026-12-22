@@ -1,4 +1,4 @@
--- Engine/Facade: today's calls on top of the new sync engine (M30.1, SPEC-29 §6.1). Lua 5.1. The engine is off.
+-- Engine/Facade: today's calls on top of the new sync engine (M30.1, SPEC-29 §6.1). Lua 5.1. On since M31.4.
 --
 -- The modules and the pages ask Net/Store.lua for records: `Records(set)`, `Get(set, id)`, `Put(set, id, fields)`, and hear
 -- STORE_CHANGED(set, id, origin, what). This gives them the same from the engine: a table of records { id, author, rev, time, ...fields }

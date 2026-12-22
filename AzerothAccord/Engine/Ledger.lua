@@ -1,5 +1,5 @@
--- Engine/Ledger: the lists and the revisions of one guild, and which of them are valid (M27.3, SPEC-29 §8.3). Lua 5.1. The
--- engine is off.
+-- Engine/Ledger: the lists and the revisions of one guild, and which of them are valid (M27.3, SPEC-29 §8.3). Lua 5.1.
+-- On since M31.4.
 --
 -- Four rules, the same for all the sets:
 --   1  a seal is CLOSED when a newer seal of the same writer and shelf knows its moment (Seal.Knows);

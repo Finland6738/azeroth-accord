@@ -1,5 +1,5 @@
 -- Engine/Rules: what the modules say about a version that comes (M30.1, SPEC-29 §6.5): the part of Engine/Facade.lua that the engine asks,
--- through Engine/Node.lua. Lua 5.1. The engine is off.
+-- through Engine/Node.lua. Lua 5.1. On since M31.4.
 --
 --   Standing  its right is an officer's, because of what it says        Rule     may it be: yes, no, not known yet
 --   Follows   may it come after the ones before it                      Within   does its author write too often

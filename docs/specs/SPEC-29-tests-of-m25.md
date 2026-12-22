@@ -10,7 +10,7 @@
 
 The tests of the modules (likes, bank, roster, polls and the others) have no row each: they all are *still*, and run on both engines (`AZACCORD_ENGINE=1`). What had to be written again in them is in the next section.
 
-**288 tests in 15 files: 164 still, 99 rewritten, 25 gone.** (The test of the news of `v0.25.0` went with that news at `v0.30.0`.)
+**290 tests in 15 files: 164 still, 99 rewritten, 27 gone.** (The two tests of the signal to M25's clients were added at the change-over, M31.4.) (The test of the news of `v0.25.0` went with that news at `v0.30.0`.)
 
 ## The tests of the modules that were written again (M30.2)
 
@@ -205,6 +205,8 @@ The simulations of a whole guild (50 clients) had been left out of the runs of M
 | protocol 1 and the upgrade (SYN-33, SYN-34, SYN-60…SYN-64) | a v2 message of another version, an unknown type or a wrong shape is dropped on its header and counted | still |  |
 | protocol 1 and the upgrade (SYN-33, SYN-34, SYN-60…SYN-64) | the signal reaches a v1 client as its newer-protocol notice, once per session | rewritten | vouched rows become signed lists |
 | protocol 1 and the upgrade (SYN-33, SYN-34, SYN-60…SYN-64) | a v2 client sends the signal after login, then only after a v1 client is heard, at most every 30 minutes | rewritten | vouched rows become signed lists |
+| protocol 1 and the upgrade (SYN-33, SYN-34, SYN-60…SYN-64) | the new engine's signal tells a client of today's sync of a newer version, and a client of the new engine nothing | gone | written for the change-over (M31.4): it is about M25's clients, and goes with M25 in M31.5 |
+| protocol 1 and the upgrade (SYN-33, SYN-34, SYN-60…SYN-64) | with the new engine on, the signal goes on the prefix of protocol 2 too, and again after a client of today's sync is heard | gone | written for the change-over (M31.4): it is about M25's clients, and goes with M25 in M31.5 |
 | protocol 1 and the upgrade (SYN-33, SYN-34, SYN-60…SYN-64) | makes a copy at the first v2 start before anything changes; never again for the same protocol | rewritten | the old files are only read; the preview comes first |
 | protocol 1 and the upgrade (SYN-33, SYN-34, SYN-60…SYN-64) | says so when the copy cannot be made, and goes on | gone | no copy is made: nothing old is written |
 | protocol 1 and the upgrade (SYN-33, SYN-34, SYN-60…SYN-64) | /accord sync reset resets the sync state only, and computes it again | rewritten | the same command on the new state |

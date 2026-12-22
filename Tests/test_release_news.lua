@@ -31,7 +31,7 @@ local function number(version) return A().Updates.Number(version) end
 describe("the data of the news", function()
 	before_boot(function() Mock.guild.Set{ name = "Accord", myRank = 3 } end)
 
-	it("keeps at most three releases, newest first, one to four pieces each, and says the newest first", function()
+	it("keeps at most three releases, newest first, one to five pieces each, and says the newest first", function()
 		local releases = R().RELEASES
 		truthy(#releases >= 1 and #releases <= R().KEEP, "three releases at most")
 		local last
@@ -40,20 +40,23 @@ describe("the data of the news", function()
 			notNil(n, release.version .. " is a release number")
 			if last then truthy(n < last, "newest first, no release twice") end
 			last = n
-			truthy(#release.items <= R().MAX_ITEMS, release.version .. ": four pieces at most")
+			truthy(#release.items <= R().MAX_ITEMS, release.version .. ": five pieces at most")
 		end
 		eq(R().KEEP, 3)
-		eq(R().MAX_ITEMS, 4)
+		eq(R().MAX_ITEMS, 5, "four until the owner's answer to Q334")
 	end)
 
-	it("has the four pieces of 0.31.0 with the owner's titles, and the pieces of 0.30.0 after them", function()
+	it("has the five pieces of 0.31.0 with the owner's titles, the change-over first, and the pieces of 0.30.0 after them", function()
 		local first, second = R().RELEASES[1], R().RELEASES[2]
 		eq(first.version, "0.31.0")
-		eq(#first.items, 4)
+		eq(#first.items, 5)
 		local en = loadLocale("enUS")
 		local titles = {}
 		for _, item in ipairs(first.items) do titles[#titles + 1] = en[item.title] end
-		deepEq(titles, { "Pages in a menu at the side", "Groups is now Events", "Availability has moved", "Lists in a narrow window" })
+		deepEq(titles, { "Everyone updates, from zero", "Pages in a menu at the side", "Groups is now Events", "Availability has moved",
+			"Lists in a narrow window" })
+		eq(first.items[1].icon, "upload")
+		isNil(first.items[1].open, "members have no page for it: no button")
 		eq(second.version, "0.30.0")
 		eq(#second.items, 4, "the four lines of 0.30.0 are the first pieces of the data")
 	end)

@@ -21,7 +21,7 @@ from mockup_sidemenu import note, in_lang, light, icon_button, count_badge  # no
 
 CARD_W = 640
 LOGO_ALPHA = 0.10        # the opacity of the logo behind the text (SPEC-04 §11.7)
-LOGO_SIZE = 540          # its diameter in points; the card is 640 wide and about 470 tall
+LOGO_SIZE = 540          # its diameter in points; the card is 640 wide and up to about 540 tall
 FEATHER = 0.78           # the logo is whole up to this part of its radius, then fades out to nothing at the edge
 
 def load_news():
@@ -143,7 +143,7 @@ def open_tip(lang, item):
 
 @scene("news-window", f"The news window after an update, over the game: the logo faded behind the text, the news of 0.31.0 on its page, dots and an arrow for the release before")
 def s_window():
-    return light(over_game(news_card(["0.31.0", "0.30.0"], 0, open_tip=(1, open_tip("enUS", ITEMS["0.31.0"][1])), hover_row=1)))
+    return light(over_game(news_card(["0.31.0", "0.30.0"], 0, open_tip=(2, open_tip("enUS", ITEMS["0.31.0"][2])), hover_row=2)))
 
 
 @scene("news-window-page-2", f"The second page: the news of the release before, 0.30.0, that this player skipped")
@@ -168,7 +168,7 @@ def s_accord():
 
 @scene("news-window-german", f"The longest texts: the same page in German; every line fits in at most two lines")
 def s_german():
-    return light(over_game(news_card(["0.31.0", "0.30.0"], 0, lang="deDE", open_tip=(1, open_tip("deDE", ITEMS["0.31.0"][1])), hover_row=1)))
+    return light(over_game(news_card(["0.31.0", "0.30.0"], 0, lang="deDE", open_tip=(2, open_tip("deDE", ITEMS["0.31.0"][2])), hover_row=2)))
 
 
 @scene("news-window-smallest", f"The smallest interface size, 80 %: Russian, the longest words in Cyrillic")

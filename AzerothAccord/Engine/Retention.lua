@@ -1,4 +1,4 @@
--- Engine/Retention: what leaves the disk, and when (M27.4, SPEC-29 §8.6, §8.7). Lua 5.1. The engine is off.
+-- Engine/Retention: what leaves the disk, and when (M27.4, SPEC-29 §8.6, §8.7). Lua 5.1. On since M31.4.
 --
 -- A mark, a name and an end live in the revisions (Engine/Writer.lua). Here is the rest:
 --   content  a revision that its writer lists no more, or that ended, or that goes with somebody who left (host.gone), keeps its content GRACE days, then it goes. Over

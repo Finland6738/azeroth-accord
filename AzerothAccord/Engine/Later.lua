@@ -1,5 +1,5 @@
 -- Engine/Later: the part of Engine/Facade.lua that writes what waits in the saved table `later` (M30.1, SPEC-29 §6.5): the records of the sets
--- with `publishDelay`, `publishEvery` or `settle`, after a pause of their own. Lua 5.1. The engine is off.
+-- with `publishDelay`, `publishEvery` or `settle`, after a pause of their own. Lua 5.1. On since M31.4.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 ns.Engine = ns.Engine or {}

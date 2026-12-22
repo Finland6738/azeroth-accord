@@ -1,5 +1,5 @@
 -- ReleaseNewsWindow: the window of the news of a release (issue #753, SPEC-04 §11, docs/specs/ui-style.md §9.20). Lua 5.1.
--- A Widgets.Dialog, 640 wide, over the game's veil: the name of the addon and the release, "What is new", a cross, up to four
+-- A Widgets.Dialog, 640 wide, over the game's veil: the name of the addon and the release, "What is new", a cross, up to five
 -- pieces of news on a page (an icon, a title, a line and, when the news is about a page of Accord, an icon that opens it)
 -- and, under them, one dot per release and the arrows. The addon's logo is behind the text at 10 % (the texture
 -- logo_news_256, made by tools/make_media.py), clipped by the card and taking no click. Every control is an icon with a
@@ -169,7 +169,7 @@ local function buildRow(card)
 end
 
 local function build()
-	local d = Widgets.Dialog(UIParent, View.NAME, { width = View.WIDTH, height = 470 })
+	local d = Widgets.Dialog(UIParent, View.NAME, { width = View.WIDTH, height = 540 })
 	local card, PAD = d.card, View.PAD
 	-- the logo: a circle behind everything, clipped by the card, that takes no click
 	d.clip = CreateFrame("Frame", nil, card)

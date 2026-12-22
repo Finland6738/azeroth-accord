@@ -1,4 +1,4 @@
--- Engine/Left: what is kept of somebody who left the guild (M30.2, SPEC-29 §8.7, #473). Lua 5.1. The engine is off.
+-- Engine/Left: what is kept of somebody who left the guild (M30.2, SPEC-29 §8.7, #473). Lua 5.1. On since M31.4.
 --
 -- Who left, and since when, is worked out by Store:SweepLeft after each whole roster, as today: never on one partial reading, and not for
 -- a character with another one of its player still here. Its book is here, in the engine's file: left[GUID] = { t = since when, d = true

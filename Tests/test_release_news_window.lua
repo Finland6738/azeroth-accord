@@ -106,7 +106,7 @@ describe("when it opens by itself", function()
 		eq(A().Config:Get("account.seenVersion"), "0.31.0")
 		-- the news stay in the Info page
 		truthy(Shell():OpenView("settings:info"))
-		eq(#A().SettingsView.frame.info.news, 4)
+		eq(#A().SettingsView.frame.info.news, 5)
 	end)
 
 	it("says nothing for the same release, an older one or a version that is not a release", function()
@@ -290,8 +290,9 @@ describe("the window", function()
 		local f = open()
 		eq(f.eyebrow:GetText(), "AZEROTH ACCORD · 0.31.0")
 		eq(f.heading:GetText(), L()["ABOUT_WHATSNEW"])
-		deepEq(titles(f), { "Pages in a menu at the side", "Groups is now Events", "Availability has moved", "Lists in a narrow window" })
-		local row = f.rows[2]
+		deepEq(titles(f), { "Everyone updates, from zero", "Pages in a menu at the side", "Groups is now Events", "Availability has moved",
+			"Lists in a narrow window" })
+		local row = f.rows[3]
 		eq(row.text:GetText(), L()["RN_V0310_EVENTS"])
 		truthy(row.icon:IsShown())
 		local l, r = A().Assets.IconCoords("calendar_month", true)
@@ -344,12 +345,13 @@ describe("the window", function()
 
 	it("opens the page a piece talks about, from an icon with a tooltip that names it, and closes", function()
 		local f = open()
-		local row = f.rows[2]
+		local row = f.rows[3]
+		falsy(f.rows[1].open:IsShown(), "the change-over has no page for a member")
 		truthy(row.open:IsShown())
 		eq(tip(row.open), "Open Events")
-		eq(tip(f.rows[1].open), "Open Settings")
-		eq(tip(f.rows[3].open), "Open Availability")
-		eq(tip(f.rows[4].open), "Open Recipes")
+		eq(tip(f.rows[2].open), "Open Settings")
+		eq(tip(f.rows[4].open), "Open Availability")
+		eq(tip(f.rows[5].open), "Open Recipes")
 		Mock.RunScript(row.open, "OnClick")
 		falsy(shown(), "the window closes")
 		truthy(Shell():IsShown())
@@ -378,7 +380,7 @@ describe("the window", function()
 	it("keeps the card as tall as its tallest page, so that the arrows do not move, and grows for a long line", function()
 		local f = open()
 		local height = f.card:GetHeight()
-		truthy(height >= 80 + 4 * 68 + 20 + 44 + 24, "four pieces fit")
+		truthy(height >= 80 + 5 * 68 + 20 + 44 + 24, "five pieces fit")
 		W():ShowPage(2)
 		eq(f.card:GetHeight(), height)
 		for _, row in ipairs(f.rows) do row.text.GetStringHeight = function() return 3 * 16 end end   -- a line that needs three lines
@@ -388,6 +390,41 @@ describe("the window", function()
 		for _, row in ipairs(f.rows) do
 			if row:IsShown() then truthy(row:GetHeight() >= 3 * 16 + 18, "the row holds its line") end
 		end
+	end)
+
+	it("shows a release of four pieces alone as before the fifth row: no empty row, the card as tall as four", function()
+		updated("0.29.0", "v0.30.0")
+		truthy(U():WhatsNew())
+		local f = frame()
+		falsy(f.rows[5]:IsShown())
+		eq(f.card:GetHeight(), 80 + 4 * 68 + 20 + 44 + 24)
+		falsy(f.rows[4].line:IsShown(), "no line under the last piece")
+	end)
+
+	-- The heights of the client's fonts are not known here: 20 points for a title of 16 and 17 for each line of 13 are a
+	-- guess (1.25 and 1.3 of the size).
+	it("holds five rows of two lines on the smallest screen, 768 points tall, at every interface size", function()
+		local f = open()
+		for _, row in ipairs(f.rows) do
+			row.title.GetStringHeight = function() return 20 end
+			row.text.GetStringHeight = function() return 2 * 17 end
+		end
+		local uw, uh = UIParent:GetWidth(), UIParent:GetHeight()
+		UIParent:SetSize(1024, 768)
+		for _, size in ipairs({ 80, 90, 100, 110, 120, 130 }) do
+			A().Config:Set("account.settings.windowScale", size)
+			W():OpenAll()
+			A().Theme.Rescale()
+			local height = f.card:GetHeight()
+			eq(height, 80 + 5 * (20 + 2 + 34 + 18) + 20 + 44 + 24)
+			truthy(math.abs(f:GetScale() - size / 100) < 0.011, "not made smaller at " .. size .. " %: " .. f:GetScale())
+			truthy(height * f:GetScale() <= 768, size .. " %: " .. height * f:GetScale() .. " points of 768")
+			truthy(f.card:GetWidth() * f:GetScale() <= 1024)
+			local _, _, _, _, y = f.rows[5]:GetPoint(1)
+			truthy(-y + f.rows[5]:GetHeight() + W().FOOT_GAP + W().FOOT + W().PAD <= height, "the fifth row is above the foot")
+		end
+		A().Config:Set("account.settings.windowScale", 100)
+		UIParent:SetSize(uw, uh)
 	end)
 
 	it("follows the interface size, 80 % and 130 %, as a dialog does", function()
@@ -531,9 +568,9 @@ describe("the card of the Info page", function()
 	it("lists the title of each piece of the newest release with its icon, and the release", function()
 		local i = info()
 		eq(i.newsTitle:GetText(), L()["ABOUT_WHATSNEW"])
-		eq(#i.news, 4)
-		eq(i.news[1].label:GetText(), "Pages in a menu at the side")
-		eq(i.news[4].label:GetText(), "Lists in a narrow window")
+		eq(#i.news, 5)
+		eq(i.news[1].label:GetText(), "Everyone updates, from zero")
+		eq(i.news[5].label:GetText(), "Lists in a narrow window")
 		eq(i.newsVersion:GetText(), "Version 0.31.0")
 		for _, row in ipairs(i.news) do falsy(row.label:GetText():find("[%.]$"), "titles, not lines of words") end
 	end)

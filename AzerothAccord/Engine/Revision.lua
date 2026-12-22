@@ -1,4 +1,4 @@
--- Engine/Revision: one version of a record (M27.1, SPEC-29 §8.1). Lua 5.1. The engine is off.
+-- Engine/Revision: one version of a record (M27.1, SPEC-29 §8.1). Lua 5.1. On since M31.4.
 --
 -- A revision never changes. It is a plain table with short names, as it is saved:
 --   s  the set (Engine/Sets.lua)           i  the id of the record

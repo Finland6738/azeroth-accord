@@ -436,7 +436,7 @@ function Side.Command(word)
 	elseif word == "off" then
 		if db and db.run == "on" then return say("side by side: this copy runs the new engine alone (run = \"on\"), not side by side.") end
 		if db then db.run = nil end
-		return say("side by side: off from the next /reload. The days and the trial data stay; /accord measure side forget deletes them.")
+		return say("side by side: off from the next /reload; the new engine then runs alone, as in every copy since v0.31.0. The days and the trial data stay; /accord measure side forget deletes them.")
 	elseif word == "forget" then
 		if Side.On() then return say("side by side: switch it off first (/accord measure side off, then /reload).") end
 		local n = 0

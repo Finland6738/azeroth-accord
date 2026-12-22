@@ -1,6 +1,6 @@
 # 0048. A new sync engine: versions that never change, lists signed by each writer, any member carries (replaces 0046 at the change-over)
 
-- Status: Accepted (design; built in M26–M31)
+- Status: Accepted (built in M26–M31; on in every copy from `v0.31.0`, M31.4, published on the owner's word)
 - Date: 2026-12-13 (the owner chose a new engine in place of more corrections of M25, and signatures for every member's data; and every recommended answer of [SPEC-29 §14](../specs/SPEC-29-sync-engine.md#14-decisions-of-the-owner))
 - Supersedes: [ADR 0046](0046-sync-v2-any-member-transports-vouched-fingerprints.md), from the change-over of [M31.4](../roadmap/M31-engine-changeover.md); until then 0046 and [SPEC-28](../specs/SPEC-28-sync-v2.md) stay valid for the published versions
 - Reverses: [SPEC-28 §10](../specs/SPEC-28-sync-v2.md#10-digital-signatures-out-of-the-first-version) and SYN-06 (signatures closed)
@@ -32,6 +32,7 @@ Signatures were closed in M25 because one check costs 15.2 ms in the real client
 9. **Keys:** one for each computer and account, in plain text in the saved file. Members' keys are made in the game if the measures support it; officers' keys outside the game. A key is revoked by the character itself or by who may confirm it, never by the signature of another key alone. Who may confirm: one officer for a member's key, the Guild Master or two officers for an officer's key.
 10. **Old data are never shown as signed.** M25's files are only read. Amended on 2026-12-15 (owner): the guild starts from zero, and one officer brings over only the handbook, the guild page and the blocked players, as new versions signed by them ([SPEC-29 §11](../specs/SPEC-29-sync-engine.md#11-the-change-over-from-zero)).
 11. **A guild is the number that the game gives it, not its name** (added on 2026-12-20, M31.8, [SPEC-29 §10.2](../specs/SPEC-29-sync-engine.md#102-the-guild)). It is in the signed text in place of the name, so a guild that changes name signs nothing again. Not chosen: a statement signed by the Guild Master, "this guild was K until now", which everybody would have to trust also after weeks away, and which needs a Guild Master with a known key. It rests on every member reading the same number, to be looked at in the game before the change-over.
+12. **On for everybody on one day** (added on 2026-12-21, M31.4, [SPEC-29 §11.5](../specs/SPEC-29-sync-engine.md#115-the-change-over-and-the-way-back)). From `v0.31.0` the engine runs in every copy; only a vault file written by a newer Accord keeps it off. The clients of M25 never hear its prefixes, so a client of the new engine sends on M25's prefix only the header `3|UPGRADE|`, which M25 refuses as *newer* and so shows the notice of a newer version that it already has, as M25 did for protocol 1. Not chosen: a switch for each guild or player (two engines for weeks, decision 4 of SPEC-29 §14, and [ADR 0031](0031-no-player-switches-for-features-and-sharing.md)).
 
 The rules are in [SPEC-29](../specs/SPEC-29-sync-engine.md). Point 3 becomes final with the measures of M26.6.
 

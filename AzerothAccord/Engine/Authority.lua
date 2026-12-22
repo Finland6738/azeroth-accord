@@ -1,5 +1,5 @@
 -- Engine/Authority: which key speaks for which character, and who has the right to write (M28.4, M28.5, SPEC-29 §10.3, §10.4).
--- Lua 5.1. The engine is off.
+-- Lua 5.1. On since M31.4.
 --
 -- Two things are certain, and both come from the game's server: who is sending a message now, and who is in the guild with
 -- which rank now. Everything here is one step away from them:

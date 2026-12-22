@@ -1,5 +1,5 @@
--- Engine/Node: the parts of the new sync engine put together for one guild (M29.2, SPEC-29 §6). Lua 5.1. The engine is off: the
--- addon makes no node until M30.
+-- Engine/Node: the parts of the new sync engine put together for one guild (M29.2, SPEC-29 §6). Lua 5.1. On since M31.4; the
+-- addon made no node until M30.
 --
 -- It only connects: who tells whom, and when. Every rule is in the parts. Heavy work goes through host.job, a job of the
 -- executor; nothing here reads the game.

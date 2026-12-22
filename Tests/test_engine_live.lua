@@ -423,12 +423,49 @@ describe("the engine in whole addons", function()
 		eq((b:addon().Store:Get("recipes", a:guid() .. ":171") or {}).n, 300)
 	end)
 
-	it("without the switch nothing starts and no table is made", function()
+	it("in a test without the switch nothing starts and no table is made", function()
 		eq(AzerothAccord.Engine.Live.Mode(), nil)
 		isNil(AzerothAccord.Engine.Live.Facade())
 		isNil(AzerothAccordVaultDB)
-		AzerothAccordVaultDB = { format = 1, run = "on" }
-		AzerothAccord.Config.DEV = false
-		eq(AzerothAccord.Engine.Live.Mode(), nil, "never in a package")
+	end)
+
+	-- M31.4: on for everybody. Tests/lib/harness.lua switches Live.AUTO off, as it was before the change-over.
+	it("on for everybody since M31.4, in a package too; side by side only in a development copy; off with a newer file", function()
+		local Live, Config = AzerothAccord.Engine.Live, AzerothAccord.Config
+		Live.AUTO = true
+		eq(Live.Mode(), "on", "no file yet")
+		Config.DEV = false
+		eq(Live.Mode(), "on", "a package")
+		AzerothAccordVaultDB = { format = 1, run = "side" }
+		eq(Live.Mode(), "on", "a package is never side by side")
+		Config.DEV = true
+		eq(Live.Mode(), "side")
+		AzerothAccordVaultDB.run = nil
+		eq(Live.Mode(), "on")
+		AzerothAccordVaultDB = { format = AzerothAccord.Engine.Vault.FORMAT + 1 }
+		eq(Live.Mode(), nil, "a file of a newer Accord is not read, and not written")
+		Live.AUTO = false
+	end)
+
+	-- After #799: a value that the client hides is never compared or used as a name (the engine's own addon-message handler).
+	it("an addon message with a hidden prefix, text, channel or sender is dropped before anything looks at it", function()
+		local sim = guild(2, { 1 })
+		sim:advance(180)
+		local a, b = sim:client(1), sim:client(2)
+		local s = state(a)
+		local got, receive = 0, s.node.Receive
+		s.node.Receive = function(self, ...) got = got + 1 return receive(self, ...) end
+		local prefix = a:addon().Engine.Wire.PREFIX.data
+		local old = a.E.issecretvalue
+		for _, hidden in ipairs({ "prefix", "text", "dist", "sender", "none" }) do
+			local args = { prefix = prefix, text = "x", dist = "GUILD", sender = b:fullName() }
+			a.E.issecretvalue = function(v) return hidden ~= "none" and v == args[hidden] end
+			local before = got
+			s.frame:GetScript("OnEvent")(s.frame, "CHAT_MSG_ADDON", args.prefix, args.text, args.dist, args.sender)
+			eq(got - before, hidden == "none" and 1 or 0, hidden)
+		end
+		a.E.issecretvalue = old
+		s.node.Receive = receive
+		eq(#a.Mock.errors, 0)
 	end)
 end)

@@ -309,7 +309,7 @@ describe("the line of the new engine at the foot of a page (UI/RecordState.lua)"
 		eq(n.n, 1)
 	end)
 
-	it("says nothing, and has no frame, when the engine is off (every published version)", function()
+	it("says nothing, and has no frame, when the engine is off (a newer file, or a test that does not start it)", function()
 		T.boot(guild(3))
 		Mock.Slash("/accord handbook")
 		isNil(content().states)

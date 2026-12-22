@@ -1,6 +1,6 @@
 # Two versions of the same thing
 
-> **Not active yet.** This page describes what Accord will show with its new way of keeping the guild in sync. It is switched off in every version you can download. It will be switched on for the whole guild together, in `v0.31.0`. Until then nothing on this page appears in the game, and nothing has been checked in the real game.
+> **From `v0.31.0`.** This page describes what Accord shows with its new way of keeping the guild in sync, on for the whole guild together from `v0.31.0` ([[Bringing the old data over|Bringing-Over]]). Nothing here has been checked in the real game yet.
 
 Two officers open the same handbook page and both press **Save**. Today the later one wins and the other text is gone for everybody but its writer. With the new sync **both texts stay**, and an officer chooses.
 

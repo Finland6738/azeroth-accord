@@ -1,4 +1,4 @@
--- Engine/Gate: the only way in (M28.6, SPEC-29 §6.1, §10.6). Lua 5.1. The engine is off.
+-- Engine/Gate: the only way in (M28.6, SPEC-29 §6.1, §10.6). Lua 5.1. On since M31.4.
 --
 -- Everything that another client sent passes here, in this order, the cheap questions first:
 --   shape -> is it needed? -> signature -> key -> list -> right -> ledger

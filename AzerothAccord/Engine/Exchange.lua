@@ -1,4 +1,4 @@
--- Engine/Exchange: asking, answering, resuming (M29.3, SPEC-29 §9.3, §9.4). Lua 5.1. The engine is off.
+-- Engine/Exchange: asking, answering, resuming (M29.3, SPEC-29 §9.3, §9.4). Lua 5.1. On since M31.4.
 --
 -- The state of a transfer is only "what the lists name, less what is here". So a transfer cut at any moment, by a lost packet, a
 -- /reload or a provider that left, goes on by itself: the next question names only the rest. No acknowledgement, no chosen

@@ -1,4 +1,4 @@
--- Engine/Roster: one picture of the members for the whole engine (M28.2, SPEC-29 §6.1, §10.2). Lua 5.1. The engine is off.
+-- Engine/Roster: one picture of the members for the whole engine (M28.2, SPEC-29 §6.1, §10.2). Lua 5.1. On since M31.4.
 --
 -- A picture has a number and never changes. It is built in slices by a job, never by whoever reads it: a reader gets the last
 -- one. Five different readings of the roster were a cause of M25's defects.

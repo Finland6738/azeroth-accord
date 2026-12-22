@@ -383,9 +383,11 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 
 **After the guild that changes its name (M31.8, 2026-12-20): 11,916**, with `Engine/` at 8,605 (longest file 567): 84 lines are left. What moves the modules' own tables to the new name is in `Data/GuildKey.lua`, outside the count.
 
-**The limit since 2026-12-15: 12,000 lines, with everything counted.** The owner's decision is to raise it; the number was chosen by the session that asked. The limits of time per frame, memory and traffic (§5.3) are not raised: more lines are more to read, not more work in a frame.
-
 **After the notes of the shared blacklist (M33.1, 2026-12-21): 12 lines more**, 1 in `Engine/Sets.lua` and 11 in `Store.SETS`: 11,937 on what `main` had that day, **11,942 with M31.4**, so 58 are left. The module is `Data/GuildBlacklist.lua`, outside the count.
+
+**After the change-over (M31.4, 2026-12-21): 11,942**, with `Engine/` at 8,610 (longest file 567), `Net/Codec.lua` at 201 and the table `Store.SETS` at 510: 58 lines are left. Between M31.8 and M31.4 other steps added 21 lines (19 to `Store.SETS`, 2 to `Engine/`), the 12 of M33.1 among them; M31.4 adds 3 to `Engine/Live.lua` (on for everybody, and the hidden values of the game never compared in its handler of addon messages) and 2 to `Net/Codec.lua` (the signal of §11.5, step 3). The signal itself is sent by `Net/Upgrade.lua`, outside the count, and goes with M25 in M31.5.
+
+**The limit since 2026-12-15: 12,000 lines, with everything counted.** The owner's decision is to raise it; the number was chosen by the session that asked. The limits of time per frame, memory and traffic (§5.3) are not raised: more lines are more to read, not more work in a frame.
 
 | What is counted (`wc -l`, at `cf2c0a06`, M30.5) | Lines |
 |---|---:|
@@ -399,6 +401,8 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 **After the records of the guild events (M32.2, 2026-12-21): 12 lines more**, 1 in `Engine/Sets.lua` and 11 in `Store.SETS`: **11,954 with M31.4**, so 46 are left. The module is `Data/GuildEvents.lua`, outside the count.
 
 **After the officers' register of the guild events (M32.8, 2026-12-21): 6 lines more**, 1 in `Engine/Sets.lua` and 5 in `Store.SETS`: **11,960 with M31.4**, so 40 are left. The module is `Data/GuildEventLog.lua`, outside the count.
+
+**On `main` with M31.4 (2026-12-22): 11,961**, with `Engine/` at 8,612 (longest file 567), `Net/Codec.lua` at 201 and the table `Store.SETS` at 527 (`Net/Store.lua` lines 357 to 884): 39 lines are left. The one line more than the sum above came with the steps merged on `main` meanwhile.
 
 **Like with like, the new engine is larger than today's sync.** The 8,992 lines of M25 have `Transport`, `Codec`, `Executor` and the whole `Store` in them, and no signatures. Against them stand these 11,360, or 10,640 without the signatures: about a quarter and a fifth more. The earlier counts of this section (6,503, 7,961, 8,443, 8,532) left `Transport`, `Codec`, `Executor`, `Store.SETS` and, by mistake, `Field25519` out, and so compared a part with the whole. The first goal, 6,500 lines, is missed whichever way it is counted. What M31.5 leaves of `Net/Store.lua` besides the table is the door of the facade; that step counts it too.
 
@@ -1197,6 +1201,14 @@ flowchart LR
 | What is lost going back | everything written with the new engine. It cannot be turned into M25 records of *others*: M25 would refuse them. Own records can be written again |
 
 So the change-over is the one step with a price, and it needs the owner's word given for that step alone.
+
+**The change-over, as built (M31.4, built 2026-12-21, on `main` since 2026-12-22 in the owner's final run to `v1.0.0`, without a release of its own; not tried in the game).**
+
+- **On in every copy.** `Live.Mode()` is `"on"` in a package and in a development copy alike (`Live.AUTO`); `"side"` only in a development copy whose vault says so; nil only when the vault file was written by a newer Accord (`Vault.DB` says *newer*), which is then neither read nor written. The development switch `run = "on"` matters no more; the offline tests switch `Live.AUTO` off and start the engine with it, as before (`Tests/lib/harness.lua`), so that the tests of M25 go on testing it until M31.5.
+- **The notice to M25's clients** (step 3). Once 20 to 60 seconds after the guild is known, and again after a message of M25's sync was heard (at most once in 30 minutes), a client of the new engine sends on GUILD, on M25's prefix (`AzAccord2`), the header `3|UPGRADE|` and nothing else (`Codec.ENGINE_TEXT`, sent by `Net/Upgrade.lua` beside the signal to protocol 1). A client of `v0.25.0` to `v0.30.x` refuses it as *newer* and shows its notice *A newer version of Azeroth Accord is used in your guild*, once for its own version. A client of the new engine refuses it as *engine* and is told nothing. The messages that M25's prefix still carries between two players (§9.3) keep protocol 2.
+- **Nothing is written in the old files**, as in §11.1: going back finds them as they were on the day. The vault file stays when going back: `v0.30.0` lists it among its saved variables and never opens it.
+- The checklist of the day, the gates in order and the way back: [docs/checklists/M31.md](../checklists/M31.md).
+- **The side by side was not run for seven days** (§12.5, rule 5). On 2026-12-20 its report showed 5 *really different* records at 20:49, all *the new engine is behind* (`secwatch` 2, `coplay` 1, `gstats` 1, `timeline` 1), back to 0 at 23:25. The owner chose not to look into them; it is written here as the owner's choice, against rule 5.
 
 **Side by side, as built (M31.3).** `AzerothAccordVaultDB.run = "side"`, in a development copy only; `/accord measure side on | off` writes it, and it counts from the next `/reload`. `Data/SideBySide.lua` and the [checklist](../checklists/M31-side-by-side.md).
 

@@ -1,4 +1,4 @@
--- Engine/Seal: the signed list of a writer's valid revisions on one shelf (M27.2, SPEC-29 §8.2). Lua 5.1. The engine is off.
+-- Engine/Seal: the signed list of a writer's valid revisions on one shelf (M27.2, SPEC-29 §8.2). Lua 5.1. On since M31.4.
 --
 -- THE LIST. One entry of 31 bytes for each revision: set (1), tag of the record (4), leaf (16), stamp (5), session (3), last
 -- day (2, 0 = none). The entries are in pages: an entry goes to the page that the first two bytes of its leaf say, and a page

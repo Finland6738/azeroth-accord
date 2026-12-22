@@ -1,6 +1,6 @@
--- Engine/Live: the new sync engine in the real client (M30.1, SPEC-29 §6). Lua 5.1. OFF: it starts only in a development copy
--- (Config.DEV, which no package has) whose vault file says so: AzerothAccordVaultDB.run = "on". The change-over for everybody is
--- M31.4, and needs the owner's word. With "side" (M31.3, SPEC-29 §11.5) it runs beside today's sync, which decides everything: it tells the
+-- Engine/Live: the new sync engine in the real client (M30.1, SPEC-29 §6). Lua 5.1. ON for everybody since M31.4 (Live.AUTO; the tests
+-- switch it off and turn it on with AzerothAccordVaultDB.run = "on"). Only a vault file written by a newer Accord keeps it off.
+-- In a development copy (Config.DEV) "side" (M31.3, SPEC-29 §11.5) runs it beside today's sync, which decides everything: it tells the
 -- modules nothing and answers nobody but Data/SideBySide.lua, and its data of the guild are in a table of their own.
 --
 -- It gives the engine's parts what they ask of the game (Core/Compat.lua) and of the modules (Store.SETS), and gives the modules
@@ -92,11 +92,13 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The real client
 ---------------------------------------------------------------------------------------------------------------------
--- "on" or "side" in a development copy whose file says so, else nil.
+-- "on"; "side" in a development copy whose file says so; nil when the file is a newer Accord's, or in a test that did not ask for it.
+Live.AUTO = true
 function Live.Mode()
-	if not (ns.Config and ns.Config.DEV) then return nil end
-	local db = Eng.Vault.DB(false)
-	return db and (db.run == "on" or db.run == "side") and db.run or nil
+	local db, why = Eng.Vault.DB(false)
+	if why == "newer" then return nil end
+	if db and ns.Config and ns.Config.DEV and (db.run == "on" or db.run == "side") then return db.run end
+	return Live.AUTO and "on" or nil
 end
 local function bus() return not state.side and ns.Bus or nil end
 -- The guild's key for the file and the signatures: side by side it is another one, so that nothing of the trial is ever good for the guild.
@@ -452,6 +454,7 @@ function Live.Start()
 	frame:SetScript("OnEvent", function(_, event, prefix, text, dist, sender)
 		if demo() and event ~= "PLAYER_LOGOUT" then return end
 		if event == "CHAT_MSG_ADDON" then
+			if C.IsSecret(prefix) or C.IsSecret(text) or C.IsSecret(dist) or C.IsSecret(sender) then return end   -- a hidden value is never compared
 			if prefix ~= Eng.Wire.PREFIX.control and prefix ~= Eng.Wire.PREFIX.data then return end
 			if dist == "OFFICER" and not state.side and not ns.Officer.ChannelProven() then C:SetFeature("officerAddonChannel", "available", "an OFFICER message arrived") end   -- the own one too
 			sender = Live.Plain(sender)

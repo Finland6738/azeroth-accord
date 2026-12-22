@@ -3,8 +3,8 @@
 -- (Data/Updates.lua). Nothing runs here: the file is read at login with the locale tables, and that is all.
 --
 -- * RELEASES, newest first: { version = "X.Y.Z", items = { { icon, title, text, open?, name? }, ... } }. A release has one to
---   four pieces; an entry with none says that the release has nothing to tell a player (tools/release_notes.py is
---   satisfied and no window opens). `title` and `text` are locale keys, RN_V<version without dots>_<ID>_T and
+--   five pieces (four before SPEC-10 Q334); an entry with none says that the release has nothing to tell a player
+--   (tools/release_notes.py is satisfied and no window opens). `title` and `text` are locale keys, RN_V<version without dots>_<ID>_T and
 --   RN_V<...>_<ID>, written in all nine tables in the same pull request. A title is at most 34 characters in English (38 in
 --   the other languages), a line at most 100 (135): the window shows a line in two lines at most. `icon` is the icon of what
 --   the news talk about (docs/specs/ui-icons.md, never a new one). `open` is the key of a page ("view" or "view:page"), `name`
@@ -27,14 +27,15 @@ if ns.addon then ns.addon.ReleaseNews = ReleaseNews end   -- also reachable from
 local ipairs = ipairs
 
 ReleaseNews.KEEP = 3        -- releases kept in the data
-ReleaseNews.MAX_ITEMS = 4   -- pieces of news on a page
+ReleaseNews.MAX_ITEMS = 5   -- pieces of news on a page
 ReleaseNews.MAX_TITLE, ReleaseNews.MAX_TEXT = 34, 100               -- English (SPEC-04 §11.2)
 ReleaseNews.MAX_TITLE_OTHER, ReleaseNews.MAX_TEXT_OTHER = 38, 135   -- the other eight languages
 
--- locale-key: RN_V0310_MENU_T RN_V0310_MENU RN_V0310_EVENTS_T RN_V0310_EVENTS RN_V0310_AVAIL_T RN_V0310_AVAIL RN_V0310_NARROW_T RN_V0310_NARROW
+-- locale-key: RN_V0310_ENGINE_T RN_V0310_ENGINE RN_V0310_MENU_T RN_V0310_MENU RN_V0310_EVENTS_T RN_V0310_EVENTS RN_V0310_AVAIL_T RN_V0310_AVAIL RN_V0310_NARROW_T RN_V0310_NARROW
 -- locale-key: RN_V0300_DOT_T RN_V0300_DOT RN_V0300_INPUT_T RN_V0300_INPUT RN_V0300_ENGINE_T RN_V0300_ENGINE RN_V0300_NEXT_T RN_V0300_NEXT
 ReleaseNews.RELEASES = {
 	{ version = "0.31.0", items = {
+		{ icon = "upload", title = "RN_V0310_ENGINE_T", text = "RN_V0310_ENGINE" },
 		{ icon = "tune", title = "RN_V0310_MENU_T", text = "RN_V0310_MENU", open = "settings:settings", name = "NAV_SETTINGS" },
 		{ icon = "calendar_month", title = "RN_V0310_EVENTS_T", text = "RN_V0310_EVENTS", open = "groups", name = "NAV_GROUPS" },
 		{ icon = "schedule", title = "RN_V0310_AVAIL_T", text = "RN_V0310_AVAIL", open = "availability", name = "VIEW_AVAILABILITY" },

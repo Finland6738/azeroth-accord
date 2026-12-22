@@ -1,4 +1,4 @@
--- Engine/Revoke: a key of one's own character is taken back (M30.4, SPEC-29 §10.3). Lua 5.1. The engine is off.
+-- Engine/Revoke: a key of one's own character is taken back (M30.4, SPEC-29 §10.3). Lua 5.1. On since M31.4.
 --
 -- It begins with the player, who sees a key on their own character that is not theirs, or knows that somebody has a copy of their file, and
 -- says until when it was still good. From there:

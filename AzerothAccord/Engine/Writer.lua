@@ -1,4 +1,4 @@
--- Engine/Writer: what this computer writes and signs (M27.3, SPEC-29 §8.1-§8.4). Lua 5.1. The engine is off.
+-- Engine/Writer: what this computer writes and signs (M27.3, SPEC-29 §8.1-§8.4). Lua 5.1. On since M31.4.
 --
 --   Write     makes a revision that names the ones it replaces; it is valid here at once, before it is signed
 --   Seal      signs one list for all the changes of a shelf (some seconds later: M30 sets the moment)

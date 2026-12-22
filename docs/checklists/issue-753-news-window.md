@@ -18,7 +18,7 @@ The previews of the manual: [the window](../specs/mockups/previews/news-window.w
 
 | | Do | Look at |
 |---|---|---|
-| 1 | `/accord about` | the second card is **What is new**: *Version 0.31.0* at its right and a **megaphone** icon; under the title, four rows, each with its icon and the **title** of a piece (*Pages in a menu at the side*, *Groups is now Events*, *Availability has moved*, *Lists in a narrow window*); no long lines of words |
+| 1 | `/accord about` | the second card is **What is new**: *Version 0.31.0* at its right and a **megaphone** icon; under the title, five rows, each with its icon and the **title** of a piece (*Everyone updates, from zero*, *Pages in a menu at the side*, *Groups is now Events*, *Availability has moved*, *Lists in a narrow window*); no long lines of words |
 | 2 | Point at the megaphone | a tooltip *Show what is new* |
 | 3 | Point at a row | a light wash under it |
 | 4 | Click the megaphone | the **news window** opens over the game: the game goes dark, a card in the middle with the logo of the addon **faint behind the text**, and `AZEROTH ACCORD · 0.31.0`, *What is new*, a cross at the right |
@@ -31,11 +31,11 @@ Open it as in part 1.
 
 | | Do | Look at |
 |---|---|---|
-| 1 | Look at the card | four rows, each with a round badge with the icon in orange, the title in bold, a line of words in two lines at most, and at the right a small icon *open in new*; a hair line between rows; nothing cut at the edges, nothing over the cross |
+| 1 | Look at the card | five rows, each with a round badge with the icon in orange, the title in bold, a line of words in two lines at most, and at the right a small icon *open in new* (the first row, *Everyone updates, from zero*, has none); a hair line between rows; nothing cut at the edges, nothing over the cross |
 | 2 | Look at the logo | a circle behind the text, whole in the middle and **fading to nothing at its edge**, with **no square edge** and nothing outside the card; the words are easy to read over the brightest and the darkest part of it, the orange ones too |
 | 3 | Look at the foot | two **dots** at the left (the first orange and larger), a faint arrow back and a round arrow on at the right |
-| 4 | Point at each icon in turn | the cross: *Close*; the arrow on: *Next*; each row's icon: *Open Settings*, *Open Events*, *Open Availability*, *Open Recipes* |
-| 5 | Press the arrow on | the second page, **0.30.0**: *A dot in the Addon column*, *Controller or mouse*, *The new sync engine*, *One day, all together*; the second dot is orange; the arrow back is now round and strong; the arrow on is gone and a **round orange button with a check** (*Done*) is in its place; the card did not change size |
+| 4 | Point at each icon in turn | the cross: *Close*; the arrow on: *Next*; each row's icon, from the second: *Open Settings*, *Open Events*, *Open Availability*, *Open Recipes* |
+| 5 | Press the arrow on | the second page, **0.30.0**: *A dot in the Addon column*, *Controller or mouse*, *The new sync engine*, *One day, all together*; the second dot is orange; the arrow back is now round and strong; the arrow on is gone and a **round orange button with a check** (*Done*) is in its place; the card did not change size: this page has four rows, so there is the room of one above the arrows |
 | 6 | The first two rows of this page | they have the *open* icon (the Roster); the other two have none |
 | 7 | Press the arrow back | the first page |
 | 8 | On the second page press the check | the window closes |

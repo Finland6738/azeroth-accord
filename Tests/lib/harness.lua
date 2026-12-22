@@ -212,6 +212,9 @@ function H.boot(opts)
 	-- the move to sync protocol 2 (M25.5): no signal on the old prefix and no copy at the first start, which would change
 	-- what the tests count; the simulator switches it on (Sim.new option `upgrade`), Tests/test_sync_v2.lua by hand
 	if addonObject and addonObject.Upgrade then addonObject.Upgrade.AUTO = H.autoUpgrade == true end
+	-- The new sync engine is on for everybody since M31.4: in the tests it starts only where a vault file says run = "on" (or "side"),
+	-- as before the change-over, so that the tests of today's sync go on testing it (it goes in M31.5).
+	if addonObject and addonObject.Engine and addonObject.Engine.Live then addonObject.Engine.Live.AUTO = false end
 	-- Likewise Data/Accounts.lua publishes the character's own record by itself after login (Sim.new option `accounts`).
 	if addonObject and addonObject.Accounts then addonObject.Accounts.AUTO = H.autoAccounts == true end
 	if addonObject and addonObject.Contacts then addonObject.Contacts.AUTO = H.autoContacts == true end

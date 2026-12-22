@@ -1,5 +1,5 @@
 -- Engine/Sets: the data sets of the new sync engine (M27.1), one line for each row of docs/specs/SPEC-29-data-sets.md, which
--- says why; tools/check_data_sets.py compares the two. Lua 5.1. The engine is off.
+-- says why; tools/check_data_sets.py compares the two. Lua 5.1. On since M31.4.
 --
 --   code      the number of the set on the wire and in the signed lists. Never reused and never changed, and a line is never taken out
 --   max       the largest record, as Config.EstimateSize counts it

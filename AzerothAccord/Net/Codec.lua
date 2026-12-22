@@ -31,6 +31,7 @@ Codec.PREFIX = "AzAccord2"    -- 9 bytes; the client takes up to 16 (SPEC-28 SYN
 Codec.V1_PREFIX = "AzAccord"  -- the prefix of protocol 1: heard header-only, written only with UPGRADE_TEXT
 Codec.V1_PROTO = 1
 Codec.UPGRADE_TEXT = Codec.PROTO .. "|UPGRADE|"   -- header only, no data (SYN-34)
+Codec.ENGINE_TEXT = "3|UPGRADE|"   -- the same from the new engine to today's clients on PREFIX (M31.4): they refuse it as "newer", this one as "engine"
 -- The older versions whose body is written as PROTO's: a message of one of them saved at logout can go out under PROTO's
 -- header (Net/Transport.lua, #673). A protocol change that alters the body leaves the version before it out.
 Codec.SAME_BODY = { [1] = true }
@@ -149,6 +150,7 @@ function Codec:Decode(text)
 	if type(text) ~= "string" or text == "" or #text > Codec.MAX_TEXT then return reject("size", size) end
 	local version, t, body = Codec.Header(text)
 	if not version then return reject(t, size) end
+	if text == Codec.ENGINE_TEXT then return reject("engine", size) end
 	if version < Codec.PROTO then return reject("version", size) end   -- protocol 1 on the new prefix: never read (SYN-60)
 	if version > Codec.PROTO then
 		Codec.newerSeen = true

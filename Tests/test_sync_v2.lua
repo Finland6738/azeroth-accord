@@ -589,6 +589,48 @@ describe("protocol 1 and the upgrade (SYN-33, SYN-34, SYN-60…SYN-64)", functio
 		eq(#Mock.chat.SentWithPrefix(Codec().V1_PREFIX), 2, "nobody new heard: no more")
 	end)
 
+	-- M31.4 (SPEC-29 §11.5, step 3): the clients of today's sync never hear the new engine's prefixes, so the new version tells them
+	-- on theirs, with a header that they refuse as "newer"; a client of the new version refuses it as "engine" and is told nothing.
+	it("the new engine's signal tells a client of today's sync of a newer version, and a client of the new engine nothing", function()
+		local seen = {}
+		A().Bus:On("PROTOCOL_NEWER", function(dist) seen[#seen + 1] = dist end)
+		Mock.chat.Receive(Codec().PREFIX, Codec().ENGINE_TEXT, "GUILD", "Bob")
+		eq(#seen, 0, "the new version is told nothing")
+		eq(Tr():Stats().rxReasons.engine, 1)
+		eq(Tr():Stats().rxNewer, 0)
+		local text = Codec().ENGINE_TEXT
+		Codec().ENGINE_TEXT = nil   -- a client of v0.30.0 does not know it
+		Mock.chat.Receive(Codec().PREFIX, text, "GUILD", "Ann")
+		Codec().ENGINE_TEXT = text
+		deepEq(seen, { "GUILD" }, "today's client gets the notice of a newer version that it already has")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("with the new engine on, the signal goes on the prefix of protocol 2 too, and again after a client of today's sync is heard", function()
+		local on = true   -- Live.Mode() == "on" (the engine itself is not started: this is today's transport)
+		Up().EngineOn = function() return on end
+		Up().AUTO = true
+		Up():Start()
+		Mock.Advance(Up().SIGNAL_DELAY[2] + 2)
+		local function engine()
+			local n = 0
+			for _, e in ipairs(Mock.chat.SentWithPrefix(Codec().PREFIX)) do if e.message == "3|UPGRADE|" then n = n + 1 eq(e.chatType, "GUILD") end end
+			return n
+		end
+		eq(engine(), 1)
+		eq(#Mock.chat.SentWithPrefix(Codec().V1_PREFIX), 1, "the clients of protocol 1 still get theirs")
+		arrive("HELLO", { s = "" }, "Ann", "GUILD")   -- Ann runs today's sync
+		Mock.Advance(120)
+		eq(engine(), 1, "not within 30 minutes")
+		Mock.Advance(Up().SIGNAL_EVERY)
+		eq(engine(), 2, "then once more for the client of today's sync")
+		on = false
+		Mock.Advance(Up().SIGNAL_EVERY * 2)
+		arrive("HELLO", { s = "" }, "Ann", "GUILD")
+		Mock.Advance(Up().SIGNAL_EVERY * 2)
+		eq(engine(), 2, "with the engine off, no signal of the engine")
+	end)
+
 	it("makes a copy at the first v2 start before anything changes; never again for the same protocol", function()
 		carry("Bob", "contacts", { contact(BOB) })
 		local db = A().Config.db.account

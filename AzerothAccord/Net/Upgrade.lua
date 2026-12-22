@@ -45,17 +45,22 @@ local function inDemo() return ns.Demo ~= nil and ns.Demo:IsActive() end
 local function say(text) if ns.addon and ns.addon.Print then ns.addon:Print(text) end end
 
 local state = { lastSignal = nil, timer = nil, started = false, noticeTimer = nil, noticed = 0,
-	stats = { signals = 0, v1Heard = 0, resets = 0, notices = 0 } }
+	stats = { signals = 0, v1Heard = 0, oldHeard = 0, resets = 0, notices = 0 } }
 Upgrade.state = state
 
 ---------------------------------------------------------------------------------------------------------------------
 -- The signal on the prefix of protocol 1 (SYN-34)
 ---------------------------------------------------------------------------------------------------------------------
+-- The new sync engine runs here (M31.4): today's clients of protocol 2 get the signal too, Codec.ENGINE_TEXT on the prefix of
+-- protocol 2, which they refuse as "newer" and so show the notice of a newer version that they already have (SPEC-29 §11.5, step 3).
+function Upgrade.EngineOn() return ns.Engine ~= nil and ns.Engine.Live ~= nil and ns.Engine.Live.Mode() == "on" end
+
 -- Queues the signal now. Returns true when it was queued.
 function Upgrade:Signal()
 	if inDemo() or not (ns.GuildKey and ns.GuildKey:Current()) then return false end
 	local C, T = ns.Codec, ns.Transport
 	if not (C and T and T.SendSignal) then return false end
+	if Upgrade.EngineOn() then T:SendSignal("GUILD", C.ENGINE_TEXT, C.PREFIX, { key = "ENGINE" }) end   -- M31.4: to the clients of today's sync
 	if not T:SendSignal("GUILD", C.UPGRADE_TEXT, C.V1_PREFIX, { key = "UPGRADE" }) then return false end
 	state.lastSignal = now()
 	state.stats.signals = state.stats.signals + 1
@@ -74,10 +79,10 @@ local function schedule(wait)
 	end)
 end
 
--- A client of protocol 1 was heard (Transport's PROTOCOL_V1_HEARD): it gets the signal, at most once per SIGNAL_EVERY.
-function Upgrade:OnV1Heard()
-	state.stats.v1Heard = state.stats.v1Heard + 1
-	Upgrade:ScheduleOldNotice()
+-- A client of protocol 1 was heard (Transport's PROTOCOL_V1_HEARD), or, with the new engine on, a message of today's sync: it gets
+-- the signal, at most once per SIGNAL_EVERY.
+function Upgrade:OnV1Heard(old)
+	if old then state.stats.oldHeard = state.stats.oldHeard + 1 else state.stats.v1Heard = state.stats.v1Heard + 1 Upgrade:ScheduleOldNotice() end
 	if not Upgrade.AUTO then return end
 	local last = state.lastSignal
 	if last and now() - last < Upgrade.SIGNAL_EVERY then
@@ -254,8 +259,8 @@ function Upgrade:DebugLines()
 	end
 	local v1 = ns.Transport and ns.Transport.V1Peers and #ns.Transport:V1Peers() or 0
 	return {
-		("Upgrade (SPEC-28 §9): protocol %s; v1 clients heard now %d (%d time(s) this session); signals sent %d%s; copy at the first v2 start: %s; resets %d; officers' notices %d"):format(
-			tostring(ns.Codec and ns.Codec.PROTO), v1, state.stats.v1Heard, state.stats.signals,
+		("Upgrade (SPEC-28 §9): protocol %s; v1 clients heard now %d (%d time(s) this session); messages of today's sync heard %d; signals sent %d%s; copy at the first v2 start: %s; resets %d; officers' notices %d"):format(
+			tostring(ns.Codec and ns.Codec.PROTO), v1, state.stats.v1Heard, state.stats.oldHeard, state.stats.signals,
 			state.lastSignal and (", the last %d s ago"):format(now() - state.lastSignal) or "", copyText, state.stats.resets,
 			state.stats.notices),
 	}
@@ -266,6 +271,10 @@ if ns.addon then
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Upgrade", function() return Upgrade:DebugLines() end) end
 	if ns.Bus then
 		ns.Bus:On("PROTOCOL_V1_HEARD", function() Upgrade:OnV1Heard() end)
+		ns.Bus:On("NET_MESSAGE", function(msg)   -- a client of today's sync, while the new engine runs here (M31.4)
+			local T = ns.Transport
+			if type(msg) == "table" and T and T.OLD_SYNC and T.OLD_SYNC[msg.t] and Upgrade.EngineOn() then Upgrade:OnV1Heard(true) end
+		end)
 		ns.Bus:On("GUILD_CHANGED", function(key) Upgrade:OnGuildChanged(key) end)
 	end
 	if ns.OnEnable then ns.OnEnable(function() Upgrade:Start() end) end

@@ -1,4 +1,4 @@
--- Engine/Services: what is sent first hand and never carried by others (M29.4, SPEC-29 §6.1). Lua 5.1. The engine is off.
+-- Engine/Services: what is sent first hand and never carried by others (M29.4, SPEC-29 §6.1). Lua 5.1. On since M31.4.
 --
 --   SHORT-LIVED   group listings and rallies: said once to everybody by their author, and by whisper to who asks for what came before them
 --                 (GASK, RASK: today's questions). Nobody repeats them and nothing is kept here: they are in Net/Store.lua, with the rules
