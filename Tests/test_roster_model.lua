@@ -66,7 +66,7 @@ describe("columns", function()
 		-- the item level column (M19.6) takes its room from the names when it is shown
 		for _, c in ipairs(M().COLUMNS) do if not c.fromName then total = total + c.width end end
 		-- the table is the window less the rail and the two paddings; the cells start and end 8 inside it
-		local room = A().Window.WIDTH - A().Shell.RAIL - 2 * A().Shell.PAD - 16
+		local room = A().Window.WIDTH - 80 - 2 * A().Shell.PAD - 16   -- (80: the width of the rail that the columns were measured for)
 		truthy(total <= room and total > room - 20, total .. " of " .. room)
 		truthy(M().COLUMN.name.width >= 250 and M().COLUMN.prof1.width >= 210 and M().COLUMN.prof2.width >= 210)
 	end)

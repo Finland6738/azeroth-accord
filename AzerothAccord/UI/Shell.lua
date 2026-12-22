@@ -4,9 +4,11 @@
 -- the standalone window (UI/Window.lua). The host draws what is around it (the window: its panel and title bar; the
 -- guild window: a fill of the theme over Blizzard's content area). Navigation has two levels (ui-style §9.11, M13.7):
 --   * level 1, the navigation rail at the left: one icon per destination of Shell.DESTINATIONS (Home, Personal, Guild,
---     Groups, Professions, Economy, Builds, Raid, Community, Officers, and Settings at the bottom), 24 pt icons on 56 pt items with
---     the name under the icon (Settings -> "Names in the rail", off by default since 2026-12-01: icons only, 64 wide, a round state
---     layer, the name in a tooltip on the theme's surface in the icon's colour);
+--     Groups, Professions, Economy, Builds, Raid, Community, Officers, and Settings at the bottom), 24 pt icons on 46 pt items in
+--     one of two forms (Settings -> "Names in the side bar", account.settings.railLabels, issue #845, owner 2026-12-22): icons only
+--     (the default since 2026-12-01: 64 wide, a round state layer, the name in a tooltip on the theme's surface in the icon's
+--     colour) or the icon with its name beside it (Shell.RAIL_WIDE wide, a pill behind both). A button at the top of the rail
+--     (rail.toggle) switches between the two, through the same setting; the guild window keeps the icons only;
 --     the active one has its icon filled and in accent-text, with nothing behind it (a background shows only under the
 --     mouse); a destination carries the sum of its views' badges. A destination without a visible view has no icon
 --     (Officers for a member);
@@ -56,20 +58,20 @@ Shell.STATUS_REFRESH = 30
 Shell.REFRESH_EVERY = 10  -- seconds the refresh button waits (loading) after a click that asked the guild (#569)
 -- destinations whose pages read only this computer: a refresh asks nobody
 Shell.LOCAL_DEST = { personal = true, settings = true }
-Shell.RAIL = 80           -- the width of the navigation rail with the names (ui-style §9.11)
+Shell.RAIL_WIDE = 176     -- the width of the navigation rail with the names beside the icons (#845, ui-style §9.11)
 Shell.RAIL_NARROW = 64    -- without the names (the default since 2026-12-01, owner): icons only
-Shell.RAIL_ROUND = 40     -- the state layer of an item without its name: a circle behind the icon (owner, 2026-12-01)
-Shell.RAIL_ITEM = 56      -- the height of one of its items with the names
-Shell.RAIL_ITEM_ICONS = 46 -- and without them: the circle of 40 and 6 apart, as the narrow side menu (#393, 2026-12-02)
+Shell.RAIL_ROUND = 40     -- the state layer of an item: a circle behind the icon alone, a pill behind the icon and its name
+Shell.RAIL_ITEM_ICONS = 46 -- the height of an item, in both forms: the circle of 40 and 6 apart, as the narrow side menu (#393, 2026-12-02)
+Shell.RAIL_PILL_INSET = 8      -- of the pill from the rail's edge, with the names
+Shell.RAIL_TEXT_X = 64         -- where the name starts: right of the column of the icons
+Shell.RAIL_TOGGLE = 32         -- the button that changes the form, at the top of the rail, over the column of the icons
+Shell.RAIL_HEAD = 44           -- above the first item when the rail has that button (RAIL_TOP, the button, 4)
 Shell.RAIL_ICON = 24
 Shell.RAIL_ART = 30       -- the Guild Finder artwork of the Guilds destination: a picture reads larger than a glyph (#529)
 Shell.RAIL_ART_IDLE = 0.8 -- its opacity while another destination is chosen
 Shell.RAIL_TOP = 8        -- above its first item and under its last (Settings)
-Shell.RAIL_STATE = { 56, 32 }  -- the state layer of an item (hover, press), a pill behind the icon
-Shell.RAIL_ICON_TOP = 8        -- above the icon of an item that shows its name under it
 Shell.RAIL_GAP = 9             -- between the guild's destinations and Settings: the divider and 4 above and under it
 Shell.RAIL_INSET = 16          -- of the divider from the rail's edges
-Shell.RAIL_NAMED_MIN = 42      -- the lowest item that still holds the icon and its name
 Shell.TITLE_GAP = 24      -- between the destination's name and its first tab
 -- The menu of pages at the side (ui-style §9.11.1)
 Shell.MENU_GAP = 12            -- between the menu and the page
@@ -554,22 +556,34 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The navigation rail (ui-style §9.11; M3 navigation rail, icons and their names)
 ---------------------------------------------------------------------------------------------------------------------
--- true while the rail writes the name under each icon (Settings -> Appearance, off by default).
+-- true while the player chose the name beside each icon of the rail (Settings -> Appearance, or the button of the rail; off by
+-- default). Before #845 the name was under the icon: a saved "on" is the same choice, now in the wider form.
 function Shell.RailLabels()
 	return ns.Config ~= nil and ns.Config.db ~= nil and ns.Config:Get("account.settings.railLabels") == true
 end
 
+-- true in the guild window (a narrow panel: the rail stays icons only there, Q371).
+function Shell.RailInTab()
+	return Shell.content ~= nil and Shell.content.mode == "tab"
+end
+
+-- true while the rail draws the names: the choice, outside the guild window.
+function Shell.RailWide() return Shell.RailLabels() and not Shell.RailInTab() end
+
 -- The width of the rail now: narrower without the names.
-function Shell.RailWidth() return Shell.RailLabels() and Shell.RAIL or Shell.RAIL_NARROW end
+function Shell.RailWidth() return Shell.RailWide() and Shell.RAIL_WIDE or Shell.RAIL_NARROW end
+
+-- The room above the first item: the button that changes the form (not in the guild window, which has one form).
+function Shell.RailHead() return Shell.RailInTab() and Shell.RAIL_TOP or Shell.RAIL_HEAD end
 
 local function newRailItem(rail, dest)
 	local item = CreateFrame("Button", nil, rail)
-	item:SetSize(Shell.RAIL, Shell.RAIL_ITEM)
+	item:SetSize(Shell.RAIL_WIDE, Shell.RAIL_ITEM_ICONS)
 	item.id, item.name, item.iconName = dest.id, dest.label or dest.id, dest.icon
 	-- the only background of an item: the state layer under the mouse (hover, press), in the colour of the icon; the
 	-- active destination has none of its own (ui-style §9.11, owner, 2026-11-27)
 	local hit = CreateFrame("Frame", nil, item)
-	hit:SetSize(Shell.RAIL_STATE[1], Shell.RAIL_STATE[2])
+	hit:SetSize(Shell.RAIL_ROUND, Shell.RAIL_ROUND)
 	hit:SetPoint("CENTER", item, "CENTER", 0, 0)
 	item.over = Widgets.TrackState(item, Widgets.StateLayer(item, "text-2", { shape = "full", anchor = hit, layer = "BORDER" }))
 	item.icon = Widgets.Icon(item, dest.icon, Shell.RAIL_ICON, "text-2", "ARTWORK")
@@ -582,36 +596,33 @@ local function newRailItem(rail, dest)
 		item.art:SetPoint("CENTER", item.icon, "CENTER", 0, 0)
 		item.icon:Hide()
 	end
-	item.text = Theme.NewText(item, "label-medium", "text-2")
-	item.text:SetJustifyH("CENTER")
+	item.text = Theme.NewText(item, "label-large", "text-2")
+	item.text:SetJustifyH("LEFT")
 	if item.text.SetWordWrap then item.text:SetWordWrap(false) end
 	item.text:SetText(item.name)
-	-- with the name the icon sits at the top of the item and the state layer behind it; without, both in the middle
-	-- an item lower than RAIL_ITEM (a short rail) draws the icon and the name closer, the state layer in its middle
-	function item:SetLabelled(on, height)
+	-- icons only: the icon and the circle behind it in the middle of the item (the rail is 64 wide); with the names (#845):
+	-- the icon stays in the same column, the name starts after it and the pill behind both runs to the rail's edge
+	function item:SetLabelled(on, height, width)
 		on = on and true or false
-		height = height or Shell.RAIL_ITEM
-		local short = height < Shell.RAIL_ITEM
-		self:SetHeight(height)
-		if on then hit:SetSize(Shell.RAIL_STATE[1], math.min(Shell.RAIL_STATE[2], height))
-		else
-			local d = math.min(Shell.RAIL_ROUND, height)
-			hit:SetSize(d, d)   -- a circle: the state layer's shape is "full"
-		end
-		self.text:ClearAllPoints()
-		self.text:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", 2, short and 1 or 4)
-		self.text:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -2, short and 1 or 4)
+		height = height or Shell.RAIL_ITEM_ICONS
+		width = width or (on and Shell.RAIL_WIDE or Shell.RAIL_NARROW)
+		self:SetSize(width, height)
+		local d = math.min(Shell.RAIL_ROUND, height)
 		self.labelled = on
 		self.text:SetShown(on)
 		hit:ClearAllPoints()
 		self.icon:ClearAllPoints()
+		self.text:ClearAllPoints()
 		if on then
-			local top = math.max(1, math.min(Shell.RAIL_ICON_TOP, height - 48))
-			self.icon:SetPoint("TOP", self, "TOP", 0, -top)
-			hit:SetPoint("CENTER", short and self or self.icon, "CENTER", 0, 0)
+			hit:SetSize(math.max(d, width - 2 * Shell.RAIL_PILL_INSET), d)
+			hit:SetPoint("LEFT", self, "LEFT", Shell.RAIL_PILL_INSET, 0)
+			self.icon:SetPoint("CENTER", self, "LEFT", floor(Shell.RAIL_NARROW / 2), 0)
+			self.text:SetPoint("LEFT", self, "LEFT", Shell.RAIL_TEXT_X, 0)
+			self.text:SetPoint("RIGHT", self, "RIGHT", -(Shell.RAIL_PILL_INSET + 4), 0)
 		else
-			self.icon:SetPoint("CENTER", self, "CENTER", 0, 0)
+			hit:SetSize(d, d)   -- a circle: the state layer's shape is "full"
 			hit:SetPoint("CENTER", self, "CENTER", 0, 0)
+			self.icon:SetPoint("CENTER", self, "CENTER", 0, 0)
 		end
 	end
 	function item:SetActive(on)
@@ -647,7 +658,7 @@ local function newRailItem(rail, dest)
 	if Widgets.Tooltip then
 		-- on the theme's surface, the name in the colour of the icon: accent while active (owner, 2026-12-01)
 		Widgets.Tooltip.Attach(item, function(self)
-			if self.labelled then return nil end
+			if self.labelled and not (self.text.IsTruncated and self.text:IsTruncated()) then return nil end   -- a name cut short shows in full
 			return { { text = self.name, token = self.active and "accent-text" or "text-2" } }
 		end, "RIGHT")
 	end
@@ -659,7 +670,7 @@ end
 
 local function buildRail(content)
 	local rail = CreateFrame("Frame", nil, content)
-	rail:SetWidth(Shell.RAIL)
+	rail:SetWidth(Shell.RailWidth())
 	rail.line = rail:CreateTexture(nil, "BORDER")
 	Theme.Fill(rail.line, "border-subtle")
 	rail.line:SetPoint("TOPRIGHT", rail, "TOPRIGHT", 0, 0)
@@ -672,35 +683,58 @@ local function buildRail(content)
 	rail.divider:Hide()
 	rail.items = {}
 	for _, d in ipairs(Shell.DESTINATIONS) do rail.items[d.id] = newRailItem(rail, d) end
+	-- the button that changes the form of the rail, over the column of the icons (#845): the arrow points left while the
+	-- names show (the same button and tooltip form as the menu of pages); it writes the setting of Settings -> Appearance
+	rail.toggle = Widgets.IconButton(rail, { icon = "chevron_right", dense = true, onClick = function() Shell:ToggleRail() end })
+	rail.toggle:SetSize(Shell.RAIL_TOGGLE, Shell.RAIL_TOGGLE)
+	rail.toggle:SetPoint("TOPLEFT", rail, "TOPLEFT", floor((Shell.RAIL_NARROW - Shell.RAIL_TOGGLE) / 2), -Shell.RAIL_TOP)
+	function rail.toggle.Point(b, open)
+		b.open = open == true
+		local left, right, top, bottom = ns.Assets.IconCoords("chevron_right")
+		if b.open then left, right = right, left end
+		b.icon:SetTexCoord(left, right, top, bottom)
+	end
+	if Widgets.Tooltip then
+		Widgets.Tooltip.Attach(rail.toggle, function(b) return L[b.open and "RAIL_CLOSE" or "RAIL_OPEN"] end, "RIGHT")
+	end
 	content.rail = rail
 end
 
--- The height of the rail's items when `n` of them share a rail `height` tall: RAIL_ITEM with the names (`labelled`,
--- by default the setting), RAIL_ITEM_ICONS with the icons alone (#393), less when they do not fit (the smallest window,
--- the guild window). A height not known yet (0) leaves them whole.
-function Shell.RailItemHeight(height, n, labelled)
-	if labelled == nil then labelled = Shell.RailLabels() end
-	local whole = labelled and Shell.RAIL_ITEM or Shell.RAIL_ITEM_ICONS
-	if not height or height <= 0 or n <= 0 then return whole end
-	return math.min(whole, floor((height - 2 * Shell.RAIL_TOP - Shell.RAIL_GAP) / n))
+-- The button of the rail: icons only <-> the names beside them. The same setting as Settings, which repaints with it.
+function Shell:ToggleRail()
+	local model = ns.SettingsModel
+	if not model then return false end
+	return model.SetLook("railLabels", not Shell.RailLabels()) == true
 end
 
--- Shows the icons of the destinations that have a visible view: from the top, a divider and Settings at the bottom.
+-- The height of the rail's items when `n` of them share a rail `height` tall: RAIL_ITEM_ICONS in both forms (the circle of 40
+-- and 6 apart, #393), less when they do not fit (the smallest window, the guild window). `head` is the room above the first
+-- item (Shell.RailHead() by default). A height not known yet (0) leaves them whole.
+function Shell.RailItemHeight(height, n, head)
+	local whole = Shell.RAIL_ITEM_ICONS
+	if not height or height <= 0 or n <= 0 then return whole end
+	head = head or Shell.RailHead()
+	return math.min(whole, floor((height - head - Shell.RAIL_TOP - Shell.RAIL_GAP) / n))
+end
+
+-- Shows the icons of the destinations that have a visible view: the button of the form, then from the top the items, a
+-- divider and Settings at the bottom.
 local function layoutRail(content, list)
 	local rail = content.rail
+	local wide = Shell.RailWide()
 	local width = Shell.RailWidth()
 	rail:SetWidth(width)
 	local shown = {}
 	for _, d in ipairs(list) do shown[d.id] = d end
-	local height = Shell.RailItemHeight(rail:GetHeight(), #list)
-	-- too low for the names: icons alone, the name in the tooltip
-	local named = Shell.RailLabels() and height >= Shell.RAIL_NAMED_MIN
-	local y, above, bottom = -Shell.RAIL_TOP, false, false
+	local head = Shell.RailHead()
+	local height = Shell.RailItemHeight(rail:GetHeight(), #list, head)
+	rail.toggle:SetShown(not Shell.RailInTab())
+	rail.toggle:Point(wide)
+	local y, above, bottom = -head, false, false
 	rail.order = {}
 	for _, d in ipairs(Shell.DESTINATIONS) do
 		local item = rail.items[d.id]
-		item:SetWidth(width)
-		item:SetLabelled(named, height)
+		item:SetLabelled(wide, height, width)
 		item:ClearAllPoints()
 		item:SetShown(shown[d.id] ~= nil)
 		if shown[d.id] then

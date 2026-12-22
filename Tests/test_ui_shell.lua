@@ -571,6 +571,18 @@ end)
 describe("the panel in the guild window (ui-style.md §3, ADR 0003)", function()
 	before_boot(function(M) guild() panelMode() M.pageMenu = "top" end)
 
+	it("keeps the rail to icons only, without the button of its form, whatever the setting says (#845, Q371)", function()
+		truthy(A().SettingsModel.SetLook("railLabels", true))
+		Mock.communities.Open()
+		Tab().tab:Click()
+		local content = Shell().content
+		eq(content.mode, "tab")
+		eq(content.rail:GetWidth(), Shell().RAIL_NARROW)
+		falsy(content.rail.toggle:IsShown())
+		for _, id in ipairs(content.rail.order) do falsy(content.rail.items[id].text:IsShown(), id) end
+		eq(Shell().RailItemHeight(0, 5), Shell().RAIL_ITEM_ICONS)
+	end)
+
 	it("is the addon's own frame with the theme's fill, the same tabs, no title bar, Pop out and the sync state", function()
 		Mock.communities.Open()
 		Tab().tab:Click()
@@ -685,7 +697,7 @@ for _, where in ipairs({ "top", "side" }) do describe("the rail and the pages (S
 		eq(openPage(), "reputation")
 	end)
 
-	it("the rail shows icons only, the name in a tooltip in the icon's colour; the setting puts the names under them", function()
+	it("the rail shows icons only, the name in a tooltip in the icon's colour; the setting puts the names beside them (#845)", function()
 		Mock.Slash("/accord")
 		eq(rail():GetWidth(), A().Shell.RAIL_NARROW, "icons only by default (owner, 2026-12-01)")
 		for _, id in ipairs(rail().order) do
@@ -697,12 +709,14 @@ for _, where in ipairs({ "top", "side" }) do describe("the rail and the pages (S
 			Mock.RunScript(it, "OnLeave")
 		end
 		truthy(A().SettingsModel.SetLook("railLabels", true))
-		eq(rail():GetWidth(), A().Shell.RAIL)
+		eq(rail():GetWidth(), A().Shell.RAIL_WIDE)
 		for _, id in ipairs(rail().order) do
 			local it = item(id)
 			truthy(it.text:IsShown(), id)
 			eq(it.text:GetText(), A().Shell.Destination(id).label, id)
-			eq((it.icon:GetPoint(1)), "TOP", id .. ": the icon over the name")
+			eq((it.icon:GetPoint(1)), "CENTER", id .. ": the icon in its column")
+			eq((it.text:GetPoint(1)), "LEFT", id .. ": the name beside it")
+			eq(it:GetWidth(), A().Shell.RAIL_WIDE, id)
 			Mock.RunScript(it, "OnEnter")
 			falsy(A().Widgets.Tooltip.IsShown(), "the name is already there")
 			Mock.RunScript(it, "OnLeave")
@@ -718,6 +732,47 @@ for _, where in ipairs({ "top", "side" }) do describe("the rail and the pages (S
 			Mock.RunScript(it, "OnLeave")
 			falsy(A().Widgets.Tooltip.IsShown())
 		end
+	end)
+
+	it("a button at the top of the rail changes its form, through the setting of Settings, in step both ways (#845)", function()
+		local S = A().Shell
+		Mock.Slash("/accord")
+		local toggle = rail().toggle
+		local pages = A().Config:Get("account.settings.pageMenu")
+		truthy(toggle:IsShown())
+		falsy(A().Config:Get("account.settings.railLabels"))
+		Mock.RunScript(toggle, "OnEnter")
+		deepEq(A().Widgets.Tooltip.Lines(), { "Show the names" })
+		Mock.RunScript(toggle, "OnLeave")
+		-- the first item lies under the button, the same in both forms
+		local _, _, _, _, y = item("home"):GetPoint(1)
+		eq(y, -S.RAIL_HEAD)
+		Mock.RunScript(toggle, "OnClick")
+		eq(A().Config:Get("account.settings.railLabels"), true)
+		eq(rail():GetWidth(), S.RAIL_WIDE)
+		truthy(item("home").text:IsShown())
+		Mock.RunScript(toggle, "OnEnter")
+		deepEq(A().Widgets.Tooltip.Lines(), { "Hide the names" })
+		Mock.RunScript(toggle, "OnLeave")
+		-- the switch of Settings follows the button, and the button follows the switch
+		Mock.Slash("/accord settings")
+		local f = A().SettingsView.frame
+		truthy(f.railLabels:GetChecked())
+		f.railLabels:Click()
+		falsy(A().Config:Get("account.settings.railLabels"))
+		eq(rail():GetWidth(), S.RAIL_NARROW)
+		falsy(item("home").text:IsShown())
+		Mock.RunScript(toggle, "OnClick")
+		truthy(f.railLabels:GetChecked())
+		-- the rail has its own setting: the pages menu is not touched
+		eq(A().Config:Get("account.settings.pageMenu"), pages)
+	end)
+
+	it("the saved choice of the names survives the new form: an old 'on' is the names beside the icons (#845)", function()
+		truthy(A().SettingsModel.SetLook("railLabels", true))
+		Mock.Slash("/accord")
+		eq(rail():GetWidth(), A().Shell.RAIL_WIDE)
+		eq(A().Shell.RailWidth(), A().Shell.RAIL_WIDE)
 	end)
 
 	it("a divider separates the guild's destinations from Settings, and a short rail overlaps nothing", function()
@@ -736,8 +791,9 @@ for _, where in ipairs({ "top", "side" }) do describe("the rail and the pages (S
 			eq(h, S.RailItemHeight(height, n))
 			local _, _, _, _, at = line:GetPoint(1)
 			truthy(at >= S.RAIL_TOP + h, height .. ": above Settings")
-			truthy(S.RAIL_TOP + (n - 1) * h < height - at, height .. ": under the last destination")
+			truthy(S.RAIL_HEAD + (n - 1) * h < height - at, height .. ": under the last destination")
 			falsy(item("home").text:IsShown(), height .. ": no names by default")
+			eq(h, S.RailItemHeight(height, n, S.RAIL_HEAD))
 		end
 		truthy(A().SettingsModel.SetLook("railLabels", false))
 		truthy(line:IsShown(), "without the names too")
@@ -1120,20 +1176,20 @@ describe("the icons of the page tabs (usability pass, 2026-11-30; alone since is
 		eq(AzerothAccord.Assets.iconNames.role_damage, "swords")
 	end)
 
-	it("icons alone sit closer than icons with their names (#393), and still hold the circle of 40", function()
+	it("the items are as high with the names as without (#393, #845) and still hold the circle of 40", function()
 		local S = A().Shell
 		local function rail() return S.content.rail end
 		local function item(id) return rail().items[id] end
 		Mock.Slash("/accord")
 		eq(S.RAIL_ITEM_ICONS, 46)
 		truthy(S.RAIL_ITEM_ICONS >= S.RAIL_ROUND + 4, "the hover circle and a gap")
-		eq(S.RailItemHeight(0, 5, false), S.RAIL_ITEM_ICONS); eq(S.RailItemHeight(0, 5, true), S.RAIL_ITEM)
-		eq(S.RailItemHeight(2000, 5, false), S.RAIL_ITEM_ICONS); eq(S.RailItemHeight(2000, 5, true), S.RAIL_ITEM)
+		eq(S.RailItemHeight(0, 5), S.RAIL_ITEM_ICONS)
+		eq(S.RailItemHeight(2000, 5), S.RAIL_ITEM_ICONS)
 		rail():SetHeight(2000)
 		Mock.RunScript(rail(), "OnSizeChanged")
 		eq(item("home"):GetHeight(), S.RAIL_ITEM_ICONS, "the default: no names")
 		truthy(A().SettingsModel.SetLook("railLabels", true))
-		eq(item("home"):GetHeight(), S.RAIL_ITEM, "with the names")
+		eq(item("home"):GetHeight(), S.RAIL_ITEM_ICONS, "with the names")
 		truthy(A().SettingsModel.SetLook("railLabels", false))
 		eq(item("home"):GetHeight(), S.RAIL_ITEM_ICONS)
 	end)

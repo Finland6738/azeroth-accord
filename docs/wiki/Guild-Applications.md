@@ -98,4 +98,4 @@ The **Blocked players** list says who is blocked, who blocked them and when, wit
 
 ## Names in the side bar
 
-Since `v0.22.0` the names under the icons of the side bar are **off for everybody** (a one-time reset: the owner's decision, so that the bar is icons only, with the name in a tooltip). Switch them on again in *Settings → Appearance → Names in the side bar*; Accord keeps your choice from then on.
+Since `v0.22.0` the names under the icons of the side bar are **off for everybody** (a one-time reset: the owner's decision, so that the bar is icons only, with the name in a tooltip). Switch them on again in *Settings → Appearance → Names in the side bar* (or with the arrow button at the top of the bar); Accord keeps your choice from then on. Since the next release the names are written **beside** the icons, in a wider bar, instead of under them.

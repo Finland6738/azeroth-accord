@@ -94,7 +94,7 @@ that it is in the atlas without use.
 | `check_circle` | Successful outcome (status messages); open recruitment (green badge, #395) | `recruit.recruiting`, `tone.ok` |
 | `checklist` | To-do list, requirements, welcome; Personal's *To-do* (M19.14); the player's own check before a pull (#516) | `home.welcome`, `notice.prepull`, `page.actions:inbox`, `page.todo`, `profile.requirements`, `todo.tasks` |
 | `chevron_left` | Back in a list: the month before in the month of the guild events (M32.12a) | `action.EVM_PREV` |
-| `chevron_right` | Open, expand (closed); forward in a list; the month after in the month of the guild events (M32.12a); the button that opens the menu of pages, and, mirrored, closes it (#755) | `action.EVM_NEXT` |
+| `chevron_right` | Open, expand (closed); forward in a list; the month after in the month of the guild events (M32.12a); the button that opens the menu of pages, and, mirrored, closes it (#755); the button at the top of the rail that shows the names beside the icons, and, mirrored, hides them (#845) | `action.EVM_NEXT` |
 | `close` | Close, decline, leave; the error cross in the colour mode; decline an application (M22.3); closed recruitment (red badge, #395); *Leave it out* in *To review* (M30.4); *Did not come* in the attendance of a guild event (M32.8) | `action.APPDESK_DECLINE`, `action.BANKREQ_REJECT`, `action.DEMO_EXIT`, `action.REV_REFUSE`, `action.TRI_FAILED`, `attendance.missing`, `cue.err`, `recruit.closed` |
 | `close_fullscreen` | Put back in the window (opposite of Detach) | `action.POP_IN` |
 | `construction` | Professions, everywhere | `activity.professions`, `card.professions`, `diary.profmax`, `groupkind.prof`, `legacy.prof`, `nav.professions` |
