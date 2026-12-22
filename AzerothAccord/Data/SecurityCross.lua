@@ -432,6 +432,16 @@ function Cross:Fold(guid, code, life)
 	return life
 end
 
+-- SEC-35: gives up the last candidate of `guid` (the third first), the suggestion and its deduction with it. Returns true
+-- when there was one.
+function Cross:Shed(guid)
+	local list = candidates(guid)
+	if #list == 0 then return false end
+	list[#list] = nil
+	save(guid)
+	return true
+end
+
 -- The bytes of the candidates of one character (counted in Security:CharBytes).
 function Cross:Bytes(guid)
 	local S = sec()

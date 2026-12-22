@@ -126,6 +126,13 @@
 --          new sync engine (Store:OnEngine). Off: the events are those of the game calendar (SPEC-14), and `events` is neither written,
 --          accepted nor sent. M32.7a (the notices, the Action Center rows) and everything that gives way to the new page when it is on: `GuildEvents.Replaces()`. Off until M32.7b.
 --          M32.8: the officers' attendance (the set `eventlog`, Data/GuildEventLog.lua, the page Attendance of the officers).
+--   securityv2 the format 2 of the guild security data and the integration score v2 (docs/roadmap/M21-guild-security.md
+--          M21.7 onward, issue #829, SPEC-26 §3.9, §4.2, §4.5, ADR 0053): the check-in day states, the observed days, the prime
+--          band minutes, the login buckets, the realm offset, the version field and the hard 1024 B limit (M21.7,
+--          Data/Security.lua), and the steps that follow (the score of rule 2, the officers' prime-band setting). It needs
+--          `security` (Features.REQUIRES) and is an officers' tool. Off: weeks are recorded in format 1 as before, nothing of
+--          format 2 is counted, written or shown. A change of format reaches the guild only with the new sync engine
+--          (M31.4). Off until the owner says so after M21.11.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).
@@ -135,7 +142,7 @@ ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
 	bulletin = true, auctions = true, community = true, quests = true, professions = true,
 	groupfinder = true, buildkit = true, personal = true, discovery = true, security = true, applications = true, catalog = true,
-	guildblacklist = false, schedule = false, memberRecipes = false }
+	guildblacklist = false, schedule = false, securityv2 = false, memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 
@@ -148,7 +155,7 @@ Features.IMPLIES = IMPLIES
 -- Builds destination holds the guild builds of M15.
 local REQUIRES = { auctions = { "econ" }, professions = { "econ" }, groupfinder = { "groups" },
 	buildkit = { "community" }, applications = { "discovery" }, catalog = { "discovery" },
-	guildblacklist = { "personal" }, schedule = { "season" } }
+	guildblacklist = { "personal" }, schedule = { "season" }, securityv2 = { "security" } }
 Features.REQUIRES = REQUIRES
 
 -- True while the switch `name` is on (or a switch that implies it) and the switches it requires are; false for a name

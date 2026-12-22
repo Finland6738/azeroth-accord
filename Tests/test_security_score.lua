@@ -449,12 +449,12 @@ describe("SPEC-26 §6.1: the records the observer writes, the fold and the trust
 		local bytes = Sec():CharBytes(LURKER)
 		T.log(("one character with 4 weeks and a full Malicious label: %d B"):format(bytes))
 		truthy(bytes <= Sec().BUDGET, "bytes " .. bytes)
-		local E, F = A().Config.EstimateSize, Sec().FIELDS
+		local E, F = A().Config.EstimateSize, Sec().CORE_FIELDS
 		local full = {}
 		for _, f in ipairs(F) do full[f] = 10080 end
 		full.zt, full.l0, full.l1, full.c = 12, 59, 60, 500
 		local life = {}
-		for _, f in ipairs(Sec().LIFE) do life[f] = 600000 end
+		for _, f in ipairs(Sec().CORE_LIFE) do life[f] = 600000 end
 		life.fw, life.lw, life.L, life.lv = 202001, 203052, 1000, 60
 		local altBytes = 150
 		local labelBytes = SS():LabelBytes(LURKER)

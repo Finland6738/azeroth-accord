@@ -179,11 +179,11 @@ describe("SPEC-26 §3.8, Q213: alternation", function()
 		local E = A().Config.EstimateSize
 		local altBytes = E(SHADE) + E(s) + 4
 		-- the worst case of M21.2 (8 full weekly rows and the lifetime row) plus the full candidates
-		local F, full8 = Sec().FIELDS, {}
+		local F, full8 = Sec().CORE_FIELDS, {}
 		for _, f in ipairs(F) do full8[f] = 10080 end
 		full8.zt, full8.l0, full8.l1, full8.c = 12, 59, 60, 500
 		local life = {}
-		for _, f in ipairs(Sec().LIFE) do life[f] = 600000 end
+		for _, f in ipairs(Sec().CORE_LIFE) do life[f] = 600000 end
 		life.fw, life.lw, life.L, life.lv = 202001, 203052, 1000, 60
 		local total = 8 * (E(SPY) + E(Sec().Encode(full8, F)) + 4) + E(SPY) + E(Sec().Encode(life, Sec().LIFE)) + 4 + altBytes
 		truthy(total <= Sec().BUDGET, "worst case with the candidates " .. total .. " (candidates " .. altBytes .. ")")

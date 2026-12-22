@@ -421,3 +421,253 @@ describe("Q206: the week, the fold and the byte budget", function()
 		truthy(each < 0.25, "a read takes " .. each .. " s")
 	end)
 end)
+
+-- Format 2 (issue #829, SPEC-26 §3.9, §4.2, §4.5; M21.7): the day states, the observed days, the prime band, the login
+-- buckets, the version, the old rows, the fold of `ck`, `pm` and `L2`, and the hard 1024 B limit.
+describe("M21.7: data format 2", function()
+	before_boot(setup())
+
+	-- the guild realm is one hour ahead of UTC (4 quarter hours)
+	local function realm()
+		A().Compat.RealmTime = function()
+			local m = (math.floor(GetServerTime() % DAY / 60) + 60) % 1440
+			return { year = 2026, month = 12, day = 1, hour = math.floor(m / 60), minute = m % 60 }
+		end
+	end
+
+	local function start2()
+		realm()
+		A().Features.securityv2 = true
+		return start()
+	end
+
+	-- the spy is online `minutes` minutes (one read a minute) from `hour` UTC of day `d`
+	local function session(d, hour, minutes)
+		Mock.SetServerTime(MONDAY + d * DAY + hour * 3600)
+		read({})
+		for _ = 1, minutes do Mock.StepClock(60) read({ [SPY] = { "Orgrimmar", 30 } }) end
+		Mock.StepClock(60) read({})
+	end
+
+	it("keeps the check-in day states, the prime-band minutes and the login buckets of a mock week", function()
+		truthy(start2())
+		session(0, 18, 3) session(0, 20, 3)    -- two short sessions on day 0: a check-in day; the second in the band
+		session(1, 20, 3)                      -- one short session on day 1
+		session(2, 20, 40)                     -- a session of 40 min on day 2
+		session(2, 21, 2)                      -- a short one on a plain day stays plain
+		local w = Sec():Peek().w[WEEK]
+		eq(w.v, 2, "the week is of format 2")
+		eq(w.tz, 4, "the realm is one hour ahead"); eq(w.pb, 2024, "the band 20:00-24:00")
+		local r = row(SPY)
+		eq(Sec().DayState(r.d, 0), 2); eq(Sec().DayState(r.d, 1), 1); eq(Sec().DayState(r.d, 2), 3); eq(Sec().DayState(r.d, 3), 0)
+		eq(Sec().CheckinDays(r.d), 1)
+		-- 20:00 UTC is 21:00 in the realm: all but the first session (19:00) count in the band
+		near(r.pm, 3 + 3 + 40 + 2, 3, "minutes in the band")
+		local list = Sec().RgParse(r.rg)
+		eq(#list, 3, "three buckets of the realm day")
+		eq(list[1][1], 76); eq(list[1][2], 1)   -- 19:00 = bucket 76
+		eq(list[2][1], 84); eq(list[2][2], 3)   -- 21:00 = bucket 84: three sessions
+		eq(list[3][1], 88); eq(list[3][2], 1)   -- 22:00 = bucket 88
+		eq(#Mock.errors, 0)
+	end)
+
+	it("sets an observed day only with 30 minutes of guild coverage (SEC-31)", function()
+		start2()
+		session(0, 20, 40)    -- 42 reads: more than 30 minutes of coverage on day 0
+		session(1, 20, 10)    -- 12 minutes on day 1: not an observed day
+		local w = Sec():Peek().w[WEEK]
+		eq(w.cd, 1, "only day 0")
+		truthy(w.pc and w.pc >= 40, "coverage inside the band")
+	end)
+
+	it("never counts a cut session as short, and a cut one of 30 minutes only disqualifies its day (SEC-30)", function()
+		start2()
+		read({ [SPY] = { "Orgrimmar", 30 } })   -- already online at the first read: cut
+		for _ = 1, 35 do Mock.StepClock(60) read({ [SPY] = { "Orgrimmar", 30 } }) end
+		Mock.StepClock(60) read({})
+		local r = row(SPY)
+		eq(r.c, 1); eq(Sec().DayState(r.d, 0), 3, "a cut session with 30 observed minutes or more")
+		session(1, 20, 3)
+		session(1, 21, 3)
+		eq(Sec().DayState(row(SPY).d, 1), 2)
+		-- a short cut session does nothing to its day
+		Mock.SetServerTime(MONDAY + 3 * DAY + 20 * 3600)
+		read({ [SPY] = { "Orgrimmar", 30 } }) Mock.StepClock(60) read({})
+		eq(Sec().DayState(row(SPY).d, 3), 0)
+	end)
+
+	it("reads a row of format 1 with the new fields unavailable, not 0 (SEC-34)", function()
+		local f1 = Sec().Decode("1,,e,,,,16,16", Sec().FIELDS)
+		isNil(f1.d); isNil(f1.pm); isNil(f1.rg); isNil(f1.sw)
+		eq(f1.c, 1); eq(f1.h2, 14); eq(f1.m, 42)
+		local f2 = Sec().Decode("1,,e,,,,16,16", Sec().FIELDS, true)
+		eq(f2.d, 0); eq(f2.pm, 0); eq(f2.rg, ""); eq(f2.sw, 0)
+		-- the same bytes decode both ways, and a field that is in the row is always read
+		local s = Sec().Encode({ c = 1, d = 54, pm = 100, rg = "2c3", sw = 51 }, Sec().FIELDS)
+		local back = Sec().Decode(s, Sec().FIELDS)
+		eq(back.d, 54); eq(back.pm, 100); eq(back.rg, "2c3"); eq(back.sw, 51)
+		-- the lifetime row of the first version has none of the new totals
+		local life = Sec().Decode("5,a,b", Sec().LIFE)
+		isNil(life.ck); isNil(life.L2); eq(life.L, 0)
+	end)
+
+	it("writes no format 2 with the switch off", function()
+		A().Features.securityv2 = false
+		realm()
+		start()
+		session(0, 20, 3)
+		local w = Sec():Peek().w[WEEK]
+		isNil(w.v); isNil(w.cd); isNil(w.pb)
+		local r = row(SPY)
+		isNil(r.d); isNil(r.pm); isNil(r.rg)
+		eq(r.h2, 1)
+	end)
+
+	it("starts a new epoch when the band changes: nothing is reclassified (SEC-32, Q342)", function()
+		start2()
+		session(0, 20, 10)
+		local before = row(SPY).pm
+		truthy(before > 0)
+		Sec().BAND = { 6, 10 }
+		session(1, 20, 10)   -- 21:00 in the realm: outside the new band
+		local w = Sec():Peek().w[WEEK]
+		eq(w.pb, 610, "the week now records the new band")
+		local w2 = Sec():Peek().w[WEEK]
+		eq(Sec().Decode(w2.r[SPY], Sec().FIELDS, true).pm, 0, "the counters restart at the change, no old minute is moved")
+		eq(row(SPY).h4 + row(SPY).h3, 2, "the other counters are untouched")
+		Sec().BAND = { 20, 24 }
+	end)
+
+	it("folds a week of format 2 into ck, pm and L2, and keeps L for the weeks of the first version (Q349)", function()
+		start2()
+		Sec().WeekScore = function() return 30 end
+		local sec = Sec():Data()
+		local function put(code, v2, fields)
+			sec.w[code] = { cov = 100, v = v2 and 2 or nil, r = { [SPY] = Sec().Encode(fields, Sec().FIELDS) } }
+		end
+		put(202639, false, { c = 0, h3 = 3, m = 100 })
+		put(202640, true, { h3 = 3, m = 100, d = 2 + 2 * 4 + 3 * 16, pm = 60, sw = 51 })
+		put(202645, true, { h3 = 3, m = 100, d = 2, pm = 10 })   -- left the 4 weeks of the score: gets its sw
+		Sec().WeekScore2 = function() return 40 end
+		Sec():Roll(MONDAY + 20 * 3600)
+		local life = Sec():Life(SPY)
+		eq(life.n, 2); eq(life.ck, 2, "two check-in days of the week of format 2")
+		eq(life.pm, 60)
+		eq(life.n2, 1); eq(life.L2, 42, "0.083 * 50 times ten")
+		eq(life.L, 25, "L takes only the week of the first version: 0.083 * 30 times ten")
+		local stamped = Sec().Decode(sec.w[202645].r[SPY], Sec().FIELDS, true)
+		eq(stamped.sw, 41, "the score of 40, plus one")
+		truthy(sec.w[202645].swd)
+		Sec().WeekScore2 = nil
+	end)
+
+	it("keeps a character under 1024 B after a year of format 2 without shedding anything (SEC-16, SEC-35)", function()
+		start2()
+		Sec().WeekScore2 = function() return 40 end
+		local worst = 0
+		for w = 0, 51 do
+			local base = MONDAY + w * 7 * DAY
+			for _, d in ipairs({ 0, 3 }) do
+				Mock.SetServerTime(base + d * DAY + 18 * 3600)
+				read({})
+				for s, reads in ipairs({ 1, 3, 10, 40, 130 }) do   -- one login of each length, zones of every class, chat
+					for k = 1, reads do
+						local zone = (k % 3 == 0 and "Ragefire Chasm") or (s % 2 == 0 and "Orgrimmar") or "Durotar"
+						Mock.StepClock(60) read({ [SPY] = { zone, 1 + w } })
+					end
+					Sec():OnGuildChat(nil, "Spy-Realm", "", "", "Spy", "", 0, 0, "", 0, s, SPY)
+					Mock.StepClock(60) read({})
+				end
+			end
+			worst = math.max(worst, Sec():CharBytes(SPY))
+		end
+		T.log(("one character after a year of format 2: %d B at most; shed %d"):format(worst, Sec().state.stats.shed))
+		truthy(worst <= Sec().BUDGET, "bytes per character: " .. worst)
+		eq(Sec().state.stats.shed, 0, "the plausible case never sheds")
+		local life = Sec():Life(SPY)
+		truthy((life.n2 or 0) > 30, "weeks folded into L2: " .. tostring(life.n2))
+		truthy((life.ck or 0) >= 0 and (life.pm or 0) > 0, "the all-time totals of format 2 grow")
+		Sec().WeekScore2 = nil
+	end)
+
+	-- SEC-35: the worst case, every field full, three full companions, is never above 1024 B after Fit
+	local function fullCase()
+		local sec = Sec():Data()
+		for k = 0, 7 do
+			local code = 202649 - k
+			local fields = {}
+			for _, f in ipairs(Sec().CORE_FIELDS) do fields[f] = 10080 end
+			fields.zt, fields.l0, fields.l1, fields.c = 12, 59, 60, 500
+			fields.d, fields.pm, fields.rg, fields.sw = 16383, 1680, "2c32d32e3zz", 101
+			sec.w[code] = { cov = 10080, v = 2, r = { [SPY] = Sec().Encode(fields, Sec().FIELDS) } }
+		end
+		local life = {}
+		for _, f in ipairs(Sec().LIFE) do life[f] = 600000 end
+		life.fw, life.lw, life.L, life.lv, life.L2, life.n2 = 202001, 203052, 1000, 60, 1000, 90
+		local X = AzerothAccord.SecurityCross
+		local list = {}
+		for i = 1, 3 do
+			list[i] = { key = ("1-%07X"):format(0xA000 + i), n = 1000, t = false, days = { 20000, 20001, 20002, 20003, 20004, 20005 } }
+		end
+		sec.alt = { [SPY] = X.EncodeAlt(list) }
+		return life
+	end
+
+	it("never goes over 1024 B in the worst case, and the data that gave way read as unavailable (SEC-35)", function()
+		start2()
+		local life = fullCase()
+		truthy(Sec():CharBytes(SPY) + A().Config.EstimateSize(Sec().Encode(life, Sec().LIFE)) + 4 > Sec().BUDGET, "the case is over")
+		local n = Sec():Fit(SPY, life)
+		truthy(n > 0, "something was shed")
+		local sec = Sec():Peek()
+		local total = Sec():CharBytes(SPY) + A().Config.EstimateSize(Sec().Encode(life, Sec().LIFE)) + 4
+		truthy(total <= Sec().BUDGET, "bytes after Fit: " .. total)
+		-- the all-time optional data go first, and are nil, not 0
+		isNil(life.ck); isNil(life.L2); isNil(life.n2)
+		eq(life.n, 600000, "the mandatory part is untouched")
+		-- the mandatory part of every week is untouched
+		local r = Sec().Decode(sec.w[202649].r[SPY], Sec().FIELDS, true)
+		eq(r.m, 10080); eq(r.h3, 10080)
+		eq(Sec().state.stats.shed, n)
+	end)
+
+	it("sheds in the fixed order: the all-time data, rg, pm, the companions, d (SEC-35)", function()
+		start2()
+		local life = fullCase()
+		local sec = Sec():Peek()
+		local order = {}
+		local function snapshot()
+			local oldest = Sec().Decode(sec.w[202642].r[SPY], Sec().FIELDS, true)
+			local nAlt = #AzerothAccord.SecurityCross.DecodeAlt(sec.alt and sec.alt[SPY])
+			return { life = life.ck ~= nil, rg = oldest.rg ~= false, pm = oldest.pm ~= false, alt = nAlt, d = oldest.d ~= false }
+		end
+		local seen = {}
+		local limit = Sec().BUDGET
+		Sec().BUDGET = 100000   -- measure step by step: lower the limit by hand
+		for budget = 1300, 700, -10 do
+			Sec().BUDGET = budget
+			Sec():Fit(SPY, life)
+			local s = snapshot()
+			if s.life == false and not seen.life then seen.life = budget end
+			if s.rg == false and not seen.rg then seen.rg = budget end
+			if s.pm == false and not seen.pm then seen.pm = budget end
+			if s.alt < 3 and not seen.alt then seen.alt = budget end
+			if s.d == false and not seen.d then seen.d = budget end
+		end
+		Sec().BUDGET = limit
+		truthy(seen.life and seen.rg and seen.pm and seen.alt, "every step happened")
+		truthy(seen.life >= seen.rg and seen.rg >= seen.pm and seen.pm >= seen.alt, "life, rg, pm, companions in this order")
+		-- the weeks are shed oldest first
+		local newest = Sec().Decode(sec.w[202649].r[SPY], Sec().FIELDS, true)
+		truthy(newest.d ~= false or seen.d, "the newest week keeps its data longest")
+	end)
+
+	it("fits a character that grows past the budget at a write, by itself (SEC-35)", function()
+		start2()
+		fullCase()
+		start2()
+		session(0, 20, 5)   -- any write of the week of format 2 runs Fit
+		Sec():Peek()
+		truthy(Sec():CharBytes(SPY) <= Sec().BUDGET, "bytes " .. Sec():CharBytes(SPY))
+	end)
+end)

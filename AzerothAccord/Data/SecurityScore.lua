@@ -139,8 +139,9 @@ local function rowsOk(r, limit, pattern)
 	return true
 end
 
-local ROW, ALT = "^[0-9a-z,]*$", "^[0-9A-Za-z,;%.%-=]*$"
-local WATCH_KEYS = { id = true, author = true, rev = true, time = true, o = true, wk = true, p = true, cov = true, r = true, a = true }
+local ROW, ALT = "^[0-9a-z,%-]*$", "^[0-9A-Za-z,;%.%-=]*$"   -- a `-` is a field whose data were shed (SEC-35)
+local WATCH_KEYS = { id = true, author = true, rev = true, time = true, o = true, wk = true, p = true, cov = true, r = true, a = true,
+	v = true, cd = true, pc = true, pb = true, tz = true }   -- the header of format 2 (SPEC-26 §4.2)
 local LIFE_KEYS = { id = true, author = true, rev = true, time = true, n = true, upto = true, r = true }
 
 -- The owner rule of a `secwatch` record: a part of a week written by its observer itself, or a lifetime record.
@@ -157,6 +158,11 @@ function Score.ValidWatch(rec)
 	if not (o and o == rec.o and o == rec.author and tonumber(wk) == rec.wk and tonumber(p) == rec.p) then return false end
 	if not (Score.ValidWeek(rec.wk) and rec.p >= 1 and rec.p <= Score.PARTS) then return false end
 	if type(rec.cov) ~= "number" or rec.cov < 0 or rec.cov > WEEK_MINUTES + 60 then return false end
+	if rec.v ~= nil and rec.v ~= 2 then return false end
+	for _, k in ipairs({ "cd", "pc", "pb", "tz" }) do
+		local n = rec[k]
+		if n ~= nil and (rec.v ~= 2 or type(n) ~= "number" or n ~= floor(n) or n < -200 or n > 10000) then return false end
+	end
 	if not rowsOk(rec.r, 160, ROW) then return false end
 	return rec.a == nil or rowsOk(rec.a, 200, ALT)
 end
@@ -246,7 +252,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The merge of the copies (SEC-23, Q208)
 ---------------------------------------------------------------------------------------------------------------------
-local function decode(row) return sec().Decode(row, sec().FIELDS) end
+local function decode(row, v2) return sec().Decode(row, sec().FIELDS, v2) end
 
 -- The copies of week `code`: { [observer] = { cov, rows = { [GUID] = row string } } }; this client's own copy comes from
 -- its own data (the freshest), the others from the records. At most COPIES, the rule of SEC-24.
@@ -259,6 +265,7 @@ function Score:Copies(code)
 			local e = by[rec.author]
 			if not e then e = { cov = 0, rows = {} } by[rec.author] = e end
 			e.cov = max(e.cov, tonumber(rec.cov) or 0)
+			if rec.v == 2 then e.v = 2 end
 			for guid, row in pairs(rec.r) do
 				local held = e.rows[guid]
 				if not held or decode(row).m > decode(held).m then e.rows[guid] = row end   -- a part written before a move
@@ -267,7 +274,7 @@ function Score:Copies(code)
 	end
 	local data = sec() and sec():Peek()
 	local own = me and data and type(data.w) == "table" and data.w[code]
-	if own and type(own.r) == "table" then by[me] = { cov = tonumber(own.cov) or 0, rows = own.r } end
+	if own and type(own.r) == "table" then by[me] = { cov = tonumber(own.cov) or 0, rows = own.r, v = own.v } end
 	local covs = {}
 	for o, e in pairs(by) do covs[o] = e.cov end
 	local list = ranked(covs)
@@ -291,7 +298,7 @@ function Score:Merged(code)
 	end
 	for o, e in pairs(copies) do
 		for guid, row in pairs(e.rows) do
-			local r = decode(row)
+			local r = decode(row, e.v == 2)
 			local held = best[guid]
 			local win = not held
 			if held then
@@ -614,21 +621,24 @@ function Score:FactsText(guid, t) return concat(self:Facts(guid, t), "\n") end
 ---------------------------------------------------------------------------------------------------------------------
 -- Labels (SPEC-26 §7, Q216)
 ---------------------------------------------------------------------------------------------------------------------
+-- `text` cut to at most `n` bytes, never in the middle of a UTF-8 character, without a trailing space.
+function Score.CutBytes(text, n)
+	if #text <= n then return text end
+	local cut = max(0, n)
+	while cut > 0 do   -- never cut a UTF-8 character in two
+		local b = text:byte(cut + 1)
+		if not b or b < 0x80 or b >= 0xC0 then break end
+		cut = cut - 1
+	end
+	return (text:sub(1, cut):gsub(" +$", ""))
+end
+
 -- A reason as it is saved: one line, no control characters, trimmed, at most REASON_BYTES bytes (whole characters).
 function Score.CleanReason(text)
 	text = tostring(text or "")
 	text = text:gsub("[\r\n\t]", " "):gsub("[%z\1-\31\127]", ""):gsub("|", "/")
 	text = text:gsub("^ +", ""):gsub(" +$", "")
-	if #text > Score.REASON_BYTES then
-		local cut = Score.REASON_BYTES
-		while cut > 0 do   -- never cut a UTF-8 character in two
-			local b = text:byte(cut + 1)
-			if not b or b < 0x80 or b >= 0xC0 then break end
-			cut = cut - 1
-		end
-		text = text:sub(1, cut):gsub(" +$", "")
-	end
-	return text
+	return Score.CutBytes(text, Score.REASON_BYTES)
 end
 
 local LABEL_KEYS = { id = true, author = true, rev = true, time = true, l = true, r = true }
@@ -668,9 +678,30 @@ function Score:SetLabel(guid, label, reason)
 	if not Score.LABELS[label] then return nil, "label" end
 	reason = Score.CleanReason(reason)
 	if label == "malicious" and reason == "" then return nil, "reason" end
+	-- SEC-35: the reason is the only part of the label that gives way, so that the character fits in 1024 B
+	local Sec = sec()
+	local data = Sec and Sec:Peek()
+	if data and reason ~= "" then
+		local held = self:LabelBytes(guid)
+		local base = ns.Config.EstimateSize({ id = guid, author = myGUID() or "", rev = 99999999, time = 4294967295, l = label }) + 8
+		local room = Sec.BUDGET - (Sec:CharBytes(guid) - held) - base
+		if room < #reason then reason = Score.CutBytes(reason, max(label == "malicious" and 1 or 0, room)) end
+	end
 	local rec, err = store():Put("seclabel", guid, { l = label, r = reason ~= "" and reason or nil })
 	if rec then self:Changed() end
 	return rec, err
+end
+
+-- SEC-35 (step 6 of Security.Fit): cuts `excess` bytes off the reason of the label of `guid`, when this officer wrote it.
+-- Returns true when the reason became shorter.
+function Score:CutReason(guid, excess)
+	local S = store()
+	local rec = S and S.IsActive("seclabel") and S:Get("seclabel", guid)
+	if not (rec and type(rec.r) == "string" and rec.r ~= "" and rec.author == myGUID() and excess > 0) then return false end
+	local keep = max(rec.l == "malicious" and 1 or 0, #rec.r - excess)
+	local text = Score.CutBytes(rec.r, keep)
+	if #text >= #rec.r or (text == "" and rec.l == "malicious") then return false end
+	return S:Put("seclabel", guid, { l = rec.l, r = text ~= "" and text or nil }) ~= nil
 end
 
 -- Removes the label of `guid`: an empty label, a new revision that reaches every officer and expires after 60 days.
@@ -705,7 +736,8 @@ function Score.Split(me, code, cov, rows, alts)
 	-- the most observed first: when it does not fit, the last ones are left out
 	sort(guids, function(a, b) if mOf[a] ~= mOf[b] then return mOf[a] > mOf[b] end return a < b end)
 	local base = E({ id = ("w:%s:%d:%d"):format(me, code, Score.PARTS), author = me, rev = 99999999, time = 4294967295,
-		o = me, wk = code, p = Score.PARTS, cov = cov, r = {}, a = {} })
+		o = me, wk = code, p = Score.PARTS, cov = cov, r = {}, a = {},
+			v = 2, cd = 127, pc = 1680, pb = 2024, tz = -48 })
 	local limit = Score.PART_BYTES
 	local parts, dropped = {}, 0
 	local part, size
@@ -745,14 +777,24 @@ local function putWeek(self, me, code, w, alts)
 		end
 		return 0
 	end
+	-- the header of a week of format 2 (SEC-31, SEC-32), the same in every part
+	local head
+	if w.v == 2 then
+		head = { v = 2, cd = floor(tonumber(w.cd) or 0), pc = floor((tonumber(w.pc) or 0) + 0.5), pb = tonumber(w.pb) or 0, tz = tonumber(w.tz) or 0 }
+	end
 	local parts, dropped = Score.Split(me, code, cov, w.r or {}, alts)
 	state.stats.dropped = state.stats.dropped + dropped
 	local n = 0
 	for p, part in ipairs(parts) do
 		local held = own[p]
 		local a = next(part.a) and part.a or nil
-		if not (held and held.cov == cov and sameTable(held.r, part.r) and sameTable(held.a or {}, a or {})) then
-			local rec = S:Put("secwatch", ("w:%s:%d:%d"):format(me, code, p), { o = me, wk = code, p = p, cov = cov, r = part.r, a = a })
+		local same = held and held.cov == cov and sameTable(held.r, part.r) and sameTable(held.a or {}, a or {})
+		if same then
+			for _, k in ipairs({ "v", "cd", "pc", "pb", "tz" }) do if held[k] ~= (head and head[k] or nil) then same = false end end
+		end
+		if not same then
+			local rec = S:Put("secwatch", ("w:%s:%d:%d"):format(me, code, p), { o = me, wk = code, p = p, cov = cov, r = part.r, a = a,
+				v = head and head.v, cd = head and head.cd, pc = head and head.pc, pb = head and head.pb, tz = head and head.tz })
 			if rec then n = n + 1 else state.stats.refused = state.stats.refused + 1 end
 		end
 	end
@@ -842,6 +884,7 @@ function Score:FoldWeek(code)
 			for guid, row in pairs(rows) do
 				local life = Sec.FoldRow(Sec.Decode(r[guid], Sec.LIFE), row, code, guid)
 				if X then X:Fold(guid, code, life) end   -- the group minutes of the week, once (§3.8)
+				Sec:Fit(guid, life)   -- SEC-35: the optional all-time data go first when the character is over the budget
 				r[guid] = Sec.Encode(life, Sec.LIFE)
 			end
 			r = fit(n, code, r)

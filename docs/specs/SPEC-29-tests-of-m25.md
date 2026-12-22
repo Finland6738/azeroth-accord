@@ -166,6 +166,7 @@ The simulations of a whole guild (50 clients) had been left out of the runs of M
 | 50 clients (SPEC-09 §2) | with the levels, converge on the level "always" inside the same budget | still |  |
 | the officer tools in the traffic budget (SPEC-12 §1.5, M8.2) | five officers who observe the same 30 changes in six hours stay under 150 B/min each, on OFFICER only | still |  |
 | the guild security in the traffic budget (SPEC-26 §10, M21.4) | five officers who share a week of 150 characters stay under 100 B/min each, on OFFICER only; a member gets nothing | still |  |
+| the guild security in the traffic budget (SPEC-26 §10, M21.4) | the same with the weeks of format 2: the header and the fields d, pm and rg stay under 100 B/min each (M21.7) | still |  |
 
 ## `test_sync_v2.lua`
 
