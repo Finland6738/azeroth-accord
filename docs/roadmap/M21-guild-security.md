@@ -187,9 +187,10 @@ Planned 2026-12-21 ([#829](https://github.com/Finland6738/azeroth-accord/issues/
   - the rule SEC-29 (3 of 5 families, 60 of 100 points computable, else the score is N/A and the light grey) and SEC-28 (a declared and verified alt is yellow at most, the raw score visible);
   - the tooltip shows the two long-term scores apart.
 - Depends on: M21.7.
+- *Built (2026-12-22):* `Data/SecurityScore.lua` (`WEIGHTS`, `SIGNALS`, `FAMILIES`, `V2`; `Score.Compute2`, `Score.Light2`, `Score:Cohort`, `Score.CohortMedian`, `Score:Of2`, `Score:Facts2`, `Score:WeekOnly2` = `Security.WeekScore2`), `Data/SecurityCross.lua` (the companions of a character per account), the row of the page (`UI/SecurityModel.lua`), 36 new texts in the nine tables. All behind `securityv2` (off); with it off the first version is computed unchanged (`WEIGHTS_V1`). Decisions of the build are in SPEC-26 §5.2 (*As built in M21.8*). **Not verified in the real client.**
 - Done when:
-  - [ ] the **ten acceptance tests** of the owner's answer (below) pass;
-  - [ ] each profile of §5.5 gives its score and light; no single family gives red; a total of 65 with one family is yellow; a declared alt cannot turn a red into a non-red; N/A and 0 look different on the page. Tests: `test_security_score.lua`, `test_security_view.lua`, `test_locales.lua`.
+  - [x] the **ten acceptance tests** of the owner's answer (below) pass (1–6, 8, 9 in `test_security_score.lua`; 7 and 10 in `test_security.lua`, M21.7, and the band case again in `test_security_score.lua`);
+  - [x] each profile of §5.5 gives its score and light; no single family gives red; a total of 65 with one family is yellow; a declared alt cannot turn a red into a non-red; N/A and 0 look different on the page. Tests: `test_security_score.lua`, `test_security_view.lua`, `test_locales.lua`.
 - Suggested model: Opus, high effort (the gate and the profiles are subtle).
 
 ## M21.9 — The officer setting for the prime band

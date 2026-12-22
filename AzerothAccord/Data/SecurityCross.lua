@@ -129,7 +129,7 @@ function Cross.GroupIndex(records, accountOf, from, to)
 			end
 		end
 	end
-	local out, acc = {}, {}
+	local out, acc, per = {}, {}, {}
 	local function account(guid)
 		local k = acc[guid]
 		if k == nil then k = accountOf(guid) or guid acc[guid] = k end
@@ -141,10 +141,16 @@ function Cross.GroupIndex(records, accountOf, from, to)
 			if a and b and account(a) ~= account(b) then
 				out[a] = (out[a] or 0) + minutes
 				out[b] = (out[b] or 0) + minutes
+				-- per companion ACCOUNT, for the caps of the score v2 (SPEC-26 §5.1, Q344)
+				local pa, pb = per[a], per[b]
+				if not pa then pa = {} per[a] = pa end
+				if not pb then pb = {} per[b] = pb end
+				pa[account(b)] = (pa[account(b)] or 0) + minutes
+				pb[account(a)] = (pb[account(a)] or 0) + minutes
 			end
 		end
 	end
-	return out
+	return out, per
 end
 
 local function accountOf(guid) return ns.Accounts and ns.Accounts:AccountKey(guid) or guid end
@@ -155,22 +161,37 @@ function Cross:GroupMinutes(guid, from, to)
 	local c = state.groupCache
 	if not (c and c.from == from and c.to == to) then
 		local records = ns.Store and ns.Store:Records("coplay") or {}
-		c = { from = from, to = to, minutes = Cross.GroupIndex(records, accountOf, from, to) }
+		local minutes, per = Cross.GroupIndex(records, accountOf, from, to)
+		c = { from = from, to = to, minutes = minutes, per = per }
 		state.groupCache = c
 	end
-	return c.minutes[guid] or 0
+	return c.minutes[guid] or 0, c.per[guid]
 end
 
 -- Minutes `guid` played with other accounts in the score window that holds `t` (default: now).
 function Cross:GroupWindow(guid, t)
 	t = t or compat().ServerTime()
-	return self:GroupMinutes(guid, Cross.Ymd(Cross.WindowStart(t)), Cross.Ymd(Cross.DayOf(t)))
+	return (self:GroupMinutes(guid, Cross.Ymd(Cross.WindowStart(t)), Cross.Ymd(Cross.DayOf(t))))
 end
 
 -- The group minutes of a whole ISO week YYYYWW (used once, at its fold).
 function Cross:GroupWeek(guid, code)
 	local d0 = sec().WeekStart(code)
-	return self:GroupMinutes(guid, Cross.Ymd(d0), Cross.Ymd(d0 + 6))
+	return (self:GroupMinutes(guid, Cross.Ymd(d0), Cross.Ymd(d0 + 6)))
+end
+
+-- The companions of `guid` in the score window that holds `t` (or in the ISO week `code`): { [account key] = minutes }, the
+-- minutes grouped with each other account (SPEC-26 §5.1: the caps per companion and the cohort rule). Empty when none.
+function Cross:CompanionsWindow(guid, t)
+	t = t or compat().ServerTime()
+	local _, per = self:GroupMinutes(guid, Cross.Ymd(Cross.WindowStart(t)), Cross.Ymd(Cross.DayOf(t)))
+	return per or {}
+end
+
+function Cross:CompanionsWeek(guid, code)
+	local d0 = sec().WeekStart(code)
+	local _, per = self:GroupMinutes(guid, Cross.Ymd(d0), Cross.Ymd(d0 + 6))
+	return per or {}
 end
 
 function Cross:Invalidate() state.groupCache = nil end

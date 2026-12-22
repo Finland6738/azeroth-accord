@@ -262,6 +262,16 @@ Weights and thresholds stay in one place (`SecurityScore.WEIGHTS`, `SecurityScor
 
 **The first version's examples no longer apply** (the old 35 / 25 / 15 weights and the −60 and −30 deductions are gone); the profiles to test are in §5.5.
 
+**As built in M21.8** (everything behind the officers' switch `securityv2`, off; with it off the first version is computed with `SecurityScore.WEIGHTS_V1`, unchanged). Where the text above left a reading open, the code does this:
+
+- **Social-index coverage** (Q341) is the share of the comparable characters (at least 3 sessions in the window) whose account is known through Accord (`Accounts:TokenOf`), because the group time of a member without the addon is only seen when a companion runs it. The cohort and `Gm` are computed once per change of the data (`Score:Cohort`), the character itself left out; the level class is the character's own (at the maximum level or not).
+- **The declared alt** takes 5 points when the account link is proved and 2 when it comes only from a public note; an alternation suggestion takes 5; the three together never take more than 5.
+- **A companion** is an *account* (`Accounts:AccountKey`): its minutes with the character come from the co-play pairs, its own minutes are those of its proved characters together. Without a median (`Gm` N/A) the cohort rule cannot be tested and the companion counts.
+- **Prime time** uses only the weeks recorded with the band now in use (`pb`): `P`, `T` and the sessions are those weeks', the guild's coverage of the band is the highest of the copies (`pc`) against the band's minutes in those weeks (the week in progress counts its days so far). **Check-in days** and the observed days (`cd`) come from the copy that won the character's row; weeks of format 1 or with the data shed add nothing to `D`.
+- **The single-week score** (`Security.WeekScore2`) applies the same rules to one week alone: the week's own cohort, group time and account; the check-in signal is always N/A in it (7 days are under the 14 needed); it returns nil (nothing decays) with fewer than 3 sessions or 30 minutes, or when SEC-29 fails.
+- **The light** is decided on the rounded `S₀` (65 or more) and the families at 8 points each; yellow from the shown score 40. `SEC-28` caps only a red, and only when the declaration is proved and no officer has put *Suspected* or *Malicious* on the character (the reading of Q350). The result also carries `raw`, `held` (a total of 65 held back by the gate) and `capped`.
+- **Long-term scores**: `L` (first version) is shown while it is above 0 or no `L2` exists, `L2` only from `n2` of 4 weeks (Q350); they are never added or compared.
+
 ### 5.3 The lights and the neutral case
 
 | Light | Rule | Word (EN / IT) | Shape |

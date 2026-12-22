@@ -174,6 +174,8 @@ function Model.FactsLine(res)
 		parts[#parts + 1] = L["SEC_ROW_CAPITAL"]:format(floor(100 * w.zc / w.m + 0.5))
 	end
 	parts[#parts + 1] = L["SEC_ROW_CHAT"]:format(w.g)
+	-- the score v2 tells a signal that could not be computed from one that is 0 (SPEC-26 §5.1)
+	if p.naCount and p.naCount > 0 then parts[#parts + 1] = L["SEC_ROW_NA"]:format(p.naCount) end
 	return table.concat(parts, " · ")
 end
 

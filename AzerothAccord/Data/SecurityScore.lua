@@ -37,8 +37,9 @@ local type, pairs, ipairs, tostring, tonumber, next = type, pairs, ipairs, tostr
 local floor, min, max = math.floor, math.min, math.max
 local concat, sort = table.concat, table.sort
 
--- Weights and thresholds (SPEC-26 §5.1, Q205; checked against the mock profiles of Tests/test_security_score.lua, M21.4).
-Score.WEIGHTS = {
+-- The weights of the FIRST version (SPEC-26 §5.1 before issue #829, Q205; M21.4): used while the officers' switch
+-- `securityv2` is off, unchanged.
+Score.WEIGHTS_V1 = {
 	short = 35,          -- short sessions (raise)
 	shortFull = 6,       -- short sessions that give the whole weight
 	stagnant = 15,       -- levels stuck per online hour (raise), 0 at the maximum level
@@ -56,6 +57,37 @@ Score.WEIGHTS = {
 	raidInMax = 20,
 }
 Score.LIGHTS = { yellow = 40, red = 65 }   -- green 0-39, yellow 40-64, red 65-100
+
+-- The score v2 (issue #829, ADR 0053, SPEC-26 §5.1): nine signals in five families, the weights of the raising ones sum to
+-- 100 (stalled levels and the zones share 8 + 8, and 0 + 16 at the maximum level). Used while the officers' switch
+-- `securityv2` is on; with it off the first version above is computed.
+Score.WEIGHTS = {
+	short = 30, checkin = 15,          -- A: session behaviour
+	prime = 5, regular = 5,            -- B: time of day
+	isolation = 15, raidAvoid = 12,    -- C: guild integration
+	stalled = 8, zones = 8, zonesTop = 16,   -- D: character activity (zonesTop at the maximum level, where stalled is 0)
+	silent = 2,                        -- E: communication
+}
+Score.SIGNALS = { "short", "checkin", "prime", "regular", "isolation", "raidAvoid", "stalled", "zones", "silent" }
+Score.FAMILIES = { short = "A", checkin = "A", prime = "B", regular = "B", isolation = "C", raidAvoid = "C", stalled = "D",
+	zones = "D", silent = "E" }
+Score.FAMILY_ORDER = { "A", "B", "C", "D", "E" }
+-- The thresholds and caps of the v2 rules, in one place.
+Score.V2 = {
+	shortFull = 6,                       -- short sessions that give the whole weight
+	checkinMinDays = 14, checkinMinC = 3, checkinFull = 0.5,   -- observed days needed (Q340); check-in days; share of D that gives all
+	primeSessions = 10, primeCover = 0.60, primeShare = 0.10,  -- Q342
+	regularSessions = 8, regularLo = 0.40, regularSpan = 0.40, -- Q343
+	cohortMin = 10, socialMin = 0.70,    -- Q341
+	isolationGroup = 60,                 -- minutes grouped that remove the isolation signal
+	raidMin = 30, raidFull = 90,
+	groupEvery = 15, groupPerCompanion = 3, groupCompanions = 3, groupCap = 10,   -- Q344
+	altCap = 5, altProved = 5, altNote = 2, altPartner = 5,
+	raidInEvery = 30, raidInMax = 20,
+	gateFamilies = 2, gatePoints = 8,    -- SEC-26
+	needFamilies = 3, needWeight = 60,   -- SEC-29 (Q347)
+	longMin = 4,                         -- weeks folded before the new long-term score is shown (Q350)
+}
 Score.MIN_SESSIONS = 3        -- in the window, else grey (SEC-17)
 Score.MIN_MINUTES = 30
 Score.MIN_COVERAGE = 600      -- minutes of guild coverage in the window (10 hours)
@@ -87,6 +119,8 @@ local function now() return compat().ServerTime() end
 local function sec() return ns.Security end
 local function cross() return ns.SecurityCross end
 local function store() return ns.Store end
+local function v2On() return ns.Features ~= nil and ns.Features.On("securityv2") end
+Score.V2On = v2On
 local function hash(s) return ns.Hash.Fast(tostring(s)) end
 local function L(key) local t = ns.L return t and t[key] or key end
 
@@ -265,7 +299,7 @@ function Score:Copies(code)
 			local e = by[rec.author]
 			if not e then e = { cov = 0, rows = {} } by[rec.author] = e end
 			e.cov = max(e.cov, tonumber(rec.cov) or 0)
-			if rec.v == 2 then e.v = 2 end
+			if rec.v == 2 then e.v, e.head = 2, { cd = rec.cd, pc = rec.pc, pb = rec.pb, tz = rec.tz } end
 			for guid, row in pairs(rec.r) do
 				local held = e.rows[guid]
 				if not held or decode(row).m > decode(held).m then e.rows[guid] = row end   -- a part written before a move
@@ -274,7 +308,10 @@ function Score:Copies(code)
 	end
 	local data = sec() and sec():Peek()
 	local own = me and data and type(data.w) == "table" and data.w[code]
-	if own and type(own.r) == "table" then by[me] = { cov = tonumber(own.cov) or 0, rows = own.r, v = own.v } end
+	if own and type(own.r) == "table" then
+		by[me] = { cov = tonumber(own.cov) or 0, rows = own.r, v = own.v }
+		if own.v == 2 then by[me].head = { cd = own.cd, pc = own.pc, pb = own.pb, tz = own.tz } end
+	end
 	local covs = {}
 	for o, e in pairs(by) do covs[o] = e.cov end
 	local list = ranked(covs)
@@ -292,9 +329,15 @@ function Score:Merged(code)
 	local copies, total = self:Copies(code)
 	local best, from, cov = {}, {}, 0
 	local covOf, hashOf = {}, {}
+	local heads, pcMax = {}, {}   -- the header of each copy of format 2; the highest band coverage per band (SEC-32)
 	for o, e in pairs(copies) do
 		covOf[o], hashOf[o] = e.cov, hash(o)
 		cov = max(cov, e.cov)
+		if e.head then
+			heads[o] = e.head
+			local pb = tonumber(e.head.pb)
+			if pb then pcMax[pb] = max(pcMax[pb] or 0, tonumber(e.head.pc) or 0) end
+		end
 	end
 	for o, e in pairs(copies) do
 		for guid, row in pairs(e.rows) do
@@ -311,7 +354,7 @@ function Score:Merged(code)
 			if win then best[guid], from[guid] = r, o end
 		end
 	end
-	c = { at = t, version = state.version, cov = cov, rows = best, from = from, copies = total }
+	c = { at = t, version = state.version, cov = cov, rows = best, from = from, copies = total, heads = heads, pcMax = pcMax }
 	state.merged[code] = c
 	return c
 end
@@ -323,19 +366,74 @@ function Score.WindowWeeks(t)
 	return out
 end
 
+local function popcount7(n)
+	local c = 0
+	for i = 0, 6 do if floor(n / 2 ^ i) % 2 == 1 then c = c + 1 end end
+	return c
+end
+
+-- The prime band's length in minutes a day (SEC-32), 24 hours when start and end are the same.
+local function bandMinutes()
+	local B = sec().BAND
+	local h = (B[2] - B[1]) % 24
+	return (h == 0 and 24 or h) * 60
+end
+
+-- The days of week `code` that count in a window that ends at `t`: 7, fewer for the week in progress.
+local function weekDays(code, t)
+	return max(0, min(7, t / DAY - sec().WeekStart(code)))
+end
+
+local function newWindow()
+	local w = {}
+	for _, f in ipairs(SUM) do w[f] = 0 end
+	w.l0, w.l1, w.zt = 0, 0, 0
+	-- format 2 (SPEC-26 §3.9): check-in days and the days they were observed on, the prime band (minutes in it, observed
+	-- minutes and sessions of the weeks recorded with the band in use, the guild's coverage of the band and the minutes the
+	-- band lasted), the login buckets, and what was shed
+	w.ckDays, w.obsDays = 0, 0
+	w.pmP, w.pmT, w.pmS, w.pcSum, w.pcDen = 0, 0, 0, 0, 0
+	w.rgN, w.rgB = 0, {}
+	return w
+end
+
+-- Adds the format-2 data of one week `code` (merged week `M`, the character's row `r` or nil) to the window `w` that ends at `t`.
+local function addV2(w, M, r, guid, code, t)
+	local key = sec().BandKey()
+	local pc = M.pcMax and M.pcMax[key]
+	if pc then
+		w.pcSum = w.pcSum + pc
+		w.pcDen = w.pcDen + bandMinutes() * weekDays(code, t)
+	end
+	if not (r and r.v2) then return end
+	local head = M.heads and M.heads[M.from[guid]]
+	if not head and M.heads then head = select(2, next(M.heads)) end
+	local complete = r.h1 + r.h2 + r.h3 + r.h4 + r.h5
+	if type(r.d) == "number" then
+		w.ckDays = w.ckDays + (sec().CheckinDays(r.d) or 0)
+		w.obsDays = w.obsDays + popcount7(floor(tonumber(head and head.cd) or 0))
+	elseif r.d == false then w.shedD = true end
+	if type(r.pm) == "number" and head and tonumber(head.pb) == key then
+		w.pmP, w.pmT, w.pmS = w.pmP + r.pm, w.pmT + r.m, w.pmS + r.c + complete
+	elseif r.pm == false then w.shedPm = true end
+	if type(r.rg) == "string" then
+		for _, e in ipairs(sec().RgParse(r.rg)) do w.rgB[e[1]] = (w.rgB[e[1]] or 0) + e[2] end
+		w.rgN = w.rgN + complete
+	elseif r.rg == false then w.shedRg = true end
+end
+
 -- The window of `guid`: the sums of its merged weekly rows (plus l0 at the start, l1 at the end, zt the most voted
 -- known zone), the guild's coverage in minutes, and the number of weeks it was seen.
 function Score:Window(guid, t)
 	t = t or now()
-	local w = {}
-	for _, f in ipairs(SUM) do w[f] = 0 end
-	w.l0, w.l1, w.zt = 0, 0, 0
+	local w = newWindow()
 	local cov, seen, votes = 0, 0, {}
 	local weeks = Score.WindowWeeks(t)
 	for i = #weeks, 1, -1 do   -- oldest first
 		local M = self:Merged(weeks[i])
 		cov = cov + M.cov
 		local r = M.rows[guid]
+		addV2(w, M, r, guid, weeks[i], t)
 		if r then
 			seen = seen + 1
 			for _, f in ipairs(SUM) do w[f] = w[f] + (r[f] or 0) end
@@ -361,7 +459,7 @@ local function clamp(n, lo, hi) return max(lo, min(hi, n)) end
 -- suggested }. Returns the score 0..100 and the parts: each raising signal's value 0..1 and points, each lowering one's
 -- points. Pure.
 function Score.Compute(w, x)
-	local W = Score.WEIGHTS
+	local W = Score.WEIGHTS_V1
 	x = x or {}
 	local top = x.top or 60
 	local complete = w.h1 + w.h2 + w.h3 + w.h4 + w.h5
@@ -495,6 +593,7 @@ end
 -- or malicious), why (grey), parts, window, coverage, group, account, link, partner, label, long, first }.
 function Score:Of(guid, t)
 	t = t or now()
+	if v2On() then return self:Of2(guid, t) end
 	local w, cov, seen = self:Window(guid, t)
 	local X = cross()
 	local res = { guid = guid, window = w, coverage = cov, seen = seen }
@@ -513,6 +612,290 @@ function Score:Of(guid, t)
 	local life, upto, held = self:LifeRow(guid)
 	if held then res.long, res.first = life.L / 10, life.fw end
 	return res
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The score v2 (issue #829, ADR 0053; SPEC-26 §5): nine signals in five families, N/A is never 0, the red gate, the alt rule
+---------------------------------------------------------------------------------------------------------------------
+
+-- Social-index coverage (Q341): the share of the comparable characters whose account is known through Accord, because the
+-- group time of a member without the addon is only seen when a companion runs it. Replaceable by the tests.
+function Score.SocialCoverage(guids)
+	local A = ns.Accounts
+	if not (A and A.TokenOf) then return 0 end
+	local known = 0
+	for _, g in ipairs(guids) do if A:TokenOf(g) then known = known + 1 end end
+	return #guids > 0 and known / #guids or 0
+end
+
+-- The comparison cohort of the weeks `weeks` (SPEC-26 §3.9, Q341): per character the observed minutes, the sessions and the
+-- highest level, the observed minutes of the characters with at least 3 sessions in each level class (sorted), whether any
+-- guild raid was observed and the social-index coverage. Computed when the score is computed, kept while nothing changes.
+function Score:Cohort(weeks, t)
+	local key = concat(weeks, ",")
+	state.cohort = state.cohort or {}
+	local c = state.cohort[key]
+	local at = compat().Now()
+	if c and c.version == state.version and at - c.at < 5 then return c end
+	local top = maxLevel()
+	local by, raid = {}, false
+	for _, code in ipairs(weeks) do
+		local M = self:Merged(code)
+		for guid, r in pairs(M.rows) do
+			local e = by[guid]
+			if not e then e = { m = 0, n = 0, lv = 0 } by[guid] = e end
+			e.m = e.m + r.m
+			e.n = e.n + r.c + r.h1 + r.h2 + r.h3 + r.h4 + r.h5
+			e.lv = max(e.lv, r.l0, r.l1)
+			if r.ro + r.ri > 0 then raid = true end
+		end
+	end
+	local lists, ok = { top = {}, low = {} }, {}
+	for guid, e in pairs(by) do
+		e.top = e.lv >= top
+		if e.n >= Score.MIN_SESSIONS then
+			local list = lists[e.top and "top" or "low"]
+			list[#list + 1] = e.m
+			ok[#ok + 1] = guid
+		end
+	end
+	sort(lists.top) sort(lists.low)
+	c = { at = at, version = state.version, byGuid = by, lists = lists, raid = raid, count = #ok, social = Score.SocialCoverage(ok) }
+	state.cohort[key] = c
+	return c
+end
+
+-- `Gm`: the median of the observed minutes of the cohort's characters of the same level class, the character itself left
+-- out. Returns the median, or nil and the number of comparable characters (fewer than 10: the signal is N/A, Q341).
+function Score.CohortMedian(c, guid, isTop)
+	local list = c.lists[isTop and "top" or "low"]
+	local n, skip = #list, nil
+	local e = c.byGuid[guid]
+	if e and e.n >= Score.MIN_SESSIONS and e.top == (isTop and true or false) then
+		local lo, hi = 1, n   -- the first position of this character's own minutes
+		while lo < hi do
+			local mid = floor((lo + hi) / 2)
+			if list[mid] < e.m then lo = mid + 1 else hi = mid end
+		end
+		skip, n = lo, n - 1
+	end
+	if n < Score.V2.cohortMin then return nil, n end
+	local function at(k) if skip and k >= skip then return list[k + 1] end return list[k] end
+	if n % 2 == 1 then return at((n + 1) / 2), n end
+	return (at(n / 2) + at(n / 2 + 1)) / 2, n
+end
+
+-- The observed minutes of the account `acct` (a key of Accounts:AccountKey) in a cohort: its proved characters together.
+local function accountMinutes(c, acct)
+	local A = ns.Accounts
+	local chars = A and A.ProvedChars and A:ProvedChars(acct) or { acct }
+	local m = 0
+	for _, g in ipairs(chars) do
+		local e = c.byGuid[g]
+		if e then m = m + e.m end
+	end
+	return m
+end
+
+-- The companions of a character as the score reads them: { { minutes, own } } (the minutes grouped with that other account
+-- and the account's own observed minutes in the window, for the cohort rule of Q344).
+local function companionsOf(c, per)
+	local list = {}
+	for acct, minutes in pairs(per or {}) do list[#list + 1] = { minutes = minutes, own = accountMinutes(c, acct) } end
+	return list
+end
+
+-- The score v2 of a window `w` (sums as Score:Window gives them, with the format-2 data) and the cross signals `x` = { top =
+-- the maximum level, Gm, cohortN, social (the cohort's numbers), raidSeen (a guild raid was observed), group (minutes grouped
+-- with other accounts), companions (companionsOf), account = "proved" | "note" | nil, alternation = true when a partner is
+-- suggested }. Returns S (0..100, shown) and the parts: every signal (a value and points, or n/a with the reason, or off),
+-- the points of each family, S0 (before the alt deduction), the deductions and what SEC-29 and the red gate need. Pure.
+function Score.Compute2(w, x)
+	local V, W = Score.V2, Score.WEIGHTS
+	x = x or {}
+	local top = x.top or 60
+	local complete = w.h1 + w.h2 + w.h3 + w.h4 + w.h5
+	local sessions = complete + w.c
+	local short, long = w.h1 + w.h2, w.h4 + w.h5
+	local level = max(w.l0, w.l1)
+	local atTop = level >= top
+	local gained = (w.l0 > 0 and w.l1 > 0) and max(0, w.l1 - w.l0) or 0
+	local weights = { short = W.short, checkin = W.checkin, prime = W.prime, regular = W.regular, isolation = W.isolation,
+		raidAvoid = W.raidAvoid, stalled = atTop and 0 or W.stalled, zones = atTop and W.zonesTop or W.zones, silent = W.silent }
+	local sig, extra = {}, {}
+	local function na(key, why, a, b) sig[key] = { na = true, why = why, a = a, b = b } end
+	local function value(key, v) sig[key] = { value = v, points = weights[key] * v } end
+
+	if complete < Score.MIN_SESSIONS then na("short", "sessions", Score.MIN_SESSIONS, complete)
+	else
+		local f = long == 0 and 1 or (long == 1 and 0.5 or 0)
+		value("short", (short / complete) * min(1, short / V.shortFull) * f)
+	end
+
+	if w.obsDays < V.checkinMinDays then na("checkin", w.shedD and "shed" or "days", V.checkinMinDays, w.obsDays)
+	else
+		extra.C, extra.D = w.ckDays, w.obsDays
+		value("checkin", w.ckDays >= V.checkinMinC and min(1, w.ckDays / (V.checkinFull * w.obsDays)) or 0)
+	end
+
+	local cover = w.pcDen > 0 and w.pcSum / w.pcDen or 0
+	if w.pmS < V.primeSessions then na("prime", w.shedPm and "shed" or "sessions", V.primeSessions, w.pmS)
+	elseif cover < V.primeCover then na("prime", "primecov", floor(cover * 100 + 0.5), floor(V.primeCover * 100 + 0.5))
+	elseif w.pmT <= 0 then na("prime", "minutes", Score.MIN_MINUTES, 0)
+	else value("prime", clamp(1 - w.pmP / (V.primeShare * w.pmT), 0, 1)) end
+
+	if w.rgN < V.regularSessions then na("regular", w.shedRg and "shed" or "sessions", V.regularSessions, w.rgN)
+	else
+		local counts = {}
+		for _, n in pairs(w.rgB) do counts[#counts + 1] = n end
+		sort(counts, function(a, b) return a > b end)
+		local topSum = 0
+		for i = 1, min(4, #counts) do topSum = topSum + counts[i] end
+		topSum = min(topSum, w.rgN)
+		extra.rgTop, extra.R = topSum, topSum / w.rgN
+		value("regular", clamp((extra.R - V.regularLo) / V.regularSpan, 0, 1))
+	end
+
+	if x.Gm == nil then
+		if (x.cohortN or 0) < V.cohortMin then na("isolation", "cohort", x.cohortN or 0, V.cohortMin)
+		else na("isolation", "social", floor((x.social or 0) * 100 + 0.5), floor(V.socialMin * 100 + 0.5)) end
+	elseif (x.social or 0) < V.socialMin then na("isolation", "social", floor((x.social or 0) * 100 + 0.5), floor(V.socialMin * 100 + 0.5))
+	else
+		local lowActivity = x.Gm > 0 and clamp(1 - w.m / x.Gm, 0, 1) or 0
+		value("isolation", lowActivity * clamp(1 - (x.group or 0) / V.isolationGroup, 0, 1))
+	end
+
+	if not x.raidSeen then na("raidAvoid", "raid")
+	else value("raidAvoid", w.ro >= V.raidMin and min(1, w.ro / V.raidFull) * (w.ri > 0 and 0.25 or 1) or 0) end
+
+	if atTop then sig.stalled = { off = true }
+	elseif w.l0 < 1 then na("stalled", "level")
+	else value("stalled", sec().Stagnation(w.l0, w.l1, w.m, top) or 0) end
+
+	if w.m < Score.MIN_MINUTES then na("zones", "minutes", Score.MIN_MINUTES, floor(w.m + 0.5))
+	else value("zones", min(1, (w.zc + (gained == 0 and w.zn or 0)) / w.m)) end
+
+	if sessions < Score.MIN_SESSIONS then na("silent", "sessions", Score.MIN_SESSIONS, sessions)
+	else value("silent", max(0, 1 - w.g / sessions)) end
+
+	local raise, fam, evaluable, computable, naCount = 0, {}, {}, 0, 0
+	for _, f in ipairs(Score.FAMILY_ORDER) do fam[f] = 0 end
+	for _, k in ipairs(Score.SIGNALS) do
+		local e = sig[k]
+		e.family, e.weight = Score.FAMILIES[k], weights[k]
+		if e.na then naCount = naCount + 1
+		elseif not e.off then
+			raise = raise + e.points
+			fam[e.family] = fam[e.family] + e.points
+			evaluable[e.family] = true
+			computable = computable + e.weight
+		end
+	end
+	local nf, strong = 0, 0
+	for _, f in ipairs(Score.FAMILY_ORDER) do
+		if evaluable[f] then nf = nf + 1 end
+		if fam[f] >= V.gatePoints then strong = strong + 1 end
+	end
+
+	-- the deductions, all capped (§5.1)
+	local gpoints, gcount = 0, 0
+	for _, c in ipairs(x.companions or {}) do
+		if x.Gm == nil or (c.own or 0) >= x.Gm then   -- a companion counts only if it is itself busy (Q344)
+			local p = min(V.groupPerCompanion, floor((c.minutes or 0) / V.groupEvery))
+			if p >= 1 then gcount, gpoints = gcount + 1, gpoints + p end
+		end
+	end
+	local group = gcount >= V.groupCompanions and min(V.groupCap, gpoints) or 0
+	local raidIn = min(V.raidInMax, floor(w.ri / V.raidInEvery))
+	local alt = (x.account == "proved" and V.altProved or (x.account == "note" and V.altNote or 0))
+		+ (x.alternation and V.altPartner or 0)
+	alt = min(V.altCap, alt)
+	local s0 = raise - group - raidIn
+	local s = clamp(floor(s0 - alt + 0.5), 0, 100)
+	return s, { signals = sig, raise = raise, fam = fam, nf = nf, strong = strong, computable = computable, naCount = naCount,
+		group = group, groupCompanions = gcount, raidIn = raidIn, alt = alt, lower = group + raidIn + alt, s0 = s0,
+		overall = nf >= V.needFamilies and computable >= V.needWeight, atTop = atTop, sessions = sessions, complete = complete,
+		short = short, long = long, gained = gained, C = extra.C, D = extra.D, R = extra.R, rgTop = extra.rgTop,
+		Gm = x.Gm, cohortN = x.cohortN }
+end
+
+-- The light of a v2 score (SEC-26, SEC-27): red needs S0 of 65 or more AND at least two families with 8 points each, decided
+-- on S0 before the alt deduction; a total of 65 or more that fails the gate is yellow (and the second return value true).
+function Score.Light2(parts, s)
+	local V = Score.V2
+	if floor(parts.s0 + 0.5) >= Score.LIGHTS.red then
+		if parts.strong >= V.gateFamilies then return "red" end
+		return "yellow", true
+	end
+	if s >= Score.LIGHTS.yellow then return "yellow" end
+	return "green"
+end
+
+-- Everything about `guid` at `t` with the rules of the score v2 (the same shape as the first version's result, plus `v2`,
+-- the signals in `parts.signals`, `held` (a total of 65 held back by the gate), `capped` (SEC-28), `verifiedAlt`, `long1` and
+-- `long2` with `weeks2` the two long-term scores, never added).
+function Score:Of2(guid, t)
+	local w, cov, seen = self:Window(guid, t)
+	local X = cross()
+	local res = { guid = guid, window = w, coverage = cov, seen = seen, v2 = true }
+	res.group = X and X:GroupWindow(guid, t) or 0
+	res.account, res.link = accountOf(guid)
+	res.partner = self:Partner(guid, t)
+	local c = self:Cohort(Score.WindowWeeks(t), t)
+	local top = maxLevel()
+	local Gm, n = Score.CohortMedian(c, guid, max(w.l0, w.l1) >= top)
+	local x = { top = top, Gm = Gm, cohortN = n, social = c.social, raidSeen = c.raid, group = res.group,
+		companions = companionsOf(c, X and X:CompanionsWindow(guid, t)), account = res.account, alternation = res.partner ~= nil }
+	res.raw, res.parts = Score.Compute2(w, x)
+	res.label = self:Label(guid)
+	local ok, why = Score.Enough(w, cov)
+	if ok and not res.parts.overall then
+		ok, why = false, res.parts.nf < Score.V2.needFamilies and "families" or "weight"
+	end
+	if ok then
+		res.score = res.raw
+		res.light, res.held = Score.Light2(res.parts, res.raw)
+		-- SEC-28: a declared and verified alt (a proved account link nobody contests) is yellow at most; the raw score stays
+		res.verifiedAlt = res.account == "proved" and not (res.label and (res.label.label == "suspected" or res.label.label == "malicious"))
+		if res.verifiedAlt and res.light == "red" then res.light, res.capped = "yellow", true end
+	else res.light, res.why = "grey", why end
+	if res.label then
+		if res.label.label == "malicious" then res.light = "malicious"
+		elseif Score.CLEARS[res.label.label] then res.light = "cleared" end
+	end
+	local life, _, held = self:LifeRow(guid)
+	if held then
+		res.first = life.fw
+		if life.L > 0 or not life.n2 then res.long1 = life.L / 10 end
+		if (life.n2 or 0) >= Score.V2.longMin and life.L2 then res.long2, res.weeks2 = life.L2 / 10, life.n2 end
+	end
+	return res
+end
+
+-- The single-week score of rule 2 (SPEC-26 §4.4, Q349): the rules of §5 on one week `code` alone (`r` is the character's row
+-- of that week decoded for format 2), with that week's cohort, group time and account. nil when the week has too little of the
+-- character (under 3 sessions or 30 minutes) or SEC-29 fails (it then decays nothing). Security:StampScores stores it as `sw`.
+function Score:WeekOnly2(r, code, guid)
+	if type(r) ~= "table" or not Score.ValidWeek(code) then return nil end
+	local t = (sec().WeekStart(code) + 7) * DAY - 1
+	local M = self:Merged(code)
+	local w = newWindow()
+	for _, f in ipairs(SUM) do w[f] = r[f] or 0 end
+	w.l0, w.l1 = r.l0 or 0, r.l1 or 0
+	local sessions = w.c + w.h1 + w.h2 + w.h3 + w.h4 + w.h5
+	if sessions < Score.MIN_SESSIONS or w.m < Score.MIN_MINUTES then return nil end
+	addV2(w, M, r, guid, code, t)
+	local X = cross()
+	local c = self:Cohort({ code }, t)
+	local top = maxLevel()
+	local Gm, n = Score.CohortMedian(c, guid, max(w.l0, w.l1) >= top)
+	local account = guid and accountOf(guid) or nil
+	local partner = guid and self:Partner(guid, t) or nil
+	local x = { top = top, Gm = Gm, cohortN = n, social = c.social, raidSeen = c.raid, group = (X and guid) and X:GroupWeek(guid, code) or 0,
+		companions = companionsOf(c, (X and guid) and X:CompanionsWeek(guid, code) or nil), account = account, alternation = partner ~= nil }
+	local s, parts = Score.Compute2(w, x)
+	if not parts.overall then return nil end
+	return s
 end
 
 -- The score of one folded week alone (the decay of the long-term score, SPEC-26 §4.4), or nil when the week has not enough
@@ -555,6 +938,7 @@ function Score.Word(res) return L(Score.WORDS[res.light] or "SEC_LIGHT_GREY") en
 -- data are left out; the last one is always the hint.
 function Score:Facts(guid, t)
 	local res = type(guid) == "table" and guid or self:Of(guid, t)
+	if res.v2 then return self:Facts2(res, t) end
 	t = t or now()
 	local w, p = res.window, res.parts
 	local lines = {}
@@ -607,6 +991,113 @@ function Score:Facts(guid, t)
 		add(L("SEC_FACT_ACCOUNT_NONE"))
 	end
 	if res.long then add(L("SEC_FACT_LONG"):format(floor(res.long + 0.5), weekText(res.first))) end
+	if res.label then
+		local by = nameOf(res.label.by) or L("SEC_FORMER_OFFICER")
+		add(L("SEC_FACT_LABEL"):format(L(Score.LABELS[res.label.label]), by, ns.Dates.Day(res.label.at or 0)))
+		if res.label.reason and res.label.reason ~= "" then add(L("SEC_FACT_REASON"):format(res.label.reason)) end
+	end
+	add(L("SEC_HINT"))
+	return lines
+end
+
+-- The names of the nine signals and the reasons of an n/a, as keys of the interface texts.
+local SIGNAL_TEXT = { short = "SEC_SIG_SHORT", checkin = "SEC_SIG_CHECKIN", prime = "SEC_SIG_PRIME", regular = "SEC_SIG_REGULAR",
+	isolation = "SEC_SIG_ISOLATION", raidAvoid = "SEC_SIG_RAID", stalled = "SEC_SIG_STALLED", zones = "SEC_SIG_ZONES",
+	silent = "SEC_SIG_SILENT" }
+local NA_TEXT = { sessions = "SEC_NA_SESSIONS", days = "SEC_NA_DAYS", primecov = "SEC_NA_PRIME", cohort = "SEC_NA_COHORT",
+	social = "SEC_NA_SOCIAL", raid = "SEC_NA_RAID", minutes = "SEC_NA_MINUTES", shed = "SEC_NA_SHED", level = "SEC_NA_LEVEL" }
+
+-- The line of a signal that could not be computed: its name and why (never shown as 0, SPEC-26 §5.1).
+function Score.NaLine(key, e)
+	local reason = L(NA_TEXT[e.why] or "SEC_NA_SHED")
+	if e.a ~= nil then reason = reason:format(e.a, e.b) end
+	return L("SEC_FACT_NA"):format(L(SIGNAL_TEXT[key]), reason)
+end
+
+-- The facts of a result of the score v2 (§5.4): the same lines as the first version's plus the check-in, prime-time,
+-- regularity and isolation lines, the n/a lines, the deductions apart, the gate and the alt cap, the two long-term scores.
+function Score:Facts2(res, t)
+	t = t or now()
+	local w, p, sig = res.window, res.parts, res.parts.signals
+	local lines = {}
+	local function add(s) lines[#lines + 1] = s end
+	if res.score and res.light ~= "cleared" then add(L("SEC_FACT_HEAD"):format(Score.Word(res), res.score))
+	else add(Score.Word(res)) end
+	if res.why then   -- not enough data: why (SEC-17, SEC-29)
+		if res.why == "unseen" then add(L("SEC_NOT_SEEN"))
+		elseif res.why == "sessions" then add(L("SEC_GREY_SESSIONS"):format(p.sessions))
+		elseif res.why == "minutes" then add(L("SEC_GREY_MINUTES"):format(floor(w.m + 0.5)))
+		elseif res.why == "coverage" then add(L("SEC_GREY_COVERAGE"):format(floor(res.coverage / 60)))
+		elseif res.why == "families" then add(L("SEC_GREY_FAMILIES"):format(p.nf))
+		elseif res.why == "weight" then add(L("SEC_GREY_WEIGHT"):format(floor(p.computable + 0.5))) end
+	end
+	if res.light == "cleared" then add(L("SEC_FACT_CLEARED"):format(res.raw)) end
+	if res.capped then
+		local link = res.link
+		local other = link and (link.main ~= res.guid and link.main or link.with[1])
+		add(L("SEC_FACT_VERIFIED_ALT"):format(res.raw, other and nameOf(other) or "?"))
+	end
+	if res.held then add(L("SEC_FACT_ONE_KIND")) end
+	local span = (t / 60) - ((ns.SecurityCross and ns.SecurityCross.WindowStart(t) or floor(t / DAY)) * 1440)
+	add(L("SEC_FACT_WINDOW"):format(floor(res.coverage / 60), pct(res.coverage, span)))
+	if p.sessions > 0 then
+		add(L("SEC_FACT_SESSIONS"):format(p.sessions, duration(w.m / p.sessions), p.short, p.long))
+	end
+	if sig.checkin and not sig.checkin.na then add(L("SEC_FACT_CHECKIN"):format(p.C, p.D)) end
+	if sig.prime and not sig.prime.na then
+		local B = sec().BAND
+		add(L("SEC_FACT_PRIME"):format(B[1], B[2], floor(w.pmP + 0.5), floor(w.pmT + 0.5)))
+	end
+	if sig.regular and not sig.regular.na then add(L("SEC_FACT_REGULAR"):format(p.rgTop, w.rgN)) end
+	if w.m > 0 or w.l1 > 0 then
+		local hours = w.m / 60
+		if p.atTop then add(L("SEC_FACT_LEVELS_TOP"):format(hours, max(w.l0, w.l1)))
+		else
+			local lph = sec().LevelsPerHour(w.l0, w.l1, w.m)
+			add(L("SEC_FACT_LEVELS"):format(hours, w.l0, w.l1, lph and ("%.1f"):format(lph) or "-"))
+		end
+	end
+	if w.m > 0 then
+		local place = ""
+		local Z = ns.SecurityZones
+		local zone = w.zt > 0 and Z and Z.NameOf and Z:NameOf(w.zt)
+		if zone then
+			local share = (w.zc + w.zn) / w.m
+			place = (share >= 0.9 and L("SEC_FACT_ALWAYS") or L("SEC_FACT_MOSTLY")):format(zone)
+		end
+		local line = L("SEC_FACT_ZONES"):format(pct(w.zc, w.m), place, pct(w.zi, w.m))
+		if w.zn > 0 then line = line .. L("SEC_FACT_STARTING"):format(pct(w.zn, w.m)) end
+		add(line)
+	end
+	if sig.isolation and not sig.isolation.na then add(L("SEC_FACT_ISOLATION"):format(floor(w.m + 0.5), floor((p.Gm or 0) + 0.5))) end
+	add(L("SEC_FACT_GROUP"):format(floor(res.group + 0.5)))
+	add(L("SEC_FACT_CHAT"):format(w.g))
+	if w.ro > 0 then add(L("SEC_FACT_RAID_OUT"):format(floor(w.ro + 0.5))) end
+	if w.ri > 0 then add(L("SEC_FACT_RAID_IN"):format(floor(w.ri + 0.5))) end
+	for _, k in ipairs(Score.SIGNALS) do   -- what could not be computed, and why: never a 0
+		if sig[k].na then add(Score.NaLine(k, sig[k])) end
+	end
+	if p.naCount > 0 then add(L("SEC_FACT_NA_COUNT"):format(p.naCount)) end
+	if sig.checkin and not sig.checkin.na and p.C >= Score.V2.checkinMinC then add(L("SEC_FACT_LITTLE_TIME")) end
+	if p.group > 0 then add(L("SEC_FACT_DEDUCT_GROUP"):format(p.groupCompanions, p.group)) end
+	if p.raidIn > 0 then add(L("SEC_FACT_DEDUCT_RAID"):format(p.raidIn)) end
+	if res.partner then
+		add(L("SEC_FACT_ALT"):format(nameOf(res.partner.guid) or res.partner.guid, res.partner.count, res.partner.days))
+	end
+	if res.link then
+		local other = res.link.main ~= res.guid and res.link.main or res.link.with[1]
+		add(L(res.account == "proved" and "SEC_FACT_ACCOUNT_PROVED" or "SEC_FACT_ACCOUNT_NOTE"):format(nameOf(other) or tostring(other)))
+	else
+		add(L("SEC_FACT_ACCOUNT_NONE"))
+	end
+	if p.alt > 0 then add(L("SEC_FACT_DEDUCT_ALT"):format(p.alt)) end
+	if res.long1 or res.long2 then   -- the two long-term scores apart, never added or compared (Q349)
+		local parts = {}
+		if res.long1 then parts[#parts + 1] = L("SEC_FACT_LONG_V1"):format(floor(res.long1 + 0.5)) end
+		if res.long2 then parts[#parts + 1] = L("SEC_FACT_LONG_V2"):format(floor(res.long2 + 0.5), res.weeks2) end
+		if res.first and res.first > 0 then parts[#parts + 1] = L("SEC_FACT_FIRST"):format(weekText(res.first)) end
+		add(concat(parts, " · "))
+	end
 	if res.label then
 		local by = nameOf(res.label.by) or L("SEC_FORMER_OFFICER")
 		add(L("SEC_FACT_LABEL"):format(L(Score.LABELS[res.label.label]), by, ns.Dates.Day(res.label.at or 0)))
@@ -956,7 +1447,10 @@ function Score:DebugLines()
 end
 
 -- The decay of the long-term score at each fold (Security.FoldRow) takes the score of the folded week alone.
-if ns.Security then ns.Security.WeekScore = function(r, code, guid) return Score:WeekOnly(r, code, guid) end end
+if ns.Security then
+	ns.Security.WeekScore = function(r, code, guid) return Score:WeekOnly(r, code, guid) end
+	ns.Security.WeekScore2 = function(r, code, guid) return Score:WeekOnly2(r, code, guid) end   -- M21.8: StampScores calls it
+end
 
 if ns.Bus then
 	ns.Bus:On("STORE_CHANGED", function(set) if set == "secwatch" or set == "seclabel" or set == "accounts" then Score:Changed() end end)
