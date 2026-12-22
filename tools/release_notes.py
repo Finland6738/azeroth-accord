@@ -115,8 +115,8 @@ def check(problems):
             pass
     except Exception as e:  # noqa: BLE001 - a self-test that crashes is a problem, not a crash
         problems.append(f"tools/release_notes.py: self-test crashed: {e}")
-    sample_news = 'ReleaseNews.RELEASES = {\n\t{ version = "0.31.0", items = {\n\t} },\n\t{ version = "0.30.0", items = {\n\t} },\n}\n'
-    if news_versions(sample_news) != ["0.31.0", "0.30.0"] or newest_released(sample) != "0.9.0":
+    sample_news = 'ReleaseNews.RELEASES = {\n\t{ version = "1.0.0", items = {\n\t} },\n\t{ version = "0.30.0", items = {\n\t} },\n}\n'
+    if news_versions(sample_news) != ["1.0.0", "0.30.0"] or newest_released(sample) != "0.9.0":
         problems.append("tools/release_notes.py: the news versions or the newest released section are not read")
     if os.path.isfile(CHANGELOG):
         with open(CHANGELOG, encoding="utf-8") as f:

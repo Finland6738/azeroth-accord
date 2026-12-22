@@ -95,7 +95,7 @@ describe("what is new after an update", function()
 
 	it("marks a release that has no news left to tell seen, so that nothing is asked again", function()
 		settle()
-		A().Config:Set("account.seenVersion", "0.31.0")
+		A().Config:Set("account.seenVersion", "1.0.0")
 		runs(Mock, "v1.0.0")
 		falsy(U():WhatsNew())
 		eq(A().Config:Get("account.seenVersion"), "1.0.0")

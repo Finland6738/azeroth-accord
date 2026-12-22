@@ -4,7 +4,7 @@ A card that opens once after an update with what is new, the addon's logo faded 
 
 **You need:** your own account, alone. Nothing here needs a guildmate. It is in `v1.0.0`, not in a published version: install the copy of the repository first (it says `v0.30.0+dev`). Take notes of what you see that is not what the *Look at* column says, with the size of the window and the theme.
 
-**How to see it without waiting for a release.** The news of `0.31.0` are not due by themselves in a copy that says `v0.30.0+dev` (it counts as `0.30.0`), but part 1 opens them by hand, with the Info page. For the part that opens by itself (part 5) the copy opens the news of `0.30.0`: put the last release you saw back with
+**How to see it without waiting for a release.** The news of `1.0.0` are not due by themselves in a copy that says `v0.30.0+dev` (it counts as `0.30.0`), but part 1 opens them by hand, with the Info page. For the part that opens by itself (part 5) the copy opens the news of `0.30.0`: put the last release you saw back with
 
 ```
 /run AzerothAccordDB.seenVersion = "0.29.0"
@@ -18,10 +18,10 @@ The previews of the manual: [the window](../specs/mockups/previews/news-window.w
 
 | | Do | Look at |
 |---|---|---|
-| 1 | `/accord about` | the second card is **What is new**: *Version 0.31.0* at its right and a **megaphone** icon; under the title, five rows, each with its icon and the **title** of a piece (*Everyone updates, from zero*, *Pages in a menu at the side*, *Groups is now Events*, *Availability has moved*, *Lists in a narrow window*); no long lines of words |
+| 1 | `/accord about` | the second card is **What is new**: *Version 1.0.0* at its right and a **megaphone** icon; under the title, five rows, each with its icon and the **title** of a piece (*Everyone updates, from zero*, *Pages in a menu at the side*, *Groups is now Events*, *Availability has moved*, *Lists in a narrow window*); no long lines of words |
 | 2 | Point at the megaphone | a tooltip *Show what is new* |
 | 3 | Point at a row | a light wash under it |
-| 4 | Click the megaphone | the **news window** opens over the game: the game goes dark, a card in the middle with the logo of the addon **faint behind the text**, and `AZEROTH ACCORD · 0.31.0`, *What is new*, a cross at the right |
+| 4 | Click the megaphone | the **news window** opens over the game: the game goes dark, a card in the middle with the logo of the addon **faint behind the text**, and `AZEROTH ACCORD · 1.0.0`, *What is new*, a cross at the right |
 | 5 | Close it with Esc, then click a row of the card | the same window opens again |
 | 6 | Close it with the cross | it closes; the Info page is as it was |
 

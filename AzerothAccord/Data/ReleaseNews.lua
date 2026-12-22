@@ -31,15 +31,15 @@ ReleaseNews.MAX_ITEMS = 5   -- pieces of news on a page
 ReleaseNews.MAX_TITLE, ReleaseNews.MAX_TEXT = 34, 100               -- English (SPEC-04 §11.2)
 ReleaseNews.MAX_TITLE_OTHER, ReleaseNews.MAX_TEXT_OTHER = 38, 135   -- the other eight languages
 
--- locale-key: RN_V0310_ENGINE_T RN_V0310_ENGINE RN_V0310_MENU_T RN_V0310_MENU RN_V0310_EVENTS_T RN_V0310_EVENTS RN_V0310_AVAIL_T RN_V0310_AVAIL RN_V0310_NARROW_T RN_V0310_NARROW
+-- locale-key: RN_V1000_ENGINE_T RN_V1000_ENGINE RN_V1000_MENU_T RN_V1000_MENU RN_V1000_EVENTS_T RN_V1000_EVENTS RN_V1000_AVAIL_T RN_V1000_AVAIL RN_V1000_NARROW_T RN_V1000_NARROW
 -- locale-key: RN_V0300_DOT_T RN_V0300_DOT RN_V0300_INPUT_T RN_V0300_INPUT RN_V0300_ENGINE_T RN_V0300_ENGINE RN_V0300_NEXT_T RN_V0300_NEXT
 ReleaseNews.RELEASES = {
-	{ version = "0.31.0", items = {
-		{ icon = "upload", title = "RN_V0310_ENGINE_T", text = "RN_V0310_ENGINE" },
-		{ icon = "tune", title = "RN_V0310_MENU_T", text = "RN_V0310_MENU", open = "settings:settings", name = "NAV_SETTINGS" },
-		{ icon = "calendar_month", title = "RN_V0310_EVENTS_T", text = "RN_V0310_EVENTS", open = "groups", name = "NAV_GROUPS" },
-		{ icon = "schedule", title = "RN_V0310_AVAIL_T", text = "RN_V0310_AVAIL", open = "availability", name = "VIEW_AVAILABILITY" },
-		{ icon = "list_alt", title = "RN_V0310_NARROW_T", text = "RN_V0310_NARROW", open = "professions", name = "PAGE_RECIPES" },
+	{ version = "1.0.0", items = {
+		{ icon = "upload", title = "RN_V1000_ENGINE_T", text = "RN_V1000_ENGINE" },
+		{ icon = "tune", title = "RN_V1000_MENU_T", text = "RN_V1000_MENU", open = "settings:settings", name = "NAV_SETTINGS" },
+		{ icon = "calendar_month", title = "RN_V1000_EVENTS_T", text = "RN_V1000_EVENTS", open = "groups", name = "NAV_GROUPS" },
+		{ icon = "schedule", title = "RN_V1000_AVAIL_T", text = "RN_V1000_AVAIL", open = "availability", name = "VIEW_AVAILABILITY" },
+		{ icon = "list_alt", title = "RN_V1000_NARROW_T", text = "RN_V1000_NARROW", open = "professions", name = "PAGE_RECIPES" },
 	} },
 	{ version = "0.30.0", items = {
 		{ icon = "fiber_manual_record", title = "RN_V0300_DOT_T", text = "RN_V0300_DOT", open = "roster", name = "VIEW_ROSTER" },

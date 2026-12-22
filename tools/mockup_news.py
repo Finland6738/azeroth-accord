@@ -141,34 +141,34 @@ def open_tip(lang, item):
     return T("RN_OPEN", T(item["name"], lang=lang), lang=lang)
 
 
-@scene("news-window", f"The news window after an update, over the game: the logo faded behind the text, the news of 0.31.0 on its page, dots and an arrow for the release before")
+@scene("news-window", f"The news window after an update, over the game: the logo faded behind the text, the news of 1.0.0 on its page, dots and an arrow for the release before")
 def s_window():
-    return light(over_game(news_card(["0.31.0", "0.30.0"], 0, open_tip=(2, open_tip("enUS", ITEMS["0.31.0"][2])), hover_row=2)))
+    return light(over_game(news_card(["1.0.0", "0.30.0"], 0, open_tip=(2, open_tip("enUS", ITEMS["1.0.0"][2])), hover_row=2)))
 
 
 @scene("news-window-page-2", f"The second page: the news of the release before, 0.30.0, that this player skipped")
 def s_page2():
-    return light(over_game(news_card(["0.31.0", "0.30.0"], 1, arrow_tip=(T("RN_BACK"), 62))))
+    return light(over_game(news_card(["1.0.0", "0.30.0"], 1, arrow_tip=(T("RN_BACK"), 62))))
 
 
 @scene("news-window-single", f"A player who updates one release at a time: one page, no dots, no arrows, one icon to finish")
 def s_single():
-    return light(over_game(news_card(["0.31.0"], 0, arrow_tip=(T("RN_DONE"), 14))))
+    return light(over_game(news_card(["1.0.0"], 0, arrow_tip=(T("RN_DONE"), 14))))
 
 
 @scene("news-window-aurora", f"The news window in the light theme Aurora: the logo at the same 10 %, the text keeps its contrast", theme="aurora")
 def s_aurora():
-    return light(over_game(news_card(["0.31.0", "0.30.0"], 0)))
+    return light(over_game(news_card(["1.0.0", "0.30.0"], 0)))
 
 
 @scene("news-window-accord", f"The news window in the theme Accord", theme="accord")
 def s_accord():
-    return light(over_game(news_card(["0.31.0", "0.30.0"], 0)))
+    return light(over_game(news_card(["1.0.0", "0.30.0"], 0)))
 
 
 @scene("news-window-german", f"The longest texts: the same page in German; every line fits in at most two lines")
 def s_german():
-    return light(over_game(news_card(["0.31.0", "0.30.0"], 0, lang="deDE", open_tip=(2, open_tip("deDE", ITEMS["0.31.0"][2])), hover_row=2)))
+    return light(over_game(news_card(["1.0.0", "0.30.0"], 0, lang="deDE", open_tip=(2, open_tip("deDE", ITEMS["1.0.0"][2])), hover_row=2)))
 
 
 @scene("news-window-smallest", f"The smallest interface size, 80 %: Russian, the longest words in Cyrillic")
@@ -176,24 +176,24 @@ def s_smallest():
     plate = ('<div style="position:absolute;left:16px;top:16px;width:520px;padding:12px 16px;border-radius:12px;background:var(--surface-1);font:400 13px/1.45 var(--body);color:var(--text-2)">'
              '<b style="display:block;font:600 14px/1.3 var(--body);color:var(--text-1);margin-bottom:4px">The smallest size</b>'
              'Interface size 80 % (Settings, Appearance): the card is 640 points wide and 0.8 of that on the screen. No text is drawn under 9 points.</div>')
-    return light(over_game(news_card(["0.31.0", "0.30.0"], 0, lang="ruRU"), zoom=0.8) + plate)
+    return light(over_game(news_card(["1.0.0", "0.30.0"], 0, lang="ruRU"), zoom=0.8) + plate)
 
 
 def about_news(lang="enUS", tip=False):
     """The second card of the Info page: the titles of the running release, each with its icon, and one icon that opens the window."""
-    items = ITEMS["0.31.0"]
+    items = ITEMS["1.0.0"]
     rows = "".join(f'<div style="display:flex;align-items:center;gap:12px;height:34px;color:var(--text-2)"><span style="color:var(--accent-text);display:inline-flex">{symbol(i["icon"], True, 20)}</span>'
                    f'<span style="flex:1;font:500 13px/1 var(--body)">{esc(words(i, "title", lang))}</span></div>' for i in items)
     button = ibtn("campaign", 32, "accent-text", "background:color-mix(in srgb, var(--accent-text) 16%, transparent);" if tip else "", icon=20)
     tipbox = tooltip(T("RN_SHOW", lang=lang), "right:0;top:44px") if tip else ""
     head = (f'<div style="display:flex;align-items:center"><h2 style="flex:1;font-size:15px">{esc(T("ABOUT_WHATSNEW", lang=lang))}</h2>'
-            f'<span class="small muted" style="margin-right:10px">{esc(T("ABOUT_VERSION", "0.31.0", lang=lang))}</span>{button}</div>')
+            f'<span class="small muted" style="margin-right:10px">{esc(T("ABOUT_VERSION", "1.0.0", lang=lang))}</span>{button}</div>')
     return scard(f'<div style="position:relative">{head}<div style="margin-top:10px">{rows}</div>{tipbox}</div>')
 
 
 @scene("news-about", f"Settings, Info: the news of the running release as a short list of titles, and one icon that opens the window again")
 def s_about():
-    cards = [c.replace("Version 0.12.0", "Version 0.31.0") for c in lib_about_cards()]
+    cards = [c.replace("Version 0.12.0", "Version 1.0.0") for c in lib_about_cards()]
     page = (f'<div class="rel"><div style="position:absolute;left:0;top:0;bottom:0;overflow:hidden;width:520px">{cards[0]}{about_news(tip=True)}{cards[1]}</div></div>')
     return lib.full("settings:info", page, peers=9, searchable=False)
 
