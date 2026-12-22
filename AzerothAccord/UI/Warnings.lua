@@ -41,7 +41,7 @@ local function say(text, token) View.said = text and { text = text, token = toke
 local function name(guid) local n, class = V.Who(guid) return escape(n), class end
 
 -- The words of a reason of Data/GuildWarnings.lua.
-local ERRORS = { player = "WRN_ERR_PLAYER", kind = "WRN_ERR_KIND", text = "WRN_ERR_TEXT", why = "WRN_ERR_WHY", event = "WRN_ERR_EVENT",
+local ERRORS = { player = "WRN_ERR_PLAYER", kind = "WRN_ERR_KIND", ["text"] = "WRN_ERR_TEXT", why = "WRN_ERR_WHY", event = "WRN_ERR_EVENT",
 	authority = "WRN_ERR_AUTHORITY", back = "WRN_ERR_BACK", missing = "WRN_ERR_MISSING", mark = "WRN_ERR_MARK",
 	off = "WRN_ERR_NOTNOW", demo = "WRN_ERR_NOTNOW", guild = "WRN_ERR_NOTNOW", roster = "WRN_ERR_NOTNOW" }
 -- locale-key: WRN_ERR_PLAYER WRN_ERR_KIND WRN_ERR_TEXT WRN_ERR_WHY WRN_ERR_EVENT WRN_ERR_AUTHORITY WRN_ERR_BACK WRN_ERR_MISSING WRN_ERR_MARK WRN_ERR_NOTNOW
