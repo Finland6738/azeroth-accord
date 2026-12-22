@@ -52,6 +52,7 @@ View.STATES = { open = { "EVT_ST_OPEN", "ok" }, full = { "EVT_ST_FULL", "warn" }
 	started = { "EVT_ST_STARTED", "accent" }, over = { "EVT_ST_OVER", "neutral" }, cancelled = { "EVT_ST_CANCELLED", "warn" },
 	confirm = { "EVT_ST_CONFIRM", "warn" } }   -- over, and its attendance is to confirm: officers only (EVT-16, M32.8)
 
+View.view = "list"        -- "list" | "month" (M32.12a, UI/ScheduleMonth.lua)
 View.kind = "all"         -- "all" | "o" (official) | "m" (member runs)
 View.time = "next"        -- "next" | "past"
 View.mine = false
@@ -171,10 +172,11 @@ local function matches(r, needle)
 	return false
 end
 
-function View.Rows(all)
+-- The events that pass the filters; `whole`: whatever the time (the month shows both Upcoming and Past).
+function View.Rows(all, whole)
 	local out, needle = {}, fold(View.search)
 	for _, r in ipairs(all or View.All()) do
-		if r.over == (View.time == "past") and (View.kind == "all" or r.official == (View.kind == "o")) and (not View.mine or r.own) and matches(r, needle) then
+		if (whole or r.over == (View.time == "past")) and (View.kind == "all" or r.official == (View.kind == "o")) and (not View.mine or r.own) and matches(r, needle) then
 			out[#out + 1] = r
 		end
 	end
@@ -269,6 +271,11 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Steps
 ---------------------------------------------------------------------------------------------------------------------
+function View:SetView(id)
+	if id ~= "list" and id ~= "month" then return end
+	self.view, self.message = id, nil
+	self:Draw()
+end
 function View:SetKind(id) self.kind, self.message = id, nil self:Draw() end
 function View:SetTime(id) self.time, self.message = id, nil self:Draw() end
 function View:SetOnlyMine(on) self.mine, self.message = on == true, nil self:Draw() end
@@ -451,6 +458,8 @@ function View.Build(f)
 	f.next = buildNext(list)
 	local main = Widgets.Card(list, {})
 	f.main = main
+	f.views = Widgets.Segmented(main, { { id = "list", text = L["EVM_LIST"] }, { id = "month", text = L["EVM_MONTH"] } },
+		function(id) if View.view ~= id then View:SetView(id) end end)
 	f.kinds = Widgets.Segmented(main, { { id = "all", text = L["EVT_ALL"] }, { id = "o", text = L["EVT_OFFICIAL"] }, { id = "m", text = L["EVT_RUNS"] } },
 		function(id) if View.kind ~= id then View:SetKind(id) end end)
 	f.times = Widgets.Segmented(main, { { id = "next", text = L["EVT_UPCOMING"] }, { id = "past", text = L["EVT_PAST"] } },
@@ -465,6 +474,7 @@ function View.Build(f)
 	f.ranks = Widgets.IconButton(main, { icon = ns.Assets.ActionIcon("EVT_RANKS"), dense = true,
 		tooltip = function() return { L["EVT_RANKS"], { text = L["EVT_RANKS_TIP"], token = "text-2" } } end,
 		onClick = function() ns.ScheduleDialogs:Ranks() end })
+	f.views:Select(View.view)
 	f.kinds:Select(View.kind)
 	f.times:Select(View.time)
 	f.form = formOf(f:GetWidth())
@@ -540,13 +550,17 @@ function View:Draw()
 	local form = formOf(width)
 	if width < 100 then width = 1000 end
 	local all = View.All()
-	local rows = View.Rows(all)
+	local month = self.view == "month"
+	local rows = View.Rows(all, month)
 	self.rows = rows
 	f.main:ClearAllPoints()
 	f.main:SetPoint("TOPLEFT", f.list, "TOPLEFT", 0, -drawNext(f.next, View.Next(all)))
 	f.main:SetPoint("BOTTOMRIGHT", f.list, "BOTTOMRIGHT", 0, 0)
 	f.only:SetSelected(self.mine)
-	local items = { f.kinds, f.times, f.only }
+	f.views:Select(self.view)
+	f.times:SetShown(not month)
+	local items = { f.views, f.kinds, f.only }
+	if not month then table.insert(items, 3, f.times) end
 	local FM = ns.ScheduleFormModel
 	f.ranks:SetShown(FM.CanChooseRanks())
 	f.create:SetShown(FM.CanCreate())
@@ -555,6 +569,17 @@ function View:Draw()
 	if f.paste:IsShown() then items[#items + 1] = f.paste end
 	if f.create:IsShown() then items[#items + 1] = f.create end
 	local tools = Widgets.Flow(f.main, items, width - 2 * View.PAD, 32, 8, View.PAD, View.PAD)
+	local Month = ns.ScheduleMonth
+	if month then   -- the month takes the place of the table (M32.12a)
+		f.table:SetShown(false)
+		Month:Draw(f, rows, tools, width)
+		local n = Month.Count(rows, Month.Grid(Month.Shown()))
+		local m = self.message
+		Widgets.Say(f.foot, m and m.text or View.Loading() and L["EVT_LOADING"] or n == 0 and L["EVM_EMPTY"] or L["EVM_FOOT"]:format(n), m and m.token or "text-3")
+		return
+	end
+	Month:Hide()
+	f.table:SetShown(true)
 	f.table:ClearAllPoints()
 	f.table:SetPoint("TOPLEFT", f.main, "TOPLEFT", View.PAD, -(View.PAD + tools + 10))
 	f.table:SetPoint("BOTTOMRIGHT", f.main, "BOTTOMRIGHT", -View.PAD, 34)

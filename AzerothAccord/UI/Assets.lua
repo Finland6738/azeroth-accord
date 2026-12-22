@@ -101,7 +101,9 @@ Assets.glyphs = {
 	-- the attendance of the guild events (M32.8)
 	"fact_check", "swap_horiz",
 	-- the templates and repeats of the guild events (M32.10)
-	"event_repeat", "bookmark" }
+	"event_repeat", "bookmark",
+	-- the month of the guild events (back one month) and the raid groups of a line-up (M32.12a)
+	"chevron_left", "view_kanban" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
@@ -308,7 +310,10 @@ Assets.ACTIONS = {
 	{ "close_fullscreen", "POP_IN" },
 	{ "how_to_vote", "POLL_VOTE" },
 	-- the quick actions of the Action Center (issue #490) say what their page's button says
-	{ "person_check", "GRP_ACCEPT ORD_DO_ACCEPT" },
+	{ "person_check", "GRP_ACCEPT ORD_DO_ACCEPT EVI_INVITE" },   -- EVI_INVITE: invite the line-up of a guild event (M32.12a)
+	{ "view_kanban", "EVI_ARRANGE" },   -- set the raid groups from the line-up (M32.12a)
+	{ "chevron_left", "EVM_PREV" },   -- the month before (M32.12a)
+	{ "chevron_right", "EVM_NEXT" },   -- the month after
 	{ "done_all", "ORD_DO_HANDED" },
 	{ "check", "ORD_DO_RECEIVED AUC_DO_CONFIRM REV_KEEP REV_ACCEPT KEY_USE EVA_CONFIRM" },
 	{ "gavel", "AUC_DO_SELL" },

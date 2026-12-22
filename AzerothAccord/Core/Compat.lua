@@ -949,6 +949,67 @@ function Group.Invite(name)
 	return state == AVAILABLE, state
 end
 
+-- true when this client has the calls: "invite" (an invitation: C_PartyInfo.InviteUnit or InviteUnit) or "arrange" (SetRaidSubgroup and
+-- SwapRaidSubgroup). Feature detection only (M32.12a): whether the game lets an addon call them is [verify in game]; the buttons say it when
+-- the client refuses (Compat.Protected).
+function Group.Has(kind)
+	local function there(path) return type(Resolve(path)) == "function" end
+	if kind == "invite" then return there("C_PartyInfo.InviteUnit") or there("InviteUnit") end
+	if kind == "arrange" then return there("SetRaidSubgroup") and there("SwapRaidSubgroup") end
+	return false
+end
+
+-- Converts the player's party to a raid (a click of the player; M32.12a): C_PartyInfo.ConvertToRaid (in the Forever dump; "usually converts
+-- at once", in a party sync the game asks), else the legacy ConvertToRaid [verify]. true when the call went; the second result is its state
+-- (RESTRICTED: the client refused it).
+function Group.ConvertToRaid()
+	local state = Compat.Protected("C_PartyInfo.ConvertToRaid")
+	if state == MISSING or state == ERROR then state = Compat.Protected("ConvertToRaid") end
+	return state == AVAILABLE, state
+end
+
+-- Moves the raid member at `index` of GetRaidRosterInfo to `subgroup` (1 to 8; a click of the officer, M32.12a). The game says no when the
+-- group is full or when the player is neither the leader nor an assistant. SetRaidSubgroup is a global of the dump without a signature.
+function Group.SetSubgroup(index, subgroup)
+	local state = Compat.Protected("SetRaidSubgroup", index, subgroup)
+	return state == AVAILABLE, state
+end
+
+-- Swaps the places of two raid members, by their indexes of GetRaidRosterInfo (SwapRaidSubgroup, same terms as SetSubgroup).
+function Group.SwapSubgroup(a, b)
+	local state = Compat.Protected("SwapRaidSubgroup", a, b)
+	return state == AVAILABLE, state
+end
+
+-- The raid as the game lists it now: { rows = { { index, name, rank, subgroup, online }, ... }, hidden = rows whose name the client hides,
+-- rank = the player's own (2 leader, 1 assistant, 0), me = the player's index }. nil when not in a raid. One read of every row.
+function Group.RaidRoster()
+	if not Group.InRaid() then return nil end
+	local out, me = { rows = {}, hidden = 0, rank = 0 }, Player.Name()
+	for i = 1, min(Group.Size(), 40) do
+		local row = Group.RaidRosterRow(i)
+		if row then
+			row.index = i
+			out.rows[#out.rows + 1] = row
+			if row.name == me or (Compat.SplitName(row.name)) == me then out.rank, out.me = row.rank or 0, i end
+		else
+			out.hidden = out.hidden + 1
+		end
+	end
+	return out
+end
+
+-- true when the player may move people between the groups of a raid: the leader or an assistant (the rank in GetRaidRosterInfo; else
+-- UnitIsGroupLeader / UnitIsGroupAssistant, both in the dump).
+function Group.CanArrange()
+	if not Group.InRaid() then return false end
+	local leader, state = first("UnitIsGroupLeader", "player")
+	if state == AVAILABLE and leader then return true end
+	local assistant
+	assistant, state = first("UnitIsGroupAssistant", "player")
+	return state == AVAILABLE and assistant and true or false
+end
+
 -- true when the player may invite: alone, or the leader of the party or raid (UnitIsGroupLeader, else
 -- C_PartyInfo.CanInvite [verify on Forever]). SPEC-13 GRP-07.
 function Group.CanInvite()
@@ -3233,7 +3294,11 @@ local CAPS = {
 	{ "group.GetNumGroupMembers", "group", "GetNumGroupMembers", call = true },
 	{ "group.UnitIsInMyGuild", "group", "UnitIsInMyGuild" },
 	{ "group.GetRaidRosterInfo", "group", "GetRaidRosterInfo", note = "[verify S7] secret values in instances" },
-	{ "group.InviteUnit", "group", "C_PartyInfo.InviteUnit", note = "Play with someone new (SOC-20)" },
+	{ "group.InviteUnit", "group", "C_PartyInfo.InviteUnit", note = "Play with someone new (SOC-20); invite the line-up (M32.12a)" },
+	{ "group.ConvertToRaid", "group", "C_PartyInfo.ConvertToRaid", note = "[verify] protected? only from a click: invite the line-up (M32.12a)" },
+	{ "group.SetRaidSubgroup", "group", "SetRaidSubgroup", note = "[verify] no signature in the dump; protected? only from a click: set the raid groups (M32.12a)" },
+	{ "group.SwapRaidSubgroup", "group", "SwapRaidSubgroup", note = "[verify] no signature in the dump; protected? only from a click: set the raid groups (M32.12a)" },
+	{ "group.UnitIsGroupAssistant", "group", "UnitIsGroupAssistant" },
 	{ "lfg.IsPremadeGroupFinderEnabled", "lfg", "C_LFGList.IsPremadeGroupFinderEnabled", call = true },
 	{ "lfg.CreateListing", "lfg", "C_LFGList.CreateListing", note = "[verify] protected? only from a click (SPEC-13 §7)" },
 	{ "lfg.RemoveListing", "lfg", "C_LFGList.RemoveListing", note = "[verify] protected? only from a click" },

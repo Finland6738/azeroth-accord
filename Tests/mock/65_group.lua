@@ -13,6 +13,11 @@
 --   Mock.group.Leave()
 --   Mock.group.invites     names given to C_PartyInfo.InviteUnit
 --   Mock.group.notLeader   true: UnitIsGroupLeader("player") answers false
+--   Mock.group.assistant   true: the player is an assistant, not the leader (rank 1 in GetRaidRosterInfo)
+--   Mock.group.converted   how many times C_PartyInfo.ConvertToRaid was called (it makes the group a raid)
+--   Mock.group.moves       { { "set", index, subgroup } | { "swap", a, b } } given to SetRaidSubgroup / SwapRaidSubgroup (M32.12a: they move
+--                          the member at once, as the game does after its answer; a full subgroup, a player who is not leader or assistant: nothing)
+--   Mock.group.refuse      true: ConvertToRaid, SetRaidSubgroup and SwapRaidSubgroup do nothing (a protected call that the client refuses)
 local Mock, H = ...
 local W = Mock.world
 
@@ -24,6 +29,11 @@ Mock.group = group
 group.invites = group.invites or {}
 C_PartyInfo = C_PartyInfo or {}
 function C_PartyInfo.InviteUnit(name) group.invites[#group.invites + 1] = name end
+group.converted, group.moves = group.converted or 0, group.moves or {}
+function C_PartyInfo.ConvertToRaid()
+	group.converted = group.converted + 1
+	if not group.refuse and #group.members > 0 then group.raid = true end
+end
 
 function group.Set(config)
 	group.raid = config.raid == true
@@ -31,13 +41,14 @@ function group.Set(config)
 	for i, m in ipairs(config.members or {}) do
 		group.members[i] = { name = m.name or ("Member" .. i), guid = m.guid or string.format("Player-1-%08X", 0x2000 + i),
 			inGuild = m.inGuild == true, class = m.class or "WARRIOR", level = m.level or 60, subgroup = m.subgroup or 1,
-			realm = m.realm, role = m.role, leader = m.leader == true }
+			realm = m.realm, role = m.role, leader = m.leader == true, assistant = m.assistant == true }
 	end
+	group.mySubgroup, group.moves, group.converted = config.mySubgroup, {}, 0
 	Mock.Fire("GROUP_ROSTER_UPDATE")
 end
 
 function group.Leave()
-	group.raid, group.members = false, {}
+	group.raid, group.members, group.mySubgroup, group.assistant, group.notLeader = false, {}, nil, nil, nil
 	Mock.Fire("GROUP_ROSTER_UPDATE")
 end
 
@@ -97,11 +108,11 @@ function GetRaidRosterInfo(index)
 	local m = memberOf("raid" .. index)
 	if m == "player" then
 		local p = W.player
-		return p.name, 0, 1, p.level, p.classFile, p.classFile, "Orgrimmar", true, false, "NONE", false
+		return p.name, group.notLeader and (group.assistant and 1 or 0) or 2, group.mySubgroup or 1, p.level, p.classFile, p.classFile, "Orgrimmar", true, false, "NONE", false
 	end
 	if not m then return nil end
 	if group.secretGUIDs then return Mock.SECRET end
-	return m.name, 0, m.subgroup, m.level, m.class, m.class, "Orgrimmar", true, false, "NONE", false
+	return m.name, m.leader and 2 or m.assistant and 1 or 0, m.subgroup, m.level, m.class, m.class, "Orgrimmar", true, false, "NONE", false
 end
 
 -- The player leads the group unless Mock.group.notLeader is true; another member when its `leader` is set.
@@ -110,6 +121,36 @@ function UnitIsGroupLeader(unit)
 	if m and m ~= "player" then return m.leader == true end
 	if unit ~= "player" and m ~= "player" then return false end
 	return inGroup() and group.notLeader ~= true
+end
+
+function UnitIsGroupAssistant(unit)
+	local m = memberOf(unit)
+	if m == "player" or unit == "player" then return inGroup() and group.assistant == true end
+	return m ~= nil and m.assistant == true
+end
+
+local function inSubgroup(g)
+	local n = group.mySubgroup == g and 1 or 0
+	if not group.mySubgroup and g == 1 then n = 1 end
+	for _, m in ipairs(group.members) do if m.subgroup == g then n = n + 1 end end
+	return n
+end
+local function mayArrange() return group.raid and not group.refuse and (group.notLeader ~= true or group.assistant == true) end
+local function subgroupOf(m) if m == "player" then return group.mySubgroup or 1 end return m.subgroup end
+local function setSubgroupOf(m, g) if m == "player" then group.mySubgroup = g else m.subgroup = g end end
+function SetRaidSubgroup(index, subgroup)
+	group.moves[#group.moves + 1] = { "set", index, subgroup }
+	local m = memberOf("raid" .. tostring(index))
+	if not (m and mayArrange() and type(subgroup) == "number" and subgroup >= 1 and subgroup <= 8) then return end
+	if subgroupOf(m) ~= subgroup and inSubgroup(subgroup) < 5 then setSubgroupOf(m, subgroup) end
+end
+function SwapRaidSubgroup(a, b)
+	group.moves[#group.moves + 1] = { "swap", a, b }
+	local x, y = memberOf("raid" .. tostring(a)), memberOf("raid" .. tostring(b))
+	if not (x and y and mayArrange()) then return end
+	local gx, gy = subgroupOf(x), subgroupOf(y)
+	setSubgroupOf(x, gy)
+	setSubgroupOf(y, gx)
 end
 
 -- The role the group gave a member: its `role`, else NONE (the player's own answer stays NONE here).

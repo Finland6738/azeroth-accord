@@ -98,7 +98,7 @@ All steps: the switch `schedule` stays off until M32.7; no test or text of an ea
 - Scope: `Data/Composition.lua` on the new events: eight groups, reserve, one save, *Fill by role*, MS2, no answer and absences, members added by hand; FDCP as the source.
 - Done when: [x] `test_events_lineup` is green, and the rules of `test_composition` that stay are too.
 - Built (2026-12-21): `UI/ScheduleLineupModel.lua` (the draft, every step, *Fill by role*, the save, the field of the keyboard) and `UI/ScheduleLineup.lua` (the page), opened by the button *Line-up* of the card; FDCP's facts on the card. How the open points were read: SPEC-30 §5, *As built*. No line of `Engine/`, and `GuildEvents.Work` is as it was: `Standing(key, places)` asks it with the draft in place of the saved line-up, `GuildEvents.ByFDCP` is EVT-39, `Composition.PlanFill` is the rule of *Fill line-up* taken out of `FillPlan`, for both. The images *events-lineup* and *events-create* have the arrangement of the pages now.
-- **Not here, on purpose:** inviting the line-up and setting the raid groups (M32.12), the paste of Raid-Helper (M32.11; a saved line-up keeps the `h` that it has).
+- **Not here, on purpose:** inviting the line-up and setting the raid groups (M32.12a), the paste of Raid-Helper (M32.11; a saved line-up keeps the `h` that it has).
 - One draw of the page with 60 sign-ups and 40 placed: 6.4 ms on the computer of the tests, once for each click and not while nothing changes; a move 2.7, *Fill by role* 5.7. To look at in the game with a full raid.
 - For M32.7 (done in M32.7a): `ScheduleLineup:Open(key)` opens the page. With the saved line-up `Standing(key).rows[char].group` is the group for the notice *your place in the line-up changed*. When `UI/Events.lua`, the calendar and `raidev` go, `Composition.PlanFill`, `SeasonRoles`, `SeasonWithout`, `SeasonRows`, `Target` stay, and `RaidHelper.AccountKey` is used by the new pages too: it has to stay or move. With FDCP as the source a member's client has no night of FDCP, so the card says the place by the order of the sign-ups: the notices should not promise more than that.
 - From the game: dragging names, the menu, the field, the narrow panel: [the checklist](../checklists/M32-guild-events.md), part 3.
@@ -155,8 +155,15 @@ Split on 2026-12-21 in two parts, because the guild still runs the old engine an
 - Built (2026-12-22), switch off: `Data/EventsRaidHelper.lua` (the paste read with the old reader and matching, the text of what was said on Discord, who has not answered here), the button of the page *Schedule* and the box of the paste (`UI/RaidHelperBox.lua`, which makes an official event when the guild events are on, and matches a name by hand), `FM.FromRaidHelper` (the form is filled with the title and the time), *From Discord* on the card and in the line-up. No line of `Engine/`, no new shape of record (`h` of `L:` since M32.2); no write into the game calendar, nothing in `raidev`. 11 texts in nine languages; no new icon. How the open points were read: SPEC-30 §10.2, *As built*.
 - From the game: one real export, which nobody has tried yet (SPEC-10 R16): part 8 of [the checklist](../checklists/M32-guild-events.md).
 
-### M32.12 — Month, invitations, release
-- Branch: `step/m32-12-release`. Size: medium. Suggested: Sonnet, high.
-- Scope: the month view; *Invite the line-up* and *Set the raid groups*, only if the game allows them to an addon; checklist, wiki, release.
+### M32.12a — Month, invitations
+- Branch: `step/m32-12a-month-invite`. Size: medium. Suggested: Sonnet, high.
+- Scope: the month view; *Invite the line-up* and *Set the raid groups*, only if the game allows them to an addon.
+- Done when: [x] `Tests/test_events_month.lua` and `Tests/test_events_invite.lua` are green, with the tests that walk over the pages, the locales and the icons.
+- Built (2026-12-22), switch off: `UI/ScheduleMonth.lua` (*List* | *Month* in the filters' row of *Schedule*; weeks from Monday, a line for each event, *+n more* as a menu, counts in a narrow page, the arrows and *Today*), `Data/EventsInvite.lua` and two icons at the foot of the line-up page (`UI/ScheduleLineup.lua`), `Compat.Group.ConvertToRaid`, `SetSubgroup`, `SwapSubgroup`, `RaidRoster`, `CanArrange`, `Has`. The dump has all the calls and does not say which are protected: each goes through `Compat.Protected` and a refusal is said in words, so no button was left out; the client that lacks a function shows no button. No line of `Engine/`, no new record. 31 texts in nine languages; the icons `chevron_left`, `view_kanban`. How the open points were read: SPEC-30 §5 and §9.2, *As built*; Q351.
+- From the game: the month, the invitation and the raid groups with a real raid: part 9 of [the checklist](../checklists/M32-guild-events.md).
+
+### M32.12b — Checklist, wiki, release
+- Branch: `step/m32-12b-release`. Size: medium. Suggested: Sonnet, high. Together with M32.7b, after the change-over M31.4 and `v1.0.0`.
+- Scope: the checklist tried in the game, the wiki, the release (the switch on, the old page out, `v1.1.0`), close #710.
 - Done when: [ ] full tests and CI green; [ ] every point of SPEC-30 §14 passes in the game; [ ] the owner releases it and closes #710.
-- From the game: the invitation and the raid groups, with a real raid.
+- From the game: SPEC-30 §14 with two accounts and then the guild.

@@ -107,6 +107,15 @@ function Page:Do(id)
 		if r.rec then say(L["EVL_SAVED"], "ok") else say(r.text, "warn") end
 		V:Draw()
 		return r.rec ~= nil, r.why
+	elseif id == "invite" or id == "arrange" then   -- the game's group, from the click (M32.12a): what the groups of this page say
+		local EI = ns.EventsInvite
+		if not (self.model and self.model.edit and EI.Can(id)) then return false end
+		local people = EI.People(self.model)
+		local result = id == "invite" and EI.Invite(people) or EI.Arrange(people)
+		local words, token = Page.ResultText(id, result)
+		say(words, token)
+		V:Draw()
+		return result.why == nil, result.why
 	else
 		local ok = LM[id == "undo" and "Undo" or id == "clear" and "Clear" or "Restore"](key)
 		self.chosen = nil
@@ -178,6 +187,33 @@ function Page:Menu(anchor, p)
 	if ns.MemberCard then add(L["ROW_MENU_CARD"], function() ns.MemberCard:Open(p.char) end) end
 	Widgets.Menu.Show(anchor, items, 220)
 	return true
+end
+
+-- What the game's group was asked and what came of it (M32.12a): { text, token }. Names are cut at four.
+local function nameList(names)
+	local out = {}
+	for i = 1, math.min(#names, 4) do out[i] = escape(names[i]) end
+	return table.concat(out, ", ") .. (#names > 4 and (", +" .. (#names - 4)) or "")
+end
+
+function Page.ResultText(id, r)
+	if r.why then return L["EVI_WHY_" .. r.why:upper()], "warn" end
+	local parts, token = {}, "ok"
+	if id == "invite" then
+		parts[#parts + 1] = L["EVI_N_INVITED"]:format(r.invited)
+		if r.converted then parts[#parts + 1] = L["EVI_RAIDNOW"] end
+		if r.grouped > 0 then parts[#parts + 1] = L["EVI_N_HERE"]:format(r.grouped) end
+		if #r.away > 0 then parts[#parts + 1] = L["EVI_N_AWAY"]:format(nameList(r.away)) token = "text-1" end
+		if r.more > 0 then parts[#parts + 1] = L["EVI_MORE"]:format(r.more) token = "warn" end
+		if r.failed > 0 then parts[#parts + 1] = L["EVI_N_FAILED"]:format(r.failed) token = "warn" end
+	else
+		if r.moved == 0 and r.stuck == 0 and #r.missing == 0 then return L["EVG_ALL_RIGHT"], "ok" end
+		parts[#parts + 1] = L["EVG_N_MOVED"]:format(r.moved, r.right)
+		if #r.missing > 0 then parts[#parts + 1] = L["EVG_MISSING"]:format(nameList(r.missing)) token = "text-1" end
+		if r.stuck > 0 then parts[#parts + 1] = L["EVG_STUCK"]:format(r.stuck) token = "warn" end
+		if r.hidden > 0 then parts[#parts + 1] = L["EVG_HIDDEN"]:format(r.hidden) end
+	end
+	return table.concat(parts, " "), token
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -398,6 +434,7 @@ local function build(page)
 			tooltip = function() return { L[key], { text = L[key .. "_TIP"], token = "text-2" } } end })
 	end
 	f.clear, f.restore = icon("clear", "EVL_CLEAR"), icon("restore", "EVL_RESTORE")
+	f.invite, f.arrange = icon("invite", "EVI_INVITE"), icon("arrange", "EVI_ARRANGE")   -- the game's group (M32.12a)
 	f.fill = Widgets.Button(f.bar, { text = L["EVL_FILL"], style = "tonal", dense = true, onClick = function() Page:Do("fill") end })
 	Widgets.Tooltip.Attach(f.fill, { L["EVL_FILL"], { text = L["EVL_FILL_TIP"], token = "text-2" } }, "TOP")
 	f.undo = Widgets.Button(f.bar, { text = L["EVL_UNDO"], style = "outlined", dense = true, onClick = function() Page:Do("undo") end })
@@ -512,13 +549,22 @@ local function drawFoot(f, model, width, narrow)
 	local W = width - 2 * V.PAD
 	local words, token = Page.Foot(model)
 	Widgets.Say(f.say, words, token)
-	local buttons = { f.clear, f.restore, f.undo, f.fill, f.save }
-	for _, b in ipairs(buttons) do b:SetShown(model.edit) end
+	local EI = ns.EventsInvite
+	f.invite:SetShown((model.edit and EI.Can("invite")) and true or false)   -- only a client that has the calls (M32.12a)
+	f.arrange:SetShown((model.edit and EI.Can("arrange")) and true or false)
+	local buttons = {}
+	for _, b in ipairs({ f.invite, f.arrange, f.clear, f.restore, f.undo, f.fill, f.save }) do
+		if b ~= f.invite and b ~= f.arrange then b:SetShown(model.edit) end
+		if b:IsShown() then buttons[#buttons + 1] = b end
+	end
 	if not model.edit then
 		put(f.say, f.bar, V.PAD, 12, W)
 		return 24 + high(f.say, 14)
 	end
 	f.clear:SetEnabled(model.placed > 0 or #model.groups[LM.RESERVE] > 0 or #model.groups[LM.NOT_TAKEN] > 0)
+	local seated = #EI.People(model) > 0
+	f.invite:SetEnabled(seated)
+	f.arrange:SetEnabled(seated)
 	f.restore:SetEnabled(model.unsaved > 0)
 	f.undo:SetEnabled(model.canUndo)
 	f.save:SetEnabled(model.unsaved > 0)

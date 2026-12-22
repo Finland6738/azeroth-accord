@@ -147,6 +147,8 @@ GLYPHS = [
     "fact_check", "swap_horiz",
     # the templates and repeats of the guild events (M32.10, SPEC-30 §9.6): a repeat, and a template
     "event_repeat", "bookmark",
+    # the month of the guild events (back one month) and the raid groups of a line-up (M32.12a)
+    "chevron_left", "view_kanban",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages

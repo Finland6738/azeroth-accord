@@ -119,6 +119,7 @@ Data\GuildEvents.lua
 Data\GuildEventLog.lua
 Data\GuildEventNotices.lua
 Data\EventsRaidHelper.lua
+Data\EventsInvite.lua
 Data\GuildWarnings.lua
 Data\GuildBlacklist.lua
 Data\GuildBlacklistNotices.lua
@@ -361,6 +362,7 @@ UI\ScheduleDialogs.lua
 UI\ScheduleForm.lua
 UI\ScheduleLineupModel.lua
 UI\ScheduleLineup.lua
+UI\ScheduleMonth.lua
 UI\AttendanceModel.lua
 UI\Attendance.lua
 UI\Warnings.lua

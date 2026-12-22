@@ -207,3 +207,21 @@ Same switch as in part 1, on a guild that is on the new engine, as an officer. *
 | 10 | The role of someone in the export: a tank class with no role, a name with `#0000`, two sign-ups of one account | the role of the class, the name matched, the account counted once |
 | 11 | An export with more than 60 matched members | the preview says how many were left out; the first (who come) are kept |
 
+## 9. The month, inviting the line-up, the raid groups (M32.12a)
+
+Same switch as in part 1, as an officer with a group of friends who are guild members (five are enough, ten better: they must be **online** and not in a fight). **Nothing here is written to the guild**; the game's group is real, so use friends who agreed. The questions are the ones that the dump cannot answer: whether the game lets an addon call `C_PartyInfo.InviteUnit`, `C_PartyInfo.ConvertToRaid`, `SetRaidSubgroup` and `SwapRaidSubgroup` from a click, and whether the raid keeps the order of its list while the moves go.
+
+| | Do | Look at |
+|---|---|---|
+| 1 | *Schedule*, the choice *Month* next to *List* | the month with this day's number in the accent colour, weeks from Monday; each event one line (mark, time, title) in its day; the realm's times |
+| 2 | The arrows, *Today*; *Official*, *Member runs*, *Only mine*, the search | the month changes; the filters count; *Upcoming* and *Past* are gone; last week's evening is there; the foot says how many events the month has |
+| 3 | A day with more events than lines | *+n more*; its menu lists every one; a click opens the card, and *All events* comes back to the month |
+| 4 | The guild window (narrow), your language, the themes | only the number of events in each day; nothing cut; a click on a day opens its event |
+| 5 | The card of an official event with sign-ups: *Line-up*, *Fill by role* (do not save) | the two new icons at the foot, before *Empty the line-up*, with their tooltips; a member's computer does not show them |
+| 6 | Alone, with six or more online players in the groups: *Invite the line-up* | **does the game invite from the button?** *4 invited.* and *Press again for the other n…*; the four get the invitation; or *The game did not let Accord do it.* (then these buttons go out of the page, [SPEC-30 §5](../specs/SPEC-30-guild-events.md)) |
+| 7 | They accept; *Invite the line-up* again | **does the group become a raid?** *The group is now a raid.*, the others are invited, the ones in the group are counted (*n already in your group*); nobody is invited twice |
+| 8 | One player offline in the groups; then in combat; then a member of the group as leader | *Offline: <name>.*, nothing for them; *Not in combat.*; *Only the leader of the group can invite.* |
+| 9 | In the raid, the players spread on purpose in other groups: *Set the raid groups* | **does the game move them from the button?** *n moved, m already right.*; the raid frame shows the line-up's groups; a second click says *Everybody is in the right group.* |
+| 10 | A full group in the way (five who are not in the line-up in its group 1): the button | the players of the line-up come in by a swap with the ones in the way; **the order of the list does not change the result** (look at the raid list after) |
+| 11 | A player of the line-up who is not in the raid; you as an assistant; you as a plain member | *Not in the raid: <name>.*; an assistant moves; a member: *Only the leader or an assistant can move players.* |
+| 12 | `/accord debug`, the APIs of the group | `group.ConvertToRaid`, `group.SetRaidSubgroup`, `group.SwapRaidSubgroup` and `group.UnitIsGroupAssistant`: *available* or *missing*; a blocked call is counted in the last refusal |

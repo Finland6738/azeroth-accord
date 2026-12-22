@@ -93,7 +93,8 @@ that it is in the atlas without use.
 | `check` | Done, approve, confirm a choice; tick; Security's *Cleared* light, verified or lawful (M21.5); sends the confirmed application (M22.2); *Keep this one* and *Accept the change* in *To review* (M30.4); *Present* in the attendance of a guild event, and the button that confirms it (M32.8) | `action.APP_SEND`, `action.AUC_DO_CONFIRM`, `action.BANKREQ_APPROVE`, `action.EVA_CONFIRM`, `action.KEY_USE`, `action.OPS_MARK_DONE`, `action.ORD_DO_RECEIVED`, `action.REV_ACCEPT`, `action.REV_KEEP`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `attendance.present`, `cue.ok` |
 | `check_circle` | Successful outcome (status messages); open recruitment (green badge, #395) | `recruit.recruiting`, `tone.ok` |
 | `checklist` | To-do list, requirements, welcome; Personal's *To-do* (M19.14); the player's own check before a pull (#516) | `home.welcome`, `notice.prepull`, `page.actions:inbox`, `page.todo`, `profile.requirements`, `todo.tasks` |
-| `chevron_right` | Open, expand (closed); forward in a list; the button that opens the menu of pages, and, mirrored, closes it (#755) | — |
+| `chevron_left` | Back in a list: the month before in the month of the guild events (M32.12a) | `action.EVM_PREV` |
+| `chevron_right` | Open, expand (closed); forward in a list; the month after in the month of the guild events (M32.12a); the button that opens the menu of pages, and, mirrored, closes it (#755) | `action.EVM_NEXT` |
 | `close` | Close, decline, leave; the error cross in the colour mode; decline an application (M22.3); closed recruitment (red badge, #395); *Leave it out* in *To review* (M30.4); *Did not come* in the attendance of a guild event (M32.8) | `action.APPDESK_DECLINE`, `action.BANKREQ_REJECT`, `action.DEMO_EXIT`, `action.REV_REFUSE`, `action.TRI_FAILED`, `attendance.missing`, `cue.err`, `recruit.closed` |
 | `close_fullscreen` | Put back in the window (opposite of Detach) | `action.POP_IN` |
 | `construction` | Professions, everywhere | `activity.professions`, `card.professions`, `diary.profmax`, `groupkind.prof`, `legacy.prof`, `nav.professions` |
@@ -171,7 +172,7 @@ that it is in the atlas without use.
 | `person` | Personal, me, only mine | `action.BANKREQ_ONLY_MINE`, `action.KEY_IS_MINE`, `nav.personal`, `notice.personal`, `page.characters`, `questchip.mine` |
 | `person_add` | Add a friend or a contact; a member added by hand to a line-up (M32.6) | — |
 | `person_cancel` | Decline a group request | — |
-| `person_check` | Invite, accept, fits me | `action.GRP_ACCEPT`, `action.ORD_DO_ACCEPT`, `group.fits`, `questchip.suited` |
+| `person_check` | Invite, accept, fits me; *Invite the line-up* of a guild event (M32.12a) | `action.EVI_INVITE`, `action.GRP_ACCEPT`, `action.ORD_DO_ACCEPT`, `group.fits`, `questchip.suited` |
 | `person_off` | Remove or hide a person (mentors, line-up, characters), inactive; unblocks a candidate (M22.3) | `action.APPDESK_UNBLOCK`, `action.BL_REMOVE`, `action.LINEUP_REMOVE`, `action.MEN_REMOVE`, `action.MYCH_HIDE`, `page.officers:inactive` |
 | `person_search` | Search for a person: suggest, discover a player's guild (Discover) | `action.APP_ASK_NOW`, `action.DISC_ASK_TARGET`, `page.discover`, `repmode.new` |
 | `push_pin` | Pin to the top | — |
@@ -215,6 +216,7 @@ that it is in the atlas without use.
 | `upload` | Bring the old data over to the new sync engine: the officers' page *Bring over* of Settings (M31.1) | `page.settings:changeover` |
 | `upload_file` | Import | `action.BK_IMPORT`, `action.RH_BOX_IMPORT`, `action.RH_IMPORT_BUTTON`, `action.SET_BACKUP_IMPORT` |
 | `view_column` | Columns | — |
+| `view_kanban` | *Set the raid groups*: the players of the game's raid go into the groups of a line-up (M32.12a) | `action.EVI_ARRANGE` |
 | `visibility` | Show, preview; rare sightings, everywhere; the header of the bank log's last column, *Seen by* (#521: how many guildmates' addons saw an entry) | `action.HANDBOOK_PREVIEW`, `action.MYCH_SHOW`, `action.MYCH_SHOW_HIDDEN`, `action.OPS_REVIEW`, `community.rares`, `notice.rares`, `page.rares`, `rares.rare` |
 | `volunteer_activism` | Kudos, everywhere (the `favorite` heart stays with the likes; the Bank's Donations have `send_money`) | `notice.kudos`, `page.kudos` |
 | `warning` | Warning, medium urgency; Security's yellow light, worth a look: triangle (M21.5); an application open for the last 7 days (#507); the warnings of the guild events: their page for officers, *Give a warning*, the number on the member card and its column in the Roster (M32.9) | `action.WRN_GIVE`, `card.warnings`, `cue.warn`, `page.officers:warnings`, `tone.warn`, `urgency.2` |
