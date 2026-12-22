@@ -133,7 +133,7 @@
 --          Data/Security.lua), and the steps that follow (the score of rule 2, the officers' prime-band setting). It needs
 --          `security` (Features.REQUIRES) and is an officers' tool. Off: weeks are recorded in format 1 as before, nothing of
 --          format 2 is counted, written or shown. A change of format reaches the guild only with the new sync engine
---          (M31.4). Off until the owner says so after M21.11.
+--          (M31.4). On since M21.12 (owner, 2026-12-22); the in-game checks follow after v1.0.0.
 --   memberRecipes  one member's own recipe list in the Professions view (SPEC-06 §2.1). Off since 2026-11-27 (owner): a
 --          click on a member's profession shows the guild's recipes of that profession instead, and a crafter's row
 --          opens nothing. The code and its tests stay (the tests switch it on).
@@ -143,7 +143,7 @@ ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
 	bulletin = true, auctions = true, community = true, quests = true, professions = true,
 	groupfinder = true, buildkit = true, personal = true, discovery = true, security = true, applications = true, catalog = true,
-	guildblacklist = true, schedule = true, securityv2 = false, memberRecipes = false }
+	guildblacklist = true, schedule = true, securityv2 = true, memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 

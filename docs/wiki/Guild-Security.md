@@ -50,7 +50,7 @@ Officers can also add a **Security** column to the roster (column chooser; it is
 
 ## The score of version 2 (issue 829)
 
-> **Not on yet.** The score below is built and tested offline but **switched off**: it is behind the officers' switch `securityv2`, which stays **off** until the sync change-over of the guild (M31.4) is done and the owner says so. Until then officers see the first version described above. Nothing here has been checked in the real game.
+> **On since M21.12 (2026-12-22).** The officers' switch `securityv2` is **on**, so officers see the score below, not the first version described above. It is built and tested offline; **nothing here has been checked in the real game yet**: the checks come after `v1.0.0`.
 
 Version 2 looks for **low-integration characters**: very short logins, "check-in" logins, absence from the evening, little play and never grouped with other players. It also observes **which days** a login falls on, **how long** it lasts and the **time of day in 15-minute slots**, still only as counters: never a list of logins.
 

@@ -36,6 +36,7 @@ end
 
 local function start()
 	A().Features.security = true
+	A().Features.securityv2 = false   -- these tests are about the first version of the data and the score (v2 is on by default since M21.12)
 	Sec().AUTO = false
 	return Sec():Start()
 end

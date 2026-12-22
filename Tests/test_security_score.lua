@@ -37,8 +37,10 @@ local function setup(myRank)
 	end
 end
 
-local function start()
+-- `v2` switches the officers' switch `securityv2` on (on by default since M21.12); the tests of the first version leave it off.
+local function start(v2)
 	A().Features.security = true
+	A().Features.securityv2 = v2 and true or false
 	Sec().AUTO = false
 	local ok = Sec():Start()
 	AzerothAccord.SecurityZones:Build(function(id) return ({ [1454] = "Orgrimmar" })[id] end, {})
@@ -512,9 +514,8 @@ local function spread2(guid, total, head)
 end
 
 local function start2()
-	A().Features.securityv2 = true
 	SS().SocialCoverage = function() return 0.8 end   -- the common assumption: 80% social-index coverage
-	return start()
+	return start(true)
 end
 
 -- 48 comparison characters of 1200 minutes each (24 below the maximum level, 24 at it): Gm = 1200 in both classes; one of

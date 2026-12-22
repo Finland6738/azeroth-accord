@@ -262,7 +262,7 @@ Weights and thresholds stay in one place (`SecurityScore.WEIGHTS`, `SecurityScor
 
 **The first version's examples no longer apply** (the old 35 / 25 / 15 weights and the −60 and −30 deductions are gone); the profiles to test are in §5.5.
 
-**As built in M21.8** (everything behind the officers' switch `securityv2`, off; with it off the first version is computed with `SecurityScore.WEIGHTS_V1`, unchanged). Where the text above left a reading open, the code does this:
+**As built in M21.8** (everything behind the officers' switch `securityv2`, which is **on since M21.12**, 2026-12-22; with it off the first version is computed with `SecurityScore.WEIGHTS_V1`, unchanged). Where the text above left a reading open, the code does this:
 
 - **Social-index coverage** (Q341) is the share of the comparable characters (at least 3 sessions in the window) whose account is known through Accord (`Accounts:TokenOf`), because the group time of a member without the addon is only seen when a companion runs it. The cohort and `Gm` are computed once per change of the data (`Score:Cohort`), the character itself left out; the level class is the character's own (at the maximum level or not).
 - **The declared alt** takes 5 points when the account link is proved and 2 when it comes only from a public note; an alternation suggestion takes 5; the three together never take more than 5.

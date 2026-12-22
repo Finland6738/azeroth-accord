@@ -168,7 +168,7 @@ Planned 2026-12-21 ([#829](https://github.com/Finland6738/azeroth-accord/issues/
 - Scope:
   - the check-in day states (SEC-30), the observed-day mask, the prime-band minutes and coverage, the regularity buckets, the realm offset and the version field (SEC-31 to SEC-34), computed from the sessions the module already sees; the single-week score `sw` at the age-out of the 4th week (§4.4); the all-time `ck` and `pm`;
   - old rows readable, new fields **unavailable, not 0**; `Security.Decode` learns a string field;
-  - the switch `securityv2` (off) in `Core/Features.lua`;
+  - the switch `securityv2` in `Core/Features.lua` (off when built, on since M21.12);
   - the **hard 1024 B limit** (SEC-35): `Security.Fit` sheds the optional data in the fixed order of SPEC-26 §4.5 and the signals that lost data become N/A; measure the bytes per character with `Config.EstimateSize` over a simulated year (about 680–735 B expected) and in the worst case, and the officer traffic in `Tests/test_sync_sim.lua` (56 → about 73 B/min expected);
   - the epoch of the prime band (SEC-32) and the separate long-term score `L2` (§4.4).
 - *Built (2026-12-22):* `Data/Security.lua` (the counters in the session code, `Security.Header`, `Security.Fit`, `Security.StampScores`, the fold of `ck`/`pm`/`L2`), `Data/SecurityCross.lua` (`Cross:Shed`), `Data/SecurityScore.lua` (the header in the weekly record, the version of each copy in the merge, `Score:CutReason` and the cut of the reason in `SetLabel`), the switch `securityv2` in `Core/Features.lua` (off, needs `security`). The single-week score `sw` is stamped through `Security.WeekScore2`, which M21.8 provides; until then nothing is stamped and `L2` stays empty. No new text.
@@ -213,7 +213,7 @@ Planned 2026-12-21 ([#829](https://github.com/Finland6738/azeroth-accord/issues/
 - Scope: update `docs/wiki/Guild-Security.md` (English only): what is observed now (the days a login falls on, how long, the time of day in 15-minute slots, never a list of logins), the nine signals and the families, how to read yellow and red, N/A, the prime-band setting, the bank-character note; the transparency notice of SPEC-26 §9 gets the one sentence on login times of day; an addition to `docs/checklists/M21.md` for the in-game checks (the realm hour, a week of check-in counters, the prime band); README only if the status changes; the switch `securityv2` turned on **only after M31.4 and the owner's word**.
 - Depends on: M21.10 and, for the switch, M31.4.
 - Done when: [x] `tools/check_docs.py` passes; [x] the in-game checks of the addendum are listed and not yet run. Suggested model: Sonnet, low effort.
-- *Done (2026-12-22, documentation only):* the wiki page [Guild security](../wiki/Guild-Security.md) has the section on the score of version 2; [the checklist](../checklists/M21.md) has the new section 10 with ten checks, **none run**; the README claims did not change (the switch is off), so it is untouched. **Left open and the owner's:** Q350 (the readings of *verified*, *contested* and when the new long-term score shows) keeps its defaults; the switch `securityv2` **stays off** until after M31.4 and the owner's word; the in-game checks are not run; **no version bump, tag or release** was made: they are the owner's decision.
+- *Done (2026-12-22, documentation only):* the wiki page [Guild security](../wiki/Guild-Security.md) has the section on the score of version 2; [the checklist](../checklists/M21.md) has the new section 10 with ten checks, **none run**; the README claims did not change (the switch is off), so it is untouched. **Left open and the owner's:** Q350 (the readings of *verified*, *contested* and when the new long-term score shows) keeps its defaults; the switch `securityv2` was left off then (turned on in M21.12, 2026-12-22); the in-game checks are not run; **no version bump, tag or release** was made: they are the owner's decision.
 
 ### The ten acceptance tests (owner, 2026-12-21)
 
@@ -229,3 +229,9 @@ They go in the steps named in brackets; each is a case of the named test file, r
 8. Fewer than 3 evaluable families, or under 60% of the available weight: the overall score is N/A and the light grey (`test_security_score.lua`, M21.8).
 9. Data from before the change of rule are kept, shown apart and not added to the new ones as if they were alike (`test_security_score.lua`, M21.8; the fold in `test_security.lua`, M21.7).
 10. The worst-case serialisation of a character, every field full and a full label, is never above 1024 bytes after `Security.Fit`, and the shed signals read N/A (`test_security.lua`, M21.7).
+
+## M21.12 — Switch on
+- Branch: `step/m21-12-securityv2-on`
+- Scope: turn the officers' switch `securityv2` on in `Core/Features.lua` (owner's decision of 2026-12-22, recorded on #829), before `v1.0.0`; the tests of the first version switch it off themselves. No `Engine/` or `Net/` line.
+- Done when: [x] the switch `securityv2` is on; [x] the tests that assumed it off are adjusted; [x] docs updated; [ ] the in-game checks of [the checklist](../checklists/M21.md) §10, **open, after `v1.0.0`** (owner).
+- *Done (2026-12-22):* switch on; **no version bump, tag or release-news line**. #829 stays open for the game check.
