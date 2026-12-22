@@ -303,9 +303,9 @@ function Card:Begin() self.draft, self.said, self.part, self.done = nil, nil, "e
 ---------------------------------------------------------------------------------------------------------------------
 -- What can be done with the event (M32.5)
 ---------------------------------------------------------------------------------------------------------------------
-Card.ACTION_KEYS = { edit = "EVT_EDIT", duplicate = "EVT_DUPLICATE", close = "EVT_CLOSE_SIGNUPS", open = "EVT_REOPEN", group = "EVT_MAKE_GROUP",
-	cancel = "EVT_CANCEL_EVENT", delete = "EVT_DELETE" }
-Card.ACTION_ORDER = { "edit", "duplicate", "close", "open", "group", "cancel", "delete" }
+Card.ACTION_KEYS = { edit = "EVT_EDIT", duplicate = "EVT_DUPLICATE", template = "EVT_AS_TEMPLATE", close = "EVT_CLOSE_SIGNUPS", open = "EVT_REOPEN",
+	group = "EVT_MAKE_GROUP", cancel = "EVT_CANCEL_EVENT", delete = "EVT_DELETE" }
+Card.ACTION_ORDER = { "edit", "duplicate", "template", "close", "open", "group", "cancel", "delete" }
 Card.STRIP = 36           -- the row of the icons, when there is one
 
 function Card.Actions(m) return ns.ScheduleFormModel.Actions(m) end
@@ -319,6 +319,10 @@ function Card:Do(id)
 	end
 	if id == "edit" or id == "duplicate" then
 		local ok, why = ns.ScheduleForm:Open({ mode = id, key = m.key })
+		if not ok then say(FM.Text(why), "warn") end
+		return ok
+	elseif id == "template" then   -- M32.10: the form of a template with this event's content, on the page Templates and repeats
+		local ok, why = ns.ScheduleForm:Open({ mode = "template", key = m.key })
 		if not ok then say(FM.Text(why), "warn") end
 		return ok
 	elseif id == "close" or id == "open" then

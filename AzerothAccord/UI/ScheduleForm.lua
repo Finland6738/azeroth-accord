@@ -11,6 +11,8 @@
 -- field. Tab goes through the boxes, Enter publishes (Widgets.FormKeys).
 --   Form:Open{ mode = "new" | "edit" | "duplicate", kind?, key? } -> true | false, reason       Form:Leave() asks before it drops what was written
 --   Form:Submit(), Form:Close(); .draft (the form is open while it is not nil); :Draw(page)
+-- M32.10: Form:Open{ mode = "template", id? | key? } and { mode = "repeat", id? } draw the same form on the page Templates and repeats
+-- (UI/Repeats.lua): a template has no day and may have no start; a repeat has its first day, how often, how many days ahead, its last day.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Form = {}
@@ -26,10 +28,17 @@ Form.PAD, Form.GAP = 16, 12
 Form.FOOT = 56            -- the bar at the foot
 Form.HEAD = 40
 Form.draft = nil          -- the draft; the form is open while there is one
+Form.TITLES = { template = { "RPTF_NEW_TEMPLATE", "RPTF_EDIT_TEMPLATE" }, ["repeat"] = { "RPTF_NEW_REPEAT", "RPTF_EDIT_REPEAT" } }
 Form.from = nil           -- the card that was open before the form (the key of an event), or nil: the list
 
 local function GE() return ns.GuildEvents end
 local escape = V.Escape
+local function R() return ns.RepeatsView end
+-- The page the form is drawn on: Templates and repeats for a template or a repeat (M32.10), else Schedule.
+local function redraw()
+	if FM.IsPlan(Form.draft) then if R() then R():Draw() end else V:Draw() end
+end
+Form.Redraw = redraw
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Open and close
@@ -39,7 +48,19 @@ function Form:Open(spec)
 	if not V.Enabled() or not ns.Shell then return false, "off" end
 	spec = spec or {}
 	local draft
-	if spec.mode == "edit" or spec.mode == "duplicate" then
+	if spec.mode == "template" or spec.mode == "repeat" then   -- M32.10: on the page Templates and repeats
+		if not FM.CanPlan() then return false, "authority" end
+		local d, why
+		if spec.mode == "template" then
+			if spec.id then d, why = FM.FromTemplate(spec.id) else d = FM.NewTemplate(spec.key) end
+		elseif spec.id then d, why = FM.FromRepeat(spec.id)
+		else d = FM.NewRepeat() end
+		if not d then return false, why end
+		self.draft, self.said, self.from = d, nil, spec.key and { key = spec.key } or nil
+		ns.Shell:OpenView("repeats")
+		if R() then R():Refresh() end
+		return true
+	elseif spec.mode == "edit" or spec.mode == "duplicate" then
 		local key = spec.key or V.key
 		local d, why = FM.FromEvent(key, spec.mode)
 		if not d then return false, why end
@@ -69,9 +90,12 @@ end
 
 -- Drops the draft and goes back to what was there: the card of the event, or the list.
 function Form:Close()
+	local plan = FM.IsPlan(self.draft)
 	self.draft, self.said = nil, nil
 	local key = self.from
 	self.from = nil
+	if type(key) == "table" then return V:Open(key.key) end   -- a template made from the card of an event: back to that card
+	if plan then if R() then R():ShowList() end return end
 	if key and GE():Event(key) then V:ShowEvent(key) else V:ShowList() end
 end
 
@@ -90,6 +114,16 @@ function Form:Submit()
 	if not d then return false end
 	d.tried, d.refused = true, nil
 	local r = FM.Submit(d)
+	if r.rec and FM.IsPlan(d) then
+		local from = self.from
+		self.draft, self.from = nil, nil
+		if type(from) == "table" then   -- back to the card it was made from
+			V:Open(from.key)
+			ns.ScheduleCard.done = { text = L["RPTF_SAVED_TEMPLATE"], token = "ok" }
+			V:Draw()
+		elseif R() then R():Saved(r.id) end
+		return true, r.id
+	end
 	if r.rec then
 		local mode = d.mode
 		self.draft, self.from = nil, nil
@@ -99,14 +133,14 @@ function Form:Submit()
 		return true, r.key
 	end
 	d.refused = { why = r.why, field = r.field, text = r.text, soon = r.soon }
-	V:Draw()
+	redraw()
 	return false, r.why
 end
 
 -- A change by the player: the refusal is old now, and the page says what is wrong from the first try on.
 local function touch(d)
 	d.touched, d.refused = true, nil
-	V:Draw()
+	redraw()
 end
 function Form:Touch() if self.draft and not self.painting then touch(self.draft) end end
 
@@ -129,7 +163,7 @@ function Form:Group()
 	local f = FM.Parse(d)
 	local e = f or { c = d.category, i = d.inst, w = d.where }
 	local ok = ns.GroupsView and ns.GroupsView:Compose(FM.Group(e))
-	if not ok then self.said = { text = L["EVT_ERR_OTHER"], token = "warn" } V:Draw() end
+	if not ok then self.said = { text = L["EVT_ERR_OTHER"], token = "warn" } redraw() end
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -185,6 +219,7 @@ end
 
 local function buildWhat(page)
 	local c = card(page, "EVTF_WHAT")
+	pick(c, "template", "RPTF_FROM_TEMPLATE", {}, function(d, id) FM.ApplyTemplate(d, id) end)   -- M32.10: a new event from a template
 	edit(c, "title", "EVTF_TITLE", { maxLetters = GE().TITLE_MAX, write = function(d, v) d.title = v end })
 	pick(c, "kind", "EVTF_TYPE", {}, function(d, id) FM.SetKind(d, id) end)
 	pick(c, "category", "GRP_COL_ACTIVITY", FM.CategoryChoices(), function(d, id) FM.SetCategory(d, id) end)
@@ -218,6 +253,10 @@ local function buildWhen(page)
 	edit(c, "time", "EVTF_START", { maxLetters = 5, placeholder = L["EVTF_TIME_FORMAT"], write = function(d, v) d.time = v end })
 	pick(c, "length", "EVTF_LASTS", FM.DurationChoices(), function(d, id) d.length = id end)
 	pick(c, "closing", "EVTF_CLOSES", FM.ClosingChoices(), function(d, id) d.closing = id end)
+	-- a repeat (M32.10): how often, how many days ahead its evenings show, its last day
+	pick(c, "every", "RPTF_EVERY", FM.EveryChoices(), function(d, id) d.every = id end)
+	pick(c, "ahead", "RPTF_AHEAD", {}, function(d, id) d.ahead = id end)
+	edit(c, "last", "RPTF_LAST", { maxLetters = 10, placeholder = L["EVTF_DAY_FORMAT"], write = function(d, v) d.last = v end })
 	c.hint = text(c, "Small", "text-3", true)
 	return c
 end
@@ -270,7 +309,7 @@ local function build(page)
 	f.publish:SetPoint("RIGHT", f.bar, "RIGHT", -Form.PAD, 0)
 	f.cancel:SetPoint("RIGHT", f.publish, "LEFT", -8, 0)
 	-- Tab goes through the boxes in the order of the page, Enter publishes
-	local order = { f.what.fields.title.ctl, f.what.fields.placeText.ctl, f.what.box, f.when.fields.day.ctl, f.when.fields.time.ctl, f.who.fields.level.ctl }
+	local order = { f.what.fields.title.ctl, f.what.fields.placeText.ctl, f.what.box, f.when.fields.day.ctl, f.when.fields.time.ctl, f.when.fields.last.ctl, f.who.fields.level.ctl }
 	for _, fld in ipairs(f.who.roles) do order[#order + 1] = fld.ctl end
 	Widgets.FormKeys(order, f.publish)
 	return f
@@ -349,6 +388,25 @@ local function paint(f, d)
 	if what.box:GetText() ~= d.text then what.box:SetText(d.text) end
 	set(when, "day", d.day)
 	set(when, "time", d.time)
+	set(when, "last", d.last or "")
+	local templates = d.mode == "new" and d.kind == "o" and FM.TemplateChoices() or {}
+	what.fields.template.shown = #templates > 0
+	if #templates > 0 then
+		what.fields.template.ctl:SetChoices(templates)
+		what.fields.template.ctl:Select(d.template or "", true)
+	end
+	local plan = d.mode == "repeat"
+	when.fields.every.shown, when.fields.ahead.shown, when.fields.last.shown = plan, plan, plan
+	when.fields.day.shown = d.mode ~= "template"
+	when.fields.day.label:SetText(L[plan and "RPTF_FIRST" or "EVTF_DAY"])
+	if plan then
+		when.fields.every.ctl:Select(d.every, true)
+		when.fields.ahead.ctl:SetChoices(FM.AheadChoices(d.ahead))
+		when.fields.ahead.ctl:Select(d.ahead, true)
+		-- begun: the first day and how often stay (the names of the evenings depend on them)
+		if when.fields.day.ctl.SetEnabled then when.fields.day.ctl:SetEnabled(not d.begun) end
+		if when.fields.every.ctl.SetEnabled then when.fields.every.ctl:SetEnabled(not d.begun) end
+	elseif when.fields.day.ctl.SetEnabled then when.fields.day.ctl:SetEnabled(true) end
 	set(who, "level", d.level)
 	for i, role in ipairs(FM.ROLE_ORDER) do if who.roles[i].ctl:GetText() ~= (d.roles[role] or "") then who.roles[i].ctl:SetText(d.roles[role] or "") end end
 	local kinds = FM.KindChoices()
@@ -387,6 +445,7 @@ local function drawWhat(c, d, width)
 	local y = 36
 	local F = c.fields
 	local first = { { fld = F.kind, weight = 1 }, { fld = F.category, weight = 1 } }
+	y = row(c, y, W, { { fld = F.template } })
 	y = row(c, y, W, { { fld = F.title } }, { "title" })
 	y = row(c, y, W, first, { "category" })
 	y = row(c, y, W, { { fld = F.place, weight = 1 }, { fld = F.placeText, weight = 1 } }, { "where" })
@@ -417,7 +476,9 @@ local function drawWhen(c, d, width)
 	-- a start too near: the group finder is the answer (SPEC-30 §9.8)
 	Form.soonShown = Form.problem ~= nil and Form.problem.field == "start" and Form.problem.soon == "soon"
 	y = row(c, y, W, { { fld = F.length }, { fld = F.closing } }, { "duration", "closing" }, { after = 4 })
-	c.hint:SetText(d.mode == "edit" and L["EVTF_MOVE_HINT"]:format(GE().MOVE) or L["EVTF_START_HINT"]:format(GE().SOONEST / 60, GE().AHEAD))
+	y = row(c, y, W, { { fld = F.every }, { fld = F.ahead } }, { "every" })
+	y = row(c, y, W, { { fld = F.last } }, { "last" }, { after = 4 })
+	c.hint:SetText(Form.WhenHint(d))
 	put(c.hint, c, Form.PAD, y, W)
 	y = y + max(14, c.hint:GetStringHeight() or 0) + 12
 	c:SetHeight(y)
@@ -445,6 +506,19 @@ local function drawWho(c, d, width)
 	put(F.full.ctl, c, Form.PAD, y + 16)
 	y = y + 16 + 32 + 12
 	return y
+end
+
+-- The line under the times: what they mean for this kind of form.
+function Form.WhenHint(d)
+	if d.mode == "template" then return L["RPTF_TEMPLATE_HINT"] end
+	if d.mode == "repeat" then
+		local b = FM.ParseStart(d.day, "00:00")
+		local h = FM.Minutes(d.time)
+		local first = b and h and FM.RepeatText(math.floor(b / 86400), h, d.every) or L["RPTF_FIRST"]
+		return L[d.begun and "RPTF_HINT_BEGUN" or "RPTF_HINT"]:format(first, GE().REPEAT_DAYS / 7)
+	end
+	if d.evening then return L["EVTF_ONE_HINT"]:format(GE().MOVE) end
+	return d.mode == "edit" and L["EVTF_MOVE_HINT"]:format(GE().MOVE) or L["EVTF_START_HINT"]:format(GE().SOONEST / 60, GE().AHEAD)
 end
 
 -- The three cards in their places and the scroll page as high as they are.
@@ -486,6 +560,11 @@ function Form:Draw(page)
 	if not d then return false end
 	self.frame = self.frame or build(page)
 	local f = self.frame
+	if f:GetParent() ~= page then   -- the page of templates and repeats draws the same form (M32.10)
+		f:SetParent(page)
+		f:ClearAllPoints()
+		f:SetAllPoints(page)
+	end
 	f:Show()
 	local width = page:GetWidth() or 0
 	if width < 100 then width = 900 end
@@ -494,7 +573,8 @@ function Form:Draw(page)
 	for _, c in ipairs({ f.what, f.when, f.who }) do for _, fld in pairs(c.fields) do fld.shown = nil end end
 	paint(f, d)
 	self.painting = nil
-	f.title:SetText(L[d.mode == "edit" and "EVTF_EDIT" or d.mode == "duplicate" and "EVTF_DUP" or d.kind == "o" and "EVTF_NEW_O" or "EVTF_NEW_M"])
+	f.title:SetText(L[Form.TITLES[d.mode] and Form.TITLES[d.mode][d.id and 2 or 1] or d.mode == "edit" and (d.evening and "EVTF_EDIT_ONE" or "EVTF_EDIT")
+		or d.mode == "duplicate" and "EVTF_DUP" or d.kind == "o" and "EVTF_NEW_O" or "EVTF_NEW_M"])
 	f.title:ClearAllPoints()
 	f.title:SetPoint("LEFT", f.back, "RIGHT", 12, 0)
 	f.title:SetPoint("RIGHT", f, "RIGHT", 0, 0)
@@ -506,7 +586,7 @@ function Form:Draw(page)
 	local p, say, token = self.problem, nil, "text-3"
 	if p and not p.field then say, token = p.text, "warn"
 	elseif self.said then say, token = self.said.text, self.said.token
-	else say = L[d.mode == "edit" and "EVTF_HINT_EDIT" or "EVTF_HINT_NEW"] end
+	else say = L[FM.IsPlan(d) and (d.mode == "template" and "RPTF_HINT_TEMPLATE" or "RPTF_HINT_REPEAT") or d.mode == "edit" and "EVTF_HINT_EDIT" or "EVTF_HINT_NEW"] end
 	Widgets.Say(f.say, say, token)
 	f.soon:SetShown(self.soonShown == true)
 	f.soon:ClearAllPoints()
@@ -514,7 +594,7 @@ function Form:Draw(page)
 	f.publish:ClearAllPoints()
 	f.publish:SetPoint("RIGHT", f.bar, "RIGHT", -Form.PAD, 0)
 	f.cancel:SetPoint("RIGHT", f.publish, "LEFT", -8, 0)
-	f.publish:SetLabel(L[d.mode == "edit" and "EVT_SAVE" or "EVTF_PUBLISH"])
+	f.publish:SetLabel(L[(d.mode == "edit" or FM.IsPlan(d)) and "EVT_SAVE" or "EVTF_PUBLISH"])
 	local left = Form.PAD
 	f.say:ClearAllPoints()
 	f.say:SetPoint("LEFT", f.bar, "LEFT", left, 0)

@@ -30,7 +30,8 @@
 -- it 12 days after its start, when it is not there any more: the same day as its records (GuildEvents.KEEP) and two more.
 --
 -- The Action Center (SPEC-13 §2): the provider "schedule" has a row for each official event of the next 7 days that has no answer of this
--- account, that one of its characters may join and that is not cancelled; the click opens its card. Attendance and repeats come with M32.8 and M32.10.
+-- account, that one of its characters may join and that is not cancelled; the click opens its card. Attendance came with M32.8; a repeat that ends
+-- within two weeks, for who may make official events, with M32.10 (the click opens the page Templates and repeats).
 --
 --   N.Enabled(), N.OwnChars(), N.Fits(event, chars), N.Signature(row, event)
 --   N:Ask(seconds) one look a moment later, however many changes there were      N:Work(yield) the look, over the frames
@@ -392,6 +393,14 @@ function N:ActionRows(now, yield)
 				who = whoName(x.creator), mark = e.s, open = function() if ns.AttendanceView then ns.AttendanceView:Open(key) end end }
 		end
 		if yield then yield() end
+	end
+	if GE().CanOfficial() then   -- a repeat that ends within two weeks: go on? (M32.10, SPEC-30 §3.4)
+		for _, one in ipairs(GE():Ending()) do
+			local rep = one.rep
+			out[#out + 1] = { key = "r:" .. rep.id, urgency = one.left <= 3 and 2 or 1, time = rep.time or now, title = L("RPT_ACTION"):format(escape(rep.n)),
+				detail = L("RPT_ACTION_DETAIL"):format(ns.Dates.UtcDay(rep.u * DAY)), who = whoName(GE().Key(rep.id).creator), mark = rep.u * DAY,
+				open = function() if ns.RepeatsView then ns.RepeatsView:Open(rep.id) end end }
+		end
 	end
 	return out
 end

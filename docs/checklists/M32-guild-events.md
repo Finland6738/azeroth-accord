@@ -168,3 +168,23 @@ Same switch as in part 1, on a guild that is on the new engine. **Two accounts**
 | 12 | The member | a notice *A warning you had was taken back.*; the card says *Warnings: 0* and *Taken back*; **the reason is not there** |
 | 13 | The officer logs out and in, then waits ten minutes on the page | no *The number and the register do not agree* |
 | 14 | The guild window (narrow), the themes, your language | nothing cut; no card beside in the narrow window |
+
+## 7. Templates and repeats (M32.10)
+
+Same switch as in part 1, on a guild that is on the new engine. **One account is enough** for points 1 to 9; points 10 and 11 need a second computer of the guild (a guildmate's), and the summer time needs a realm whose clock changes during the repeat (or a repeat that runs over the change). It takes **two weeks** of a real repeat: write the day of each look.
+
+| | Do | Look at |
+|---|---|---|
+| 1 | An officer: *Events* | *Templates and repeats* last in the menu, with the repeat icon; a member does not have it |
+| 2 | *New repeat* | the form on this page: *First day*, *How often*, *Shown*, *Last day* (8 weeks later); the line under the times says *Every <weekday>, <time>* |
+| 3 | Title *Raid night test*, first day tomorrow, 20:30, every week, shown 14 days ahead; *Save* | *Saved.*; the row with *Every <weekday>, 20:30* and the last day |
+| 4 | *Schedule* | two evenings (tomorrow and a week later), official, with the tooltip *Repeat: Every ...*; `/accord debug`: *1 repeat(s) with 2 evening(s) worked out* |
+| 5 | The card of the second evening: *Edit event*, start 21:00, *Save* | only that evening moved; the first still 20:30 |
+| 6 | Back on *Templates and repeats*: the row, *Edit*, a new title | the first evening has it, the changed one keeps its own; the first day and *How often* cannot be changed (*they stay*) |
+| 7 | The card of the first evening | no *Delete*; *Cancel event* says *this evening only*; *Save as template* opens the form of a template, *Save* goes back to the card |
+| 8 | A new event: *From a template* | the template's content, the day still to choose |
+| 9 | Every day for two weeks: *Schedule* | a new evening appears 14 days before its day, the past ones stay ten days, never two of one day; the realm's 20:30 also after a change of summer time |
+| 10 | The guildmate's computer, the same days | the same evenings with the same times; also after the officer did not log in for a few days |
+| 11 | The guildmate signs up for an evening; the officer: *End the repeat*, *Confirm* | *The repeat ends today.*; the guildmate reads that evening as cancelled; the evenings nobody answered are gone |
+| 12 | A repeat whose last day is within two weeks | a row in the Action Center *The repeat ... ends soon*; *Go on* on its row: a new repeat from the next evening, and the row goes |
+| 13 | The guild window (narrow), the themes, your language | nothing cut; the icons of each row have their tooltip |

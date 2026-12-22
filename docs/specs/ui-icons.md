@@ -80,13 +80,14 @@ that it is in the atlas without use.
 | `backup` | Backup copy (Backup) | — |
 | `ballot` | Polls | `action.ACT_OPEN_POLL`, `notice.polls`, `page.polls` |
 | `block` | Personal's private blacklist (M19.10): the page, the menu and card entry, the mark on a request; the Guild's *Guild blacklist* page (M33.2), its box and notices, the mark on an application (M33.3); blocks a candidate who sends applications in bulk (M22.3) | `action.APPDESK_BLOCK`, `action.BL_ADD`, `card.blacklist`, `notice.gblacklist`, `page.blacklist`, `page.gblacklist` |
+| `bookmark` | A template of the guild events: a saved form, everything but the day (M32.10) | `action.EVT_AS_TEMPLATE`, `action.RPT_NEW_TEMPLATE` |
 | `bug_report` | Report a problem (Feedback) | — |
 | `language` | Interface language: the globe button of the title bar next to Report a problem (M23.6b) | — |
 | `build` | Builds destination and build kits | `nav.build`, `notice.buildkit`, `page.build` |
 | `calendar_add_on` | Create an event | `action.EVENTS_CREATE` |
 | `calendar_month` | Calendar, events, dates; the Events destination of the rail (id `groups`, owner, 2026-12-19); the page *Schedule* (M32.4); the notices of the guild events (M32.7a) | `action.LINEUP_WRITE`, `action.RH_PUSH`, `activity.events`, `home.events`, `nav.groups`, `notice.events`, `page.events`, `page.schedule`, `profile.activity` |
 | `campaign` | Announcements, asking the whole guild, publishing; in *Find a guild* a guild that came from the realm catalogue, with the word *Catalogue* (M24.5); the button of the Info page that shows the news of the releases again (#753) (*Publish* a guild event, M32.5) | `action.EVTF_PUBLISH`, `action.RECRUIT_BUTTON`, `action.RN_SHOW`, `action.SHOP_ASK_GUILD`, `find.catalog`, `notice.news`, `page.news`, `profile.publish` |
-| `cancel` | Cancel a request (of the bank); withdraw an application, and the *Withdrawn* state (M22.2); take a key back (M30.4); take a note back from the guild's blacklist (M33.2) (cancel a guild event, with a reason, M32.5) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL`, `action.EVT_CANCEL_EVENT`, `action.GBL_TAKE_BACK`, `action.KEY_TAKE_BACK` |
+| `cancel` | Cancel a request (of the bank); withdraw an application, and the *Withdrawn* state (M22.2); take a key back (M30.4); take a note back from the guild's blacklist (M33.2) (cancel a guild event, with a reason, M32.5) (end a repeat of the guild events: its evenings with sign-ups are cancelled, M32.10) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL`, `action.EVT_CANCEL_EVENT`, `action.GBL_TAKE_BACK`, `action.KEY_TAKE_BACK`, `action.RPT_END` |
 | `celebration` | Community; roleplay among the guild's activities (#397) | `activity.roleplay`, `nav.community`, `page.settings:community` |
 | `chat` | Whisper, write to someone; whisper the candidate from the officers' table (M22.3) | `action.APPDESK_REPLY_SEND`, `action.APPDESK_WHISPER`, `action.NEW_WHISPER` |
 | `check` | Done, approve, confirm a choice; tick; Security's *Cleared* light, verified or lawful (M21.5); sends the confirmed application (M22.2); *Keep this one* and *Accept the change* in *To review* (M30.4); *Present* in the attendance of a guild event, and the button that confirms it (M32.8) | `action.APP_SEND`, `action.AUC_DO_CONFIRM`, `action.BANKREQ_APPROVE`, `action.EVA_CONFIRM`, `action.KEY_USE`, `action.OPS_MARK_DONE`, `action.ORD_DO_RECEIVED`, `action.REV_ACCEPT`, `action.REV_KEEP`, `action.SANTA_MARK`, `action.SEASON_SAVE`, `action.TRI_PASSED`, `attendance.present`, `cue.ok` |
@@ -101,7 +102,7 @@ that it is in the atlas without use.
 | `crown` | Legacy records, rare elite | `community.legacy`, `legacy.ach`, `notice.legacy`, `page.legacy`, `rares.rareelite` |
 | `dangerous` | Security's *Mean* light: octagon with a cross (M21.5) | — |
 | `database` | Saved data (Settings); a record that is only on this computer (M30.4) | `state.here` |
-| `delete` | Delete a content item (announcements, builds, pages, quizzes…); an officer takes a note off the guild's blacklist, and *Taken off* (M33.3) (a guild event without sign-ups, M32.5) | `action.BUILDS_REMOVE`, `action.CW_REMOVE`, `action.DISC_REMOVE`, `action.EVT_DELETE`, `action.GBL_TAKE_OFF`, `action.GPED_LOGO_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.SEC_CLEAR_LABEL`, `action.TODO_REMOVE` |
+| `delete` | Delete a content item (announcements, builds, pages, quizzes…); an officer takes a note off the guild's blacklist, and *Taken off* (M33.3) (a guild event without sign-ups, M32.5) (a template of the guild events, M32.10) | `action.BUILDS_REMOVE`, `action.CW_REMOVE`, `action.DISC_REMOVE`, `action.EVT_DELETE`, `action.GBL_TAKE_OFF`, `action.GPED_LOGO_REMOVE`, `action.HANDBOOK_DELETE`, `action.KUDOS_DELETE`, `action.KUDOS_DELETE_ALL`, `action.MYCH_DELETE`, `action.NEWS_REMOVE`, `action.ONT_DELETE`, `action.QUIZ_DELETE`, `action.RPT_DELETE`, `action.SEC_CLEAR_LABEL`, `action.TODO_REMOVE` |
 | `delete_sweep` | Clear all notices; empty the line-up of a guild event (M32.6) | `action.EVL_CLEAR`, `action.NOTICE_CLEAR` |
 | `difference` | Two versions of one record, and the officers' page *To review* that chooses between them (new sync engine, M30.4) | `page.officers:toreview`, `state.conflict` |
 | `diamond` | Gem; an epic item in Personal's *Diary* (M19.13); collecting among the guild's activities (#397) | `activity.collecting`, `diary.epic` |
@@ -109,12 +110,13 @@ that it is in the atlas without use.
 | `download` | Update available; *Load full profile*: downloads the whole profile of a catalogue guild, with the logo (M24.5) | `action.DISC_LOAD_FULL`, `notice.update` |
 | `dragon` | Raid, everywhere (our own drawing) | `activity.raids`, `buildctx.raid`, `diary.boss`, `groupkind.raid`, `legacy.boss`, `nav.raid`, `page.raid`, `profile.raids`, `progress.raids` |
 | `eco` | Bank rank: sprout (BANK-28) | — |
-| `edit` | Edit (a guild event; a new day or start moves it, M32.5) | `action.BL_EDIT`, `action.BUILDS_EDIT`, `action.EVT_EDIT`, `action.GOAL_EDIT`, `action.HANDBOOK_EDIT`, `action.LEGACY_EDIT`, `action.LOOT_CHANGE`, `action.MEN_EDIT`, `action.NEWS_EDIT`, `action.RALLY_CHANGE`, `action.SANTA_EDIT`, `action.TODO_EDIT`, `action.TRI_NOTE_WRITE` |
+| `edit` | Edit (a guild event; a new day or start moves it, M32.5) (a template or a repeat of the guild events, M32.10) | `action.BL_EDIT`, `action.BUILDS_EDIT`, `action.EVT_EDIT`, `action.GOAL_EDIT`, `action.HANDBOOK_EDIT`, `action.LEGACY_EDIT`, `action.LOOT_CHANGE`, `action.MEN_EDIT`, `action.NEWS_EDIT`, `action.RALLY_CHANGE`, `action.RPT_EDIT`, `action.SANTA_EDIT`, `action.TODO_EDIT`, `action.TRI_NOTE_WRITE` |
 | `edit_note` | Public note changed in the Timeline (#376) | `timeline.note` |
 | `emoji_events` | Season, competitive | `groupstyle.c`, `page.season` |
 | `error` | Error, high urgency | `tone.err`, `urgency.3` |
 | `event_available` | Sign up, I'll be there; *Coming* to a guild event (M32.4) | `action.EVENTS_SIGN_UP`, `action.RALLY_COMING`, `event.coming` |
 | `event_busy` | I won't be there, absence; a character that has not logged in for a while; *Not coming* and *Withdrawn* on a guild event (M32.4); *Excused* in the attendance (M32.8) | `action.EVENTS_DECLINE`, `action.RALLY_NOT_COMING`, `attendance.excused`, `card.absence`, `event.absent`, `reminder.idle` |
+| `event_repeat` | A repeat of the guild events: the page *Templates and repeats*, a new repeat, going on (M32.10) | `action.RPT_GO_ON`, `action.RPT_NEW_REPEAT`, `page.repeats` |
 | `expand_more` | Open, collapse (expanded); an open category of the menu of pages (#755) | — |
 | `explore` | Guild quests; the Questing content of the Builds | `activity.questing`, `buildctx.level`, `page.quests` |
 | `extension` | The guild's addons; the header of the Roster's *Addon* column, in place of the word | `notice.addons`, `page.addons` |

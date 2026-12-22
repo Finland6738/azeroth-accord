@@ -10,6 +10,8 @@
 --   FM.Parse(draft) -> form | nil, field          FM.Problem(draft) -> field, text | nil        FM.Text(why, draft) -> the words of a reason
 --   FM.Submit(draft) -> { rec, key } | { why, field, text, soon }        FM.Preview(draft) -> lines      FM.Actions(model) -> the icons of the card
 --   FM.Group(event) -> the arguments of ScheduleView... GroupsView:Compose        FM.Ranks(), FM.SaveRanks(indexes, from)
+--   M32.10: FM.NewTemplate(key?), FromTemplate(id), NewRepeat(), FromRepeat(id), ApplyTemplate(draft, id), TemplateChoices(), IsPlan(draft),
+--   CanPlan(), RepeatText(first day, minute, every), WeekdayText(day), EveryChoices(), AheadChoices(current), Minutes(text), Fill(draft, form)
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local FM = {}
@@ -209,15 +211,108 @@ function FM.FromEvent(key, mode)
 	local x = GE().Key(e.id)
 	local d = FM.New(x.kind)
 	d.mode, d.key, d.seen, d.kind = mode == "duplicate" and "duplicate" or "edit", key, e.rev, x.kind
-	d.title, d.category, d.inst, d.where, d.useText = e.n, e.c, e.i, e.w or "", e.w ~= nil and FM.InstanceChoices(e.c) ~= nil
+	FM.Fill(d, e)
 	local start = e.s + (d.mode == "duplicate" and 7 * DAY or 0)
 	d.day, d.time = dayOf(start), timeOf(start)
-	d.length, d.closing, d.places = e.l, e.x or 0, e.m
-	d.roles, d.level, d.rank, d.full = {}, e.v and tostring(e.v) or "", e.k, e.f == true
-	for role, n in pairs(e.r or {}) do d.roles[role] = tostring(n) end
-	d.text, d.pages = e.d or "", { unpack(e.o or {}) }
-	d.mine = { places = true, level = true, roles = true }
+	d.evening = x.rep and d.mode == "edit" or nil   -- an evening of a repeat: the change is for this evening only (EVT-22)
 	return d
+end
+
+-- The fields of a form (an event, a template, a repeat) into the draft: everything but the day and the start.
+function FM.Fill(d, f)
+	d.title, d.category, d.inst, d.where, d.useText = f.n, f.c, f.i, f.w or "", f.w ~= nil and FM.InstanceChoices(f.c) ~= nil
+	d.length, d.closing, d.places = f.l, f.x or 0, f.m
+	d.roles, d.level, d.rank, d.full = {}, f.v and tostring(f.v) or "", f.k, f.f == true
+	for role, n in pairs(f.r or {}) do d.roles[role] = tostring(n) end
+	d.text, d.pages = f.d or "", { unpack(f.o or {}) }
+	d.mine = { places = true, level = true, roles = true }
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Templates and repeats (M32.10; SPEC-30 §3.4): the same form, in the modes "template" (no day, the start may be empty) and "repeat" (the
+-- first day gives the weekday; how often, how many days ahead it shows, the last day). Only who may make official events (GE.CanOfficial).
+---------------------------------------------------------------------------------------------------------------------
+FM.EVERY = { 1, 2 }
+FM.WEEKS = 8              -- the last day a new repeat proposes: so many weeks after the first
+local WEEKDAYS = { [0] = "AVAIL_DAY_SUN", "AVAIL_DAY_MON", "AVAIL_DAY_TUE", "AVAIL_DAY_WED", "AVAIL_DAY_THU", "AVAIL_DAY_FRI", "AVAIL_DAY_SAT" }
+
+function FM.IsPlan(d) return d ~= nil and (d.mode == "template" or d.mode == "repeat") end
+function FM.CanPlan() return GE() ~= nil and GE().CanOfficial() == true end
+local function hhmm(h) return ("%02d:%02d"):format(floor(h / 60), h % 60) end
+FM.HHMM = hhmm
+function FM.WeekdayText(day) return L[WEEKDAYS[GE().Weekday(day)]] end
+-- "Every Thursday, 20:30" or "Every 2 weeks, Thursday, 20:30".
+function FM.RepeatText(b, h, e)
+	local day = FM.WeekdayText(b)
+	if e == 2 then return L["RPT_EVERY_2"]:format(day, hhmm(h)) end
+	return L["RPT_EVERY_1"]:format(day, hhmm(h))
+end
+function FM.EveryChoices() return { { id = 1, text = L["RPT_WEEKLY"] }, { id = 2, text = L["RPT_FORTNIGHTLY"] } } end
+function FM.AheadChoices(current)
+	return with(GE().AHEADS, current, function(n) return L["RPT_AHEAD_N"]:format(n) end)
+end
+
+-- "20:30" -> 1230, or nil.
+function FM.Minutes(text)
+	local h, mi = trim(text):match("^(%d%d?):(%d%d)$")
+	h, mi = tonumber(h), tonumber(mi)
+	if not h or h > 23 or mi > 59 then return nil end
+	return h * 60 + mi
+end
+local function dayNumber(text) local s = FM.ParseStart(text, "00:00") return s and floor(s / DAY) or nil end
+
+-- A new template; `key`: from the card of that event.
+function FM.NewTemplate(key)
+	local d = FM.New("o")
+	d.mode, d.time = "template", ""
+	local e = key and GE():Event(key)
+	if e then FM.Fill(d, e) d.time = timeOf(e.s) end
+	return d
+end
+function FM.FromTemplate(id)
+	local t = GE():Template(id)
+	if not t then return nil, "missing" end
+	local d = FM.New("o")
+	d.mode, d.id, d.seen = "template", id, t.rev
+	FM.Fill(d, t)
+	d.time = t.h and hhmm(t.h) or ""
+	return d
+end
+function FM.NewRepeat()
+	local d = FM.New("o")
+	d.mode, d.every, d.ahead = "repeat", 1, 14
+	local b = dayNumber(d.day)
+	d.last = b and dayOf((b + 7 * FM.WEEKS) * DAY) or ""
+	return d
+end
+function FM.FromRepeat(id)
+	local r = GE():Repeat(id)
+	if not r then return nil, "missing" end
+	local d = FM.New("o")
+	d.mode, d.id, d.seen = "repeat", id, r.rev
+	FM.Fill(d, r)
+	d.day, d.time, d.every, d.ahead, d.last = dayOf(r.b * DAY), hhmm(r.h), r.e, r.a, dayOf(r.u * DAY)
+	d.begun = GE().Begun(r) or nil   -- the first day and how often stay
+	return d
+end
+
+-- The templates as the menu of a new event offers them: { { id, text } }, empty without one.
+function FM.TemplateChoices()
+	local out = {}
+	if not FM.CanPlan() then return out end
+	out[1] = { id = "", text = L["RPTF_NO_TEMPLATE"] }
+	for _, t in ipairs(GE():Templates()) do out[#out + 1] = { id = t.id, text = (tostring(t.n):gsub("|", "||")) } end
+	if #out == 1 then return {} end
+	return out
+end
+-- A template chosen in a new event: everything but the day; its start if it has one.
+function FM.ApplyTemplate(d, id)
+	local t = id ~= "" and GE():Template(id)
+	if not t then d.template = nil return false end
+	FM.Fill(d, t)
+	if t.h then d.time = hhmm(t.h) end
+	d.template = id
+	return true
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -247,8 +342,21 @@ end
 function FM.Parse(d)
 	local f = { n = trim(d.title), c = d.category, l = d.length, x = d.closing and d.closing > 0 and d.closing or nil, f = d.full and true or nil }
 	if d.inst then f.i = d.inst else f.w = trim(d.where) end
-	f.s = FM.ParseStart(d.day, d.time)
-	if not f.s then return nil, "start" end
+	if d.mode == "template" then
+		if trim(d.time) ~= "" then
+			f.h = FM.Minutes(d.time)
+			if not f.h then return nil, "start" end
+		end
+	elseif d.mode == "repeat" then
+		f.b, f.h = dayNumber(d.day), FM.Minutes(d.time)
+		if not (f.b and f.h) then return nil, "start" end
+		f.u = dayNumber(d.last)
+		if not f.u then return nil, "last" end
+		f.e, f.a = d.every, d.ahead
+	else
+		f.s = FM.ParseStart(d.day, d.time)
+		if not f.s then return nil, "start" end
+	end
 	local places = d.places
 	f.m = places and places > 0 and places or nil
 	local level = number(d.level)
@@ -270,16 +378,22 @@ function FM.Parse(d)
 end
 
 -- The words of a reason, next to its field. A reason of the data module that no field owns is general.
-local FIELD_OF = { start = "start", moved = "start", title = "title", category = "category", where = "where", duration = "duration", closing = "closing",
+local FIELD_OF = { start = "start", moved = "start", first = "start", begun = "start", last = "last", every = "every", ahead = "every", title = "title", category = "category", where = "where", duration = "duration", closing = "closing",
 	places = "places", roles = "roles", level = "level", fromrank = "fromrank", description = "description", pages = "pages" }
 function FM.FieldOf(why) return FIELD_OF[why] end
 
 local TEXTS = { title = "EVTF_ERR_TITLE", category = "EVTF_ERR_CATEGORY", where = "EVTF_ERR_WHERE", duration = "EVTF_ERR_DURATION", closing = "EVTF_ERR_CLOSING",
 	places = "EVTF_ERR_PLACES", roles = "EVTF_ERR_ROLES", level = "EVTF_ERR_LEVEL", fromrank = "EVTF_ERR_RANK", description = "EVTF_ERR_DESCRIPTION",
 	pages = "EVTF_ERR_PAGES", moved = "EVTF_ERR_MOVED", signed = "EVTF_ERR_SIGNED", changed = "EVTF_ERR_CHANGED", authority = "EVTF_ERR_AUTHORITY",
-	over = "EVT_IS_OVER", cancelled = "EVT_IS_CANCELLED", missing = "EVT_GONE", roster = "EVT_LOADING", note = "EVTF_ERR_REASON" }
+	over = "EVT_IS_OVER", cancelled = "EVT_IS_CANCELLED", missing = "EVT_GONE", roster = "EVT_LOADING", note = "EVTF_ERR_REASON",
+	begun = "RPTF_ERR_BEGUN", ended = "RPTF_ERR_ENDED", ["repeat"] = "RPTF_ERR_REPEAT", every = "RPTF_ERR_EVERY", ahead = "RPTF_ERR_EVERY" }
 
 function FM.Text(why, d)
+	if why == "start" and d and d.mode == "template" then return L["RPTF_ERR_TIME"] end
+	if why == "start" and d and d.mode == "repeat" then return L["EVTF_ERR_START_EDIT"] end
+	if why == "first" then return L["RPTF_ERR_FIRST"]:format(GE().AHEAD) end
+	if why == "last" then return L["RPTF_ERR_LAST"]:format(GE().REPEAT_DAYS / 7) end
+	if why == "templates" then return L["RPTF_ERR_TEMPLATES"]:format(GE().TEMPLATES_MAX) end
 	if why == "start" then
 		if d and d.mode == "edit" then return L["EVTF_ERR_START_EDIT"] end
 		local s = d and FM.ParseStart(d.day, d.time)
@@ -310,6 +424,17 @@ function FM.Submit(d)
 		return { why = field, field = field, text = text, soon = soon }
 	end
 	local rec, why
+	if FM.IsPlan(d) then
+		local now = d.id and (d.mode == "template" and GE():Template(d.id) or d.mode == "repeat" and GE():Repeat(d.id))
+		if now and now.rev ~= d.seen then
+			d.seen = now.rev
+			return { why = "changed", text = FM.Text("changed", d) }
+		end
+		if d.mode == "template" then rec, why = GE():SaveTemplate(d.id, f) else rec, why = GE():SaveRepeat(d.id, f) end
+		if rec then return { rec = rec, id = rec.id } end
+		local text = FM.Text(why, d)
+		return { why = why, field = FM.FieldOf(why), text = text }
+	end
 	if d.mode == "edit" then
 		local e = GE():Event(d.key)
 		if e and e.rev ~= d.seen then   -- somebody else changed it while this was written: look again, then save
@@ -330,6 +455,11 @@ function FM.Preview(d)
 	local s = FM.ParseStart(d.day, d.time)
 	local lines = { trim(d.title) ~= "" and trim(d.title) or L["EVTF_UNTITLED"] }
 	local when = s and ns.Dates.Stamp(s) or "?"
+	if d.mode == "template" then when = FM.Minutes(d.time) and trim(d.time) or "-"
+	elseif d.mode == "repeat" then
+		local b, h = dayNumber(d.day), FM.Minutes(d.time)
+		when = b and h and FM.RepeatText(b, h, d.every) or "?"
+	end
 	lines[2] = when .. ns.ScheduleView.SEP .. FM.DurationText(d.length)
 	local bits = { d.places and L["EVT_PLACES"]:format(d.places) or L["EVTF_NO_LIMIT"] }
 	local level = number(d.level)
@@ -349,18 +479,21 @@ function FM.Actions(m)
 		if enabled == nil then enabled = true end
 		out[#out + 1] = { id = id, label = L[label], tip = tip and L[tip], enabled = enabled == true, why = why and L[why] }
 	end
-	local e, run = m.e, m.x.kind == "m"
+	local e, run, evening = m.e, m.x.kind == "m", m.x.rep
 	if m.canEdit then
-		if m.ends then add("edit", "EVT_EDIT", "EVT_EDIT_TIP") end
+		if m.ends then add("edit", "EVT_EDIT", evening and "EVT_EDIT_ONE_TIP" or "EVT_EDIT_TIP") end
 		add("duplicate", "EVT_DUPLICATE", "EVT_DUPLICATE_TIP", FM.CanCreate(), "EVT_NO_CREATE")
+		if not run and FM.CanPlan() then add("template", "EVT_AS_TEMPLATE", "EVT_AS_TEMPLATE_TIP", #GE():Templates() < GE().TEMPLATES_MAX, "RPTF_NO_TEMPLATE_ROOM") end
 		if m.ends then
 			if e.st == "c" then add("open", "EVT_REOPEN", "EVT_REOPEN_TIP")
 			else add("close", "EVT_CLOSE_SIGNUPS", "EVT_CLOSE_TIP", m.state == "open" or m.state == "full", "EVT_NO_CLOSE") end
 			if run then add("group", "EVT_MAKE_GROUP", "EVT_GROUP_TIP", ns.GroupsView ~= nil and ns.Groups ~= nil and ns.Groups.Enabled() == true, "EVT_NO_GROUP") end
-			add("cancel", "EVT_CANCEL_EVENT", "EVT_CANCEL_TIP")
+			add("cancel", "EVT_CANCEL_EVENT", evening and "EVT_CANCEL_ONE_TIP" or "EVT_CANCEL_TIP")
 		end
 		local signed = next(GE():SignUps(m.key)) ~= nil
-		add("delete", "EVT_DELETE", "EVT_DELETE_TIP", not signed and not m.asOfficer, m.asOfficer and "EVT_NO_DELETE_OFFICER" or "EVT_NO_DELETE")
+		if not evening then   -- an evening of a repeat is cancelled, never deleted: the repeat would bring it back
+			add("delete", "EVT_DELETE", "EVT_DELETE_TIP", not signed and not m.asOfficer, m.asOfficer and "EVT_NO_DELETE_OFFICER" or "EVT_NO_DELETE")
+		end
 	end
 	return out
 end

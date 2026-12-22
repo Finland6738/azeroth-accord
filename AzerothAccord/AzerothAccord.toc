@@ -363,6 +363,7 @@ UI\ScheduleLineup.lua
 UI\AttendanceModel.lua
 UI\Attendance.lua
 UI\Warnings.lua
+UI\Repeats.lua
 UI\MemberCardMenu.lua
 UI\SettingsModel.lua
 UI\Settings.lua

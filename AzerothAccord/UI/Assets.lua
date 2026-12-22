@@ -99,7 +99,9 @@ Assets.glyphs = {
 	-- what a member plays with, in the Roster's Addon column
 	"sports_esports", "mouse",
 	-- the attendance of the guild events (M32.8)
-	"fact_check", "swap_horiz" }
+	"fact_check", "swap_horiz",
+	-- the templates and repeats of the guild events (M32.10)
+	"event_repeat", "bookmark" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
@@ -284,8 +286,8 @@ Assets.ACTIONS = {
 	{ "plus", "BANKREQ_NEW NEWS_NEW BRD_NEW BINGO_NEW GOAL_NEW POLL_NEW POLL_ADD_OPTION LEGACY_NEW SANTA_NEW HANDBOOK_NEW TRI_START WISH_ADD BL_NEW TODO_NEW KEY_NEW KEY_MAKE_NOW CW_ADD" },
 	{ "calendar_add_on", "EVENTS_CREATE" },
 	{ "warning", "WRN_GIVE" },   -- a warning of the guild events (M32.9)
-	{ "edit", "NEWS_EDIT GOAL_EDIT BUILDS_EDIT LEGACY_EDIT SANTA_EDIT HANDBOOK_EDIT MEN_EDIT TRI_NOTE_WRITE RALLY_CHANGE LOOT_CHANGE BL_EDIT TODO_EDIT EVT_EDIT" },
-	{ "trash", "NEWS_REMOVE BUILDS_REMOVE KUDOS_DELETE KUDOS_DELETE_ALL QUIZ_DELETE HANDBOOK_DELETE ONT_DELETE MYCH_DELETE DISC_REMOVE TODO_REMOVE SEC_CLEAR_LABEL GPED_LOGO_REMOVE CW_REMOVE EVT_DELETE" },
+	{ "edit", "NEWS_EDIT GOAL_EDIT BUILDS_EDIT LEGACY_EDIT SANTA_EDIT HANDBOOK_EDIT MEN_EDIT TRI_NOTE_WRITE RALLY_CHANGE LOOT_CHANGE BL_EDIT TODO_EDIT EVT_EDIT RPT_EDIT" },
+	{ "trash", "NEWS_REMOVE BUILDS_REMOVE KUDOS_DELETE KUDOS_DELETE_ALL QUIZ_DELETE HANDBOOK_DELETE ONT_DELETE MYCH_DELETE DISC_REMOVE TODO_REMOVE SEC_CLEAR_LABEL GPED_LOGO_REMOVE CW_REMOVE EVT_DELETE RPT_DELETE" },
 	{ "save", "ABS_SAVE BINGO_SAVE_CARD BUILDS_SAVE HANDBOOK_SAVE LEGACY_SAVE MEN_SAVE QUIZ_SAVE SANTA_SAVE SET_SAVE SEASON_SAVE_NOTE BL_SAVE TODO_SAVE SEC_SAVE_LABEL GPED_LOGO_SAVE EVT_SAVE EVL_SAVE" },
 	{ "arrow_left", "CARD_BACK RV_BACK HANDBOOK_BACK OPS_BACK DISC_BACK_LATEST APP_BACK EVT_BACK EVL_BACK" },
 	{ "file_export", "EXPORT_BUTTON SET_BACKUP_EXPORT" },
@@ -293,6 +295,8 @@ Assets.ACTIONS = {
 	{ "select_all", "BACKUP_SELECT DIAG_SELECT" },
 	{ "share", "RARES_SHARE RARES_SHARE_TARGET BINGO_ASK_YES BL_SHARE" },
 	{ "copy", "EVT_DUPLICATE" },
+	{ "event_repeat", "RPT_NEW_REPEAT RPT_GO_ON" },   -- a repeat of the guild events (M32.10)
+	{ "bookmark", "RPT_NEW_TEMPLATE EVT_AS_TEMPLATE" },   -- a template of the guild events (M32.10)
 	{ "lock_open", "EVT_REOPEN" },
 	{ "lock", "BL_ONLY_ME EVT_CLOSE_SIGNUPS" },
 	{ "chat", "NEW_WHISPER" },
@@ -311,7 +315,7 @@ Assets.ACTIONS = {
 	{ "check", "OPS_MARK_DONE SANTA_MARK TRI_PASSED SEASON_SAVE BANKREQ_APPROVE APP_SEND" },
 	{ "delete", "GBL_TAKE_OFF" },   -- an officer takes a note off the guild's blacklist (M33.3)
 	-- the buttons of a bank request's row (owner, 2026-11-30)
-	{ "cancel", "BANKREQ_CANCEL APP_WITHDRAW KEY_TAKE_BACK GBL_TAKE_BACK EVT_CANCEL_EVENT" },
+	{ "cancel", "BANKREQ_CANCEL APP_WITHDRAW KEY_TAKE_BACK GBL_TAKE_BACK EVT_CANCEL_EVENT RPT_END" },
 	{ "chat", "APPDESK_WHISPER APPDESK_REPLY_SEND" },
 	{ "group_add", "APPDESK_INVITE EVT_MAKE_GROUP" },
 	{ "forum", "APPDESK_REPLY" },

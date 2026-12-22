@@ -198,7 +198,7 @@ opens the first time (for Officers *To review* or *Queue*, today *To review* or 
 | | History | Over time `overtime` (Gold, Time played), Diary `diary` | |
 | | Players | Played with `partners` (Partners, Graph, Statistics), Blacklist `blacklist` | |
 | Guild | none | Roster `roster`, Reputation `reputation` (Likes, Social, Bonds for officers, Someone new), Mentors `mentors`, Guild addons `addons`, *Guild blacklist* `gblacklist` (after Guild addons, only while the switch `guildblacklist` is on: [SPEC-31 §8](SPEC-31-shared-blacklist.md#8-pages-and-words-q322-q324), M33.2), Public profile `profile` | 5, then 6 |
-| Events (`groups`) | none | Group finder `groups:list`, Quests `quests`, Rallies `rallies`, Availability `availability`. *Schedule* `schedule` first, only while the switch `schedule` is on ([SPEC-30 §9](SPEC-30-guild-events.md#9-pages-and-flows), M32.4); *Templates and repeats* last, with its second release | 4, then 6 |
+| Events (`groups`) | none | Group finder `groups:list`, Quests `quests`, Rallies `rallies`, Availability `availability`. *Schedule* `schedule` first, only while the switch `schedule` is on ([SPEC-30 §9](SPEC-30-guild-events.md#9-pages-and-flows), M32.4); *Templates and repeats* `repeats` last, for who may make official events (M32.10, built with the switch off) | 4, then 6 |
 | Professions | none | Recipes `professions`, Orders `orders`, Shopping list `shopping`, Levelling `levelling` | 4 |
 | Economy | none | Bank `bank` (Tabs, Requests, Inbox for officers, Log, Donations, Money), Market `market` (Wishlist, Demand, Board), Goals `goals` | 3 |
 | Builds (`build`) | none | Builds `build`, Talent trees `talents`, Equipment `gear`, Stats `stats`, Guides `guides` | 5 |

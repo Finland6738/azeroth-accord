@@ -211,6 +211,8 @@ function View.Tip(r)
 		L["EVT_BY"]:format(escape(r.by)) }
 	local zone = ns.Dates.StampTip(r.start)
 	if zone then out[#out + 1] = { text = zone, token = "text-3" } end
+	local rep = GE().RepeatOf(r.key) and GE():Repeat(GE().RepeatOf(r.key))
+	if rep then out[#out + 1] = { text = L["RPT_OF"]:format(ns.ScheduleFormModel.RepeatText(rep.b, rep.h, rep.e)), token = "text-2" } end   -- M32.10
 	if r.st then
 		out[#out + 1] = L["EVENTS_COL_SIGNED"] .. ": " .. View.SignedText(r)
 		if #r.st.reserve > 0 then out[#out + 1] = L["EVT_RESERVE"] .. ": " .. #r.st.reserve end
@@ -511,13 +513,13 @@ function View:Draw()
 	local f = self.frame
 	if not (f and f.foot and self:Shown()) then return end   -- f.foot: the page is built
 	local Card, Form = ns.ScheduleCard, ns.ScheduleForm
-	if Form.draft then   -- what is being written takes the place of the list and the card
+	if Form.draft and not ns.ScheduleFormModel.IsPlan(Form.draft) then   -- what is being written takes the place of the list and the card (a template or a repeat: on its own page)
 		f.list:SetShown(false)
 		if Card.frame then Card.frame:SetShown(false) end
 		Form:Draw(f)
 		return
 	end
-	if Form.frame then Form.frame:SetShown(false) end
+	if Form.frame and Form.frame:GetParent() == f then Form.frame:SetShown(false) end
 	local Lineup = ns.ScheduleLineup
 	if Lineup.key and Lineup.key == self.key and Lineup:Draw(f) then
 		f.list:SetShown(false)

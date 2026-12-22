@@ -143,8 +143,10 @@ Split on 2026-12-21 in two parts, because the guild still runs the old engine an
 ### M32.10 — Templates and repeats
 - Branch: `step/m32-10-repeats`. Size: medium. Suggested: Opus, medium.
 - Scope: `T:` and `R:`, the evenings worked out, one evening changed or cancelled, the reminder at the end; the page.
-- Done when: [ ] `test_events_repeat` is green, also over a change of summer time.
-- From the game: two weeks of a real repeat.
+- Done when: [x] `test_events_repeat` is green, also over a change of summer time.
+- Built (2026-12-22), switch off: in `Data/GuildEvents.lua` the evenings worked out from the record `R:` (`GE.Days`, `GE.Evening`, `GE.Worked`; in `:Events()` and `:Event()` like any event), saving, ending and going on of a repeat, the templates `T:`, `:Ending()`; `UI/Repeats.lua` (the page *Templates and repeats* in Events, for who may make official events, with the icons of each row), the form of an event in the modes *template* and *repeat* on that page, *From a template* in a new event, *Save as template* on the card, the row of the Action Center two weeks before the last day. No line of `Engine/`, no new shape of record. 72 texts in nine languages; the icons `event_repeat` and `bookmark`. How the open points were read: SPEC-30 §3.4, *As built*.
+- **Read otherwise than the text**, to know: *going on* is a new repeat from the next evening (a record of M32.2 lasts at most 26 weeks from its first day), and the Action Center stops asking once a repeat of the same title begins within three weeks of the last day; once the first evening has shown, the first day and how often stay; an evening of a repeat is cancelled, never deleted; *End the repeat* leaves today's evening.
+- From the game: two weeks of a real repeat: part 7 of [the checklist](../checklists/M32-guild-events.md).
 
 ### M32.11 — The paste of Raid-Helper
 - Branch: `step/m32-11-raid-helper`. Size: small. Suggested: Sonnet, high. If the guild has left Discord by then, ask the owner whether the import goes instead (Q294).

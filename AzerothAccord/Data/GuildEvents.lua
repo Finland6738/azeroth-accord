@@ -20,7 +20,8 @@
 --   the FORM: n title, c category, i = instance (mapID) or w = where, l minutes, x = sign-ups close so many hours before (nil: at the
 --   start), m places (nil: no limit), r = places of a role { t, h, m, r }, v from level, k to rank index, f = true: closed when full,
 --   d description, o = up to three pages of the handbook
--- R, T and K are the second release's: known here, so that nobody refuses them later, and written by nobody (SPEC-30 §6.5).
+-- R, T and K are the second release's: known here since M32.2, so that nobody refused them later (SPEC-30 §6.5). K is written since M32.9
+-- (Data/GuildWarnings.lua), R and T since M32.10 ("Repeats and templates", below): the shape did not change.
 --
 -- Who writes: E:o, L:o, R, T the officers and the chosen ranks; K officers; S the account of the character; E:m, L:m the creator's account,
 -- or an officer who says so (`of`). The engine asks (Engine/Sets.lua `whoOf`), and here ValidRecord, ByOfficer and IsWriter.
@@ -38,8 +39,13 @@
 --   GuildEvents.ByFDCP(event): the line-up of this event is FDCP's, and Accord shows and writes none of its own (EVT-39)
 --   GuildEvents.Work(event, signs, lineup, world): the same from the records alone; GuildEvents.Closing(event, offset), .State(event, ...)
 --   GuildEvents.CanOfficial(), .CanRun(), .CanEdit(key), .Config(), GuildEvents:SetRanks(indexes, from)
+--   M32.10: GuildEvents:Repeats(), :Repeat(id), :SaveRepeat(id | nil, form), :EndRepeat(id), :GoOn(id), :Ending() -> { { rep, left } };
+--     :Templates(), :Template(id), :SaveTemplate(id | nil, form), :DeleteTemplate(id); .Days(rep, from, to), .Evening(rep, day), .Worked(key),
+--     .RepeatOf(key), .Weekday(day), .Begun(rep), .Today(). An evening of a repeat is in :Events() and :Event(key) like any other (`worked` = true
+--     while it has no record of its own); :Delete refuses it ("repeat"): it is cancelled.
 -- Reasons: "off", "demo", "guild", "roster", "player", "authority", "missing", "over", "cancelled", "start", "moved", "full", "signed",
--- "other", "own", "rank", "source", a field of the form (GE.WrongField), "answer", "note", "lineup", or a reason of Store:Put ("size", ...).
+-- "other", "own", "rank", "source", a field of the form (GE.WrongField), "answer", "note", "lineup", "repeat", "begun", "first", "last",
+-- "every", "ahead", "ended", "templates", or a reason of Store:Put ("size", ...).
 -- Bus: GUILD_EVENTS_CHANGED().
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -355,7 +361,7 @@ local function get(id)
 	local rec = GE.Enabled() and store():Get(GE.SET, id) or nil
 	return live(rec, now()) and rec or nil
 end
-function GE:Event(k) return get(GE.EventId(k)) end
+function GE:Event(k) return get(GE.EventId(k)) or GE.Worked(k) end
 -- EVT-39: with FDCP as the guild's source for the raid, the line-up of an official raid is FDCP's. One saved before stays, and shows again
 -- with Accord as the source, as in Data/Composition.lua.
 function GE.ByFDCP(e)
@@ -375,10 +381,11 @@ local function each(kind, fn)
 	end
 end
 
--- The events, by their start: what their name says (GE.Key), and `event` = the record.
+-- The events, by their start: what their name says (GE.Key), and `event` = the record; with the evenings of the repeats (M32.10).
 function GE:Events()
 	local out = {}
 	each("E", function(rec, x) x.event = rec out[#out + 1] = x end)
+	GE.EachWorked(function(e, x) x.event = e out[#out + 1] = x end)
 	table.sort(out, function(a, b) if a.event.s ~= b.event.s then return a.event.s < b.event.s end return a.key < b.key end)
 	return out
 end
@@ -660,6 +667,7 @@ function GE:Delete(k)
 	if not e then return refuse("missing") end
 	local can, as = GE.CanEdit(k)
 	if not can or as then return refuse("authority") end
+	if GE.Key(e.id).rep then return refuse("repeat") end   -- its record would bring the evening back from the repeat: it is cancelled
 	if next(self:SignUps(k)) then return refuse("signed") end
 	if get(GE.LineupId(k)) then put(GE.LineupId(k), { del = true }) end
 	return put(e.id, { del = true })
@@ -715,6 +723,211 @@ function GE:SaveLineup(k, places, discord)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- Repeats and templates (M32.10; SPEC-30 §3.4, EVT-21, EVT-22)
+---------------------------------------------------------------------------------------------------------------------
+-- A repeat R:<creator>:r<n> is one record; its evenings are worked out by every client from it alone (EVT-21): the days b, b + 7e, ... up to u,
+-- each "o<day>:<creator>:r<n>", the start at the minute h of the realm's day. Only day numbers and minutes: no clock of the computer and no
+-- summer time goes into a name or a start, so every client says the same. An evening shows from `a` days before its day until its records end
+-- (GE.KEEP days after it). An evening that is changed or cancelled has a record E of its own with the same name (EVT-22): that one is shown, and
+-- it stays when the repeat changes. A deleted record of an evening hides it too: nobody can make it come back from the repeat.
+GE.TEMPLATES_MAX = 20
+GE.ENDING = 14                                  -- days before the last day: the Action Center asks whether to go on
+GE.AHEADS = { 7, 10, 14, 21 }                   -- the choices of the form (the record allows 7 to 21)
+
+local function today() return floor(realm() / DAY) end
+GE.Today = today
+
+-- 0 Sunday ... 6 Saturday of a day number (1 January 1970 was a Thursday).
+function GE.Weekday(day) return (day + 4) % 7 end
+
+function GE.RepeatId(creator, n) return ("R:%s:r%d"):format(creator, n) end
+-- The id of the repeat of an evening's key, or nil.
+function GE.RepeatOf(k)
+	local x = type(k) == "string" and key(k)
+	return x and x.rep and GE.RepeatId(x.creator, x.n) or nil
+end
+
+function GE.IsEvening(rep, day) return day >= rep.b and day <= rep.u and (day - rep.b) % (7 * rep.e) == 0 end
+
+-- The days of the evenings of `rep` from `from` to `to`, in order.
+function GE.Days(rep, from, to)
+	local step, out = 7 * rep.e, {}
+	local first = rep.b
+	if from > first then first = rep.b + math.ceil((from - rep.b) / step) * step end
+	for day = first, math.min(rep.u, to), step do out[#out + 1] = day end
+	return out
+end
+
+-- The evening as the repeat makes it. Never written as it is: a change writes the form of it (GE:Change, GE:Cancel).
+function GE.Evening(rep, day)
+	local x = GE.Key(rep.id)
+	local e = { id = ("E:o%d:%s:r%d"):format(day, x.creator, x.n), author = rep.author, rev = rep.rev, time = rep.time, s = day * DAY + rep.h * 60, worked = true }
+	for k in pairs(FORM) do e[k] = rep[k] end
+	if rep.r then e.r = {} for role, n in pairs(rep.r) do e.r[role] = n end end
+	if rep.o then e.o = { unpack(rep.o) } end
+	return e
+end
+
+-- Whether the first evening has been shown: from then on its weekday and how often stay, or the evenings would change their names.
+function GE.Begun(rep) return rep.b <= today() + rep.a end
+
+local function shown(rep, day, d) return day <= d + rep.a and day >= d - GE.KEEP end
+
+-- The evening `k` worked out from its repeat, when it has no record of its own and is shown now; else nil.
+function GE.Worked(k)
+	local x = GE.Enabled() and type(k) == "string" and key(k)
+	if not (x and x.rep) or store():Get(GE.SET, GE.EventId(k)) then return nil end
+	local rep = get(GE.RepeatId(x.creator, x.n))
+	if not (rep and GE.IsEvening(rep, x.day) and shown(rep, x.day, today())) then return nil end
+	local e = GE.Evening(rep, x.day)
+	return live(e, now()) and e or nil
+end
+
+-- fn(event, GE.Key) for each evening of the live repeats that is shown and has no record of its own.
+function GE.EachWorked(fn)
+	local t, d = now(), today()
+	each("R", function(rep)
+		for _, day in ipairs(GE.Days(rep, d - GE.KEEP, d + rep.a)) do
+			local e = GE.Evening(rep, day)
+			if store():Get(GE.SET, e.id) == nil and live(e, t) then fn(e, GE.Key(e.id)) end
+		end
+	end)
+end
+
+local function byTitle(a, b) if a.n ~= b.n then return tostring(a.n) < tostring(b.n) end return a.id < b.id end
+local function list(kind)
+	local out = {}
+	each(kind, function(rec) out[#out + 1] = rec end)
+	table.sort(out, byTitle)
+	return out
+end
+function GE:Repeats() return list("R") end
+function GE:Templates() return list("T") end
+function GE:Repeat(id) return type(id) == "string" and id:sub(1, 2) == "R:" and get(id) or nil end
+function GE:Template(id) return type(id) == "string" and id:sub(1, 2) == "T:" and get(id) or nil end
+
+-- Another repeat of the same title that begins in the three weeks after the last day: it goes on, and nobody is asked any more.
+local function goesOn(rep)
+	local found = false
+	each("R", function(other) if other.id ~= rep.id and other.n == rep.n and other.b > rep.u and other.b <= rep.u + 21 then found = true end end)
+	return found
+end
+
+-- The repeats that end in the next GE.ENDING days and that no other one goes on from (SPEC-30 §3.4): { rep, left = days }.
+function GE:Ending()
+	local out, d = {}, today()
+	for _, rep in ipairs(self:Repeats()) do
+		if rep.u >= d and rep.u - d <= GE.ENDING and not goesOn(rep) then out[#out + 1] = { rep = rep, left = rep.u - d } end
+	end
+	return out
+end
+
+local function official()
+	local ok, why = here()
+	if not ok then return false, why end
+	if not GE.CanOfficial() then return false, "authority" end
+	return true
+end
+
+-- A new name: the second of the day it is written in, or the next free one.
+local function fresh(pattern)
+	local num = floor(now()) % DAY + 1
+	while store():Get(GE.SET, pattern:format(me(), num)) do num = num % 99999 + 1 end
+	return pattern:format(me(), num)
+end
+
+local function copyForm(f, out)
+	for k in pairs(FORM) do out[k] = f[k] end
+	return out
+end
+
+-- The evenings of `rep` after `last` that people had answered, or that have a record of their own, are cancelled: who signed up must read it
+-- (EVT-19). An evening that nobody answered just goes. Returns how many were cancelled.
+local function leave(rep, last)
+	local n, d = 0, today()
+	for _, day in ipairs(GE.Days(rep, math.max(last + 1, d), d + rep.a)) do
+		local k = GE.Evening(rep, day).id:sub(3)
+		local e = GE:Event(k)
+		if e and e.st ~= "x" and (not e.worked or next(GE:SignUps(k))) and GE:Cancel(k, "") then n = n + 1 end
+	end
+	return n
+end
+
+-- Saves a repeat: `id` nil makes a new one. `f`: the form and h (minute of the day), e (1 or 2 weeks), a (days ahead), b (first day), u (last day).
+-- Once it has begun, b and e stay. A last day brought nearer cancels the evenings that had answers and come after it.
+function GE:SaveRepeat(id, f)
+	local ok, why = official()
+	if not ok then return refuse(why) end
+	local old = id and self:Repeat(id)
+	if id and not old then return refuse("missing") end
+	local wrong = GE.WrongField(f)
+	if wrong then return refuse(wrong) end
+	local d = today()
+	local b, e = f.b, f.e
+	if old and GE.Begun(old) then
+		if b ~= old.b or e ~= old.e then return refuse("begun") end
+	elseif not whole(b, d, d + GE.AHEAD) then return refuse("first") end
+	if e ~= 1 and e ~= 2 then return refuse("every") end
+	if not whole(f.h, 0, 1439) then return refuse("start") end
+	if not whole(f.a, 7, 21) then return refuse("ahead") end
+	if not whole(f.u, math.max(b, d), b + GE.REPEAT_DAYS) then return refuse("last") end
+	local body = copyForm(f, { h = f.h, e = e, a = f.a, b = b, u = f.u })
+	if old and f.u < old.u then leave(old, f.u) end
+	return put(id or fresh("R:%s:r%d"), body)
+end
+
+-- No evening after today: the last day is today. A repeat that has not begun goes. The evenings that had answers are cancelled.
+function GE:EndRepeat(id)
+	local ok, why = official()
+	if not ok then return refuse(why) end
+	local rep = self:Repeat(id)
+	if not rep then return refuse("missing") end
+	local d = today()
+	if rep.b > d then
+		leave(rep, rep.b - 1)
+		return put(id, { del = true })
+	end
+	if rep.u <= d then return refuse("ended") end
+	leave(rep, d)
+	return put(id, copyForm(rep, { h = rep.h, e = rep.e, a = rep.a, b = rep.b, u = d }))
+end
+
+-- Goes on: a new repeat with the same form, from the first evening after the last day (or the next one from today), as long as the old one.
+-- A repeat lasts at most 26 weeks from its first day (the record of M32.2), so going on is a new one, whose evenings have other names.
+function GE:GoOn(id)
+	local ok, why = official()
+	if not ok then return refuse(why) end
+	local rep = self:Repeat(id)
+	if not rep then return refuse("missing") end
+	local step, d = 7 * rep.e, today()
+	local b = rep.u - (rep.u - rep.b) % step + step
+	if b < d then b = rep.b + math.ceil((d - rep.b) / step) * step end
+	local body = copyForm(rep, { h = rep.h, e = rep.e, a = rep.a, b = b, u = b + math.max(rep.u - rep.b, step) })
+	if body.u > b + GE.REPEAT_DAYS then body.u = b + GE.REPEAT_DAYS end
+	if b > d + GE.AHEAD then return refuse("first") end
+	return put(fresh("R:%s:r%d"), body)
+end
+
+-- Saves a template: `id` nil makes a new one (at most GE.TEMPLATES_MAX in the guild, asked here only). `f`: the form, h = the minute or nil.
+function GE:SaveTemplate(id, f)
+	local ok, why = official()
+	if not ok then return refuse(why) end
+	if id and not self:Template(id) then return refuse("missing") end
+	local wrong = GE.WrongField(f)
+	if wrong then return refuse(wrong) end
+	if f.h ~= nil and not whole(f.h, 0, 1439) then return refuse("start") end
+	if not id and #self:Templates() >= GE.TEMPLATES_MAX then return refuse("templates") end
+	return put(id or fresh("T:%s:%d"), copyForm(f, { h = f.h }))
+end
+
+function GE:DeleteTemplate(id)
+	local ok, why = official()
+	if not ok then return refuse(why) end
+	if not self:Template(id) then return refuse("missing") end
+	return put(id, { del = true })
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- Events and /accord debug
 ---------------------------------------------------------------------------------------------------------------------
 function GE:Reset() received, choice = {}, nil end
@@ -733,9 +946,12 @@ end
 -- Counts only: never a name, a GUID or a text.
 function GE:DebugLines()
 	if not GE.Enabled() then return {} end
-	local n = { E = 0, S = 0, L = 0 }
+	local n = { E = 0, S = 0, L = 0, R = 0, T = 0 }
 	for kind in pairs(n) do each(kind, function() n[kind] = n[kind] + 1 end) end
-	return { ("GuildEvents: %d event(s), %d sign-up(s), %d line-up(s); this session %d written, %d refused"):format(n.E, n.S, n.L, stats.written, stats.refused) }
+	local w = 0
+	GE.EachWorked(function() w = w + 1 end)
+	return { ("GuildEvents: %d event(s), %d sign-up(s), %d line-up(s), %d repeat(s) with %d evening(s) worked out, %d template(s); this session %d written, %d refused"):format(
+		n.E, n.S, n.L, n.R, w, n.T, stats.written, stats.refused) }
 end
 
 if ns.addon then

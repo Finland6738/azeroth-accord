@@ -81,6 +81,7 @@ itIT = {
 	GOLDT_DATE = true, GOLDT_TIP_LINE = true, GOLDT_TIP_CHANGE = true,   -- M19.11: "1 dic", "name: gold": placeholders only
 },
 frFR = {
+	RPT_COL_ACTIONS = true,   -- M32.10: "Actions" in French too
 	EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
 	EVTF_TYPE = true, EVTF_DESC = true, EVTF_MIN = true, EVTF_H = true, EVTF_HMIN = true,   -- M32.5: the same word or unit in this language
 	EVT_PLACES = true,   -- M32.4: "%d places" in French too
