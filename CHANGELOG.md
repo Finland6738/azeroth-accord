@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- **The *Raid* tab is hidden from the interface for the moment** (owner's choice, 2026-12-22): no tab, no menu entry, no search result. Nothing else changes: the feature `raid`, the data, the sources chosen in *Season*, the member card section and the commands are as they were. One constant, `RaidView.HIDDEN` in `UI/Raid.lua`, shows it again; the tests of what the tab shows set it to false, and `test_features` checks the hiding.
+
 ### Fixed
 
 - **The notices page no longer raises *Missing entry for 'WHATSNEW_NOTE'*** ([#828](https://github.com/Finland6738/azeroth-accord/issues/828)). A notice stored by an older build can name a text that no longer exists (the old what's-new notice). Such entries are now left out of the history, the unread count and the page, and `Notify.Text` gives an empty text for them, instead of asking the locale. Not checked in the game.

@@ -737,3 +737,16 @@ describe("the catalogue switch, as shipped", function()
 		A().Features.discovery = true
 	end)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+describe("the Raid tab is hidden from the interface for the moment (owner, 2026-12-22)", function()
+	before_boot(function(M) M.features = { season = true, raid = true } withFDCP(M) end)
+
+	it("has no tab and no menu entry as shipped, and comes back when View.HIDDEN is false", function()
+		A().RaidView.HIDDEN = true
+		truthy(A().Features.On("raid"))
+		falsy(A().Shell.Visible(A().Shell.views.raid))
+		A().RaidView.HIDDEN = false
+		truthy(A().Shell.Visible(A().Shell.views.raid))
+	end)
+end)

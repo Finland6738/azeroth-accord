@@ -41,6 +41,7 @@ ns.modules.RaidView = View
 local L, Widgets, Theme = ns.L, ns.Widgets, ns.Theme
 local type, ipairs, pairs, tostring, floor, max, min, concat = type, ipairs, pairs, tostring, math.floor, math.max, math.min, table.concat
 
+View.HIDDEN = true             -- the tab is hidden from the interface for the moment (owner, 2026-12-22)
 View.ROW_HEIGHT = 20
 View.HEADER = 84            -- the source selector and the loot row
 View.WHEEL_STEP = 3
@@ -626,7 +627,9 @@ end
 if ns.MemberCard then ns.MemberCard.AddSection("fdcp", 7, View.CardSection) end
 
 if ns.Shell then
-	ns.Shell:RegisterView("raid", { label = L["VIEW_RAID"], order = 50, visible = on, search = true,
+	-- Hidden from the interface for the moment (owner, 2026-12-22): no tab, no menu entry, no search result. Nothing else changes: the data, the
+	-- feature `raid` and the code are as they were. Set View.HIDDEN to false to show the tab again.
+	ns.Shell:RegisterView("raid", { label = L["VIEW_RAID"], order = 50, visible = function() return not View.HIDDEN and on() end, search = true,
 		onSearch = function(text) View:SetSearch(text) end, build = function(f) View:Build(f) end })
 end
 

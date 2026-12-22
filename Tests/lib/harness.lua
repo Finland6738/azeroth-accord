@@ -293,6 +293,8 @@ function H.boot(opts)
 		loadChunk((cfg.harnessPath:gsub("harness%.lua$", "engine_store.lua")), "Tests/lib/engine_store.lua")(Mock, E, ns)
 	end
 
+	-- The Raid tab is hidden from the interface for the moment (UI/Raid.lua View.HIDDEN); the tests of what it shows see it, test_features checks the hiding.
+	if ns.RaidView and not H.raidHidden then ns.RaidView.HIDDEN = false end
 	Mock.Fire("ADDON_LOADED", cfg.addonName)
 	Mock.player.loggedIn = true
 	Mock.Fire("PLAYER_LOGIN")
