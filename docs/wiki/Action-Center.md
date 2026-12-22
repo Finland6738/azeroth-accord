@@ -21,6 +21,9 @@ It keeps nothing of its own and decides nothing for you. Every line is read from
 | *… is back (away until …)* | officers and the Guild Master, from the return day to three days after | the **Inactive** page | three days after the return |
 | *Your absence ends on …* | you, within three days of the end | the **Absence** card of [Settings](Settings) | after the return |
 | *… wants to join as …* | you, as the leader of a [group](Groups) | your group's requests, on the right half of the Groups page | you accept or decline, or the group closes |
+| *Answer: …* *(from `v1.0.0`)* | everybody, for an official [event](Events) of the next 7 days that you have not answered | the card of the event | you answer, or the event is over |
+| *Confirm the attendance: …* *(from `v1.0.0`)* | officers and the Guild Master, after an official event | the **Attendance** page of **Officers** ([Events](Events#attendance-and-warnings-officers)) | an officer confirms it |
+| *The repeat … ends soon* *(from `v1.0.0`)* | whoever makes official events, two weeks before the last day of a repeat | **Templates and repeats**, with **Go on** | the repeat goes on or ends |
 | *PvP rally: …* and *World rally: …* *(from `v0.10.0`)* | everybody, while the [rally](Events) is open | the **Rallies** page of Events | the rally ends or is closed |
 | *Vote: …* *(from `v0.14.0`)* | everybody who has not voted an open [poll](Polls) | the poll in **Polls** | you vote, or the poll closes |
 | *Trial of … ended on …: decide* and *… left the guild during the trial* *(from `v0.12.0`)* | officers and the Guild Master, from the end day | the **Trials** page of **Officers** (*Recruitment*, [Guild Roster](Guild-Roster)), on that trial | an officer closes or extends the trial |

@@ -103,6 +103,10 @@ A line is the time and what happened: *joined the guild*, *left the guild* (the 
 - **Where it is kept.** On the computer of the officer who observed it. It is shared with the other officers on the **officer channel only** (never with the guild, never by whisper to a member) and **only after the addon has seen that channel carry an addon message in the session**; until then the box says *Only on this computer until the officer channel works* and the box shows *Officer channel: working* or *no message seen yet*. If you stop being an officer, with all your characters, Accord removes this data from your computer.
 - Accord never changes the roster: it only watches it. Nothing is promoted, demoted or removed by the addon.
 
+## Warnings (from `v1.0.0`)
+
+The **Warnings** column of the guild events (off at first; the column chooser has it) is one number for each player, over all their characters, the same for every member. The reason is never in it: only officers read reasons, on the **Warnings** page of **Officers**, and an officer gives a warning from the member card (**Give a warning**). See [Events](Events#attendance-and-warnings-officers).
+
 ## Officer notes (officers only)
 
 Officers and the Guild Master see an **Officer notes** box on the member card: a longer note about that character, for the officers only. It is not the game's own officer note (31 characters), which Accord shows apart, as before, and never changes.

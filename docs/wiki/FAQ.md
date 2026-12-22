@@ -28,6 +28,8 @@
 
 **Why is a guildmate's recipe list empty?** The game does not always give recipe lists to addons, so the list usually comes from the member's own Azeroth Accord, shared when they open their profession window. If they do not use the addon, or have not opened the profession since installing it, the panel tells you what to ask them. See [[Professions and Recipes|Professions-and-Recipes]].
 
+**Where is the old Events page of the game calendar?** Gone from `v1.0.0`: the guild events live in Accord's own **Schedule** (the **Events** icon of the rail), and Accord writes nothing into the game's calendar and reads nothing from it. Nothing was brought over; see [Events](Events).
+
 **Does Request craft send a message by itself?** No. It opens the chat box with the whisper already written; you read it and send it. From `v0.13.0` it opens the **New order** window ([[Professions and Recipes|Professions-and-Recipes]]); the whisper is an option there, still sent only by you.
 
 **Can the addon take items or gold out of the bank for me?** No. A bank request is only a note that the whole guild sees and officers answer; the item is handed over in the game, by mail, trade or at the vault.

@@ -8,7 +8,7 @@ The availability map answers one question: **when do the guild's members usually
 
 **Only the time you are online.** While one of your characters is logged in, Accord counts the minutes, per hour of the week on the realm's clock, over the last **8 weeks**. Characters of your account in other guilds, or in none, count too: they tell when you play.
 
-Nothing else is looked at: not where you are, not what you do, not your group, and **nothing about raids**. Accord keeps no attendance: that belongs to the guild's raid or loot addon.
+Nothing else is looked at: not where you are, not what you do, not your group, and **nothing about raids**. This map is not an attendance register. The attendance of the guild [[events|Events]] is a separate thing, for officers only, and never feeds this page.
 
 For each of the 168 hours of the week the result is one of four **levels**, over the weeks measured so far (up to 8). A week counts for an hour when you were online at least 10 minutes of it.
 

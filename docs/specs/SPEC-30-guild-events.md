@@ -762,6 +762,8 @@ In the game, with two accounts and then the guild:
 9. An evening with 40 sign-ups: no slow frame caused by it, and the traffic of §6.4 in `/accord debug`.
 10. A client with the version before M32 still gets everything else.
 
+**As built (M32.12b; nothing tried in the game).** [The checklist](../checklists/M32-guild-events.md) starts with a table that says in which part each point is tried, with two accounts (its part 10) and with the guild (its part 11); the details are in its parts 1 to 9: the card, the form, the line-up, the notices, the attendance (point 7), the warnings (point 8), templates and repeats, the Raid-Helper paste, the month, the invitations and the raid groups. The game check comes after `v1.0.0`.
+
 ## 15. The owner's answers (2026-12-20)
 
 The options and their consequences are in [SPEC-10](SPEC-10-risks-open-questions.md).

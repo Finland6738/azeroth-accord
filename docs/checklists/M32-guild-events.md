@@ -1,6 +1,25 @@
 # M32: guild events, what to try in the game
 
-Behind the switch `schedule`, off in every version until M32.7b and on from the version that carries it (merged after the change-over M31.4 and `v1.0.0`). Nothing here can be tried before the guild is on the new sync engine (M31.4). Each step of [M32](../roadmap/M32-guild-events.md) adds its part. Parts 1 to 9 switch the page on for the session as in part 1; with a build of M32.7b it is on already. Parts 10 and 11 are the release: [SPEC-30 §14](../specs/SPEC-30-guild-events.md#14-acceptance).
+The switch `schedule` is **on** in the build of M32.7b, which is on `main` and goes out with `v1.0.0`. Nothing here can be tried before the guild is on the new sync engine (M31.4, on `main`). Each step of [M32](../roadmap/M32-guild-events.md) added its part. **The game check comes after `v1.0.0`** (owner, 2026-12-22): nothing below has been tried in the game. Parts 1 to 9 were written with the switch off; with a build of M32.7b you do not need the `/run` line of part 1 that turns it on, only the lines that make or cancel a test event. Parts 10 and 11 are the release: [SPEC-30 §14](../specs/SPEC-30-guild-events.md#14-acceptance).
+
+**The order.** First **two accounts** (A an officer, B a member, each with an alt): part 10, with parts 1 to 9 as the detail of each step. Then **the guild**: part 11 over a week. A part that needs more people than two says so at its top (5, 6, 7 and 9). The owner has one account: those parts need a guildmate.
+
+**Where each point of [SPEC-30 §14](../specs/SPEC-30-guild-events.md#14-acceptance) is tried:**
+
+| §14 | Point | Two accounts | The guild |
+|---|---|---|---|
+| 1 | An officer publishes; a member sees it within 30 seconds, a later login within a minute | part 10 row 1, parts 1, 2, 4 | part 11 row 1 |
+| 2 | One line for a member, whatever they change | part 10 row 2, part 1 rows 5 to 8 | part 11 row 2 |
+| 3 | Two members take the last place: *Reserve 1* on both screens | part 10 row 3, part 3 | part 11 row 2 |
+| 4 | A member finds no way to create official events, change another's run, open Attendance and Warnings | part 10 rows 4 and 7, part 2 row 1 | |
+| 5 | Two officers change one event: both texts in *To review* | part 10 row 5 | |
+| 6 | An event cancelled while a player was away | part 10 row 6, part 4 row 5 | |
+| 7 | Attendance confirmed after a raid, corrected the day after | part 10 row 17, part 5 | part 11 row 4 |
+| 8 | A warning gives 1 on every character, taken back 0, no reason for a member | part 10 row 18, part 6 | part 11 row 5 |
+| 9 | An evening with 40 sign-ups: no slow frame, the traffic of §6.4 | part 10 row 9, part 5 row 14 | part 11 row 7 |
+| 10 | A client of the version before M32 still gets everything else | part 10 row 10 | |
+
+The other parts: the month, invitations and raid groups (9), the Raid-Helper paste (8), templates and repeats (7), the notices (4), the line-up (3).
 
 ## 1. The page *Schedule* and the card (M32.4)
 
@@ -113,7 +132,7 @@ Same switch as in part 1, on a guild that is on the new engine, with two account
 | 14 | Write in *Create event* and click a notice | a question *Open ...?*; *Keep writing* changes nothing; *Open* leaves the form |
 | 15 | Move names in a line-up, do not save, click a notice of another event | the card opens; *Line-up* shows the unsaved changes again |
 | 16 | `/accord events`, the old link of a rally's notice, *What I share* | *Schedule*; no dead link; the new row, not *Event roles and answers* |
-| 17 | Without the switch (the owner's guild until the release) | the page *Events* of Raid, its row in the Action Center and `/accord events` work as before. **With a build of M32.7b** the old page is gone: see part 10, row 12 |
+| 17 | A guild still on the old engine (the switch is on, but the new engine is not) | no guild events at all, neither the new ones nor the old page; the page *Events* of the game calendar is gone in every case (part 10, row 12) |
 
 **At the end**: cancel what is left, as in part 1.
 
@@ -248,6 +267,10 @@ A build of M32.7b (the switch is on by itself), on a guild that is on the new en
 | 14 | The Action Center on B with an official event of the next days not answered | a row *Answer: ...*; no row *Answer in the game calendar* |
 | 15 | The notice of a new rally (Groups, Rallies) | its click opens the page *Rallies* |
 | 16 | The game's own calendar | Accord wrote nothing there and asks nothing of it |
+| 17 | §14.7. After a real raid, A: *Read my raid*, *Use it*, *Confirm the attendance*; the day after A changes one player and confirms again (part 5, the measure B-O first) | B sees none of it; a second officer sees both versions with the name of who confirmed |
+| 18 | §14.8. A gives B's main a warning and takes it back (part 6) | 1 on the member card of B's main and of B's alt, then 0; B finds no reason or officer name anywhere in the addon |
+| 19 | The month, *Invite the line-up* and *Set the raid groups* with the two accounts and any friends (part 9) | the questions of part 9 about what the game lets an addon do |
+| 20 | The wiki pages [Events](../wiki/Events.md) and [Raid-Helper](../wiki/Raid-Helper.md), read once from the top | nothing on them that the game does differently; every difference is an issue |
 
 **At the end**: cancel what is left, as in part 1.
 

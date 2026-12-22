@@ -4,7 +4,7 @@
 
 > **From `v0.10.0`**: the detection of other addons, the choice of the season roster's source and the section *Raid and loot addons in the guild*, in the [[Season|Season-Roster]] view. **From `v0.11.0`**: the **Raid** view, `/accord raid`, *Loot (FDCP)* on the member card and the **loot page** with the choice of the guild's loot addon. The in-game checks are pending: nothing has been checked in the real game. What follows describes how it should work.
 
-Accord has **no loot engine and no attendance**. Your guild's raid and loot addons keep that data, and Accord works **with** them, never against them:
+Accord has **no loot engine and keeps no attendance of your raid addons**. (The guild [[events|Events]] of Accord have an attendance of their own, for officers only, about the events made in Accord; it is not the loot addon's.) Your guild's raid and loot addons keep the loot and raid data, and Accord works **with** them, never against them:
 
 - **One source for every datum.** The season roster (MS1, MS2, OS) with the lineup and the bench belongs to one addon for the whole guild, and so do the loot data (a member's credits and place in the loot queue, the loot rules). The **officers** choose once for the guild, and every member's Accord follows the same choice. Until they choose, the season roster is Accord's own and there is no loot addon.
 - **Read-only.** Accord never writes another addon's data, never reads its saved files, and never loads, enables or disables it.
@@ -73,4 +73,4 @@ FDCP does not give every client the same data, and Accord says so instead of sho
 | Credits and place | yes | yes, from the table an officer sent |
 | Loot rules | the guild's rules | the defaults of FDCP's Patto preset (the guild's rules are on officers' clients) |
 
-**Attendance is never shown**: FDCP keeps it for its officers and does not share it with other addons, and Accord counts no presence at raids. Accord saves and sends nothing of what it reads from FDCP.
+**FDCP's attendance is never shown**: FDCP keeps it for its officers and does not share it with other addons, and Accord never reads it. The attendance of the guild [[events|Events]] is Accord's own and is not made from FDCP's. Accord saves and sends nothing of what it reads from FDCP.
