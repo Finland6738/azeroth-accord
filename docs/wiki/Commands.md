@@ -62,7 +62,7 @@ An unknown command prints one line that points to `/accord help`.
 | Destination | Ids |
 |---|---|
 | Home | `actions` (`actions:inbox`, `actions:notices`), `news`, `motd` |
-| Personal | `characters`, `search`, `timers`, `progress`, `overtime`, `diary`, `todo`, `partners`, `blacklist` |
+| Personal | `characters`, `search`, `timers`, `progress`, `overtime`, `diary`, `todo`, `collections`, `partners`, `blacklist` |
 | Guild | `roster`, `reputation`, `mentors`, `addons`, `profile` |
 | Groups | `groups`, `quests`, `rallies` |
 | Professions | `professions`, `orders`, `shopping`, `levelling` |

@@ -39,7 +39,7 @@ The panel has **two levels of navigation**, the same in the guild window and in 
 | Icon | Place | Pages |
 |---|---|---|
 | Home | **Home** | [Action Center](Action-Center), Notices, [Announcements](Announcements), [MOTD history](MOTD-History) (the last two from `v0.14.0`) |
-| Person | **Personal** | *Characters*: [My characters, Search, Timers, Progress, To-do](Personal); *History*: [Over time, Diary](Personal); *Players*: [Played with, Blacklist](Personal) (the first four from `v0.19.0`, the others from `v0.19.1`) |
+| Person | **Personal** | *Characters*: [My characters, Search, Timers, Progress, To-do, Collections](Personal); *History*: [Over time, Diary](Personal); *Players*: [Played with, Blacklist](Personal) (the first four from `v0.19.0`, the others from `v0.19.1`) |
 | Guild | **Guild** | [Roster](Guild-Roster), [Reputation](Likes-and-Social-Index), Mentors, [Guild addons](Guild-Addons), [Guild blacklist](Guild-Blacklist) (from `v1.0.0`), [Public profile](Guild-Discovery) (from `v0.20.0`) |
 | Calendar | **Events** (called *Groups* until the next release) | [Group finder](Groups) (from `v0.18.0` one page: the groups and *Create group*), [Quests](Quests), Rallies (Quests from `v0.16.0`), [Availability](Availability) (in earlier versions it was under Raid); **Schedule** comes first: the guild [Events](Events) (list or month, the card, the line-up); officers also have **Templates and repeats** at the end of the menu (from `v1.0.0`) |
 | Construction | **Professions** | [Recipes](Professions-and-Recipes), Orders, Shopping list (these two from `v0.13.0`), Levelling (from `v0.17.0`) |

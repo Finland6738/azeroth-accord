@@ -2,7 +2,7 @@
 
 > **New in `v0.19.0`**. Nothing on it has been checked in the real game.
 
-**Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, under Home). It has nine pages: **My characters**, **Search**, **Timers**, **Progress**, **Over time**, **Diary**, **Played with**, **To-do** and **Blacklist** (the last five new in `v0.19.1`).
+**Personal** shows all the characters of your WoW account in one place: on every realm, Alliance and Horde, in the guild or not. It tells you what each one owns, knows and still has to do, without logging in on each of them again. Open it with the **Personal** icon of the rail (a person, under Home). It has ten pages: **My characters**, **Search**, **Timers**, **Progress**, **Over time**, **Diary**, **Played with**, **To-do**, **Collections** and **Blacklist** (five new in `v0.19.1`, **Collections** new in `v1.0.0`).
 
 Everything on these pages **stays on your computer** and is never sent, with two exceptions: your **average item level** (see [below](#item-level-and-equipment)) and, only if you turn it on, your **profession cooldowns** (see [Timers](#timers)).
 
@@ -150,6 +150,22 @@ What your characters need, from what Accord last read of each:
 Each is also a notice of its own kind, said **once**: full bags again only after more than 4 slots were free (at most once a day), the others once for the same absence, mail or reset. Switch the notices off one by one in *Settings, Notices*; the page lists the reminders all the same. Hidden characters give none.
 
 Without a guild the notices are chat lines that only you see. Nothing here is ever sent. Your tasks go into your [[personal backup|Settings]], so a new computer gets them back.
+
+## Collections
+
+> New in `v1.0.0`. Not checked in the real game yet.
+
+**Collections** shows the **mounts**, **pets** and **toys** your account has collected, read from the game's own journals. It only reads: it never sets a filter, summons, marks a favourite or changes anything in the game.
+
+- Three chips, **Mounts**, **Pets** and **Toys**, each with its count. Under them one line: *312 of 480 mounts collected*; for the pets there is no total (*148 pets collected*, each species counted once), because the journal's total depends on its filters.
+- A table of what you have collected of the chosen kind: the game's own icon and the name, sorted by name. The **search box** filters by name.
+- The line at the foot says **when it was read and by which character**. For the toys it also says when the **toy box has a filter on**, because then some toys may be missing from the list: Accord never changes your filters.
+
+It is read once after each login (the journals fill slowly), a few seconds after you learn a new mount, pet or toy, and when you open the page if the last reading is older than a minute; never in combat. What was read last stays on the page until a character reads again.
+
+**It may not be there.** It is not certain that WoW Forever fills these journals. If your client has none of the three and Accord never read any, the page is **not in the menu**. A kind the client cannot read says so (*This client has no mount journal.*) instead of showing an empty list. For the mounts and the pets, if the journal is missing the old companion calls of the game are tried instead, and then there is no total.
+
+The lists stay on your computer, in the file of the section, and are **never sent**: not to the guild, not in the backup, not in an export.
 
 ## Blacklist
 

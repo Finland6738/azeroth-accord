@@ -2725,6 +2725,132 @@ function Compat.Played.Mute()
 	end
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- Collections: mounts, pets and toys (issue #526; SPEC-23 §2.13, SPEC-10 Q356-Q360)
+---------------------------------------------------------------------------------------------------------------------
+-- The only place that asks the game for the journals. Read only: no filter is set, nothing is summoned or marked a
+-- favourite. A call that is missing, restricted or in error reads nothing (nil), never an error. The order of the values
+-- of C_PetJournal.GetPetInfoByPetID, C_ToyBox.GetToyInfo and GetCompanionInfo is the retail one: [verify] on Forever,
+-- the dump names them without a signature.
+Compat.Collections = { KINDS = { "mounts", "pets", "toys" }, MAX = 2000, SCAN_MAX = 6000 }
+local Coll = Compat.Collections
+
+local function isId(v) return type(v) == "number" and v == v and v > 0 and v == floor(v) end
+local function callable(path) return type(Resolve(path)) == "function" end
+local function text(v) return type(v) == "string" and v ~= "" and v or nil end
+local function fileId(v) return type(v) == "number" and v == v and v > 0 and v or nil end
+
+-- "journal", "companion" or nil: which calls can answer for the kind in this client right now.
+function Coll.Source(kind)
+	if kind == "mounts" then
+		if callable("C_MountJournal.GetMountIDs") and callable("C_MountJournal.GetMountInfoByID") then return "journal" end
+	elseif kind == "pets" then
+		if callable("C_PetJournal.GetOwnedPetIDs") and callable("C_PetJournal.GetPetInfoByPetID") then return "journal" end
+	elseif kind == "toys" then
+		if callable("C_ToyBox.GetNumToys") and callable("C_ToyBox.GetToyFromIndex") and callable("C_ToyBox.GetToyInfo")
+			and callable("PlayerHasToy") then
+			return "journal"
+		end
+		return nil
+	else
+		return nil
+	end
+	if callable("GetNumCompanions") and callable("GetCompanionInfo") then return "companion" end   -- Q360
+	return nil
+end
+
+function Coll.Has(kind) return Coll.Source(kind) ~= nil end
+
+-- The old calls: GetNumCompanions("MOUNT" or "CRITTER") and GetCompanionInfo(type, index) -> creatureID, name, spellID, icon.
+local function readCompanions(kind)
+	local type_ = kind == "mounts" and "MOUNT" or "CRITTER"
+	local n = first("GetNumCompanions", type_)
+	if type(n) ~= "number" or n < 1 then return nil end
+	local list, seen = {}, {}
+	for i = 1, min(floor(n), Coll.SCAN_MAX) do
+		local v = readable("GetCompanionInfo", type_, i)
+		local id = v and (isId(v[3]) and v[3] or isId(v[1]) and v[1]) or nil
+		if id and not seen[id] and #list < Coll.MAX then
+			seen[id] = true
+			list[#list + 1] = { id = id, name = text(v[2]), icon = fileId(v[4]) }
+		end
+	end
+	if #list == 0 then return nil end
+	return { src = "companion", list = list }
+end
+
+-- GetMountInfoByID -> name, spellID, icon, isActive, isUsable, sourceType, isFavorite, isFactionSpecific, faction,
+-- shouldHideOnChar, isCollected, mountID. The total is the mounts this character can see, plus any it has.
+local function readMounts()
+	local ids = Readable(first("C_MountJournal.GetMountIDs"))
+	if type(ids) ~= "table" then return nil end
+	local list, total, scanned = {}, 0, 0
+	for _, id in ipairs(ids) do
+		scanned = scanned + 1
+		if scanned > Coll.SCAN_MAX then break end
+		if isId(id) then
+			local v = readable("C_MountJournal.GetMountInfoByID", id)
+			if v then
+				local collected = v[11] == true
+				if v[10] ~= true or collected then total = total + 1 end
+				if collected and #list < Coll.MAX then list[#list + 1] = { id = id, name = text(v[1]), icon = fileId(v[3]) } end
+			end
+		end
+	end
+	if total == 0 then return nil end   -- the journal is not filled yet: no answer, not "none" (Q356)
+	return { src = "journal", list = list, total = total }
+end
+
+-- GetOwnedPetIDs -> the pets' ids; GetPetInfoByPetID(id) -> speciesID, customName, level, xp, maxXp, displayID,
+-- isFavorite, name, icon, ... Each species once, no total (Q359).
+local function readPets()
+	local ids = Readable(first("C_PetJournal.GetOwnedPetIDs"))
+	if type(ids) ~= "table" then return nil end
+	local list, seen, scanned = {}, {}, 0
+	for _, guid in ipairs(ids) do
+		scanned = scanned + 1
+		if scanned > Coll.SCAN_MAX then break end
+		local v = readable("C_PetJournal.GetPetInfoByPetID", guid)
+		local species = v and v[1]
+		if isId(species) and not seen[species] and #list < Coll.MAX then
+			seen[species] = true
+			list[#list + 1] = { id = species, name = text(v[8]), icon = fileId(v[9]) }
+		end
+	end
+	if #list == 0 then return nil end
+	return { src = "journal", list = list }
+end
+
+-- GetToyFromIndex(i) follows the toy box's filters (Q358); GetToyInfo(item) -> itemID, name, icon, ...
+local function readToys()
+	local n = first("C_ToyBox.GetNumToys")
+	if type(n) ~= "number" or n < 1 then return nil end
+	local list = {}
+	for i = 1, min(floor(n), Coll.SCAN_MAX) do
+		local id = first("C_ToyBox.GetToyFromIndex", i)
+		if isId(id) and first("PlayerHasToy", id) == true and #list < Coll.MAX then
+			local v = readable("C_ToyBox.GetToyInfo", id)
+			list[#list + 1] = { id = id, name = v and text(v[2]) or nil, icon = v and fileId(v[3]) or nil }
+		end
+	end
+	return { src = "journal", list = list, total = floor(n), filtered = first("C_ToyBoxInfo.IsUsingDefaultFilters") == false or nil }
+end
+
+-- One reading of a kind: { src = "journal" | "companion", list = { { id, name, icon } }, total = n or nil, filtered = true or nil },
+-- or nil when the client cannot answer (a call missing, restricted, in error, or a journal not filled yet).
+function Coll.Read(kind)
+	local source = Coll.Source(kind)
+	if not source then return nil end
+	local result
+	if source == "journal" then
+		if kind == "mounts" then result = readMounts() elseif kind == "pets" then result = readPets() else result = readToys() end
+	end
+	if not result and kind ~= "toys" and callable("GetNumCompanions") and callable("GetCompanionInfo") then
+		result = readCompanions(kind)
+	end
+	return result
+end
+
 -- The hour (0-23) of the player's computer, for the quiet hours (SPEC-13 §4); nil when date() gives no table.
 function Compat.LocalHour()
 	local t = date("*t")
@@ -3327,6 +3453,17 @@ local CAPS = {
 	{ "bank.GetGuildBankTransaction", "bank", "GetGuildBankTransaction", note = "[verify S9] time format" },
 	{ "bank.GetGuildBankMoneyTransaction", "bank", "GetGuildBankMoneyTransaction", note = "[verify S9]" },
 	{ "played.RequestTimePlayed", "played", "RequestTimePlayed", note = "[verify] its chat line is muted (SPEC-10 R51)" },
+	{ "collections.GetMountIDs", "collections", "C_MountJournal.GetMountIDs", note = "[verify] filled on Forever? (#526)" },
+	{ "collections.GetMountInfoByID", "collections", "C_MountJournal.GetMountInfoByID" },
+	{ "collections.GetOwnedPetIDs", "collections", "C_PetJournal.GetOwnedPetIDs" },
+	{ "collections.GetPetInfoByPetID", "collections", "C_PetJournal.GetPetInfoByPetID", note = "[verify] no signature in the dump" },
+	{ "collections.GetNumToys", "collections", "C_ToyBox.GetNumToys", note = "[verify] no signature in the dump" },
+	{ "collections.GetToyFromIndex", "collections", "C_ToyBox.GetToyFromIndex", note = "[verify] no signature in the dump" },
+	{ "collections.GetToyInfo", "collections", "C_ToyBox.GetToyInfo", note = "[verify] no signature in the dump" },
+	{ "collections.PlayerHasToy", "collections", "PlayerHasToy", note = "[verify] no signature in the dump" },
+	{ "collections.IsUsingDefaultFilters", "collections", "C_ToyBoxInfo.IsUsingDefaultFilters", call = true },
+	{ "collections.GetNumCompanions", "collections", "GetNumCompanions", note = "[verify] no signature in the dump; the fallback of mounts and pets (Q360)" },
+	{ "collections.GetCompanionInfo", "collections", "GetCompanionInfo", note = "[verify] no signature in the dump" },
 	{ "chat.InChatMessagingLockdown", "chat", "C_ChatInfo.InChatMessagingLockdown", call = true, restrictedWhenTrue = true },
 	{ "chat.AreOutgoingAddonChatMessagesRestricted", "chat", "C_ChatInfo.AreOutgoingAddonChatMessagesRestricted", call = true, restrictedWhenTrue = true },
 	{ "chat.SendAddonMessage", "chat", "C_ChatInfo.SendAddonMessage" },

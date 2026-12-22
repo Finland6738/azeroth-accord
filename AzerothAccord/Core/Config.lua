@@ -60,6 +60,7 @@ Config.VIEWS = { "actions", "roster", "professions", "reputation", "bank", "mark
 	"build", "talents", "gear", "stats", "guides",   -- the Builds destination (M18.8, SPEC-24 §2.2)
 	"characters", "search", "timers", "progress", "overtime", "diary",
 	"todo",   -- the Personal destination (M19.2-M19.14, SPEC-23 §2)
+	"collections",   -- mounts, pets and toys of the account (#526, SPEC-23 §2.13)
 	"partners", "blacklist", "gblacklist", "schedule", "repeats",   -- Played with and Blacklist (M19.9, M19.10): left out by mistake until #755, so they were not the last page
 	"discover", "discovered", "profile",   -- the guild-less home and the members' public profile (M20.5, SPEC-25 §9)
 	"applications" }   -- the player's own applications (M22.2, SPEC-25 §15.8)
@@ -248,6 +249,7 @@ Config.rules = {
 	["personal.gold"] = { type = "table", optional = true },        -- the daily gold per character (M19.11, Data/GoldHistory.lua)
 	["personal.goldMail"] = { type = "table", optional = true },    -- the daily gold in mail per character (#453, same file)
 	["personal.played"] = { type = "table", optional = true },      -- the time played per character (M19.12, Data/Played.lua)
+	["personal.collections"] = { type = "table", optional = true }, -- the account's mounts, pets and toys (#526, Data/Collections.lua)
 	["personal.todo"] = { type = "table", optional = true },        -- the to-do list and what the reminders said (M19.14)
 	["personal.groupTold"] = { type = "table", optional = true },   -- who of the blacklists was told of in the group of now (M33.3, Data/GuildBlacklistNotices.lua)
 	["personal.progressPage"] = { type = "number", min = 1, integer = true, optional = true },  -- the page of Progress (#456)

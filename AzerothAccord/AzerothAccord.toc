@@ -98,6 +98,7 @@ Data\Played.lua
 Data\Diary.lua
 Data\Timers.lua
 Data\Todo.lua
+Data\Collections.lua
 Data\Progress.lua
 Data\ItemLevel.lua
 Data\Updates.lua
@@ -348,6 +349,7 @@ UI\Progress.lua
 UI\OverTime.lua
 UI\Diary.lua
 UI\Todo.lua
+UI\Collections.lua
 UI\Partners.lua
 UI\Blacklist.lua
 UI\GuildBlacklist.lua

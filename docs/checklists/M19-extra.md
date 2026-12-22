@@ -127,6 +127,17 @@ Needs a guild whose members played with your characters: `coplay` records exist 
 5. A hidden character gives no reminder and no task notice.
 6. Nothing of the list or the reminders is sent (`/accord debug` → *To-do*: counts only).
 
+## 7b. Collections (#526, after `v1.0.0`)
+
+Not part of the M19 extra: the check of the page *Collections* ([SPEC-23 §2.13](../specs/SPEC-23-personal.md)), in the same session.
+
+1. Is the page *Collections* in the menu of *Personal* (after *To-do*)? If **not**, the client has none of the three journals: write down which of `/accord debug` → *Collections* says `mounts=`, `pets=`, `toys=` (`journal`, `companion` or `no`).
+2. Compare the three counts with the game's own journals (mounts, pets, toys): do the **mounts** match (*N of M*), do the **pets** match by species, do the **toys** match with the toy box on its default filters?
+3. Set a filter in the toy box and reload: the foot of *Toys* says the toy box has a filter on; take the filter off again. Accord never changes it.
+4. Learn a mount, a pet or a toy: within about 5 seconds the page shows it, with the character that read it in the foot.
+5. A second character of the account: does it show the **same** lists (account-wide journals) or its own (per character, Q357)? Write down which.
+6. Nothing is sent (`/accord debug` → *Collections*: counts only) and no Lua error, also in combat.
+
 ## 8. Look, languages and taint
 
 1. The five new pages (*Over time*, *Diary*, *Played with*, *To-do*, *Blacklist*), their side menus, the graph, the line chart and the notices, in the **three themes**, in **English and Italian**, in the guild window (narrow) and in the Accord window (also at 720 × 460) and at 80% and 130% interface size: nothing cut, no label over another, the lines of the charts inside the chart, the legend readable. The three colour-vision modes keep the lines apart (the *Normal* mode looks as before).

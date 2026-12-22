@@ -3,6 +3,7 @@
 -- unchanged. One block per table, KEY = true, in the order of SPEC-27 §2.
 return {
 itIT = {
+	COLL_CHIP = true,   -- #526: "%s (%d)" (a name and a count)
 	EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
 	EVTF_MIN = true, EVTF_H = true, EVTF_HMIN = true,   -- M32.5: the same word or unit in this language
 	PRG_COL_RAID = true,   -- #517: "Raid" in Italian too
@@ -80,6 +81,7 @@ itIT = {
 	GOLDT_DATE = true, GOLDT_TIP_LINE = true, GOLDT_TIP_CHANGE = true,   -- M19.11: "1 dic", "name: gold": placeholders only
 },
 frFR = {
+	COLL_CHIP = true, VIEW_COLLECTIONS = true,   -- #526: "%s (%d)" (a name and a count); the same word in this language
 	SEC_SIG_ZONES = true,   -- M21.8: "Zones" in French too
 	RPT_COL_ACTIONS = true,   -- M32.10: "Actions" in French too
 	EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
@@ -154,6 +156,7 @@ frFR = {
 	VIEW_KUDOS = true, VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 deDE = {
+	COLL_CHIP = true, COLL_COL_NAME = true,   -- #526: "%s (%d)" (a name and a count); the same word in this language
 	WRN_COL_EVENT = true,   -- M32.9: "Event" is the German word of the events too
 	EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
 	EVT_RESERVE = true, EVT_RESERVE_N = true,   -- M32.4: "Reserve" in German too
@@ -230,6 +233,7 @@ deDE = {
 	VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 esES = {
+	COLL_CHIP = true,   -- #526: "%s (%d)" (a name and a count)
 	EVL_ROLES = true,   -- M32.6: "Roles" in Spanish too
 	EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
 	EVTF_MIN = true, EVTF_H = true, EVTF_HMIN = true,   -- M32.5: the same word or unit in this language
@@ -277,6 +281,7 @@ esES = {
 	VIEW_BINGO = true, VIEW_BK_BUILDS = true, VIEW_BUILDS = true, VIEW_KUDOS = true, WINDOW_TITLE = true,
 },
 ptBR = {
+	COLL_CHIP = true,   -- #526: "%s (%d)" (a name and a count)
 	EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
 	EVTF_MIN = true, EVTF_H = true, EVTF_HMIN = true,   -- M32.5: the same word or unit in this language
 	MYCH_COL_IL = true,   -- #504: "iLvl" in this language too
@@ -327,6 +332,7 @@ ptBR = {
 	VIEW_BINGO = true, VIEW_BK_BUILDS = true, VIEW_BUILDS = true, VIEW_KUDOS = true, VIEW_QUIZ = true, WINDOW_TITLE = true,
 },
 ruRU = {
+	COLL_CHIP = true,   -- #526: "%s (%d)" (a name and a count)
 	MYCH_COL_IL = true,   -- #504: "iLvl" in this language too
 	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
@@ -361,6 +367,7 @@ ruRU = {
 	THEME_NEBULA = true, TL_LINE = true, TRI_NOTE_LINE = true, WINDOW_TITLE = true,
 },
 koKR = {
+	COLL_CHIP = true,   -- #526: "%s (%d)" (a name and a count)
 	EVTF_DAY_FORMAT = true, EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
 	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
 	SENTENCE_SEP = true, SENTENCE_STOP = true,   -- #485: a space and "%s." in this language too
@@ -397,6 +404,7 @@ koKR = {
 	THEME_AURORA = true, THEME_NEBULA = true, TL_LINE = true, TRI_NOTE_LINE = true, WINDOW_TITLE = true,
 },
 zhCN = {
+	COLL_CHIP = true,   -- #526: "%s (%d)" (a name and a count)
 	EVTF_DAY_FORMAT = true, EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
 	DATE_FORMAT = true,   -- #489: year-month-day, the order of the language too
 	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder

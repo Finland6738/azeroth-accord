@@ -387,6 +387,46 @@ A part with nothing to say has **no line** (no "0"), and with nothing at all the
 
 No new switch and no new setting ([ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)); Personal off or the demo: no line.
 
+### 2.13 The Collections page: mounts, pets and toys of the account (issue #526, review I-31)
+
+View `collections` (`UI/Collections.lua`), data from `Data/Collections.lua`, the one call to the game in `Compat.Collections` (`Core/Compat.lua`). **Read-only counts and lists of what the account has collected**, three kinds: mounts, pets, toys. It asks for nothing that changes the game: no filter is set, no summon, no favourite.
+
+**What Forever really offers** (the API dump, consulted, nothing copied). It is **not proven that the journals are filled on Forever**: the dump has the names, and for the pets and the toys most of them have no signature. So every read goes through `Compat` and none is trusted blind.
+
+| Kind | What the dump has | What is read | How a count is made |
+|---|---|---|---|
+| mounts | `C_MountJournal.GetMountIDs`, `GetNumMounts`, `GetMountInfoByID` (name, icon, `shouldHideOnChar`, `isCollected`: described) | every mount id; the info of each | collected = `isCollected`; total = the mounts not hidden for this character (`shouldHideOnChar` false) |
+| pets | `C_PetJournal.GetOwnedPetIDs` (described), `GetPetInfoByPetID`, `GetNumPets` (names only, **no signature**) | the ids of the pets owned, the species, name and icon of each (the order of the values is the retail one [verify]) | collected = the **species** owned, each once (two of one species count one); **no total** |
+| toys | `C_ToyBox.GetNumToys`, `GetToyFromIndex`, `GetToyInfo` and the global `PlayerHasToy` (names only, **no signature**), `C_ToyBoxInfo.IsUsingDefaultFilters` (described) | the id at each index of the toy box, whether the player has it, its name and icon [verify] | collected = the toys the player has among those the toy box lists; total = `GetNumToys` |
+| the old calls | the globals `GetNumCompanions` and `GetCompanionInfo` (names only) | for **mounts** and **pets** only when the journal of that kind is missing: `GetNumCompanions("MOUNT" / "CRITTER")` and `GetCompanionInfo` (creature, spell, icon) [verify] | collected only, no total |
+
+**What is shown** (read-only). Three chips, *Mounts*, *Pets*, *Toys*, each with its count; under them one line (*312 of 480 mounts collected*, or *148 pets collected* where there is no total), and a table of what the account has collected of the chosen kind: the game's own icon and the name (the icon in the text, like the Search page), sorted by name, the search of the bar filters by name. The foot says **when it was read and by which character**, and, for the toys, *The toy box has a filter on: some toys may be missing* when `C_ToyBoxInfo.IsUsingDefaultFilters()` is false (the addon never changes a filter). No row is clickable and no row has a button.
+
+**Where it goes.** A page of the Personal destination, in the category *Characters* after *To-do*: view `collections`, `order` 78.6, search on, shown guild-less, icon `diamond` (*collecting*, [ui-icons](ui-icons.md): no new icon in the atlas, because the meaning is the one the icon already has in #397). It draws no card of its own: the shell puts the card around it. **The page is not in the menu when the client has none of the three journals and nothing was ever read** (`Collections.Available()`): the menu of a client without them is as it was.
+
+**What is saved, and that it is personal only.** One table in the personal file, never in `AzerothAccordDB`:
+
+```
+AzerothAccordPersonalDB.collections = { by = GUID, at, mounts = { src, at, n, list = { { id, n, i } } },
+  pets = { src, at, list }, toys = { src, at, n, f, list } }
+```
+
+`src` is `journal` or `companion` (which calls the list came from), `at` the server time of the last reading (a reading equal to the saved one renews only the time and sends no event, PER-03), `n` the total where the game gives one, `f` true when the toy box had a filter, `by` the GUID of the character that read last. An entry is `id` (the mount, the species, the toy's item), `n` the name (at most 48 bytes, whole characters), `i` the icon (a file number); at most 2000 entries per kind. The saved table is what the page shows until a character reads again, so the page is not empty during the first seconds of a login, and it stays after a client that lacks a function; it holds names of the language of the client that read it and is replaced at the next reading. **Nothing is sent**: the table is in no record, set, summary, message, backup or export, and **no line of `Engine/` or `Net/` is added or changed** (the count of the sync code stays 11,990 of 12,000, [SPEC-29](SPEC-29-sync-engine.md)). A guild-wide list (who has this mount) would be a set and is **not** part of this step.
+
+**When it is read.** The reading is made only out of combat and by `Collections:Read` (never from drawing a page that is already drawn):
+- once per login, `LOGIN_DELAY` = 25 s after `PLAYER_ENTERING_WORLD` (the journals are slow to fill);
+- `EVENT_DELAY` = 5 s after `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED` or `COMPANION_LEARNED`, once for a burst (a timer already waiting takes the event);
+- when the page opens, if the last reading is older than `MIN_GAP` = 60 s;
+- in combat the reading waits for `PLAYER_REGEN_ENABLED`.
+
+A reading that finds **nothing and no total** (a journal not filled yet) is not saved over a list that was there: a total above 0 is a real answer, even with nothing collected. `TOYS_UPDATED` is not listened to: it comes with every change of a filter of the toy box.
+
+**How a client that lacks a function degrades** (SPEC-01 §5): every call is `Compat.Collections.*`, through `pcall`, never a global called straight. A kind whose calls are missing, restricted or in error is **not read**: no chip text invented, no error, no empty line saved over an old one. The chip of a kind that has neither a reading now nor a saved one is shown **off** with the line *This client has no mount journal* (pets, toys alike); with none of the three, the page is not in the menu. `/accord debug` has a *Collections* line with counts only (how many readings, which kinds are readable, how many entries saved): no names.
+
+**Demo.** The page shows a few invented entries per kind (PER-08); nothing is read or written. **Switch**: `personal` (off: nothing is read, written or shown). No new switch ([ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)).
+
+**Open choices**, each with its default already applied: [Q356](SPEC-10-risks-open-questions.md) (the page is hidden where the client has no journal), [Q357](SPEC-10-risks-open-questions.md) (one snapshot for the account, written by the last character that read), [Q358](SPEC-10-risks-open-questions.md) (the toys as the toy box lists them, with its filters), [Q359](SPEC-10-risks-open-questions.md) (pets counted by species, no total), [Q360](SPEC-10-risks-open-questions.md) (the old companion calls as a fallback).
+
 ## 3. The character registry (M19.1)
 
 ### 3.1 The `AzerothAccordPersonalDB` file
@@ -414,6 +454,7 @@ AzerothAccordPersonalDB = {
   diary = { [GUID] = { list, bosses, items } },           -- M19.13, §2.10
   todo = { n, list, told },                               -- M19.14, §2.11
   progressPage = n,                                       -- #456, the Progress page (§2.5)
+  collections = { by, at, mounts, pets, toys },           -- #526, the account's mounts, pets and toys, §2.13 (nothing is sent)
   groupTold = { [guid] = { [GUID or name key] = true } }, -- M33.3, who of the blacklists was told of in the group of now (SPEC-31 §7); goes when the group ends
 }
 ```
@@ -569,9 +610,12 @@ The whole registry and its parts: names, realms, factions, races, levels, guilds
 
 **The extra** (M19.8–M19.15, [ADR 0036](../adr/0036-personal-extra-blacklist-and-histories-stay-on-this-computer.md)) adds no exceptions: the sum of the companions, the blacklist (names, GUIDs, reasons, notices), the gold and time played over time, the diaries, the to-dos and the reminders stay in the personal file. The text of the **personal backup** carries the to-dos and the blacklist (#523): the player copies it, and when the blacklist is not empty a notice says that it contains data about other people ([SPEC-11 §4](SPEC-11-data-trust.md#4-personal-backup-m75)). In particular the **blacklist** goes in no message, no record, no export, not in `/accord debug` (only the number of entries) nor in *What I share*, and is shown to nobody else: not even a mark in the roster (§2.7). **Since M33.4 an entry is the exception only when the player clicks *Share with the guild*** ([SPEC-31](SPEC-31-shared-blacklist.md), [ADR 0051](../adr/0051-blacklist-notes-shared-with-the-guild-one-by-one.md)); the rest of this sentence holds for every other entry.
 
+**The collections** (issue #526, §2.13) add no exception either: the lists of mounts, pets and toys stay in the personal file, and no line of `Engine/` or `Net/` is touched.
+
 ## 8. Traffic
 
 - M19.1–M19.5 send nothing: the traffic does not change.
+- **The collections** (#526, §2.13) send nothing: **0 B/min**, no new message, no new set.
 - **The extra** (M19.9–M19.14) sends nothing: **0 B/min**. M19.9 proves it with a traffic test (two characters of the account with different companions, no new message), M19.10 with a whisper from a name on the list that gives a notice and no message.
 - `il` adds about 8 B to every publication of the `accounts` record, plus one publication for an equipment change at most every 10 minutes. Estimate: **less than 5 B/min** on average per client (a typical 400 B `accounts` record republished about once every two hours of play for an equipment change).
 - **Measure of M19.6** (`Tests/test_item_level.lua`, 10 clients for 60 minutes, **one equipment change every 20 minutes per client**, far more than normal play): 19.1 B/min on average per client without `il`, 35.5 with, **+16.4 B/min**, that is about 330 B per published change. With a change every two hours of play it is about 3 B/min, within the estimate; the worst possible case (a published change every 10 minutes) would be about 33 B/min. The limit does not go up ([SPEC-09 §7](SPEC-09-quality-release.md#7-shared-traffic-budget-m10)).
@@ -593,12 +637,14 @@ The whole registry and its parts: names, realms, factions, races, levels, guilds
 - **`personal` switch** in `Core/Features.lua`, off until M19.7, **on from M19.7** (`v0.19.0`); it requires no other switches. Off: nothing is read, written, shown or sent. The two corrections of §3.2 and §3.4 do not depend on the switch.
 - **Files**: `Data/Characters.lua` (registry), `Data/MyCharacters.lua` (the parts of M19.2 and the page rows), `UI/MyCharacters.lua` (the page), `Core/Config.lua` (`personal` scope), `Core/Compat.lua` (`Player.Race`), `Data/Inventory.lua` (the parts and the bank; from M19.3 its table in the personal file, `Inventory.Root`), `Data/Accounts.lua` (`Renamed`, `Forget`), `Data/ItemSearch.lua` and `UI/ItemSearch.lua` (the search and the tooltip, M19.3), `Core/Compat.lua` (`Tooltip.OnItem`, `Tooltip.ItemID`, M19.3), `Data/Timers.lua` and `UI/Timers.lua` (cooldowns, saved instances, mail, resets and the notice, M19.4), `Core/Compat.lua` (`TradeSkill.RecipeCooldown`, `Spell.CooldownLeft`, `Instances`, `Resets`, M19.4), `Data/Progress.lua` and `UI/Progress.lua` (reputations, currencies and diaries, M19.5), `Core/Compat.lua` (`Reputation`, `Currency`, M19.5), `Data/ItemLevel.lua` (the reading of `il`, `GEAR`, the notice), `UI/ItemLevel.lua` (the *Equipment* section of the card), `Data/Accounts.lua` (`il`, `ItemLevelOf`, `ItemLevelChanged`), `UI/RosterModel.lua` (the `ilvl` column), `Data/Composition.lua` and `UI/Events.lua` (the composition), `UI/GroupsCreateModel.lua` (the requests), `UI/ShareModel.lua`, `Data/Notify.lua` and `UI/Toast.lua` (`dismiss`: the box closed without the button), `Core/Compat.lua` (`Player.ItemLevel`, `Container.WornItems`, M19.6).
 - **The extra** (M19.9–M19.14) stays behind the same `personal` switch, already on: every step is complete in its PR, without a new switch. Planned files: `Data/Partners.lua` and `UI/Partners.lua` (M19.9), `Data/Blacklist.lua`, `UI/Blacklist.lua` and the menu entry (M19.10), `Data/GoldHistory.lua`, `UI/OverTime.lua` and `Widgets.LineChart` (`UI/Widgets/LineChart.lua`, M19.11; the reading is called by `Data/MyCharacters.lua`), `Data/Played.lua` (M19.12), `Data/Diary.lua` and `UI/Diary.lua` (M19.13), `Data/Todo.lua` and `UI/Todo.lua` (M19.14); `Data/Social.lua` (`DaysBetween`) and `Data/GroupMap.lua` (`pinned`, `distance`) and `UI/GroupMap.lua` (the reusable canvas) for M19.9; `/accord debug` with the *Partners*, *Blacklist*, *Gold history*, *Time played*, *Diary* and *To-do* sections, counts only.
+- **The collections** (#526) stay behind the same switch: `Data/Collections.lua`, `UI/Collections.lua`, `Compat.Collections` in `Core/Compat.lua`, the `personal.collections` line of `Core/Config.lua`, and `/accord debug` with a *Collections* section, counts only. No file of `Engine/` or `Net/`.
 - **`/accord debug`**, sections *Characters*, *My characters*, *Inventory* (also how many entries moved into the personal file), *Timers* (readings, notices, request to the server), *Progress* (readings per part, empty readings discarded) *Item search* (searches, tooltips with lines, the hook used) and *Item level* (readings, changes, requests made and received, shared, refused, replies, discarded) (the readings per part and those waiting for the end of combat): counts only (characters, hidden, per faction, registered parts, readings, cleanings), never names or GUIDs ([SPEC-09 §6](SPEC-09-quality-release.md)); the *Saved data* section shows the sizes of the three files.
 
 ## 11. Tests per step
 
 | Step | Test |
 |---|---|
+| #526 | `Tests/test_collections.lua`: the three kinds read from the journals with the counts (total of the mounts without the hidden ones, pets by species, the toys the player has); the old companion calls as the fallback; a client with no function (nothing read, nothing saved, no error); a reading that finds nothing keeps the old list; an equal reading renews only the time; the events with one timer for a burst; never in combat; the page, the chips, the search, the foot with the age and the filter note; the page out of the menu without journals; only in the personal file and nothing is sent (traffic); demo; switch off |
 | M19.1 | `Tests/test_characters.lua`: a login without a view fills the registry for two characters of two factions, one outside the guild; the separate file after `/reload`; level, guild and logout; no sending; the guild that arrives late; the parts and the ages; the seeding once; cleaning, hiding, deleting; switch and demo. `Tests/test_accounts.lua`: the surname kept, `Forget`. `Tests/test_inventory.lua`: the unloaded bank, the changed tabs, the closing |
 | M19.2 | `Tests/test_my_characters.lua`: a row for a character of the other faction and for one outside the guild, with the gold, and the total that sums them; gold, bag slots, professions, recipes and rest read at login and from events without any view, never in combat, only in the personal file and never sent; the ages and their colours; the estimated rest; every column sortable; hiding, *Show hidden*, deleting with the second click and never the connected character; the search; switch off and demo |
 | M19.3 | `Tests/test_item_search.lua`: an item held by two characters of two factions in the game's tooltip with the two places and the total; the search finds it in the bags, the bank and the mail and also in the guild bank, by name, number and link; the parts read without any view, each with its own time; the age after a day; a hidden character excluded; "Shopping list: N more needed"; the page; switch off; nothing is sent. `Tests/test_inventory.lua`: the move into the personal file once, and `personal` alone that reads |
@@ -624,6 +670,8 @@ The whole registry and its parts: names, realms, factions, races, levels, guilds
 - For M19.6: that the second value of `GetAverageItemLevel` is the worn one and is 0 at login on Forever, that `PLAYER_AVG_ITEM_LEVEL_UPDATE` and `PLAYER_EQUIPMENT_CHANGED` arrive, that `GetInventoryItemLink` carries the enchantment as the second number of `item:`, and that the notice box with *Share* appears for the request.
 - For the extra: that the menu entry (`Menu.ModifyMenu`) appears as in M20 (M19.10); what `playerName` of `CHAT_MSG_WHISPER` carries on Forever (the name with or without the surname, with or without the realm) and that `guid` is there (M19.10); that `RequestTimePlayed` answers with `TIME_PLAYED_MSG` and that removing the event from the chat windows is enough to print nothing (M19.12); that `BOSS_KILL` arrives inside Forever's raids and that the maximum of the professions is 300 (M19.13).
 - The [to verify] of §4, in their steps; for M19.2: that `PLAYER_MONEY`, `UPDATE_EXHAUSTION` and `SKILL_LINES_CHANGED` arrive on Forever, that `GetXPExhaustion` and `IsResting` answer as in the dump, and the pace of rest outside the game (§2.1).
+
+- For #526: that `C_MountJournal.GetMountIDs` and `GetMountInfoByID` are filled on Forever, that `C_PetJournal.GetOwnedPetIDs` and `GetPetInfoByPetID` give the species, name and icon in the retail order of values, that `C_ToyBox.GetNumToys`, `GetToyFromIndex`, `GetToyInfo` and `PlayerHasToy` answer (and whether `GetToyFromIndex` follows the toy box's filters), that `NEW_MOUNT_ADDED`, `NEW_PET_ADDED`, `NEW_TOY_ADDED` and `COMPANION_LEARNED` arrive, whether the collections are per account or per character (Q357), and that `GetNumCompanions` and `GetCompanionInfo` answer for `MOUNT` and `CRITTER` when a journal is missing.
 
 ## 13. Open questions
 

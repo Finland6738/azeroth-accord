@@ -113,7 +113,7 @@ Shell.VIEW_DEST = {
 	handbook = "community", polls = "community", kudos = "community", rares = "community", legacy = "community",
 	bingo = "community", quiz = "community", santa = "community", builds = "community",
 	build = "build", talents = "build", gear = "build", stats = "build", guides = "build",
-	characters = "personal", search = "personal", timers = "personal", progress = "personal", overtime = "personal", diary = "personal", todo = "personal", partners = "personal", blacklist = "personal",
+	characters = "personal", search = "personal", timers = "personal", progress = "personal", overtime = "personal", diary = "personal", todo = "personal", collections = "personal", partners = "personal", blacklist = "personal",
 	officers = "officers",
 	settings = "settings",
 }
@@ -124,7 +124,7 @@ Shell.DEFAULT_DEST = "community"
 -- a category the pages keep the order of their views; a page of no category goes last, and Tests/test_page_menu.lua fails.
 Shell.CATEGORIES = {
 	personal = {
-		{ id = "characters", label = L["MENU_CAT_CHARACTERS"], pages = { "characters", "search", "timers", "progress", "todo" } },
+		{ id = "characters", label = L["MENU_CAT_CHARACTERS"], pages = { "characters", "search", "timers", "progress", "todo", "collections" } },
 		{ id = "history", label = L["MENU_CAT_HISTORY"], pages = { "overtime", "diary" } },
 		{ id = "players", label = L["MENU_CAT_PLAYERS"], pages = { "partners", "blacklist" } },
 	},
@@ -183,7 +183,7 @@ Shell.PAGE_HELP = {
 	handbook = "PAGEHELP_HANDBOOK", builds = "PAGEHELP_BUILDS", polls = "PAGEHELP_POLLS", kudos = "PAGEHELP_KUDOS",
 	legacy = "PAGEHELP_LEGACY", bingo = "PAGEHELP_BINGO", quiz = "PAGEHELP_QUIZ", santa = "PAGEHELP_SANTA",
 	rares = "PAGEHELP_RARES", build = "PAGEHELP_BK_BUILDS", talents = "PAGEHELP_BK_TALENTS",
-	gear = "PAGEHELP_BK_GEAR", stats = "PAGEHELP_BK_STATS", guides = "PAGEHELP_BK_GUIDES", characters = "PAGEHELP_MYCH", search = "PAGEHELP_ITEMSEARCH", timers = "PAGEHELP_TIMERS", progress = "PAGEHELP_PROGRESS", overtime = "PAGEHELP_OVERTIME", diary = "PAGEHELP_DIARY", todo = "PAGEHELP_TODO", partners = "PAGEHELP_PARTNERS", blacklist = "PAGEHELP_BLACKLIST", gblacklist = "PAGEHELP_GBLACKLIST", ["officers:inactive"] = "PAGEHELP_OFF_INACTIVE",
+	gear = "PAGEHELP_BK_GEAR", stats = "PAGEHELP_BK_STATS", guides = "PAGEHELP_BK_GUIDES", characters = "PAGEHELP_MYCH", search = "PAGEHELP_ITEMSEARCH", timers = "PAGEHELP_TIMERS", progress = "PAGEHELP_PROGRESS", overtime = "PAGEHELP_OVERTIME", diary = "PAGEHELP_DIARY", todo = "PAGEHELP_TODO", collections = "PAGEHELP_COLLECTIONS", partners = "PAGEHELP_PARTNERS", blacklist = "PAGEHELP_BLACKLIST", gblacklist = "PAGEHELP_GBLACKLIST", ["officers:inactive"] = "PAGEHELP_OFF_INACTIVE",
 	["officers:queue"] = "PAGEHELP_OFF_QUEUE", ["officers:timeline"] = "PAGEHELP_OFF_TIMELINE",
 	["officers:applications"] = "PAGEHELP_OFF_APPLICATIONS", ["officers:trials"] = "PAGEHELP_OFF_TRIALS", ["officers:profile"] = "PAGEHELP_OFF_PROFILE", ["officers:security"] = "PAGEHELP_OFF_SECURITY", ["officers:accounts"] = "PAGEHELP_OFF_ACCOUNTS",
 	["officers:toreview"] = "PAGEHELP_OFF_REVIEW", ["officers:attendance"] = "PAGEHELP_OFF_ATTENDANCE", ["officers:warnings"] = "PAGEHELP_OFF_WARNINGS",
@@ -207,7 +207,7 @@ Shell.PAGE_ICONS = {
 	handbook = "menu_book", builds = "account_tree", polls = "ballot", kudos = "volunteer_activism", legacy = "crown",
 	bingo = "grid_view", quiz = "quiz", santa = "redeem", rares = "visibility",
 	build = "build", talents = "park", gear = "apparel", stats = "analytics", guides = "school",
-	characters = "person", search = "inventory_2", timers = "schedule", progress = "trending_up", overtime = "show_chart", diary = "history", todo = "checklist", partners = "hub", blacklist = "block",
+	characters = "person", search = "inventory_2", timers = "schedule", progress = "trending_up", overtime = "show_chart", diary = "history", todo = "checklist", collections = "diamond", partners = "hub", blacklist = "block",
 	["officers:inactive"] = "person_off", ["officers:queue"] = "pending_actions", ["officers:timeline"] = "timeline",
 	["officers:applications"] = "assignment", ["officers:trials"] = "hourglass_top", ["officers:profile"] = "workspace_premium", ["officers:security"] = "security", ["officers:accounts"] = "link", ["officers:toreview"] = "difference",
 	["officers:attendance"] = "fact_check", ["officers:warnings"] = "warning",
