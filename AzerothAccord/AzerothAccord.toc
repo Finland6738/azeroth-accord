@@ -11,6 +11,7 @@
 ## Notes-plPL: Życie gildii w WoW Forever: zakładka Accord w oknie gildii. Działa tylko na kliencie, dane są dzielone tylko w obrębie gildii.
 ## Notes-csCZ: Život guildy ve WoW Forever: záložka Accord v okně guildy. Funguje jen na klientovi, data se sdílejí jen v rámci guildy.
 ## Notes-roRO: Viața guildei în WoW Forever: fila Accord din fereastra guildei. Funcționează doar pe client, iar datele sunt partajate doar în interiorul guildei.
+## Notes-huHU: A guild élete a WoW Foreverben: az Accord fül a guildablakban. Csak a kliensen működik, az adatokat csak a guilden belül osztja meg.
 ## Author: Finland6738
 ## Version: @project-version@
 ## SavedVariables: AzerothAccordDB, AzerothAccordPersonalDB, AzerothAccordDiagDB, AzerothAccordSyncDB, AzerothAccordVaultDB
@@ -48,6 +49,7 @@ Locale\jaJP.lua
 Locale\plPL.lua
 Locale\csCZ.lua
 Locale\roRO.lua
+Locale\huHU.lua
 Core\Init.lua
 Core\Perf.lua
 Core\Features.lua
