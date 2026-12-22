@@ -21,7 +21,7 @@
 | See the quests your guildmates have (from `v0.16.0`) | [Quests](Quests) |
 | See which addons the guild uses (from `v0.9.0`) | [Guild addons](Guild-Addons) |
 | Say what I play this season (from `v0.10.0`) | [Season roster](Season-Roster) |
-| Sign up to a guild event or call a rally (from `v0.10.0`) | [Events](Events) |
+| Sign up to a guild event or call a rally (from `v0.10.0`; the guild events of *Schedule* from `v1.0.0`) | [Events](Events) |
 | Bring a Discord event into the game (from `v0.10.0`) | [Raid-Helper events](Raid-Helper) |
 | Read or write the guild's rules, FAQ and loot page (from `v0.11.0`) | [Guild handbook](Guild-Handbook) |
 | Welcome and follow new members (from `v0.12.0`) | [Action Center](Action-Center), [Guild Roster](Guild-Roster), [Likes and Social Index](Likes-and-Social-Index) |

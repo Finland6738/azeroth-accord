@@ -1,5 +1,5 @@
 -- ScheduleForm: the form of a guild event, a state of the page Schedule (M32.5; SPEC-30 §3.1, §3.3, §9.4, §9.7, §9.8; EVT-17, EVT-18). Lua 5.1.
--- UI/Schedule.lua draws it in place of the list and the card, only while the switch `schedule` is on (off until M32.7).
+-- UI/Schedule.lua draws it in place of the list and the card, only while the switch `schedule` is on (on since M32.7b).
 --
 -- Three cards: What (title, type, activity, where, handbook pages, description), When (day, start in realm time, how long, when the sign-ups
 -- close), Who (places, level, rank, places for each role, what happens when it is full, what the members will see). In a narrow page (the panel

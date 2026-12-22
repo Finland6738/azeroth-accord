@@ -85,7 +85,7 @@ that it is in the atlas without use.
 | `language` | Interface language: the globe button of the title bar next to Report a problem (M23.6b) | — |
 | `build` | Builds destination and build kits | `nav.build`, `notice.buildkit`, `page.build` |
 | `calendar_add_on` | Create an event; make the event from a Raid-Helper paste (M32.11) | `action.EVENTS_CREATE`, `action.RHE_MAKE` |
-| `calendar_month` | Calendar, events, dates; the Events destination of the rail (id `groups`, owner, 2026-12-19); the page *Schedule* (M32.4); the notices of the guild events (M32.7a) | `action.LINEUP_WRITE`, `action.RH_PUSH`, `activity.events`, `home.events`, `nav.groups`, `notice.events`, `page.events`, `page.schedule`, `profile.activity` |
+| `calendar_month` | Calendar, events, dates; the Events destination of the rail (id `groups`, owner, 2026-12-19); the page *Schedule* (M32.4); the notices of the guild events (M32.7a). The old page Events and its *Write to calendar* left with M32.7b | `activity.events`, `home.events`, `nav.groups`, `notice.events`, `page.schedule`, `profile.activity` |
 | `campaign` | Announcements, asking the whole guild, publishing; in *Find a guild* a guild that came from the realm catalogue, with the word *Catalogue* (M24.5); the button of the Info page that shows the news of the releases again (#753) (*Publish* a guild event, M32.5) | `action.EVTF_PUBLISH`, `action.RECRUIT_BUTTON`, `action.RN_SHOW`, `action.SHOP_ASK_GUILD`, `find.catalog`, `notice.news`, `page.news`, `profile.publish` |
 | `cancel` | Cancel a request (of the bank); withdraw an application, and the *Withdrawn* state (M22.2); take a key back (M30.4); take a note back from the guild's blacklist (M33.2) (cancel a guild event, with a reason, M32.5) (end a repeat of the guild events: its evenings with sign-ups are cancelled, M32.10) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL`, `action.EVT_CANCEL_EVENT`, `action.GBL_TAKE_BACK`, `action.KEY_TAKE_BACK`, `action.RPT_END` |
 | `celebration` | Community; roleplay among the guild's activities (#397) | `activity.roleplay`, `nav.community`, `page.settings:community` |
@@ -115,8 +115,8 @@ that it is in the atlas without use.
 | `edit_note` | Public note changed in the Timeline (#376) | `timeline.note` |
 | `emoji_events` | Season, competitive | `groupstyle.c`, `page.season` |
 | `error` | Error, high urgency | `tone.err`, `urgency.3` |
-| `event_available` | Sign up, I'll be there; *Coming* to a guild event (M32.4) | `action.EVENTS_SIGN_UP`, `action.RALLY_COMING`, `event.coming` |
-| `event_busy` | I won't be there, absence; a character that has not logged in for a while; *Not coming* and *Withdrawn* on a guild event (M32.4); *Excused* in the attendance (M32.8) | `action.EVENTS_DECLINE`, `action.RALLY_NOT_COMING`, `attendance.excused`, `card.absence`, `event.absent`, `reminder.idle` |
+| `event_available` | Sign up, I'll be there; *Coming* to a guild event (M32.4) | `action.RALLY_COMING`, `event.coming` |
+| `event_busy` | I won't be there, absence; a character that has not logged in for a while; *Not coming* and *Withdrawn* on a guild event (M32.4); *Excused* in the attendance (M32.8) | `action.RALLY_NOT_COMING`, `attendance.excused`, `card.absence`, `event.absent`, `reminder.idle` |
 | `event_repeat` | A repeat of the guild events: the page *Templates and repeats*, a new repeat, going on (M32.10) | `action.RPT_GO_ON`, `action.RPT_NEW_REPEAT`, `page.repeats` |
 | `expand_more` | Open, collapse (expanded); an open category of the menu of pages (#755) | — |
 | `explore` | Guild quests; the Questing content of the Builds | `activity.questing`, `buildctx.level`, `page.quests` |
@@ -138,7 +138,7 @@ that it is in the atlas without use.
 | `groups` | Guild; without a guild, the Guilds destination (the discovered guilds, Q173): since #529 the rail draws the Guild Finder illustration there (§5) and the glyph stays only as the place of the badge; a player of the guild's blacklist who is *In the guild now* (officers, M33.3) | `nav.guild`, `nav.guilds` |
 | `handyman` | Craft orders, ask for a craft (*Request craft*, #442), I can help | `action.BRD_HELP`, `action.CR_REQUEST`, `action.ORD_MAKE`, `action.ORD_PLACE`, `home.craft`, `notice.orders`, `page.orders` |
 | `heart_broken` | Like removed | — |
-| `help` | Help, maybe; *Tentative* on a guild event (M32.4) | `action.EVENTS_TENTATIVE`, `event.tentative` |
+| `help` | Help, maybe; *Tentative* on a guild event (M32.4) | `event.tentative` |
 | `history` | History, revisions, summary; the characters' *Diary* (M19.13) | `action.HANDBOOK_REVISIONS`, `notice.digest`, `page.diary`, `page.motd` |
 | `home` | Home; housing among the guild's activities (#397) | `activity.housing`, `nav.home` |
 | `hourglass_top` | Trials, waiting, loading (the group finder that asks the guild, #556); a newer version that is still to come (M30.4); the reserve of a guild event (M32.4) | `card.trial`, `event.reserve`, `notice.trials`, `page.officers:trials`, `state.missing` |
@@ -164,7 +164,7 @@ that it is in the atlas without use.
 | `money_bag` | Bank rank: bag of coins (BANK-28) | — |
 | `notifications` | Notices; the *To-do* reminders (M19.14) | `action.SET_TOAST_SAMPLE`, `notice.other`, `page.actions:notices`, `todo.reminders` |
 | `notifications_off` | Mute the notices | — |
-| `open_in_new` | Open elsewhere, Detach; the piece of news that opens the page it talks about (#753) | `action.EVENTS_OPEN_GAME`, `action.FDCP_OPEN`, `action.OPS_OPEN_GUILD`, `action.POP_OUT`, `action.REV_OPEN`, `action.RN_OPEN`, `action.TRK_OPEN` |
+| `open_in_new` | Open elsewhere, Detach; the piece of news that opens the page it talks about (#753) | `action.FDCP_OPEN`, `action.OPS_OPEN_GUILD`, `action.POP_OUT`, `action.REV_OPEN`, `action.RN_OPEN`, `action.TRK_OPEN` |
 | `paid` | Coins, currencies, FDCP points | `bankmode.money`, `card.fdcp`, `overtime.gold`, `progress.currencies` |
 | `palette` | Colours, theme | — |
 | `park` | Talent trees | `page.talents` |
@@ -173,7 +173,7 @@ that it is in the atlas without use.
 | `person_add` | Add a friend or a contact; a member added by hand to a line-up (M32.6) | — |
 | `person_cancel` | Decline a group request | — |
 | `person_check` | Invite, accept, fits me; *Invite the line-up* of a guild event (M32.12a) | `action.EVI_INVITE`, `action.GRP_ACCEPT`, `action.ORD_DO_ACCEPT`, `group.fits`, `questchip.suited` |
-| `person_off` | Remove or hide a person (mentors, line-up, characters), inactive; unblocks a candidate (M22.3) | `action.APPDESK_UNBLOCK`, `action.BL_REMOVE`, `action.LINEUP_REMOVE`, `action.MEN_REMOVE`, `action.MYCH_HIDE`, `page.officers:inactive` |
+| `person_off` | Remove or hide a person (mentors, line-up, characters), inactive; unblocks a candidate (M22.3) | `action.APPDESK_UNBLOCK`, `action.BL_REMOVE`, `action.MEN_REMOVE`, `action.MYCH_HIDE`, `page.officers:inactive` |
 | `person_search` | Search for a person: suggest, discover a player's guild (Discover) | `action.APP_ASK_NOW`, `action.DISC_ASK_TARGET`, `page.discover`, `repmode.new` |
 | `push_pin` | Pin to the top | — |
 | `quiz` | Quiz | `community.quiz`, `notice.quiz`, `page.quiz` |
@@ -214,7 +214,7 @@ that it is in the atlas without use.
 | `trending_up` | Levelling, progress; a level reached in the *Diary* and in the Timeline (#376) | `activity.leveling`, `diary.levelup`, `page.levelling`, `page.progress`, `timeline.levelup` |
 | `tune` | Options, adjustments; the guild's setup row in the Action Centre (#451) | `action.INA_TIERS`, `action.LVL_OPTIONS`, `home.setup`, `page.settings:settings` |
 | `upload` | Bring the old data over to the new sync engine: the officers' page *Bring over* of Settings (M31.1) | `page.settings:changeover` |
-| `upload_file` | Import | `action.BK_IMPORT`, `action.RH_BOX_IMPORT`, `action.RH_IMPORT_BUTTON`, `action.SET_BACKUP_IMPORT` |
+| `upload_file` | Import | `action.BK_IMPORT`, `action.RH_IMPORT_BUTTON`, `action.SET_BACKUP_IMPORT` |
 | `view_column` | Columns | — |
 | `view_kanban` | *Set the raid groups*: the players of the game's raid go into the groups of a line-up (M32.12a) | `action.EVI_ARRANGE` |
 | `visibility` | Show, preview; rare sightings, everywhere; the header of the bank log's last column, *Seen by* (#521: how many guildmates' addons saw an entry) | `action.HANDBOOK_PREVIEW`, `action.MYCH_SHOW`, `action.MYCH_SHOW_HIDDEN`, `action.OPS_REVIEW`, `community.rares`, `notice.rares`, `page.rares`, `rares.rare` |

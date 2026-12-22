@@ -94,15 +94,6 @@ local function declarations()
 	end
 	return A().Composition.FromAccord(out)
 end
--- an event's sign-ups (M10.6): the rows of RaidHelper:ExportRows
-local function signups()
-	local out = {}
-	for _, guid in ipairs({ BOB, ANN }) do
-		local member = A().Roster:ByGUID(guid)
-		out[#out + 1] = { guid = guid, name = member and member.name, class = "MAGE", role = "ranged", answer = "yes", discord = "late" }
-	end
-	return out
-end
 -- the attendance of the guild events (M32.8): the rows of AttendanceModel.Table and of an evening
 local function attendance()
 	local out = {}
@@ -120,7 +111,7 @@ local function evening()
 	out.subject = "Molten Core, 2026-01-01 20:30"
 	return out
 end
-local ITEMS = { roster = entries, inactive = rows, timeline = changes, season = declarations, event = signups, attendance = attendance, evening = evening }
+local ITEMS = { roster = entries, inactive = rows, timeline = changes, season = declarations, attendance = attendance, evening = evening }
 
 local function build(kind, format) return X().Build(kind, format, ITEMS[kind]()) end
 
@@ -291,7 +282,7 @@ describe("EXP-01: nothing secret", function()
 				texts = texts + 1
 			end
 		end
-		eq(texts, 14)   -- seven kinds, two formats
+		eq(texts, 12)   -- six kinds, two formats (the sign-ups of an event of the old page left with M32.7b)
 	end
 
 	it("no token, no GUID, no guild key, no officer note of either kind", function()

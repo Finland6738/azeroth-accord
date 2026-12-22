@@ -1,5 +1,5 @@
 -- ScheduleView: "Schedule", the first page of the destination Events: the guild's planned events (M32.4; SPEC-30 §9.1, §9.2, §9.7; Q298).
--- Lua 5.1. The page is there only while the switch `schedule` is on (off until M32.7) and the guild is on the new sync engine.
+-- Lua 5.1. The page is there only while the switch `schedule` is on (on since M32.7b) and the guild is on the new sync engine.
 --
 -- One table of official events and members' runs: type, event, where, when, organiser, signed up, you, state. Every column sorts. Filters: All,
 -- Official, Member runs; Upcoming, Past (the ten days that are kept); Only mine (answered or created by this account). The search finds a

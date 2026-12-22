@@ -205,7 +205,7 @@ HOME = [(None, [("inbox", "ACT_PAGE_INBOX", "checklist"), ("notices", "NOTICE_PA
 EVENTS = [(None, [("list", "GRP_PAGE_LIST", "group_eye"), ("quests", "VIEW_QUESTS", "explore"), ("rallies", "EVENTS_PAGE_RALLIES", "location_on"), ("availability", "VIEW_AVAILABILITY", "schedule")])]
 BUILDS = [(None, [("build", "VIEW_BK_BUILDS", "build"), ("talents", "VIEW_BK_TALENTS", "park"), ("gear", "VIEW_BK_GEAR", "apparel"), ("stats", "VIEW_BK_STATS", "analytics"),
                   ("guides", "VIEW_BK_GUIDES", "school")])]
-RAID = [(None, [("season", "VIEW_SEASON", "emoji_events"), ("events", "VIEW_EVENTS", "calendar_month"), ("raid", "VIEW_RAID", "dragon")])]
+RAID = [(None, [("season", "VIEW_SEASON", "emoji_events"), ("raid", "VIEW_RAID", "dragon")])]
 SETTINGS = [(None, [("settings", "SET_PAGE_GENERAL", "tune"), ("share", "SHARE_TAB", "share"), ("key", "SET_PAGE_KEY", "key"), ("officerkeys", "SET_PAGE_OFFICERKEYS", "key"),
                     ("changeover", "SET_PAGE_CHANGEOVER", "upload"), ("community", "SET_PAGE_COMMUNITY", "celebration"), ("info", "ABOUT_TAB", "info")])]
 NAV = {"home": ("NAV_HOME", HOME), "personal": ("NAV_PERSONAL", PERSONAL), "guild": ("NAV_GUILD", GUILD_PAGES), "groups": ("NAV_GROUPS", EVENTS), "professions": ("NAV_PROFESSIONS", PROFESSIONS),

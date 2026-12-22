@@ -821,8 +821,8 @@ for _, where in ipairs({ "top", "side" }) do describe("the rail and the pages (S
 	local MAP = {
 		home = { "actions:inbox", "actions:notices", "news", "motd" },
 		guild = { "roster", "reputation", "mentors", "addons", "profile" },   -- Public profile (M20.5, on since M20.6)
-		raid = { "season", "events", "raid" },
-		groups = { "groups:list", "quests", "rallies", "availability" },   -- the M18 finder is one page (M18.6)
+		raid = { "season", "raid" },
+		groups = { "schedule", "groups:list", "quests", "rallies", "availability" },   -- the M18 finder is one page (M18.6); Schedule since M32.7b
 		professions = { "professions", "orders", "shopping", "levelling" },
 		economy = { "bank", "market", "goals" },
 		community = { "handbook", "polls", "kudos", "legacy", "bingo", "quiz" },   -- the builds left it (M18.14)
@@ -889,9 +889,9 @@ for _, where in ipairs({ "top", "side" }) do describe("the rail and the pages (S
 	end)
 
 	it("an old remembered view (before M13.7) opens its page; one that cannot show falls back to the first", function()
-		T.boot(function(M) guild() AzerothAccordCharDB = { schemaVersion = 1, ui = { lastView = "events" } } end)
+		T.boot(function(M) guild() AzerothAccordCharDB = { schemaVersion = 1, ui = { lastView = "season" } } end)
 		Mock.Slash("/accord")
-		eq(Shell().selected, "events")
+		eq(Shell().selected, "season")
 		eq(Shell().content.dest, "raid")
 		T.boot(function(M) guild() AzerothAccordCharDB = { schemaVersion = 1, ui = { lastView = "officers:queue" } } end)
 		Mock.Slash("/accord")

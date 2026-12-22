@@ -1,5 +1,5 @@
 -- ScheduleLineupModel: what the line-up of a guild event says and does, without a frame (M32.6; SPEC-30 §4.3, §5; EVT-30, EVT-32 to EVT-39).
--- Lua 5.1, tested offline. Only while the switch `schedule` is on (off until M32.7).
+-- Lua 5.1, tested offline. Only while the switch `schedule` is on (on since M32.7b).
 --
 -- The DRAFT is the line-up while an organiser moves players: the text that the record will have (GuildEvents: "<group><role>[+]<character>"), kept
 -- on this computer in the guild's own table (GuildKey:Data().lineups[key] = { p = text, seen = the saved line-up it began from }). It is never sent,

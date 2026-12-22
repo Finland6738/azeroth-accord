@@ -1,90 +1,108 @@
 # Events
 
-> **From `v0.10.0`**: no earlier version has it. Nothing on this page has been checked in the real game. What follows describes how it should work.
+> **New in `v1.0.0`**, which needs the new sync engine ([[Two versions|Two-Versions]]): no earlier version has it. Nothing on this page has been checked in the real game yet. What follows describes how it should work. In the versions up to `v0.30.0` the guild's events were on the game calendar.
 
-The game calendar is the guild's shared ground for events. Accord **does not keep its own copy** of the calendar: it reads the guild's events from the game calendar and writes your answer **into the game calendar itself**. So the game, Finland Dragon Credit Points (FDCP) and the other addons all see the same answer, wherever you gave it.
+The guild's events live **inside Accord**: an officer or a member publishes an event, everybody with Accord sees it, signs up with a character and a role, and sees their place. Nothing is written into the game calendar, and nothing has to be read from it: the events, the sign-ups and the line-ups travel with the guild's other data.
 
-## The Events view
+Open them with the **Events** icon of the rail (the calendar): **Schedule** is its first page. `/accord schedule` opens it, and so does `/accord events`. On the old engine, before the whole guild has changed over, there are no guild events at all.
 
-Open it with its page or `/accord events`. The [**Rallies**](#pvp-and-world-rallies) are described on this page too; from `v0.13.0` they are a page of the **Events** icon of the rail (the one with the calendar; this page is under **Raid → Events**).
+## Two kinds of event
 
-- **Officer tools**: the officers' rows (a new event, Raid-Helper, the names to match, the line-up) open and close under this button; they are open at first and the choice is remembered for the character.
-- **The event picker**: the guild's events of the game calendar from 7 days ago to 14 days ahead, **whoever created them** (an officer, the game's own window, another addon). Choosing one reads everybody's answers from the calendar.
-- **Your answer**: choose your **role** and press **Sign up**, **Tentative** or **Decline**. Accord writes the answer into the game calendar and says when it is saved. An answer you give in the game's calendar window shows in Accord too.
-- **The answers**: who signed up, who is tentative and who declined, with the role each one chose in Accord, and the roles signed up so far (tank, healer, melee, ranged).
-- **Open game calendar** opens the game's own calendar window.
-- **Officers only**: under the answers, [who has not answered and who is absent](#who-is-missing-officers).
-- The **list of events** under the buttons is a table (when, event, where it comes from): click a title to sort it, click an event to choose it. The **Rallies** page ends with a table of **all rallies** (start, kind, meeting point, who called it, how many come, state), also sortable, where a click chooses one.
+| | Official event | Member run |
+|---|---|---|
+| Who makes it | officers, the Guild Master and the ranks the officers chose | every member (officers may set a rank from which) |
+| Who changes or cancels it | the same people | its maker; an officer may correct or cancel it |
+| Line-up | the same people | its maker |
+| How many | at most 60 not over yet | 3 for each player, not over yet |
+| In the list | a shield and *Official* | a group and *Member run* |
 
-## Who is missing (officers)
+## Schedule
 
-Officers see two more lists under the answers of the chosen event. Members do not.
+A table of the events, sortable by every column: type, event, where, when, organiser, signed up, your answer, state. The filters: *All, Official, Member runs*; *Upcoming, Past* (the past ten days); *Only mine* (what you answered or made); the search box finds a title, a place or an organiser. On top, **Your next event**: the first one you come to, or wait for on the reserve.
 
-- **No answer**: the season members who have not answered this event. An answer is anything given in the game calendar (signed up, tentative or declined), in Accord for an event kept only there, or a Raid-Helper sign-up matched to the member. Without a season roster, the list is who was invited in the game calendar and has not answered. With FDCP as the source, the season roster is FDCP's.
-- **Absent that day**: members whose declared absence covers the day of the event, with the date it ends (see the absence card in [[Settings]]). It covers the days from the one it was declared on to that date.
+- **List | Month**: *Month* shows the same events in a calendar of the month, weeks from Monday, one line for each event in its day, *+n more* when a day is full. The arrows move a month, *Today* comes back.
+- **Create event** is at the end of the filters' row. Officers also have the choice of the ranks that may make official events.
+- **Import from Raid-Helper** (officers): see [[Raid-Helper events|Raid-Helper]].
+- Every time is the **realm's time**, the same for the whole guild ([[Interface tour|Interface-Tour]]).
+- While the guild's data are still arriving after a login, the page says *Loading the guild's events*, not *Nothing planned*.
 
-A player with several characters counts once, under their main. The lists show once the event's answers are read. A Raid-Helper name that matched nobody cannot count: match it, or the member stays under **No answer**. Accord only reads the calendar for this and sends nothing to anybody.
+## The card of an event
 
-## Your role
+A click on a row opens its card. On the left what it is: title, activity, where, when, how long, when the sign-ups close, the places and the places for each role, from which level and rank, the description, and up to three pages of the [[guild handbook|Guild-Handbook]] (the raid and loot rules, written once there). On the right the sign-ups by role, with class colour and specialisation, then *Late*, *Tentative*, *Reserve* in its order, *Not coming* and *Does not count*, each line with the note or the reason in words.
 
-The game calendar has no place for a role, so Accord keeps it and shares it with the guild. It is chosen for you, and you can change it before you sign up:
+### Your answer
 
-- from your season declaration's **MS1** (see [[Season roster|Season-Roster]]);
-- from your **MS2**, when your MS1's role is already covered for the officers' target composition and your MS2's is not;
-- from your **class**, if you have no declaration: **you can sign up without one**.
+At the bottom, always in the same place: **You come with** (any character of your WoW account, logged in or not), **As** (the role), a **note**, the five answers and **Save**.
 
-The role you chose for an event stays chosen.
+| Answer | Means | Counts for a place |
+|---|---|---|
+| **Coming** | | yes |
+| **Late** | coming, the time in the note | yes |
+| **Tentative** | you do not know yet | no |
+| **Reserve** | only if needed: the organiser chooses | after all the others |
+| **Not coming** | | no |
 
-## When Accord waits
+- Character and role are **chosen for you**: your season declaration's MS1, the MS2 when the places of the first role are taken and those of the second are not, else your class's first specialisation. You can change both.
+- **The order of the sign-ups gives the places**: who signs up first has a place, then the reserve, in order. When somebody withdraws, the first on the reserve moves up.
+- A line under the answers says what *Save* will do when it is not plain: no place is free, so the reserve; the sign-ups are closed, so the end of the reserve; your level or rank is not reached, so the sign-up is saved and does not count.
+- **You can always say that you will not come**, also after the closing. Who had signed up and says *Not coming* shows as *Withdrawn*, with the time.
+- If the organiser moves the event, the card asks *The time changed: is it still good?*: your sign-up counts until you change it.
+- The note is read by the whole guild; the field says so.
 
-The game has **one open event at a time**, shared by its calendar window and every addon. Accord opens an event only for a moment, to read its answers or to give yours, and closes it right after. It waits, and says so, when:
+### For who may change the event
 
-- the game's calendar window is open (answer there, or close it and try again);
-- the calendar is busy with another action;
-- you are in combat or fighting a boss.
+Icons over the card: **Edit**, **Duplicate** (the same event a week later, without the sign-ups), **Close sign-ups** and **Open sign-ups again**, **Make the group** (a member run: opens the [[group finder|Groups]] with the activity filled in), **Cancel** (with a reason the people who signed up read) and **Delete** (only without sign-ups). Each icon says what it does, or why it is off; what cannot be taken back asks first. An event can move earlier, or at most 3 days later: for another week, duplicate it.
 
-If the game does not let an addon answer for you, Accord opens the game's calendar window instead: answer there.
+## Creating an event
+
+**Create event** opens the form in place of the list, with three cards:
+
+- **What**: title (up to 48 characters), type (official or member run, for who may make both), activity (raid, dungeon, PvP, quests, other), where (an instance of the game, or a text), handbook pages, description (up to 700 characters).
+- **When**: the day and the start in realm time (from 30 minutes to 60 days ahead), how long (30 minutes to 8 hours), when the sign-ups close (at the start, or 1 to 72 hours before).
+- **Who**: places (2 to 40, or no limit), places for each role (an official raid begins with the guild's target composition), from which level and rank, and what happens when it is full (*Reserve list* or *Close*).
+
+What you typed stays when the guild's data change or a save is refused; a refusal is written next to its field. Nothing is sent before **Publish**. A start in less than 30 minutes is refused: the form offers the group finder instead.
+
+## Line-up
+
+**Line-up**, on the card, opens the line-up page for who makes it, and for everybody once one is saved. Your own place is at the top of the card (*Your place: group 2*, *Reserve*).
+
+- Up to **8 groups of 5** and the reserve (for a member run also *Not taken*). On the left who is not placed, in the order of the sign-ups; for officers also *No answer* (the season members who did not answer an official event) and *Away that day*. On the right the roles that are short, and who could fill one with their MS2.
+- **Four ways to place somebody**: click the name, then the place; right-click for a menu; drag; or type the beginning of a name and a group number in the field and press Enter.
+- **Fill by role** places, in the order of the sign-ups, who said *Coming* or *Late*: each role up to its number first, tanks and healers spread over the groups, and moves nobody who is placed.
+- The page works **on your computer until Save line-up**: one save is one message to the guild. What is not saved stays after a `/reload`; *Undo* takes one step back.
+- At the foot, for who makes it: **Invite the line-up** (who is online, from a click, never in combat) and **Set the raid groups** (for the raid's leader or an assistant). Whether the game lets an addon do these has not been checked on WoW Forever: a refusal is said in words.
+- **With FDCP as the guild's source for the raid**, the line-up of an official raid is FDCP's, as before: Accord writes none, and shows FDCP's night where FDCP gives it. FDCP does not see the sign-ups of Accord: the card of an official raid says so to the officers and lists who was excused.
+
+## Notices and the Action Center
+
+All of them are worked out on your computer from the guild's data: nothing is sent for a notice. They follow the quiet hours and the silence during a boss, and each one has its own switch in *Settings → Notices*.
+
+- **New guild event**: an official event for everybody, a member run only when one of your characters fits its level and rank. Several at once are one line.
+- **Event changed**: the time moved, or it was cancelled (with the reason), if you had signed up.
+- **Your place**: you have a place now, your group in the line-up changed, or you are on the reserve.
+- **Starts soon**: 30 minutes before the start, if you have a place.
+- **Warned**: see below.
+
+In the [[Action Center|Action-Center]]: an official event of the next 7 days that you have not answered; for officers, an attendance to confirm; for who makes official events, a repeat that ends soon. A click opens the card, and never loses what you are writing: a form with something written asks first.
+
+## Templates and repeats
+
+The page **Templates and repeats** (for who makes official events) keeps forms to use again:
+
+- A **template** is an event without its day; a new event can start **From a template**, and the card of an official event has **Save as template**. At most 20 in the guild.
+- A **repeat** is an event every week or every two, from a first day to a last day (at most 26 weeks), shown 7 to 21 days ahead. Every computer works out the same evenings by itself, also over a change of summer time, so the next raid shows even if no officer logged in for a week. One evening can be changed or cancelled alone. Two weeks before the last day the Action Center asks whether to **go on**.
+
+## Attendance and warnings (officers)
+
+Officers have two pages under **Officers → Members**. Members never see them, and nothing of them reaches a member's computer.
+
+- **Attendance**: after an official event, *Read my raid* proposes who was present, late, stood in, excused or did not come; an officer confirms it, and may correct it later. A table for each player and two exports.
+- **Warnings**: an officer gives a warning with a reason, or takes it back. The number of warnings of a player, over all their characters, is on their member card and in a Roster column; the warned player reads it on their own card and gets a notice, never the reason.
 
 ## Raid-Helper events from Discord
 
-Officers can paste the export of a Raid-Helper event: it shows here with the calendar event of the same date and time, or on its own, and can be written into the game calendar after a confirmation. See [[Raid-Helper events|Raid-Helper]].
-
-## Raid and bench
-
-Officers and the Guild Master make the **line-up** of an event of the game calendar (or of one kept only in Accord) in the same view. Everybody who has Accord sees it when they choose the event: **your place** (in the raid, on the bench, or not placed), the raid and the bench with each role, and the raid's roles against the target composition (see [[Season roster|Season-Roster]]). From `v0.19.0` each person has their **item level** beside the name (`[iLvl 123]`) and the line-up says the raid's average, over the players whose item level is known ([[Personal|Personal]]).
-
-Officers also see:
-
-- **Signed up, not placed**: who signed up or is tentative in the game calendar, and the matched sign-ups of a [[Raid-Helper event|Raid-Helper]]. A *Declined* given in the game wins over Discord.
-- **MS2 for a short role**: when the raid is under the target in a role, the players whose declared MS2 is that role.
-- a row to **choose a player** and press **To raid**, **To bench** or **Remove**. Choose the line that says *as ... (MS2)* to place a player as their MS2. One player counts once, whichever character: placing another character replaces the first. Who changes their answer afterwards is marked *no longer signed up*.
-
-An event that is only on Discord has no line-up: put it into the game calendar first.
-
-### Fill the line-up in one click
-
-Under that row, **Fill line-up**, then **Confirm**, places in one go everybody who answered **yes** and is not placed yet. The first click only says how many go into the raid and onto the bench, and how many stay for you to place.
-
-- **First each role up to the target composition** (tanks, healers, melee, ranged; by name within a role), then the raid's places that are for no role, then the bench. Without a target composition the raid is filled up to the size of the event, or up to 40.
-- **Places already filled stay**: nobody is moved or taken out, and nobody is placed as MS2. Use the *MS2 for a short role* lines for that, one player at a time.
-- **Not placed**: players who are *tentative* (in the game, or on Discord without an answer in the game), and players without a known role while the raid still has places for the roles. The places of a role nobody can fill stay open.
-- A yes is the game's answer (or Accord's, for an event kept only in Accord); without one, a Raid-Helper sign-up that is signed up, late or bench.
-
-The whole line-up is sent to the guild **once**. If two officers change it at the same time, the last change wins. The game calendar is not touched.
-
-### Into the game calendar
-
-Placing a player writes **nothing** into the calendar. **Write to calendar** (next to *Fill line-up*), then **Confirm**, writes the raid as *confirmed* and the bench as *standby*, **only for the members who have not answered in the game** (for example those who signed up on Discord only): an answer a member gave in the game is **never changed**, so who signed up in the game stays *signed up*. The other limits are those of [[Raid-Helper events|Raid-Helper]]: one write at a time, at most 40 members per confirmation, stopping at the first error. Whether the game allows these writes has not been checked on WoW Forever.
-
-**Export** gives the line-up back to Discord with the event's sign-ups.
-
-### With FDCP as the source
-
-When the officers chose **FDCP** for the season roster and the line-up, Accord has no line-up of its own and nobody can write one in Accord. The view says so and, where your FDCP gives the open raid night (officers' clients), shows its raid and bench, read-only. Line-ups made in Accord before are hidden, not deleted.
-
-## Without the game calendar
-
-Only when your client has **no usable calendar** (the game gives no event list within a minute), officers and the Guild Master can create an event in Accord: a title, the date and time (`YYYY-MM-DD HH:MM`) and the raid size. Members answer it in Accord. These events are always marked **Not in the game calendar**, also for members whose game has a calendar, and the game, FDCP and the other addons do not see them. When FDCP is the guild's source, the event says that **answers given there do not count for FDCP**, which reads sign-ups from the game calendar only.
+Officers paste the export of a Raid-Helper event: it makes an **official event** of Accord, and the sign-ups of Discord show as *From Discord* until each player answers in Accord. See [[Raid-Helper events|Raid-Helper]].
 
 ## PvP and world rallies
 
@@ -104,9 +122,12 @@ A **rally** is a quick call to the guild: "PvP at the crossroads in 15 minutes".
 
 ## What is shared
 
-- Your answer to a calendar event is **in the game calendar**, as if you had answered in the game.
-- Your **role** for an event, and your answers to events kept only in Accord, reach the whole guild like the other guild data, and are listed in *What I share*. They are removed 2 days after the event.
-- A **line-up** (who is in the raid and who is on the bench) is written by officers, reaches the guild and is removed 2 days after the event. It is a plan, not a record of who came.
+- An **event**, your **sign-ups** and a saved **line-up** reach the whole guild with the other guild data, and are listed in *What I share*. An event and its records go 10 days after its day. A sign-up is sent only because you pressed *Save*.
+- **Attendance** and **warnings** with their reasons stay on the officers' computers. A warning gives every member's computer a mark that names the character, never the reason or the event; the saved file of a member keeps which officer signed it and when.
 - A **rally** and your answers to rallies reach the whole guild, are listed in *What I share* and are removed 10 minutes after the rally ends. They hold no position.
-- Accord never answers for somebody else, and it records **no attendance**: nothing says who was at a raid.
-- During a boss fight Accord sends nothing but its short urgent messages, as FDCP does. If you leave the instance during the fight, sending starts again at the loading screen; `/accord debug` says while the boss silence holds.
+- Nothing of the events goes into your personal backup. `/accord debug` holds counts only.
+- During a boss fight Accord sends nothing but its short urgent messages, as FDCP does.
+
+## Before this version
+
+Up to `v0.30.0` this page described the **game calendar**: Accord read the guild's events from it and wrote your answer into it, kept the role and the line-up in a set of its own, and wrote Raid-Helper imports into the calendar. That page is gone, with its data: nothing is brought over, and what it held ended by itself two days after each event.

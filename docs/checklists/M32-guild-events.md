@@ -1,6 +1,6 @@
 # M32: guild events, what to try in the game
 
-Behind the switch `schedule`, which is off in every version until M32.7. Nothing here can be tried before the guild is on the new sync engine (M31.4). Each step of [M32](../roadmap/M32-guild-events.md) adds its part. Switch the page on for the session as in part 1.
+Behind the switch `schedule`, off in every version until M32.7b and on from the version that carries it (merged after the change-over M31.4 and `v1.0.0`). Nothing here can be tried before the guild is on the new sync engine (M31.4). Each step of [M32](../roadmap/M32-guild-events.md) adds its part. Parts 1 to 9 switch the page on for the session as in part 1; with a build of M32.7b it is on already. Parts 10 and 11 are the release: [SPEC-30 §14](../specs/SPEC-30-guild-events.md#14-acceptance).
 
 ## 1. The page *Schedule* and the card (M32.4)
 
@@ -113,7 +113,7 @@ Same switch as in part 1, on a guild that is on the new engine, with two account
 | 14 | Write in *Create event* and click a notice | a question *Open ...?*; *Keep writing* changes nothing; *Open* leaves the form |
 | 15 | Move names in a line-up, do not save, click a notice of another event | the card opens; *Line-up* shows the unsaved changes again |
 | 16 | `/accord events`, the old link of a rally's notice, *What I share* | *Schedule*; no dead link; the new row, not *Event roles and answers* |
-| 17 | Without the switch (the owner's guild until the release) | the page *Events* of Raid, its row in the Action Center and `/accord events` work as before |
+| 17 | Without the switch (the owner's guild until the release) | the page *Events* of Raid, its row in the Action Center and `/accord events` work as before. **With a build of M32.7b** the old page is gone: see part 10, row 12 |
 
 **At the end**: cancel what is left, as in part 1.
 
@@ -225,3 +225,43 @@ Same switch as in part 1, as an officer with a group of friends who are guild me
 | 10 | A full group in the way (five who are not in the line-up in its group 1): the button | the players of the line-up come in by a swap with the ones in the way; **the order of the list does not change the result** (look at the raid list after) |
 | 11 | A player of the line-up who is not in the raid; you as an assistant; you as a plain member | *Not in the raid: <name>.*; an assistant moves; a member: *Only the leader or an assistant can move players.* |
 | 12 | `/accord debug`, the APIs of the group | `group.ConvertToRaid`, `group.SetRaidSubgroup`, `group.SwapRaidSubgroup` and `group.UnitIsGroupAssistant`: *available* or *missing*; a blocked call is counted in the last refusal |
+
+## 10. The release, an evening with two accounts (M32.7b)
+
+A build of M32.7b (the switch is on by itself), on a guild that is on the new engine, two accounts: **A** an officer, **B** a member, each with an alt. Two computers, or one after the other where it says *later*. `/accord debug` open on both for rows 9 and 10. **They are real events**: cancel them at the end. The numbers are the points of [SPEC-30 §14](../specs/SPEC-30-guild-events.md#14-acceptance).
+
+| | Do | Look at |
+|---|---|---|
+| 1 | §14.1. A publishes an official event; B is online. Then B logs out, A publishes a second one, B logs in | B sees the first within 30 seconds, the second within a minute of the login; the notices of part 4 |
+| 2 | §14.2. B signs up with the alt that is not logged in, changes *Coming* into *Late*, withdraws, signs up again | one line on the card, at the end of the order; the same on A's screen |
+| 3 | §14.3. An event with one place left: A (as a player) and B take it at the same time | one has the place, the other is *Reserve 1*, the same on both screens |
+| 4 | §14.4. B looks for a way to create an official event, to change A's run, to open *Attendance* and *Warnings* | none: no button, no page, no command |
+| 5 | §14.5. A and a second officer (or A on two computers, one after the other offline) change the same event | both texts in *To review* |
+| 6 | §14.6. A cancels an event while B is logged out; B logs in | still cancelled, with the reason; a notice |
+| 7 | B, *Templates and repeats* and the officers' pages | not there for a member |
+| 8 | A, *Import from Raid-Helper* with a real export (part 8) | the form of a new official event; *From Discord* on the card |
+| 9 | §14.9. An event with as many sign-ups as the two accounts can make, the line-up page open, *Fill by role* | no slow frame (`/accord debug Performance`); the traffic of [SPEC-30 §6.4](../specs/SPEC-30-guild-events.md) in `/accord debug` |
+| 10 | §14.10. B with the version before M32 (or before M32.7b), A with this one | B gets the roster, the bank and the rest; nothing of the events; no Lua error on either |
+| 11 | `/accord events`, `/accord schedule`, `/accord help` | both open *Schedule*; the help has `/accord schedule` and no line for `/accord events` |
+| 12 | The *Raid* destination (if its tab is shown), the side menu, the search box: *Events* | no page *Events* there; the search finds *Schedule*; an old link (the last page remembered) opens *Schedule* |
+| 13 | *What I share* on B | a row for the guild events with the own sign-ups; no row *Event roles and answers* |
+| 14 | The Action Center on B with an official event of the next days not answered | a row *Answer: ...*; no row *Answer in the game calendar* |
+| 15 | The notice of a new rally (Groups, Rallies) | its click opens the page *Rallies* |
+| 16 | The game's own calendar | Accord wrote nothing there and asks nothing of it |
+
+**At the end**: cancel what is left, as in part 1.
+
+## 11. The release, a week with the guild (M32.7b)
+
+After part 10, with the guild on a build of M32.7b. Officers note what they see; members tell them.
+
+| | Do | Look at |
+|---|---|---|
+| 1 | The week's raids are made in *Schedule* (or as a repeat, part 7), not in the game calendar | every member who logs in sees them; nobody asks where the old page went (or the wiki page [Events](../wiki/Events.md) answers it) |
+| 2 | Members sign up from the notice and the card, with alts and roles | the places are the same on every screen; the reserve moves up when somebody withdraws |
+| 3 | The organiser saves a line-up, invites it and sets the groups (part 9) | everybody sees their place; the notices *Your place* |
+| 4 | §14.7. After each raid an officer confirms the attendance, and corrects it the day after | the numbers in the table for each player; nothing of it on a member's computer |
+| 5 | §14.8. One warning given and taken back | 1 on the member card of every character of that player, then 0; no member finds a reason |
+| 6 | With FDCP as the source of the raid | FDCP's line-up and credits as before; the card tells the officers that FDCP does not see the sign-ups |
+| 7 | At the end of the week, `/accord debug` of an officer and of a member | no error; the traffic of the events inside SPEC-30 §6.4; no slow frame reported |
+| 8 | Anything that was easier on the old page | written down for the owner: an issue each |

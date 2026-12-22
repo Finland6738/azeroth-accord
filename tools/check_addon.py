@@ -287,9 +287,9 @@ def locale_keys(name):
         return set(re.findall(r'^L\["([^"]+)"\]\s*=', f.read(), re.M))
 
 
-# Keys kept although nothing reads them, on purpose. RH_CALENDAR_DESCRIPTION: the calendar event has the same English text
-# for the whole guild (SPEC-27 LANG-80); the key stays for the translators (Data/RaidHelper.lua).
-KEPT_UNREAD = {"RH_CALENDAR_DESCRIPTION"}
+# Keys kept although nothing reads them, on purpose. None since M32.7b (RH_CALENDAR_DESCRIPTION left with the writes into
+# the game calendar).
+KEPT_UNREAD = set()
 
 
 def unused_keys(keys, sources):

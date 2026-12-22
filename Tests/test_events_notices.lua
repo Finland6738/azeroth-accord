@@ -1,8 +1,8 @@
 -- The notices of the guild's events and the rows of the Action Center (M32.7, first part; SPEC-30 §9.5, §12; Data/GuildEventNotices.lua): events.new, .changed,
 -- .place and .soon, each its own kind with its switch; worked out on this computer, no message sent; the quiet hours, a fight and a boss; one line for
 -- several, nothing about what is over, cancelled before it was known or the player's own doing; the same thing once, after a /reload and with another
--- character of the account; no promise of a place in a raid that FDCP chooses; the rows; a click that never loses what is being written; the old page
--- and everything of it off with the switch on, and untouched with it off.
+-- character of the account; no promise of a place in a raid that FDCP chooses; the rows; a click that never loses what is being written; the switch on
+-- by default, and the old page Events, the calendar and `raidev` gone from the source (M32.7b).
 local function A() return AzerothAccord end
 local function GE() return AzerothAccord.GuildEvents end
 local function S() return AzerothAccord.Store end
@@ -105,39 +105,34 @@ end
 local function fireNow() N():Ask(0) Mock.Advance(Notify().NOTICE_WAIT + 2) end
 
 ---------------------------------------------------------------------------------------------------------------------
-describe("with the switch off nothing is new, and the old page is as it was (SPEC-30 §12)", function()
+describe("with the switch off nothing of the events is there (SPEC-30 §12)", function()
 	before_boot(setup{ features = { season = true, raid = true, schedule = false } })
 
-	it("no look, no notice, no row; the old page, its command, its provider, the calendar and raidev work", function()
-		falsy(N().Enabled())
+	it("no look, no notice, no row, no page; the old page, the calendar and raidev are gone from the source", function()
+		falsy(N().Enabled()) falsy(GE().Enabled())
 		N():Ask(0) Mock.Advance(10)
 		eq(#mine(), 0) eq(N().Remembered(), 0)
 		local ids = {}
 		for _, p in ipairs(A().Actions:Providers()) do ids[p.id] = true end
-		isNil(ids.schedule) truthy(ids.events)
-		truthy(A().Calendar.Enabled()) truthy(A().RaidHelper.Enabled()) truthy(S().IsActive("raidev")) falsy(GE().Replaces())
-		falsy(S().IsActive("events"))
-		eq(Shell():Resolve("events"), "events")
-		Mock.Slash("/accord events")
-		eq(Shell().selected, "events")
-		Mock.ClearOutput()
-		Mock.Slash("/accord help events")
-		contains(text(), "/accord events - open the Events view")
+		isNil(ids.schedule) isNil(ids.events)
+		falsy(S().IsActive("events")) falsy(S().IsActive("raidev")) isNil(S().SETS.raidev)
+		isNil(A().EventsView) isNil(Shell().views.events)
 		local rows = {}
 		for _, r in ipairs(A().ShareModel.Describe()) do rows[r.id] = true end
-		truthy(rows.raidev) isNil(rows.events)
+		isNil(rows.raidev) isNil(rows.events)
 		local info = Notify():Module("events")
 		notNil(info, "the module is registered, and only its switch decides") eq(info.feature, "schedule")
 	end)
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
-describe("with the switch on the old page and its parts are off, nothing is a dead link or an empty box", function()
+describe("with the switch on the old page is gone, and nothing is a dead link or an empty box", function()
 	before_boot(setup())
 
-	it("the page, its tab, the menu entry, the command and the old links go to Schedule", function()
-		truthy(N().Enabled()) truthy(GE().Replaces())
-		falsy(Shell().views.events.visible())
+	it("the switch is on by default, and the command and the old links of Events go to Schedule", function()
+		truthy(A().Features.On("schedule"), "on by default since M32.7b")
+		truthy(N().Enabled()) truthy(GE().Enabled())
+		isNil(Shell().views.events) isNil(A().EventsView)
 		for _, p in ipairs(Shell():PageList("raid")) do ne(p.key, "events") end
 		eq(Shell():Resolve("events"), "schedule")
 		Mock.Slash("/accord events")
@@ -152,11 +147,12 @@ describe("with the switch on the old page and its parts are off, nothing is a de
 		falsy(text():find("/accord events -", 1, true)) contains(text(), "/accord schedule -")
 	end)
 
-	it("the calendar is not read, the Raid-Helper paste and raidev are off, the times stay", function()
-		falsy(A().Calendar.Enabled()) falsy(A().RaidHelper.Enabled()) falsy(S().IsActive("raidev")) truthy(S().IsActive("events"))
-		falsy(A().Calendar:Start(), "no call to the game's calendar")
+	it("the calendar code and raidev are gone, the times stay", function()
+		isNil(A().Calendar.Enabled) isNil(A().Calendar.Start) isNil(A().Calendar.SET)
+		isNil(S().SETS.raidev) falsy(S().IsActive("raidev")) truthy(S().IsActive("events"))
 		truthy(A().Calendar.RealmNow() > 0) truthy(A().Calendar.Stamp(2026, 12, 24, 20, 30) > 0)
-		eq(#A().RaidHelper:ActionRows(), 0)
+		isNil(A().RaidHelper.ActionRows) isNil(A().RaidHelper.Import) isNil(A().RaidHelper.Write)
+		truthy(A().RaidHelper.AccountKey(ME), "the account of a character stays, for the pages of the events")
 	end)
 
 	it("the Action Center has the rows of Schedule and not the calendar's; Share data has the new row and not raidev", function()
@@ -167,7 +163,7 @@ describe("with the switch on the old page and its parts are off, nothing is a de
 		for _, r in ipairs(A().ShareModel.Describe()) do rows[r.id] = r end
 		isNil(rows.raidev) notNil(rows.events)
 		eq(rows.events.lines[1], "Nothing sent yet.")
-		local key = come("m", ME == "x" and OFF or OFF, 2)
+		local key = come("m", OFF, 2)
 		truthy(GE():Create("m", { n = "My run", c = "other", w = "Bay", l = 60, s = evening(2) }))
 		sign(ME, key, 30, { a = "c" })
 		A().Bus:Emit("SETTINGS_CHANGED", "x")

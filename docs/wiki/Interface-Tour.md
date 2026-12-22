@@ -45,7 +45,7 @@ The panel has **two levels of navigation**, the same in the guild window and in 
 | Construction | **Professions** | [Recipes](Professions-and-Recipes), Orders, Shopping list (these two from `v0.13.0`), Levelling (from `v0.17.0`) |
 | Bank building | **Economy** | [Bank](Guild-Bank), Market, Goals (the last two from `v0.13.0`) |
 | Wrench | **Builds** | [Builds, Talent trees, Equipment, Stats, Guides](Guild-Builds) (from `v0.18.1`; until then *Builds* was a page of Community) |
-| Dragon head | **Raid** | [Season](Season-Roster), [Events](Events), [Raid](Raid-and-Loot-Addons) |
+| Dragon head | **Raid** | [Season](Season-Roster), [Raid](Raid-and-Loot-Addons); the page Events of the game calendar was there up to `v0.30.0`; from `v1.0.0` the guild [Events](Events) take its place in **Schedule** |
 | Celebration | **Community** | *Guild life*: [Handbook](Guild-Handbook), [Polls](Polls), [Kudos](Kudos), [Legacy](Guild-Legacy), [Sightings](Rare-Sightings); *Games*: [Bingo](Bingo-and-Bounties), [Quiz](Quiz-and-Secret-Santa), [Secret Santa](Quiz-and-Secret-Santa) (Polls and Kudos from `v0.14.0`; Legacy to Sightings from `v0.15.0`) |
 | Shield | **Officers** (officers only) | *Open work*: Queue; *Members*: Inactive, Timeline ([Guild Roster](Guild-Roster)), [Security](Guild-Security) (from `v0.21.0`), [Account links](Guild-Security#account-links-to-check) (from `v0.31.0`); *Recruitment*: [Applications](Guild-Applications) (from `v0.22.0`), Trials ([Guild Roster](Guild-Roster)), [Public profile](Guild-Discovery) (from `v0.20.0`) |
 | Gear, at the bottom | **Settings** | [General](Settings), What I share, Community (from `v0.15.0`, in a guild), [Info](About) |

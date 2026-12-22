@@ -1,6 +1,6 @@
 -- GuildEventNotices: what the guild's events tell by themselves (M32.7; SPEC-30 §9.5, §9.7, §12; ADR 0049). Lua 5.1.
--- Only while the switch `schedule` is on (off until the release) and the guild is on the new sync engine (GuildEvents.Enabled). With it off
--- nothing here listens, reads, posts or shows a row, and the old page Events is as it was.
+-- Only while the switch `schedule` is on (since M32.7b) and the guild is on the new sync engine (GuildEvents.Enabled). With it off
+-- nothing here listens, reads, posts or shows a row.
 --
 -- Four kinds of the notice module "events" (Data/Notify.lua), each with its switch in Settings, Notices. All of them are worked out on this
 -- computer from the records: NO message is sent for a notice, and what the engine sends does not change.

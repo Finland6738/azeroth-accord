@@ -35,7 +35,6 @@ The end dates come from what the modules do today. **Where a set has no end toda
 | `addons` | `page` | the character's account | own | 60 days | stays until its end | 6144 | 63 / 63 / 4063 |
 | `addonpins` | `page` | officers | review | none | endorsement | 3072 |  |
 | `season` | `page` | officers the season, each member the own entry | review for `S:`, own for `E:` | 730 days after the last change; the view shows the current and three before | entry: stays until its end; season: endorsement | 512 |  |
-| `raidev` | `now` | officers the events, each member the own answer and role | review for events, own for answers | 2 days after the event | answer: stays until its end; event: endorsement | 12288 |  |
 | `avail` | `page` | the character's account | own | 30 days | stays until its end | 256 | 57 / 57 / 137 |
 | `rally` | none (Ephemeral) | the caller, each member the own answer | – | the rally's own | dropped | 384 |  |
 | `handbook` | `page` | officers and the ranks they chose | review | none | endorsement | 6144 | 7 / 1 / 206 |
@@ -72,6 +71,8 @@ The end dates come from what the modules do today. **Where a set has no end toda
 | `cdown` | `page` | the character's account, only a crafter who chose it (#522) | own | 14 days | goes at the leaving | 512 |  |
 
 In all 908 records, about 0.6 MB of text, no deletion mark. The lists of the engine would weigh about 27 KB.
+
+**`raidev` left with M32.7b** ([SPEC-30 §12](SPEC-30-guild-events.md#12-switch-versions-what-becomes-of-the-old)): the old events and sign-ups of the game calendar are out of `Net/Store.lua`, so the set has no row here. Its line in `Engine/Sets.lua` stays (code 18, `now`, 12288, review for `F:`, `H:`, `C:`, own for the rest), so that its number is never given to another set.
 
 Besides these, the engine has three internal sets, on the `now` shelf unless said otherwise: `_bind` (keys confirmed; none; goes with the key), `_revoke` (keys revoked; none) and `_endorse` (good changes of former officers, on the shelf of what they endorse; until the endorsed revision ends). And one statement, `_left` (a character left the guild, with the day; written by an officer's client; 400 days).
 

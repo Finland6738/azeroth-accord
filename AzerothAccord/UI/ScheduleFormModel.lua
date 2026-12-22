@@ -1,5 +1,5 @@
 -- ScheduleFormModel: what the form of a guild event and the actions of its card say and do, without a frame (M32.5; SPEC-30 §3.1, §3.3, §8, §9.4,
--- §9.8; EVT-17 to EVT-19, EVT-52). Lua 5.1, tested offline. Only while the switch `schedule` is on (off until M32.7).
+-- §9.8; EVT-17 to EVT-19, EVT-52). Lua 5.1, tested offline. Only while the switch `schedule` is on (on since M32.7b).
 --
 -- A DRAFT is what the player is writing: every field as it was typed (texts), so that nothing is lost when the guild's data change or a save is
 -- refused. The rules are Data/GuildEvents.lua's alone (GE.WrongField, GE:Create, GE:Change): this file turns the draft into the form of a

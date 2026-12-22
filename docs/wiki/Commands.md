@@ -27,7 +27,8 @@ Type them in the chat box. `/acc` works everywhere `/accord` does.
 | `/accord season` | Opens the **Season** view: the season roster and your declaration (see [Season roster](Season-Roster)) *(M10.3, from `v0.10.0`)* |
 | `/accord recruit` | Opens the **recruitment text** to copy and post yourself, officers only (see [Season roster](Season-Roster)) *(M12.2, from `v0.12.0`)* |
 | `/accord welcome` | Opens the **welcome checklist** for new members (see [Action Center](Action-Center)) *(M12.4, from `v0.12.0`)* |
-| `/accord events` | Opens the **Events** view: the guild's events and your sign-up on the game calendar (see [Events](Events)) *(M10.5, from `v0.10.0`)* |
+| `/accord events` | Opens **Schedule**, like `/accord schedule`, from `v1.0.0` (see [Events](Events)); up to `v0.30.0` it opened the Events view of the game calendar *(M10.5, from `v0.10.0`; M32.7b)* |
+| `/accord schedule` | Opens **Schedule**, the guild events: the list or the month, the card of an event and the form (see [Events](Events)) *(M32.4; shown from `v1.0.0`, on the new sync engine)* |
 | `/accord availability` | Opens the **Availability** view: when the guild usually plays (see [Availability](Availability)) *(M10.8, from `v0.10.0`)* |
 | `/accord raid` | Opens the **Raid** view: the guild's sources and what FDCP publishes (see [Raid and loot addons](Raid-and-Loot-Addons)) *(M11.7, from `v0.11.0`)* |
 | `/accord handbook [page]` | Opens the **guild handbook**, on that page or on the last one read (see [Guild handbook](Guild-Handbook)) *(M11.3, from `v0.11.0`)* |

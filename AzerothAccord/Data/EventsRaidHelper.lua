@@ -1,5 +1,5 @@
 -- EventsRaidHelper: the paste of a Raid-Helper export makes an official guild event (M32.11; SPEC-30 §10.2, Q294). Lua 5.1. Only with the switch
--- `schedule` on and on the new engine (GuildEvents.Enabled), and only for who may make official events. Off in every version until M32.7b.
+-- `schedule` on and on the new engine (GuildEvents.Enabled), and only for who may make official events. On since M32.7b.
 --
 -- The reader (Data/RaidHelperText.lua) and the matching (Data/RaidHelper.lua: the Discord name of the contacts, a character's name, a hand match,
 -- the character of the account) are the old ones, as they are. What changes is the end: no write into the game calendar, no record of `raidev`.

@@ -123,9 +123,10 @@
 --          shown nor sent. Off until M33.4.
 --   schedule  the M32 guild events (docs/roadmap/M32-guild-events.md, SPEC-30, ADR 0049): events, sign-ups and line-ups inside Accord
 --          (M32.2: the data set `events`, Data/GuildEvents.lua; M32.4: the page Schedule and `/accord schedule`) and the steps that follow. It needs `season` (Features.REQUIRES) and the
---          new sync engine (Store:OnEngine). Off: the events are those of the game calendar (SPEC-14), and `events` is neither written,
---          accepted nor sent. M32.7a (the notices, the Action Center rows) and everything that gives way to the new page when it is on: `GuildEvents.Replaces()`. Off until M32.7b.
---          M32.8: the officers' attendance (the set `eventlog`, Data/GuildEventLog.lua, the page Attendance of the officers).
+--          new sync engine (Store:OnEngine): on the old engine there are no guild events at all. Off: nothing of them is shown, and `events`
+--          and `eventlog` are neither written, accepted nor sent. M32.7a: the notices, the Action Center rows. M32.8: the officers' attendance
+--          (the set `eventlog`, Data/GuildEventLog.lua, the page Attendance of the officers). On since M32.7b, which took the old page Events, the
+--          reading of the game calendar and the set `raidev` out of the source (SPEC-30 §12).
 --   securityv2 the format 2 of the guild security data and the integration score v2 (docs/roadmap/M21-guild-security.md
 --          M21.7 onward, issue #829, SPEC-26 §3.9, §4.2, §4.5, ADR 0053): the check-in day states, the observed days, the prime
 --          band minutes, the login buckets, the realm offset, the version field and the hard 1024 B limit (M21.7,
@@ -142,7 +143,7 @@ ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
 	bulletin = true, auctions = true, community = true, quests = true, professions = true,
 	groupfinder = true, buildkit = true, personal = true, discovery = true, security = true, applications = true, catalog = true,
-	guildblacklist = false, schedule = false, securityv2 = false, memberRecipes = false }
+	guildblacklist = false, schedule = true, securityv2 = false, memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 

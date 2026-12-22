@@ -333,39 +333,6 @@ end
 Model.Add("season", { set = "season", feature = "season", build = builders.season, title = "SHARE_SEASON",
 	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_SEASON" })
 
--- the own roles and answers for events (M10.5, SPEC-14 §5.5) and, of an officer, the Raid-Helper events imported (M10.6,
--- §6.4) and the line-ups written (M10.7, §7.2); the answer to a calendar event is in the game calendar
-builders.raidev = function(guid)
-	local lines, recs = {}, {}
-	for _, rec in ipairs(own("raidev", guid)) do
-		local C = ns.Calendar
-		local kind = C and C.KindOf(rec)
-		if kind == "R" or kind == "A" then
-			recs[#recs + 1] = rec
-			local key = C.SplitCharId(rec.id)
-			local e = C:Event(key)
-			local f = not e and C.LocalIdOf(key) and ns.Store:Get(C.SET, C.LocalIdOf(key))
-			local title = (e and e.title) or (f and f.title) or (ns.Dates.StampNoted(ns.Dates.Stamp(rec.at), rec.at)) or "?"
-			local what = ns.Assets.RoleLabel(rec.role, L["SEASON_ROLE_" .. tostring(rec.role):upper()] or tostring(rec.role))
-			if kind == "A" and ns.EventsView then what = ns.EventsView.AnswerText(rec.answer) .. ", " .. what end
-			lines[#lines + 1] = L["SHARE_EVENTS_LINE"]:format(title, what)
-		elseif kind == "H" and type(rec.s) == "table" then
-			recs[#recs + 1] = rec
-			lines[#lines + 1] = L["SHARE_EVENTS_LINE"]:format(rec.title or "?", L["SHARE_RH_LINE"]:format(#rec.s))
-		elseif kind == "C" and type(rec.raid) == "table" and type(rec.bench) == "table" then
-			recs[#recs + 1] = rec
-			local e = C:Event(rec.id:sub(3))
-			local title = (e and e.title) or (ns.Dates.StampNoted(ns.Dates.Stamp(rec.at), rec.at)) or "?"
-			lines[#lines + 1] = L["SHARE_EVENTS_LINE"]:format(title, L["SHARE_LINEUP_LINE"]:format(#rec.raid, #rec.bench))
-		end
-	end
-	if #recs == 0 then lines[1] = L["SHARE_NOTHING_YET"] end
-	return lines, recs
-end
-Model.Add("raidev", { set = "raidev", feature = "season", build = builders.raidev, title = "SHARE_EVENTS",
-	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_EVENTS",
-	visible = function() return not (ns.GuildEvents ~= nil and ns.GuildEvents.Replaces()) end })   -- retired while the events of Accord are on (M32.7)
-
 -- the own events, sign-ups and line-ups of the guild's events (M32.7, SPEC-30 §11): what the sync sent of this character, as it is in the records
 builders.events = function(guid)
 	local lines, recs = {}, {}

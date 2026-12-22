@@ -106,7 +106,7 @@ Shell.VIEW_DEST = {
 	actions = "home", news = "home", motd = "home",
 	roster = "guild", reputation = "guild", mentors = "guild", addons = "guild", gblacklist = "guild", profile = "guild",
 	discover = "guilds", discovered = "guilds", applications = "guilds",
-	season = "raid", events = "raid", raid = "raid",
+	season = "raid", raid = "raid",
 	schedule = "groups", repeats = "groups", groups = "groups", quests = "groups", rallies = "groups", availability = "groups",
 	professions = "professions", orders = "professions", shopping = "professions", levelling = "professions",
 	bank = "economy", market = "economy", goals = "economy",
@@ -175,7 +175,7 @@ Shell.PAGE_HELP = {
 	["actions:inbox"] = "PAGEHELP_ACTIONS", ["actions:notices"] = "PAGEHELP_NOTICES", news = "PAGEHELP_NEWS",
 	motd = "PAGEHELP_MOTD", roster = "PAGEHELP_ROSTER", reputation = "PAGEHELP_REPUTATION",
 	mentors = "PAGEHELP_MENTORS", addons = "PAGEHELP_ADDONS", season = "PAGEHELP_SEASON",
-	events = "PAGEHELP_EVENTS", raid = "PAGEHELP_RAID", availability = "PAGEHELP_AVAILABILITY",
+	raid = "PAGEHELP_RAID", availability = "PAGEHELP_AVAILABILITY",
 	["groups:list"] = "PAGEHELP_GROUPS_LIST", ["groups:form"] = "PAGEHELP_GROUPS_FORM",
 	["groups:mine"] = "PAGEHELP_GROUPS_MINE", schedule = "PAGEHELP_SCHEDULE", repeats = "PAGEHELP_REPEATS", quests = "PAGEHELP_QUESTS", rallies = "PAGEHELP_RALLIES",
 	professions = "PAGEHELP_PROFESSIONS", orders = "PAGEHELP_ORDERS", shopping = "PAGEHELP_SHOPPING",
@@ -199,7 +199,7 @@ Shell.PAGE_HELP = {
 Shell.PAGE_ICONS = {
 	["actions:inbox"] = "checklist", ["actions:notices"] = "notifications", news = "campaign", motd = "history",
 	roster = "list", reputation = "favorite", mentors = "school", addons = "extension", gblacklist = "block",
-	season = "emoji_events", events = "calendar_month", raid = "dragon", availability = "schedule",
+	season = "emoji_events", raid = "dragon", availability = "schedule",
 	["groups:list"] = "group_eye", ["groups:form"] = "group_add", ["groups:mine"] = "group", quests = "explore",
 	rallies = "location_on", schedule = "calendar_month", repeats = "event_repeat",
 	professions = "list_alt", orders = "handyman", shopping = "shopping_cart", levelling = "trending_up",
@@ -222,7 +222,7 @@ Shell.PAGE_ICONS = {
 Shell.PAGE_SETS = {
 	roster = { "contacts", "coplay", "likes" }, reputation = { "likes" }, mentors = { "mentor" },
 	addons = { "addons", "addonpins" }, gblacklist = { "bnotes" }, profile = { "gprofile", "glogo", "gstats", "gcat" },
-	season = { "season" }, events = { "raidev", "season" }, raid = { "raidev", "season", "avail" },
+	season = { "season" }, raid = { "season", "avail" },
 	availability = { "avail" }, quests = { "quests" },
 	professions = { "recipes", "recipecat", "cdown" }, orders = { "orders", "recipecat", "cdown" }, shopping = { "orders", "wish", "recipecat" },
 	levelling = { "recipes" }, bank = { "bank", "bankreq" }, market = { "auction", "board" }, goals = { "goals" },
@@ -233,7 +233,7 @@ Shell.PAGE_SETS = {
 }
 
 -- Keys of before that open a page which moved (SPEC-24 §2.1): used when the old view does not show and the new one does.
-Shell.ALIASES = { builds = "talents", ["community:builds"] = "talents", events = "schedule" }   -- Events: while the old page is off (M32.7)
+Shell.ALIASES = { builds = "talents", ["community:builds"] = "talents", events = "schedule" }   -- Events: the old page is gone (M32.7b)
 
 Shell.views = {}        -- id -> { id, label, order, dest, build(frame), frame, search, onSearch(text), badge(), pages... }
 Shell.pageOf = {}       -- view id -> the page shown last of a view with pages

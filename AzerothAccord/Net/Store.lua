@@ -365,15 +365,6 @@ Store.SETS = {
 		expires = function(rec, t) return ns.Season ~= nil and ns.Season.Expired(rec, t) end,     -- current + 3 previous (Q20)
 		wait = function(rec, ctx) if ns.Season then ns.Season.Wait(rec, ctx) end end,             -- an entry before its season
 	},
-	raidev = {     -- events and sign-ups (Data/Calendar.lua, M10.5, SPEC-14 §5.5): "R:<key>:<GUID>" a role, "F:<GUID>:<n>" an
-		feature = "season",                       -- event only of the addon (officers), "A:<key>:<GUID>" an answer to one, "H:<id>" a
-		active = function() return not (ns.GuildEvents ~= nil and ns.GuildEvents.Replaces()) end,   -- retired while the events of Accord are on (M32.7)
-		maxBytes = 12288,                         -- Raid-Helper import, "C:<key>" a line-up (officers). Each kind has its own size
-		authority = function(rec) return ns.Calendar ~= nil and ns.Calendar.Authority(rec) end,   -- F:, H:, C: officers (NET-12)
-		authorAny = true,                         -- an event stays valid after its officer was demoted
-		owner = function(rec, s) if not ns.Calendar then return false end return ns.Calendar.ValidRecord(rec, s) end,
-		expires = function(rec, t) return ns.Calendar ~= nil and ns.Calendar.Expired(rec, t) end,   -- 2 days after the event
-	},
 	avail = {      -- when members usually play (Data/Availability.lua, M10.8, SPEC-14 §8): id = character GUID, { p, w } or { del }
 		feature = "season",                       -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		maxBytes = 256,
@@ -708,7 +699,7 @@ Store.SETS = {
 		owner = function(rec) return ns.Inactivity ~= nil and ns.Inactivity.ValidConfig(rec) end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "glogo", "gcat", "gstats", "cdown", "events", "eventlog", "bnotes", "secwatch", "seclabel", "gapp", "gblock" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "glogo", "gcat", "gstats", "cdown", "events", "eventlog", "bnotes", "secwatch", "seclabel", "gapp", "gblock" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage: the door of the facade (SPEC-29 §7.2 counts it), and the tables of the short-lived sets and the demo

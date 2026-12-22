@@ -81,7 +81,6 @@ describe("every view follows ui-style §9", function()
 				return out
 			end
 		end
-		pages("events", function() return { "events", "rallies" } end, function(p) A().EventsView:ShowPage(p) end)
 		pages("groups", function() return { "list", "form", "mine" } end, function(p) A().GroupsView:ShowPage(p) end)
 		pages("actions", ids(A().ActionsView.pages), function(p) A().ActionsView:ShowPage(p) end)
 		pages("officers", ids(A().OfficersView.pages), function(p) A().OfficersView:ShowPage(p) end)

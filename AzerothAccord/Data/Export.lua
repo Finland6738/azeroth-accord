@@ -1,5 +1,6 @@
--- Export: the roster, the inactive accounts, the timeline, the season roster and an event's sign-ups as CSV or as text for
--- Discord (SPEC-12 §6, M8.6; SPEC-14 §4.6, M10.4; §6.6, M10.6). Lua 5.1.
+-- Export: the roster, the inactive accounts, the timeline, the season roster and the attendance of the guild events as CSV or as text for
+-- Discord (SPEC-12 §6, M8.6; SPEC-14 §4.6, M10.4; SPEC-30 §7.1, M32.8). Lua 5.1. The sign-ups of an event of the old page Events (M10.6) went
+-- with it (M32.7b).
 -- Pure text: it reads what a page of the officer tools shows (the items) and writes columns; UI/ExportBox.lua shows it.
 --
 --   Export.Build(kind, format, items, t) -> text, { rows = rows in the text, left = rows left out } or nil, "officer" | "kind"
@@ -7,7 +8,6 @@
 --             "inactive"  items: the accounts of Inactivity:Rows
 --             "timeline"  items: { { ev, name }, ... } of OfficersView.TimelineRows
 --             "season"    items: the declarations of the Season view (the rows of Data/Composition.lua)
---             "event"     items: the rows of RaidHelper:ExportRows, with items.subject = the event's title and date
 --             "attendance" items: the rows of AttendanceModel.Table: numbers for each player (M32.8, SPEC-30 §7.1)
 --             "evening"   items: the rows of AttendanceModel.Model as the page shows them, with items.subject = the event's title and start
 --     format  "csv" | "discord"
@@ -28,7 +28,7 @@ local type, ipairs, tostring = type, ipairs, tostring
 local floor, max = math.floor, math.max
 local concat = table.concat
 
-Export.KINDS = { "roster", "inactive", "timeline", "season", "event", "attendance", "evening" }
+Export.KINDS = { "roster", "inactive", "timeline", "season", "attendance", "evening" }
 Export.FORMATS = { "csv", "discord" }
 Export.MAX_TEXT = 262144       -- 256 KB, as the backup
 Export.PART_MAX = 1900         -- characters of one Discord part (a message takes 2000)
@@ -42,7 +42,6 @@ Export.CSV = {
 		"last_seen_character", "last_seen_source", "grouped_by_note", "away_until" },
 	timeline = { "date_utc", "since_utc", "event", "name", "realm", "from", "to", "observers" },
 	season = { "name", "realm", "class", "role", "ms1", "ms2", "os", "unsure", "note", "declared_date" },
-	event = { "name", "realm", "class", "role", "game_answer", "discord", "lineup" },
 	attendance = { "name", "realm", "class", "evenings", "present", "late", "stood_in", "excused", "did_not_come" },
 	evening = { "name", "realm", "class", "answer", "lineup", "attendance" },
 }
@@ -189,31 +188,6 @@ function RECORDS.season(rows)
 	return out
 end
 
--- An event's sign-ups (back to Discord): the raid first, then the bench (the line-up, M10.7), then the others; within
--- each by answer in the game (yes, maybe, no, none), then role, then name.
-local LINEUP_ORDER = { raid = 1, bench = 2 }
-local ANSWER_ORDER = { yes = 1, maybe = 2, no = 3 }
-local ROLE_ORDER = { tank = 1, healer = 2, melee = 3, ranged = 4 }
-
-function RECORDS.event(rows)
-	local out = {}
-	for _, r in ipairs(rows) do
-		local name, realm = nameRealm(r.guid, nil, r.name)
-		out[#out + 1] = { name = name, realm = realm, class = r.class or "", role = r.role or "", game_answer = r.answer or "",
-			discord = r.discord or "", lineup = r.lineup or "" }
-	end
-	table.sort(out, function(a, b)
-		local x, y = LINEUP_ORDER[a.lineup] or 3, LINEUP_ORDER[b.lineup] or 3
-		if x ~= y then return x < y end
-		x, y = ANSWER_ORDER[a.game_answer] or 4, ANSWER_ORDER[b.game_answer] or 4
-		if x ~= y then return x < y end
-		x, y = ROLE_ORDER[a.role] or 5, ROLE_ORDER[b.role] or 5
-		if x ~= y then return x < y end
-		return a.name < b.name
-	end)
-	return out
-end
-
 -- The attendance of the guild events (M32.8): for each player, and of one evening. The words of the CSV are not translated.
 local ATTENDED = { p = "present", l = "late", s = "stood_in", e = "excused", n = "did_not_come" }
 local SAID = { c = "coming", l = "late", t = "tentative", r = "reserve", n = "not coming", w = "withdrawn" }
@@ -344,14 +318,6 @@ local DISCORD = {
 		{ "SEASON_MS2", function(r) return pickText(r._row.ms2) end },
 		{ "SEASON_OS", function(r) return pickText(r._row.os) end },
 		{ "EXPORT_COL_NOTE", function(r) return value(r.note, Export.NOTE_CUT) end },
-	},
-	event = {
-		{ "COL_NAME", function(r) return name(r.name) end },
-		{ "COL_CLASS", function(r) return r.class ~= "" and ns.Roster.ClassName(r.class) or "" end },
-		{ "EXPORT_COL_ROLE", function(r) return r.role ~= "" and ns.L["SEASON_ROLE_" .. r.role:upper()] or "" end },
-		{ "EXPORT_COL_LINEUP", function(r) return r.lineup ~= "" and ns.L["LINEUP_PLACE_" .. r.lineup:upper()] or "" end },
-		{ "EXPORT_COL_GAME", function(r) return r.game_answer ~= "" and ns.L["EVENTS_ANSWER_" .. r.game_answer:upper()] or "" end },
-		{ "EXPORT_COL_DISCORD", function(r) return r.discord ~= "" and ns.L["RH_STATE_" .. r.discord:upper()] or "" end },
 	},
 	attendance = {
 		{ "COL_NAME", function(r) return name(r.name) end },

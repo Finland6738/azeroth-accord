@@ -278,7 +278,6 @@ UI\Season.lua
 UI\Recruit.lua
 UI\RaidHelperBox.lua
 UI\Rallies.lua
-UI\Events.lua
 UI\Availability.lua
 UI\TimelineCard.lua
 UI\Officers.lua

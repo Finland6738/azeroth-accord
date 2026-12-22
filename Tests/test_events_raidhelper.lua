@@ -95,12 +95,14 @@ end
 describe("with the switch off nothing of it is there", function()
 	before_boot(setup{ features = { season = true, raid = true, schedule = false } })
 
-	it("no paste, no draft, the old box is the old one", function()
+	it("no paste, no draft, no box (the old import into the page Events left with M32.7b)", function()
 		local preview, why = ER().Check(json())
 		isNil(preview) eq(why, "off")
 		falsy(ER().Can())
 		isNil((FM().FromRaidHelper({ title = "x", start = 1, signups = {} })))
-		falsy(Box().Events())
+		local ok, reason = Box():Open()
+		falsy(ok) eq(reason, "officer")
+		isNil(Box().Import) isNil(Box().Events)
 	end)
 end)
 
@@ -176,7 +178,7 @@ describe("the paste makes one official event, and the line-up record says who wa
 		local n = 0
 		for _ in pairs(S():Records("raidev")) do n = n + 1 end
 		eq(n, 0, "nothing in raidev")
-		falsy(RH().Enabled())
+		isNil(RH().Import, "the old import into raidev is gone (M32.7b)")
 	end)
 
 	it("the same paste twice makes two events: the officer chose to publish both", function()
@@ -335,15 +337,14 @@ describe("the box of the paste", function()
 	before_boot(setup())
 
 	it("an officer pastes, checks, matches a name by hand and makes the event: the form opens, then the card says how many came from Discord", function()
-		truthy(Box().Events())
 		truthy(Box():Open())
 		local f = Box().frame
-		truthy(f.make:IsShown()) falsy(f.import:IsShown()) falsy(f.matchRow:IsShown())
+		truthy(f.make:IsShown()) isNil(f.import) falsy(f.matchRow:IsShown())
 		f.edit:SetText(json())
 		local preview = Box():Check()
 		truthy(preview)
 		truthy(f.make:IsEnabled()) truthy(f.matchRow:IsShown())
-		local lines = table.concat(Box().PreviewLines(preview, true), "\n")
+		local lines = table.concat(Box().PreviewLines(preview), "\n")
 		contains(lines, "Notte di Naxx") contains(lines, "Members matched: 7") contains(lines, "Forestiero")
 		-- by hand
 		eq(f.unmatched:Selected(), "Forestiero")

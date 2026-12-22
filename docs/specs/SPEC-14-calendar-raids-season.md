@@ -4,7 +4,7 @@ Specification of milestone M10 ([roadmap](../roadmap/M10-calendar-raids.md)): th
 
 Code names, fields and interface texts are in English (with the Italian translation in `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)). The times of records are server times in seconds (`Compat.ServerTime()`); the dates of events are those of the game's calendar (realm time).
 
-> RAID-02, RAID-05 and §5 to §7 of this document will be replaced by [SPEC-30](SPEC-30-guild-events.md) (approved 2026-12-20, issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)) when the guild events of M32 are released. Until then this text describes the addon and stays valid as it is.
+> **Partly superseded since M32.7b** (merged after the change-over M31.4 and `v1.0.0`) by [SPEC-30](SPEC-30-guild-events.md) and [ADR 0049](../adr/0049-guild-events-in-accord-attendance-and-warnings-by-officers.md) (issue [#710](https://github.com/Finland6738/azeroth-accord/issues/710)): RAID-02, RAID-05, §5 (events and sign-ups on the game's calendar, the set `raidev`), §6.2, §6.4 to §6.6 (the import of Raid-Helper into the old page and the calendar) and §7.2 (the line-up record `C:`) no longer describe the addon; each is marked *Superseded* and kept as it was written. What stays: the source and the providers (§3), the season roster (§4), the reader and the matching of Raid-Helper (§6.1, §6.3, used by the paste of SPEC-30 §10.2), the target composition (§7.1), FDCP as the source (§7.3, as SPEC-30 EVT-39), the rule of *Fill line-up* (§7.4, used by *Fill by role*), the availability map (§8), the rallies (§9) and the silence during bosses (§10). The texts *Events view* and `/accord events` below mean the old page: `/accord events` opens *Schedule* now.
 
 ## 1. Principles
 
@@ -13,10 +13,10 @@ The owner's integration rules (2026-11-24, [M10](../roadmap/M10-calendar-raids.m
 | # | Rule | What it means here |
 |---|---|---|
 | RAID-01 | **One source per datum** | the season roster, the lineup and the bench (`raid`) belong to Accord **or** to FDCP, according to the `sources` record of `guildcfg` chosen by the officers (§3); never a guess by each client |
-| RAID-02 | **The game's calendar is the common ground** | events and responses are read and written in the game's calendar (§5); an addon-only event exists only without a calendar and says so |
+| RAID-02 | *(Superseded since M32.7b: SPEC-30, ADR 0049.)* **The game's calendar is the common ground** | events and responses are read and written in the game's calendar (§5); an addon-only event exists only without a calendar and says so |
 | RAID-03 | **Read-only integrations** | Accord reads another addon only from its public versioned API (level 1); it never writes its data nor reads its SavedVariables; level 2 never |
 | RAID-04 | **No loot engine** | no score, priority or assignment of items (SPEC-10 Q6) |
-| RAID-05 | **No attendance** | Accord neither records nor sends who was at a raid; the availability map (§8) counts only online presence |
+| RAID-05 | *(Superseded since M32.7b: officers record the attendance of the guild events, SPEC-30 §7.1.)* **No attendance** | Accord neither records nor sends who was at a raid; the availability map (§8) counts only online presence |
 | RAID-06 | **Only loot and raid-roster addons** | no other guild manager is recognised or read |
 | RAID-07 | **Discord only by pasting** | no connection to Discord or to a bot: the Raid-Helper event enters as text pasted by an officer and comes back as text to paste (§6) |
 | RAID-08 | **Shared traffic** | Accord and the other addons send on the same channels with the same server limits ([SPEC-09 §7](SPEC-09-quality-release.md#7-shared-traffic-budget-m10)); silence during bosses (§10) |
@@ -83,7 +83,7 @@ Not dependent on the source: **events and responses** (always the game's calenda
 | `Season()` | `{ id, name, state = "OPEN" \| "CLOSED", start }` | `{ id, name, state, updated, asOf }` |
 | `Entry(name)` | `{ name, guid?, class, role, ms1, ms2?, os?, note?, unsure? }` for that name, in the open season | the pool entry converted with `Composition.FromPool` (an alt gives that of its main, even if inactive) |
 | `id`, `Level()` | `"accord"`; `1`, or `nil` with seasons off | not present (the level is given by `Integrations:Detect("fdcp")`) |
-| `Entries()`, `Lineup(eventKey)`, `CanDeclare()`, `Gaps()` | the entries of the current season, the composition, whether one can declare, `{}` | not present: `Pool()` and `Night()` do the part of `Entries` and `Lineup` |
+| `Entries()`, `CanDeclare()`, `Gaps()` (`Lineup(eventKey)` until M32.7b) | the entries of the current season, whether one can declare, `{}` (the composition of an old event until M32.7b) | not present: `Pool()` and `Night()` do the part of `Entries` and `Lineup` |
 
 With FDCP as the source `UI/Season.lua`, `UI/Events.lua` and the other readers call the functions of `ns.FDCP` directly. Gaps in FDCP's data are stated in one line ("FDCP shows MS2 and OS to officers only"), never as an empty column.
 
@@ -152,6 +152,8 @@ A text ready for Discord (with the parts of [SPEC-12 §6](SPEC-12-officer-tools.
 **Implementation (M10.4,** `Data/Export.lua`, type `season`**).** Officers and Guild Master export, like the other exports (EXP-01 applies here too): the rows of the season shown, without those who have not declared. In the CSV `role` is the role of MS1, `ms1` the English name of the tree, `ms2` and `os` the tree with the role in brackets (`Fury (melee)`); with FDCP `note` and `declared_date` are empty. The Discord text has the columns name, class, MS1, MS2, OS, note in the interface language.
 
 ## 5. Events and sign-ups on the game's calendar (M10.5)
+
+> **Superseded since M32.7b** by [SPEC-30](SPEC-30-guild-events.md) (§3, §4, §12: the events and sign-ups live in Accord, the code that read and wrote the game calendar and the set `raidev` are out of the source; `raidev` keeps its line in `Engine/Sets.lua`. §5.6 lives on as EVT-37 of the line-up page). Kept as it was written.
 
 ### 5.1 What the dump says
 
@@ -242,6 +244,8 @@ The owner's guild collects raid sign-ups with the Raid-Helper bot in a Discord f
 
 ### 6.2 Who imports
 
+> **Superseded since M32.7b** by [SPEC-30](SPEC-30-guild-events.md) (§10.2: who may make official events pastes, and the paste makes an event). Kept as it was written.
+
 Only officers and Guild Master (SPEC-10 Q21, `Raid.WRITERS = "officers"`, one single place). The import is tied to a day and an hour (from `startTime`); a new import of the same Discord event (`id`) replaces the previous one. *Done in M10.6:* `startTime` becomes the realm time with the current difference between `C_DateAndTime.GetCurrentCalendarTime` **[to verify]** and the server time, to the quarter hour; a daylight-saving change between today and the event is not seen, and the officer can write date and time in the box. A date older than 2 days or beyond 366 days is rejected. Without an id (CSV) the record is `H:t<start>`, or that of an import at the same date and time.
 
 ### 6.3 Matching by Discord name
@@ -256,6 +260,8 @@ Raid-Helper shows the **nickname on the server**, which may differ from the user
 
 ### 6.4 What stays and where
 
+> **Superseded since M32.7b** by [SPEC-30](SPEC-30-guild-events.md) (§10.2: no `H:` record; the hand matches stay on the officer's computer as before (`GuildKey:Data().raidHelper.manual`), the names of old imports are dropped). Kept as it was written.
+
 - The `H:` record (synchronised on `GUILD`) contains **only the matched members** (GUID, state, role, class, specialisation) and the time of the import. Every member sees their own state on Discord.
 - The **unmatched names** and the **manual matches** stay on the importing officer's computer (`GuildKey:Data().raidHelper`), never sent: the former are deleted when the event is 2 days past, the latter stay for the following events until the name no longer matches a guild member (SPEC-10 Q22). So Accord keeps no data of people outside the guild beyond those names, and only for the duration of the event.
 
@@ -264,6 +270,8 @@ Officers see, beside the import: the composition by role next to the season rost
 *Done in M10.6 (`Data/RaidHelper.lua`):* "signed up" in the comparison is yes or maybe; whoever answered differently is in a separate list. An account counts **once** per event (the first `primary` sign-up). At most 80 matched members per record; the others are counted in the preview. Beyond the names, nothing else of the unmatched people is saved: the export read stays **only in memory** until the reload, so that a manual match applies immediately; afterwards, the match is saved and the officer pastes again. The `H:` record is shown with the calendar event at the same date and time (first the one with the same title), otherwise alone, marked *From Discord*.
 
 ### 6.5 In the game's calendar
+
+> **Superseded since M32.7b** by [SPEC-30](SPEC-30-guild-events.md) (§10.2: nothing is written into the game calendar). Kept as it was written.
 
 With **one confirmation** from the officer ("Create the event in the game calendar and invite N members?"), Accord:
 
@@ -278,6 +286,8 @@ If the client does not allow writing others' state, Accord creates the event and
 
 ### 6.6 Back to Discord
 
+> **Superseded since M32.7b** by [SPEC-30](SPEC-30-guild-events.md) (§12: the export of an old event's sign-ups went with the page). Kept as it was written.
+
 The composition decided in the game (§7) is exported as text to paste on Discord, with the export of §4.6.
 
 *Done in M10.6:* the `event` type of `Data/Export.lua`, officers only: a calendar or imported event, one row per account with `name`, `realm`, `class`, `role`, `game_answer`, `discord` (CSV and text for Discord, with the event's title and date). *In M10.7* the column `lineup` (`raid` | `bench` | empty; in Discord *Line-up*): first the raid, then the bench, then the others; whoever is in the composition appears even without an answer, with the composition's character and role; an addon-only event that has a composition is also exported.
@@ -289,6 +299,8 @@ The composition decided in the game (§7) is exported as text to paste on Discor
 A second `guildcfg` record, id `target`: `size` (10, 20, 25 or 40), `tank`, `healer`, `melee`, `ranged` (integers, sum ≤ `size`). Only officers write it (like `sources`), it applies to the whole guild; without a record no shortfall is computed. `Integrations.ValidRecord` accepts `sources` **or** `target`, each with its own fields. Done in M10.4 (`Composition:SetTarget`, an empty field counts as 0; seats beyond the sum of the roles stay without a role; no command to remove the target, it is changed).
 
 ### 7.2 With Accord as the source
+
+> **Superseded since M32.7b** by [SPEC-30](SPEC-30-guild-events.md) (§5, §6: the line-up is the record `L:` of the set `events`). Kept as it was written.
 
 For an event, an officer puts the sign-ups (**yes** and **maybe** from the calendar, plus the matched ones of an import) in the **raid** or on the **bench**. Beside it, the composition by role (from the roles of the `R:` record, otherwise MS1) against the target; when a role is missing, the view suggests who has **MS2** in that role. Only officers change the composition (`C:` record, NET-12); every member sees where they have been put. Optional, with a confirmation like §6.5: write into the calendar **confirmed** (3) for the raid and **standby** (5) for the bench, so that FDCP sees the same lineup (FDCP counts standby as "maybe").
 

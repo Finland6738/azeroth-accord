@@ -198,13 +198,13 @@ describe("the switch of M10, as shipped (M10.10)", function()
 	it("is on", function()
 		eq(A().Features.season, true)
 		truthy(A().Features.On("season"))
-		for _, set in ipairs({ "guildcfg", "season", "raidev", "avail", "rally" }) do truthy(A().Store.IsActive(set), set) end
+		for _, set in ipairs({ "guildcfg", "season", "avail", "rally" }) do truthy(A().Store.IsActive(set), set) end
 	end)
 
 	it("shows its views, commands and help lines", function()
 		Mock.Slash("/accord help")
 		local help = table.concat(Mock.PlainOutput(), "\n")
-		for _, view in ipairs({ "season", "events", "availability" }) do
+		for _, view in ipairs({ "season", "availability" }) do
 			contains(help, "/accord " .. view)
 			Mock.Slash("/accord " .. view)
 			eq(A().Shell.selected, view)
@@ -735,6 +735,34 @@ describe("the catalogue switch, as shipped", function()
 		A().Features.discovery = false
 		falsy(A().Features.On("catalog"), "without discovery")
 		A().Features.discovery = true
+	end)
+end)
+
+describe("the switch of M32, as shipped (M32.7b)", function()
+	before_boot(withFDCP)
+
+	it("is on, needs `season`, and has guild events on the new sync engine, which runs in every copy since M31.4; the old page Events is gone", function()
+		eq(A().Features.schedule, true)
+		truthy(A().Features.On("schedule"))
+		deepEq(A().Features.REQUIRES.schedule, { "season" })
+		truthy(A().Store:OnEngine(), "the engine runs in every copy since M31.4") truthy(A().GuildEvents.Enabled())
+		isNil(A().Shell.views.events) isNil(A().EventsView) isNil(A().Store.SETS.raidev)
+		Mock.Slash("/accord help")
+		falsy(table.concat(Mock.PlainOutput(), "\n"):find("/accord events -", 1, true))
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("the switch of M32 on the new sync engine", function()
+	before_boot(function(M) M.useEngine = true withFDCP(M) end)
+
+	it("shows Schedule, and /accord events opens it", function()
+		truthy(A().Store:OnEngine()) truthy(A().GuildEvents.Enabled())
+		Mock.Slash("/accord events")
+		eq(A().Shell.selected, "schedule")
+		truthy(A().Shell.views.schedule.frame:IsVisible())
+		isNil(A().Shell.views.schedule.failed)
+		eq(#Mock.errors, 0)
 	end)
 end)
 

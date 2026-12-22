@@ -387,7 +387,7 @@ describe("the Season view", function()
 		eq(P.Level(), 1)
 		eq(P.Season().name, "Naxx"); eq(P.Season().state, "OPEN")
 		eq(#P.Entries(), 1); eq(P.Entries()[1].role, "tank")
-		isNil(P.Lineup())
+		isNil(P.Lineup, "the line-up of the old page Events left with M32.7b")
 	end)
 
 	it("lists the own declaration in What I share", function()

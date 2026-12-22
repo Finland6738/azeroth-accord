@@ -36,16 +36,17 @@ describe("the pages of each destination (SPEC-04 §10.1)", function()
 		home = { "actions:inbox", "actions:notices", "news", "motd" },
 		personal = { "characters", "search", "timers", "progress", "todo", "overtime", "diary", "partners", "blacklist" },
 		guild = { "roster", "reputation", "mentors", "addons", "profile" },
-		groups = { "groups:list", "quests", "rallies", "availability" },
+		groups = { "schedule", "groups:list", "quests", "rallies", "availability" },   -- Schedule: switch on and the engine in every copy (M32.7b, M31.4)
 		professions = { "professions", "orders", "shopping", "levelling" },
 		economy = { "bank", "market", "goals" },
 		build = { "build", "talents", "gear", "stats", "guides" },
-		raid = { "season", "events", "raid" },
+		raid = { "season", "raid" },   -- Events left with M32.7b
 		community = { "handbook", "polls", "kudos", "legacy", "bingo", "quiz" },
 		settings = { "settings:settings", "settings:share", "settings:community", "settings:info" },
 	}
-	local OFFICERS = { "officers:queue", "officers:inactive", "officers:timeline", "officers:security", "officers:accounts",
-		"officers:applications", "officers:trials", "officers:profile" }
+	-- since M31.4 the engine runs in every copy (To review) and since M32.7b the switch `schedule` is on (Attendance, Warnings)
+	local OFFICERS = { "officers:toreview", "officers:queue", "officers:inactive", "officers:timeline", "officers:attendance",
+		"officers:warnings", "officers:security", "officers:accounts", "officers:applications", "officers:trials", "officers:profile" }
 
 	local function compare(want)
 		local seen = {}
@@ -69,6 +70,7 @@ describe("the pages of each destination (SPEC-04 §10.1)", function()
 			local want = {}
 			for dest, list in pairs(MEMBER) do want[dest] = list end
 			want.officers, want.community = OFFICERS, nil
+			want.groups = { "schedule", "groups:list", "quests", "rallies", "availability", "repeats" }   -- Templates and repeats: officers (M32.10)
 			if rank == 0 then want.settings = nil end
 			compare(want)
 		end
@@ -749,9 +751,9 @@ for _, where in ipairs({ "side", "top" }) do describe("every way in (SPEC-04 §1
 		Mock.Slash("/accord")
 		onScreen("mentors")
 		local saved = AzerothAccordDB
-		T.boot(function() AzerothAccordDB = saved AzerothAccordCharDB = { schemaVersion = 1, ui = { lastView = "events" } } end)
+		T.boot(function() AzerothAccordDB = saved AzerothAccordCharDB = { schemaVersion = 1, ui = { lastView = "season" } } end)
 		Mock.Slash("/accord")
-		onScreen("events")
+		onScreen("season")
 	end)
 
 	it("a view that changes its own page takes the menu or the tabs with it", function()

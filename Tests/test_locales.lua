@@ -687,7 +687,7 @@ end)
 
 -- Every view and the Settings page under each client locale of SPEC-27 §2 (each one draws its table, or English while the
 -- table is not complete), with the width report of LANG-61: a one-line FontString whose text is wider than its box.
-local VIEWS = { "actions", "roster", "professions", "reputation", "bank", "groups", "season", "events", "availability", "raid",
+local VIEWS = { "actions", "roster", "professions", "reputation", "bank", "groups", "season", "availability", "raid",
 	"handbook", "addons", "settings", "orders", "shopping", "levelling", "market", "goals", "news", "motd", "polls", "kudos",
 	"builds", "legacy", "bingo", "quiz", "santa", "quests", "characters", "search", "timers", "progress", "overtime", "diary",
 	"partners", "todo", "blacklist" }
@@ -1219,7 +1219,7 @@ describe("an Italian client", function()
 		local A = AzerothAccord
 		local text = function() return table.concat(Mock.PlainOutput(), "\n") end
 		eq(GetLocale(), "itIT")
-		for _, view in ipairs({ "actions", "roster", "professions", "reputation", "bank", "groups", "season", "events",
+		for _, view in ipairs({ "actions", "roster", "professions", "reputation", "bank", "groups", "season",
 			"availability", "raid", "handbook", "addons", "settings", "orders", "shopping", "levelling", "market", "goals", "news", "motd", "polls", "kudos",
 			"builds", "legacy", "bingo", "quiz", "santa", "quests", "characters", "search", "timers", "progress", "overtime", "diary", "partners", "todo", "blacklist" }) do
 			truthy(A.Shell:OpenView(view), view)
@@ -1228,8 +1228,8 @@ describe("an Italian client", function()
 		eq(#Mock.errors, 0)
 		local labels = {}
 		for _, v in ipairs(A.Shell:ViewList()) do labels[#labels + 1] = v.label end
-		deepEq(labels, { "Centro azioni", "Annunci", "Storico MOTD", "Roster", "Professioni", "Ordini", "Lista della spesa", "Livellamento", "Reputazione", "Mentori", "Banca",
-			"Gruppi", "Missioni", "Mercato", "Obiettivi", "Season", "Eventi", "Raduni", "Raid", "Disponibilità", "Manuale", "Sondaggi", "Kudos",
+		deepEq(labels, { "Centro azioni", "Annunci", "Storico MOTD", "Roster", "Professioni", "Ordini", "Lista della spesa", "Livellamento", "Reputazione", "Mentori", "Programma", "Banca",
+			"Gruppi", "Missioni", "Mercato", "Obiettivi", "Season", "Raduni", "Raid", "Disponibilità", "Modelli e ripetizioni", "Manuale", "Sondaggi", "Kudos",
 			"Build", "Alberi dei talenti", "Equipaggiamento", "Statistiche", "Guide", "Primati", "Bingo", "Quiz", "Secret Santa", "Addon della gilda",
 			"I miei personaggi", "Cerca", "Tempi", "Progressi", "Nel tempo", "Diario", "Giocato con", "Da fare", "Lista nera", "Ufficiali", "Profilo pubblico", "Impostazioni" })   -- the Personal pages (M19.7, M19.9-M19.14)
 		-- the rail (M13.7): the destinations' names in Italian
@@ -1329,12 +1329,6 @@ describe("texts sent between clients (SPEC-27 LANG-80)", function()
 		truthy(seen > 5, "the notices were really scanned (" .. seen .. ")")
 		table.sort(found)
 		deepEq(found, {})
-	end)
-
-	it("the game's calendar event Accord creates has the same description in every language", function()
-		local desc = AzerothAccord.RaidHelper.CALENDAR_DESCRIPTION
-		eq(desc, "Imported from Raid-Helper")
-		falsy(Mock.ReadSource("AzerothAccord/Data/RaidHelper.lua"):find("description%s*=%s*ns%.L"), "no translated description")
 	end)
 end)
 

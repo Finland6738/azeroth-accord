@@ -28,7 +28,7 @@ function ACC:Print(msg)
 end
 
 -- The views of the panel (SPEC-04 §2); `/accord <view>` opens one. UI/Shell.lua does the opening (M1.8).
-ACC.VIEWS = { "roster", "professions", "reputation", "bank", "season", "events", "availability", "raid", "handbook", "settings" }
+ACC.VIEWS = { "roster", "professions", "reputation", "bank", "season", "availability", "raid", "handbook", "settings" }
 
 local function viewCommand(view)
 	return function(self) self:OpenView(view) end
@@ -68,9 +68,8 @@ ACC.commands = {
 		handler = function(self, input) if ns.QuestsView then ns.QuestsView.Command(input) end end },
 	{ name = "schedule", feature = "schedule", help = L["HELP_SCHEDULE"], handler = viewCommand("schedule") },
 	{ name = "season", feature = "season", help = L["HELP_SEASON"], handler = viewCommand("season") },
-	-- with the events of Accord on (M32.7) it opens Schedule, like /accord schedule (Shell.ALIASES), and its help line, about the game calendar, is left out
-	{ name = "events", feature = "season", help = L["HELP_EVENTS"], handler = viewCommand("events"),
-		hide = function() return ns.GuildEvents ~= nil and ns.GuildEvents.Replaces() end },
+	-- no help line: the old command of the page Events, gone with M32.7b; it opens Schedule, like /accord schedule (SPEC-30 §12)
+	{ name = "events", feature = "schedule", handler = viewCommand("schedule") },
 	{ name = "availability", feature = "season", help = L["HELP_AVAILABILITY"], handler = viewCommand("availability") },
 	{ name = "raid", feature = "raid", help = L["HELP_RAID"], handler = viewCommand("raid") },
 	{ name = "handbook", feature = "raid", help = L["HELP_HANDBOOK"],

@@ -198,11 +198,11 @@ opens the first time (for Officers *To review* or *Queue*, today *To review* or 
 | | History | Over time `overtime` (Gold, Time played), Diary `diary` | |
 | | Players | Played with `partners` (Partners, Graph, Statistics), Blacklist `blacklist` | |
 | Guild | none | Roster `roster`, Reputation `reputation` (Likes, Social, Bonds for officers, Someone new), Mentors `mentors`, Guild addons `addons`, *Guild blacklist* `gblacklist` (after Guild addons, only while the switch `guildblacklist` is on: [SPEC-31 §8](SPEC-31-shared-blacklist.md#8-pages-and-words-q322-q324), M33.2), Public profile `profile` | 5, then 6 |
-| Events (`groups`) | none | Group finder `groups:list`, Quests `quests`, Rallies `rallies`, Availability `availability`. *Schedule* `schedule` first, only while the switch `schedule` is on ([SPEC-30 §9](SPEC-30-guild-events.md#9-pages-and-flows), M32.4); *Templates and repeats* `repeats` last, for who may make official events (M32.10, built with the switch off) | 4, then 6 |
+| Events (`groups`) | none | Group finder `groups:list`, Quests `quests`, Rallies `rallies`, Availability `availability`. *Schedule* `schedule` first, while the switch `schedule` is on (on since M32.7b) and the guild is on the new engine ([SPEC-30 §9](SPEC-30-guild-events.md#9-pages-and-flows), M32.4); *Templates and repeats* `repeats` last, for who may make official events (M32.10, built with the switch off) | 4, then 6 |
 | Professions | none | Recipes `professions`, Orders `orders`, Shopping list `shopping`, Levelling `levelling` | 4 |
 | Economy | none | Bank `bank` (Tabs, Requests, Inbox for officers, Log, Donations, Money), Market `market` (Wishlist, Demand, Board), Goals `goals` | 3 |
 | Builds (`build`) | none | Builds `build`, Talent trees `talents`, Equipment `gear`, Stats `stats`, Guides `guides` | 5 |
-| Raid | none | Season `season`, Events `events`, Raid `raid`. *With the guild events, Events goes away* | 3, then 2 |
+| Raid | none | Season `season`, Raid `raid`. *Events `events` went away with M32.7b (merged after M31.4 and `v1.0.0`): `events` is an alias of `schedule`* | 2 |
 | Community | Guild life | Handbook `handbook`, Polls `polls`, Kudos `kudos`, Legacy `legacy`, Sightings `rares` | 8 |
 | | Games | Bingo `bingo`, Quiz `quiz`, Secret Santa `santa` | |
 | Officers | Open work | To review `officers:toreview` (new engine), Queue `officers:queue` | 8 (9 with the new engine), then 11 |
@@ -383,7 +383,7 @@ A page that draws cards of its own, a card for its content or cards for its item
 | Professions | Orders, Shopping list | Recipes, Levelling |
 | Economy | Market, Goals | Bank |
 | Builds | | Builds, Talent trees, Equipment, Stats, Guides |
-| Raid | Season, Events, Raid | |
+| Raid | Season, Raid (Events until M32.7b) | |
 | Community | Handbook, Polls, Kudos, Sightings | Legacy, Bingo, Quiz, Secret Santa, Builds (the old page) |
 | Officers | To review, Queue, Inactive, Timeline, Security, Applications, Trials | Public profile |
 | Settings | | all its pages (each section is a card) |

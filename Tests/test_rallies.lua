@@ -260,7 +260,7 @@ describe("notices, the Action Center and the page", function()
 		local posted = {}
 		for _, e in ipairs(A().Notify:Entries()) do if e.module == "rally" then posted[#posted + 1] = e end end
 		eq(#posted, 1)
-		eq(posted[1].page, "rallies")
+		eq(posted[1].view, "rallies", "the page of the rallies, not the old page Events")
 		contains(table.concat(Mock.PlainOutput(), "\n"), "the crossroads")
 		S():Receive("rally", { rally(BOB, 1, { rev = 2, created = t, start = t + 900, ends = t + 2700, text = "the bridge" }) },
 			"Bob", "GUILD")
@@ -300,8 +300,6 @@ describe("notices, the Action Center and the page", function()
 		falsy(f.yes:IsShown(), "no answer to the own rally")
 		truthy(V():Close())
 		isNil(R():Own())
-		truthy(A().EventsView:ShowPage("events"))
-		isNil(A().Shell.views.events.failed)
 	end)
 
 	it("lists the own rally and answers in What I share", function()

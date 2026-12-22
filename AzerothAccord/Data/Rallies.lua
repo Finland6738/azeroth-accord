@@ -550,7 +550,7 @@ function Rallies:NoticeCalled(id)
 	if not book or book[id] then return end
 	book[id] = true
 	N:Post("rally", "called", { key = "called#" .. id, text = "RALLY_NOTICE_" .. rec.kind:upper(),
-		args = { name(rec.author), ns.Dates.Noted(Rallies.Clock(rec.start), rec.start), rec.text }, view = "events", page = "rallies",
+		args = { name(rec.author), ns.Dates.Noted(Rallies.Clock(rec.start), rec.start), rec.text }, view = "rallies",
 		char = ownGUID(), still = function()
 			local held = Rallies:Get(id)
 			return held ~= nil and Rallies:IsOpen(held)

@@ -52,7 +52,7 @@ def version(title, who, lines, button, kind, extra=""):
 
 @scene("sync-to-review", f"Officers, To review: both texts side by side, what differs is bright, one click chooses ({NOT_YET})")
 def s_review():
-    items = [(T("REV_TITLE", T("VIEW_HANDBOOK"), "Rules"), "REV_KIND_CONFLICT", True), (T("REV_TITLE", T("VIEW_EVENTS"), "Molten Core"), "REV_KIND_CONFLICT", False),
+    items = [(T("REV_TITLE", T("VIEW_HANDBOOK"), "Rules"), "REV_KIND_CONFLICT", True), (T("REV_TITLE", T("VIEW_SCHEDULE"), "Molten Core"), "REV_KIND_CONFLICT", False),
              (T("REV_TITLE", T("VIEW_HANDBOOK"), "Loot management"), "REV_KIND_LATE", False)]
     rows = "".join(f'<div style="height:44px;padding:6px 8px;border-radius:8px;{"background:var(--raised)" if on else ""}"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(t)}</div>'
                    f'<div class="small muted">{esc(T(k))}</div></div>' for t, k, on in items)

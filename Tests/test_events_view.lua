@@ -91,11 +91,11 @@ local function hint() return said(C().frame.form.hint) end
 describe("with the switch off nothing of it is there (SPEC-30 §12)", function()
 	before_boot(setup{ features = { season = true, raid = true, schedule = false } })
 
-	it("no page, no row of the menu, no result of the search, no command; the old page Events is as before", function()
+	it("no page, no row of the menu, no result of the search, no command; the old page Events is gone (M32.7b)", function()
 		for _, p in ipairs(Shell():PageList("groups")) do ne(p.key, "schedule") end
 		falsy(Shell().views.schedule.visible()) falsy(V():Open()) isNil(V().frame)
-		for _, p in ipairs(Shell():PageList("raid")) do if p.key == "events" then p.found = true end end
-		truthy(Shell():OpenView("events"))
+		for _, p in ipairs(Shell():PageList("raid")) do ne(p.key, "events") end
+		isNil(Shell().views.events)
 		local result = A().GlobalSearch:Search("Schedule")
 		for _, g in ipairs(result and result.groups or {}) do for _, r in ipairs(g.rows) do ne(r.key, "schedule") end end
 		local before = #Mock.chat

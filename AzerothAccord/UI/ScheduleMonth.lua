@@ -1,5 +1,5 @@
 -- ScheduleMonth: the month of the guild events, the second view of the page Schedule (M32.12a; SPEC-30 §9.2). Lua 5.1.
--- UI/Schedule.lua draws it in place of the table, only while the switch `schedule` is on (off until M32.7b).
+-- UI/Schedule.lua draws it in place of the table, only while the switch `schedule` is on (on since M32.7b).
 --
 -- The same events as the list, in the days of a month: weeks of Monday to Sunday, one cell for each day, in the realm's calendar (an event's start is
 -- already the realm's wall clock, so its day is its start divided by a day). A cell has the day, and under it the events of that day in the order of

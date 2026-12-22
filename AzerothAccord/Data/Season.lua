@@ -475,7 +475,6 @@ Season.Provider = {
 		end
 		return nil
 	end,
-	Lineup = function(eventKey) return ns.Composition and ns.Composition:Names(eventKey) or nil end,
 	CanDeclare = function() return (Season:CanDeclare()) end,
 	Gaps = function() return {} end,
 }

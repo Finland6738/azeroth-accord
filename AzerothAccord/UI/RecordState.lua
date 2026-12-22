@@ -29,10 +29,10 @@ States.SETS = {
 	news = { "news" }, motd = { "motd" }, roster = { "onotes", "accounts", "contacts" }, orders = { "orders" }, goals = { "goals" },
 	["officers:inactive"] = { "absence", "ocfg" }, ["officers:timeline"] = { "timeline" }, ["officers:attendance"] = { "eventlog" }, ["officers:warnings"] = { "eventlog", "events" }, ["officers:trials"] = { "trials" },
 	["officers:applications"] = { "gapp", "gblock" }, ["officers:security"] = { "secwatch", "seclabel" }, ["officers:accounts"] = { "accounts", "contacts" }, ["officers:profile"] = { "gprofile", "glogo", "gcat" },
-	["settings:community"] = { "community" }, events = { "raidev", "season", "guildcfg" }, schedule = { "events", "guildcfg" },
+	["settings:community"] = { "community" }, schedule = { "events", "guildcfg" },
 }
 -- Where a set is changed, when that is not the first page that shows it.
-local HOME = { handbook = "handbook", news = "news", motd = "motd", goals = "goals", polls = "polls", raidev = "events", events = "schedule", season = "season", builds = "talents", buildkit = "gear",
+local HOME = { handbook = "handbook", news = "news", motd = "motd", goals = "goals", polls = "polls", events = "schedule", season = "season", builds = "talents", buildkit = "gear",
 	gprofile = "officers:profile", glogo = "officers:profile", gcat = "officers:profile", community = "settings:community", bingo = "bingo", santa = "santa",
 	addonpins = "addons", seclabel = "officers:security", eventlog = "officers:attendance", gblock = "officers:applications", onotes = "roster", absence = "officers:inactive",
 	ocfg = "officers:inactive", trials = "officers:trials", legacy = "legacy", guildcfg = "settings" }

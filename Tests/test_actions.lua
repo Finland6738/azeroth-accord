@@ -623,7 +623,7 @@ describe("the view", function()
 		contains(text(), "/accord inbox")
 		request(BOB, 1, "open")
 		settle()
-		contains(A().Diagnostics.Report(), "Actions: 1 row(s), 1 to do, providers: groups, rally, " .. (Mock.engine and "review, " or "") .. "handbook, bank, events, craft, polls, officer, apps, trials, 0 error(s)")
+		contains(A().Diagnostics.Report(), "Actions: 1 row(s), 1 to do, providers: groups, rally, " .. (Mock.engine and "review, " or "") .. "handbook, bank, " .. (Mock.engine and "schedule, " or "") .. "craft, polls, officer, apps, trials, 0 error(s)")
 	end)
 end)
 

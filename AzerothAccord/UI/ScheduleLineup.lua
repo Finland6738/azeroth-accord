@@ -1,5 +1,5 @@
 -- ScheduleLineup: the line-up of a guild event, a state of the page Schedule (M32.6; SPEC-30 §5, §9.3, §10.1; EVT-30, EVT-32 to EVT-39). Lua 5.1.
--- UI/Schedule.lua draws it in place of the card, only while the switch `schedule` is on (off until M32.7).
+-- UI/Schedule.lua draws it in place of the card, only while the switch `schedule` is on (on since M32.7b).
 --
 -- For who may make it: at the left who is not placed, who of the season has not answered and who is away (officers); in the middle the groups of five, the
 -- reserve and, for a member run, who is not taken; at the right the roles against the event's numbers and who could fill a short one with MS2. In a narrow

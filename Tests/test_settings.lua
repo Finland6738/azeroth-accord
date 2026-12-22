@@ -168,7 +168,7 @@ describe("the Settings view", function()
 		Mock.RunScript(f.scroll, "OnMouseWheel", 1)
 		Mock.RunScript(f.scroll, "OnMouseWheel", 1)
 		eq(f.scroll:GetVerticalScroll(), 0)
-		for _ = 1, 200 do Mock.RunScript(f.scroll, "OnMouseWheel", -1) end
+		for _ = 1, 400 do Mock.RunScript(f.scroll, "OnMouseWheel", -1) end   -- the page grew with the notices of the guild events (M32.7b)
 		eq(f.scroll:GetVerticalScroll(), f.pageHeight - 400)
 	end)
 end)
@@ -662,7 +662,7 @@ describe("What I share: the panel shows the records last sent", function()
 			truthy(r.to ~= "" and r.when ~= "")
 		end
 		deepEq(ids, { "contacts", "recipes", "addons", "coplay", "bank", "bankreq", "likes", "hello", "absence",
-			"welcome", "season", "raidev", "avail", "rally", "mentor", "orders", "wish", "board", "auction", "inventory", "shopping", "prices",
+			"welcome", "season", "events", "avail", "rally", "mentor", "orders", "wish", "board", "auction", "inventory", "shopping", "prices",
 			"levelling",
 			"motd", "ballots", "kudos", "kudosgot", "rares", "legacy", "bingo", "quiz", "santa", "quests", "gstats", "cdown" })
 		truthy(row("contacts").always)
