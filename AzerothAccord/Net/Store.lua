@@ -1,137 +1,31 @@
--- Store: the versioned records of each data set, per guild, and the trust rules that decide what a client accepts
--- (SPEC-02 §3, §6; ADR 0005, 0006). Lua 5.1.
+-- Store: the records of each data set, per guild, as the modules read and write them, and the rules of each set (SPEC-02 §3,
+-- SPEC-03; ADR 0005, 0006). Lua 5.1.
 --
--- A record is a plain table { id, author, rev, time, ...fields }: `author` is the GUID of the character that wrote it,
--- `rev` grows by one at every write of that id, `time` is the server time of the write. For one id the higher `rev`
--- wins; on equal `rev` the later `time`, then the greater author GUID (so every client keeps the same one).
--- Records live in GuildKey:Data().store.sets[<set>][<id>]: the data of two guilds never mixes.
+-- Since M31.5 the guild's records are the new engine's (SPEC-29): Records, Get and Put ask Engine/Facade.lua, the door of the
+-- facade, and Store.SETS gives the engine each set's rules (who may write a record, its size, when it expires, the steps it may
+-- take). Engine/Sets.lua has the rest of each set: its shelf, its policy, its number on the wire.
+-- What stays in the tables here, in GuildKey:Data().store.sets[<set>][<id>]:
+--   * the short-lived sets (`volatile`: the group finder's listings, the gatherings), which nobody signs: the engine only carries
+--     them (Engine/Services.lua) and Store:Accept checks them with the rules below;
+--   * the invented guild of the demo mode.
+-- A record is a plain table { id, author, rev, time, ...fields }: `author` is the GUID of the character that wrote it. Here `rev`
+-- grows by one at every write of that id and the higher `rev` wins; on equal `rev` the later `time`, then the greater author GUID.
+-- In the engine `rev` is a stamp.
 --
--- Trust (checked on every record that arrives; the sender name is set by the server and cannot be faked):
---   NET-10 first hand  the sender is the author, or a character of the author's account. "Same account" needs MUTUAL
---                      listing: each character has its own record in the set `accounts` (id = its GUID, accepted only
---                      first hand), and two characters are of one account only when each one's record lists the other.
---                      The account token is published and could be copied, so it never proves anything by itself; a
---                      client cannot claim somebody else's character as its alt, because that character's own record
---                      would have to list it back.
---   NET-11 relay       a record of another author is accepted only when the sender is an officer in this client's roster.
---   SYN-12 carry       (sync v2, SPEC-28 §4, M25.5) a record of another author from a member who is not an officer, when the
---                      caller gives `ctx.carry` and the record could be vouched (Store.Carriable: a set with manifest
---                      rows, not `firstHandOnly`, not the officers' restricted records), is not refused: it is handed to
---                      ctx.carry and waits in the holding area of Net/Vouch.lua ("carry", never counted against the
---                      sender). Once a vouched row matches, Net/Vouch.lua writes it with `ctx.voucher` = the voucher's
---                      { guid, officer }: every rule below is then checked as if the voucher had sent it (SYN-13).
---   NET-12 authority   records that need an authority (the likes ledger, bank request decisions, restricted bank tabs)
---                      are accepted only when both the sender and the author are officers. The likes ledger is the
---                      exception for the author: an entry stays valid after its notary left the guild or was demoted
---                      (SPEC-07 LIKE-07), so only the sender must be an officer (`authorAny`); so is a decision on a bank
---                      request (review DAT-03: a client that receives it later would keep the request open forever).
---   append-only        the likes ledger (`immutable`): an id is written once, with rev 1, and never replaced; a different
---                      record with an id already held is refused ("immutable").
---   NET-13 observation co-play is accepted only from its observer (author == observer) who appears in at least one of the
---                      observed pairs; observers are combined with a maximum (Store.MergeMax), never a sum.
--- Plus shape checks (id, author GUID, rev, time not in the future, size per set) and the owner rule of each set (an
--- author writes only its own character, its own account, its own observations).
+-- The rules of a received record (Store:Check; the sender name is set by the server and cannot be faked):
+--   NET-10 first hand  the sender is the author, or a character of the author's account. "Same account" needs MUTUAL listing:
+--                      each character has its own record in the set `accounts`, and two characters are of one account only
+--                      when each one's record lists the other. The account token is public and proves nothing by itself.
+--   NET-11 relay       a record of another author is accepted only when the sender is an officer in this client's roster;
+--                      never for a set that travels first hand only (`firstHandOnly`, the group finder).
+--   NET-12 authority   records that need an authority are accepted only when the sender and the author are officers
+--                      (`authorAny`: only the sender).
+--   NET-13 observation co-play is accepted only from its observer, who is in at least one of the observed pairs.
+-- Plus the shape (id, author GUID, rev, time not in the future, size per set) and the owner rule of each set.
+-- Officers' sets (`officerTool`, SPEC-12 §1.2, ADR 0023) are restricted: a member's client refuses them.
 --
--- Officer tools (SPEC-12 §1.2, ADR 0023): the sets with `officerTool = true` are restricted for every record (a member's
---                    client refuses them, an officer accepts them only from an officer sender, `authorAny`) and travel on
---                    OFFICER or by WHISPER to an officer only, once the channel is proven (OFF-01..OFF-09). The one
---                    exception (`firstHand`): a member's own declared absence reaches an officer by WHISPER from its account.
---
--- The addon census (`addons`, SPEC-13 §8.2) is an ordinary set (first hand, officer relay, saved) whose records are
--- summarised apart from the older sets (`summary = "extra"`, Net/Sync.lua), so that a client which does not know the set
--- compares the same summaries as before.
---
--- The pinned addons (`addonpins`, SPEC-13 §8.8, ADR 0033): one record, the list of the addons everyone should have,
--- written and passed on only by officers (NET-12, `authorAny`), summarised apart (`summary = "pins"`).
---
--- Short-lived sets (`volatile`, SPEC-13 GRP-03): the group finder's listings travel only first hand (`firstHandOnly`: no
---                    relay, not even by an officer) and are left out of every summary.
---
--- The season roster (`season`, SPEC-14 §4) mixes both: its seasons need officers (NET-12, `authorAny`), its declarations
--- are first hand (an officer may relay them); a declaration cannot change its specs after its lock (`transition` "locked")
--- and one that arrives before its season waits for it (`wait`, Data/Season.lua). Events and sign-ups (`raidev`, SPEC-14
--- §5.5) are the same: the events of the addon and the Raid-Helper imports need officers, a role or an answer is first hand.
--- The availability map (`avail`, SPEC-14 §8.2) is an ordinary set (first hand, officer relay, saved): one small record per
--- character, the 168 levels of when its account is online, or its withdrawal.
---
--- The recipe catalogue (`recipecat`, SPEC-06 §1.5) is an ordinary set (first hand, officer relay, saved) with a summary of
--- its own (`summary = "catalogue"`, Net/Sync.lua): not the census's extra summary, which a v0.9-v0.11 client computes for
--- the census alone, so adding a set to it would make the two never agree. One record per profession that any member who
--- has the profession may write; one that arrives before its author's recipe list waits for it (`wait`,
--- Data/RecipeCatalogue.lua).
---
--- The mentor offers (`mentor`, SPEC-16 §6) are an ordinary set (first hand, officer relay, saved): one record per account
--- that offers, only for its own characters (MEN-01), at most 10 revisions of an author an hour (`rate`, MEN-04), with a
--- summary of its own (`summary = "mentor"`, Net/Sync.lua): until v0.12.0 it shared the census's, which a v0.9-v0.11
--- client computes for the census alone.
---
--- The craft orders (`orders`, SPEC-17 §3) are an ordinary set (first hand, officer relay, saved) with two records per
--- order, one per side, so that nobody writes the other's: a crafter part that arrives before its order waits for it
--- (`wait`, not counted against the sender: `quietWait`), content never changes and states only move forward
--- (`transition` "locked"), and a receiver takes at most 30 revisions of an author an hour (`rate`). The sets of M13 are
--- summarised apart (`summary = "econ"`, Net/Sync.lua). Data/Orders.lua.
---
--- The wishlists (`wish`, SPEC-17 §4.2) are an ordinary set (first hand, officer relay, saved): one record per character,
--- written by its account only (WSH-01, WSH-02), at most 20 revisions of an author an hour (`rate`, WSH-03); every entry
--- expires by itself from its date, and a record without a live entry goes after 30 days. Data/Wishlist.lua.
---
--- The buy and sell board (`board`, SPEC-17 §6) is an ordinary set (first hand, officer relay, saved): a post and the
--- answers to it, each written only by its own account; an answer before its post waits for it (`wait`, `quietWait`), the
--- content of a post never changes and a closed deal is not reopened (`transition` "locked"). Data/Board.lua.
---
--- The guild handbook (`handbook`, SPEC-15 §3) is an ordinary set (first hand, officer relay, saved) with three rules of
--- its own: only a writer (Data/Handbook.lua: the Guild Master, the officers and the ranks the officers chose) passes a page
--- first hand (`writer`, HBK-01: refused as "authority"); a receiver takes at most Handbook.WRITES_PER_HOUR new revisions
--- of an author an hour (`rate`, HBK-05); and the record a revision replaces is handed to its module first (`replaced`), so
--- the client keeps its past revisions and sees a conflict (SPEC-15 §3.5). A deleted page stays for ever (`keepDeleted`).
--- Its records are summarised apart (`summary = "handbook"`) and never pushed (Net/Sync.lua).
---
--- The quest logs (`quests`, SPEC-20 §4) are an ordinary set (first hand, officer relay, saved): one record per character,
--- written by its account only (QREC-01), refused for a character that is not in the roster (`left`, or `wait` while the
--- roster is not complete, QREC-03), at most QuestLog.PER_HOUR revisions of a character an hour (`rate`, QREC-05), with a
--- summary of its own (`summary = "quests"`). No age limit while the character is in the guild; it goes when a complete
--- roster no longer lists it (Data/QuestLog.lua). Data/QuestLog.lua.
---
--- The builds kit (`buildkit`, SPEC-24 §7, ADR 0034): the gear sets (M18.10), stat priorities (M18.11) and guides (M18.12)
--- of the Builds destination, one set behind the switch `buildkit` and the guild's builds, written and passed on only by
--- officers (NET-12, `authorAny`), at most BuildKit.WRITES_PER_HOUR revisions of an author an hour (`rate`), with a summary
--- of its own (`summary = "buildkit"`) whose records are asked for and answered on GUILD, never pushed (Net/Sync.lua).
--- A removed gear set or stat priority stays a `del` record for ever (`keepDeleted`); a removed guide 30 days (`expires`).
--- Data/BuildKit.lua.
---
--- The public guild profile (`gprofile`, SPEC-25 §5, ADR 0035): one record, written and passed on only by officers (NET-12,
--- `authorAny`, as `guildcfg`), at most GuildProfile.PER_HOUR revisions of an author an hour (`rate`), with a summary of its
--- own (`summary = "gprofile"`). It is synced inside the guild like every set; what leaves the guild is only its public
--- copy (GuildProfile.Public), from M20.4. Data/GuildProfile.lua.
---
--- The realm catalogue (`gcat`, SPEC-25 §16.2, ADR 0044): one record, the officers' choice, written and passed on only by
--- officers (NET-12, `authorAny`, as `gprofile`), at most GuildCatalog.PER_HOUR revisions of an author an hour (`rate`),
--- with a summary of its own (`summary = "gcat"`): a client that does not know the set ignores it.
--- The custom guild logo (`glogo`, SPEC-25 §3.8 and §5.1, ADR 0041): one record, the converter's code, written and passed
--- on only by officers (NET-12, `authorAny`, as `gprofile`), at most GuildLogo.PER_HOUR revisions of an author an hour
--- (`rate`), with a summary of its own (`summary = "glogo"`): never inside `gprofile` (its size, Q158) nor "extra".
--- Data/GuildLogo.lua.
---
--- The guild security (`secwatch`, `seclabel`, SPEC-26 §6, ADR 0037): officer tools (OFF-01..OFF-09) with a summary of their
--- own (`summary = "sc"`, the field `sc` of OHELLO, never `m`: SEC-21). The weekly observations keep at most 3 observers per
--- week (`admit`, SEC-24); the lifetime totals take `rev` = the last week folded (`revision`, SEC-20). Data/SecurityScore.lua.
---
--- The guild applications (`gapp`, `gblock`, SPEC-25 §15.4, ADR 0038): officer tools (OFF-01..OFF-09) with a summary of their
--- own (`summary = "ap"`, the field `ap` of OHELLO): the officers' copies of the applications and the blocked players. A
--- closed application never opens again (`transition` "locked"); a decline and an expiry stay for ever (APP-04).
--- Data/AppInbox.lua.
---
--- Retention (SPEC-01 §4, SPEC-03): co-play 90 days, bank snapshots 90 days, bank logs 365 days, closed bank requests and deletions 60 days.
--- The observed roster timeline has no age limit (SPEC-12 TL-07, the owner's answer to SPEC-10 Q14): only its size limits.
--- A closed craft order and the crafter's part of it go 30 days after it closed (SPEC-17 §3.4).
--- An extended note is kept forever, also after its character left the guild (SPEC-12 §5.1, Q14); a deletion expires after 60 days.
--- A wishlist without a live entry goes 30 days after its last write (SPEC-17 §4.2).
--- A post of the board and its answers go 7 days after its end, or after the deal closed (SPEC-17 §6.1).
--- A trial is kept forever, closed or not (SPEC-16 §4.1, Q35); a deleted trial note expires after 60 days. A left mentor
--- offer expires after 60 days.
--- Members who left (#473): the `accounts`, `contacts` and `recipes` records of a character go LEFT_DAYS after a
--- complete roster read listed neither it nor any character linked to it (Store:SweepLeft); a record that arrives for it
--- later is refused ("expired") until it, or one of its account, is in the guild again. This client's own account stays.
+-- Members who left (#473): the `accounts`, `contacts` and `recipes` records of a character go LEFT_DAYS after a complete
+-- roster read listed neither it nor any character linked to it (Store:SweepLeft). This client's own account stays.
 --
 -- Bus: STORE_CHANGED(set, id, origin) with origin "local" (a write of this client) or "remote" (an accepted record).
 local ADDON_NAME, ns = ...
@@ -263,7 +157,7 @@ function Store:MemberByGUID(guid)
 	return roster.byGUID[guid]
 end
 
--- The roster by GUID (guid -> entry), to read only: the map of the sync's group keys (Net/Sync.lua, sync levels, M25.7).
+-- The roster by GUID (guid -> entry), to read only (Data/GuildBlacklist.lua).
 function Store:RosterGUIDs()
 	if roster.dirty then self:IndexRoster() end
 	return roster.byGUID
@@ -308,39 +202,20 @@ function Store.IsRestricted(set, rec)
 	return def ~= nil and def.restricted ~= nil and type(rec) == "table" and def.restricted(rec) == true
 end
 
--- true when the records of `set` are summarised apart from the older sets (SPEC-13 §8.2: the addon census).
-function Store.IsExtraSummary(set)
-	local def = Store.SETS[set]
-	return def ~= nil and def.summary == "extra"
-end
-
--- The summary a set's records go to apart from the older sets: "extra" (the addon census), "handbook" (the guild
--- handbook, SPEC-15 §3.6), "catalogue" (the guild recipe catalogue, SPEC-06 §1.5), "econ" (the sets of M13, SPEC-17
--- §10.2), "mentor" (the mentor offers, SPEC-16 §7), "bulletin" (the sets of M14, SPEC-18 §9.2), "auction" (the guild
--- auctions, SPEC-17 §9.6), "community" (the guild's switches of M15, SPEC-19 §10.2) or nil (per author).
--- A set a released client does not know never joins an existing kind: it gets one of its own, or that client's summary
--- of the kind and a newer one's never agree.
-function Store.SummaryKind(set)
-	local def = Store.SETS[set]
-	return def ~= nil and def.summary or nil
-end
-
--- true when `set` is one of the officer tools' sets (SPEC-12 §1.2): its records are never sent on GUILD and are summarised
--- by group, not by author.
--- true when `set` is short-lived (SPEC-13 GRP-03): its records are written and sent like the others, but never counted in a
--- summary, pushed, asked for, backed up or exported (Net/Sync.lua leaves them out of its groups).
+-- true when `set` is short-lived (SPEC-13 GRP-03): nobody signs its records, and they are never backed up or exported.
 function Store.IsVolatile(set)
 	local def = Store.SETS[set]
 	return def ~= nil and def.volatile == true
 end
 
+-- true when `set` is one of the officers' sets (SPEC-12 §1.2).
 function Store.IsOfficerTool(set)
 	local def = Store.SETS[set]
 	return def ~= nil and def.officerTool == true
 end
 
 -- false for an unknown set, for the set of a feature whose switch is off (Core/Features.lua) and for one whose `active`
--- says no: such a set takes no record, local or received, and is not summarised or sent (Net/Sync.lua).
+-- says no: such a set takes no record, local or received, and is not sent.
 function Store.IsActive(set)
 	local def = Store.SETS[set]
 	if def == nil then return false end
@@ -379,7 +254,6 @@ Store.SETS = {
 	},
 	recipecat = {  -- every recipe of a profession (Data/RecipeCatalogue.lua, SPEC-03 §3.1): id = "<skillLine>", { skillLine, ids, lv, n, h }
 		maxBytes = 12288,
-		summary = "catalogue",                     -- a summary of its own: a client without the set compares the same (SPEC-13 §8.2)
 		owner = function(rec) if not ns.RecipeCatalogue then return false end return ns.RecipeCatalogue.ValidRecord(rec) end,
 		wait = function(rec, ctx) if ns.RecipeCatalogue then ns.RecipeCatalogue.Wait(rec, ctx) end end,   -- before its author's list
 	},
@@ -422,10 +296,7 @@ Store.SETS = {
 	handbook = {   -- the guild handbook (Data/Handbook.lua, M11.2, SPEC-15 §3): "P:<slug>" a page, "seeded" the default pages' seeding
 		feature = "raid",                         -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		maxBytes = 6144,
-		summary = "handbook",                     -- its own entries in the summaries, never pushed by WHISPER (SPEC-15 §3.6)
 		keepDeleted = true,                       -- a deleted page stays a `del` record for ever: it does not come back (§7.2)
-		aloneOver = 1024,                         -- a page bigger than this travels alone in its REC (§3.6 point 3)
-		bulk = true,                              -- its REC go as BULK
 		writer = function(rec, member) return ns.Handbook ~= nil and ns.Handbook.IsWriter(member) end,   -- HBK-01
 		rate = function(rec) return ns.Handbook ~= nil and ns.Handbook.Within(rec) end,                  -- HBK-05
 		replaced = function(held, rec, origin, beside) if ns.Handbook then ns.Handbook.Replaced(held, rec, origin, beside) end end,
@@ -441,7 +312,6 @@ Store.SETS = {
 		authority = function() return true end,
 		authorAny = true,                          -- the history stays valid after its observer was demoted
 		owner = function(rec) return ns.Timeline ~= nil and ns.Timeline.ValidRecord(rec) end,
-		group = function(rec) return "timeline:" .. floor(rec.day / 100) end,   -- the summary of OHELLO `m`: one group per month
 		publishEvery = 600,                        -- a record that grows every event goes out at most every 10 minutes
 	},
 	absence = {    -- declared absences (Data/Absence.lua, M8.3): id = "<GUID>:self" | "<GUID>:off", { char, from, until }
@@ -453,7 +323,6 @@ Store.SETS = {
 		-- the one exception to "officers only" (OFF-02): a member's own declaration, first hand from its account, by WHISPER
 		firstHand = function(rec) return ns.Absence ~= nil and ns.Absence.KindOf(rec) == "self" and rec.char or nil end,
 		owner = function(rec, s) return ns.Absence ~= nil and ns.Absence.ValidRecord(rec, s) end,
-		group = function() return "absence" end,
 		expires = function(rec, t) return ns.Absence ~= nil and ns.Absence.Expired(rec, t) end,
 	},
 	onotes = {     -- the officers' extended notes (Data/OfficerNotes.lua, M8.5): id = character GUID, { char, text }
@@ -463,13 +332,12 @@ Store.SETS = {
 		authority = function() return true end,
 		authorAny = true,                          -- a note stays valid after its author was demoted
 		owner = function(rec) return ns.OfficerNotes ~= nil and ns.OfficerNotes.ValidRecord(rec) end,
-		group = function(rec) return ns.OfficerNotes.Group(rec) end,   -- 32 groups by a hash of the GUID (SPEC-12 §1.5)
 		expires = function(rec, t) return ns.OfficerNotes ~= nil and ns.OfficerNotes.Expired(rec, t) end,   -- deletions only
 	},
 	groups = {     -- the guild group finder (Data/Groups.lua, M9.6): id = "<leader GUID>:<n>", one listing of a leader
 		feature = "groups",                        -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		maxBytes = 384,
-		volatile = true,                           -- short-lived: never in a summary, never pushed or asked for (SPEC-13 GRP-03)
+		volatile = true,                           -- short-lived: nobody signs it, the engine only carries it (SPEC-13 GRP-03)
 		firstHandOnly = true,                      -- only its leader's account sends it; an officer cannot relay it (GRP-02)
 		owner = function(rec) return ns.Groups ~= nil and ns.Groups.ValidRecord(rec) end,
 		expires = function(rec, t) return ns.Groups ~= nil and ns.Groups.Expired(rec, t) end,
@@ -477,14 +345,12 @@ Store.SETS = {
 	addons = {     -- the addon census (Data/Census.lua, M9.9): id = character GUID, { l = { { folder, version, title } }, more } or { del }
 		feature = "census",                        -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		maxBytes = 6144,
-		summary = "extra",                         -- its own entries in the summaries (SPEC-13 §8.2)
 		owner = function(rec, s) return ns.Census ~= nil and ns.Census.ValidRecord(rec, s) end,
 		expires = function(rec, t) return ns.Census ~= nil and ns.Census.Expired(rec, t) end,
 	},
 	addonpins = {  -- the addons the officers pin for the guild (Data/AddonPins.lua, SPEC-13 §8.8): "pins", { l = { { folder, title } } }
 		feature = "census",
 		maxBytes = 3072,
-		summary = "pins",                          -- a summary kind of its own: released clients compare the same
 		authority = function() return true end,    -- written and passed on only by officers (NET-12)
 		authorAny = true,                          -- the list stays valid after its officer was demoted
 		owner = function(rec) return ns.AddonPins ~= nil and ns.AddonPins.ValidRecord(rec) end,
@@ -517,7 +383,7 @@ Store.SETS = {
 	rally = {      -- PvP and world rallies (Data/Rallies.lua, M10.9, SPEC-14 §9): "<caller GUID>:<n>" a rally,
 		feature = "season",                       -- "<rally id>:<GUID>" an answer to one
 		maxBytes = 384,
-		volatile = true,                          -- short-lived: never in a summary, never pushed or asked for
+		volatile = true,                          -- short-lived: nobody signs it, the engine only carries it
 		firstHandOnly = true,                     -- only the author's account sends it; an officer cannot relay it
 		owner = function(rec) return ns.Rallies ~= nil and ns.Rallies.ValidRecord(rec) end,
 		expires = function(rec, t) return ns.Rallies ~= nil and ns.Rallies.Expired(rec, t) end,
@@ -531,13 +397,11 @@ Store.SETS = {
 		authorAny = true,                          -- a trial and a note stay valid after their author was demoted
 		owner = function(rec) return ns.Trials ~= nil and ns.Trials.ValidRecord(rec) end,         -- TRI-03
 		transition = function(held, rec) return ns.Trials.Transition(held, rec) end,             -- TRI-04: "locked"
-		group = function() return "trials" end,    -- one group of the summary `m` of OHELLO (TRI-02)
 		expires = function(rec, t) return ns.Trials ~= nil and ns.Trials.Expired(rec, t) end,     -- deleted notes only
 	},
 	mentor = {     -- the mentor offers (Data/Mentors.lua, M12.5, SPEC-16 §6): "M:<GUID>" { on, topics, note } or { off }
 		feature = "recruit",                       -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		maxBytes = 384,
-		summary = "mentor",                        -- a summary of its own: a client without the set compares the same (SPEC-16 §7)
 		owner = function(rec, s) return ns.Mentors ~= nil and ns.Mentors.ValidRecord(rec, s) end,    -- MEN-01, MEN-02
 		authority = function(rec) return ns.Mentors ~= nil and ns.Mentors.IsRemoval(rec) end,       -- a removal: officers
 		authorAny = true,                          -- a removal stays valid after its officer was demoted
@@ -547,7 +411,6 @@ Store.SETS = {
 	orders = {     -- the craft orders (Data/Orders.lua, M13.2, SPEC-17 §3): "O:<buyer>:<n>" the buyer's order,
 		feature = "econ",                          -- "A:<buyer>:<n>" the crafter's side of it
 		maxBytes = 512,                            -- an order; a part is held to 384 bytes by Orders.ValidRecord
-		summary = "econ",                          -- its own entries in the summaries, with the other sets of M13 (§10.2)
 		owner = function(rec, s) if not ns.Orders then return false end return ns.Orders.ValidRecord(rec, s) end,   -- ORD-01, 02
 		transition = function(held, rec) return ns.Orders.Transition(held, rec) end,                     -- ORD-03, 04: "locked"
 		wait = function(rec, ctx) if ns.Orders then ns.Orders.Wait(rec, ctx) end end,                    -- ORD-05
@@ -558,7 +421,6 @@ Store.SETS = {
 	wish = {       -- the wishlists (Data/Wishlist.lua, M13.3, SPEC-17 §4.2): "W:<GUID>", one per character
 		feature = "econ",
 		maxBytes = 2560,                           -- the estimated size of a record with 30 entries
-		summary = "econ",
 		owner = function(rec, s) if not ns.Wishlist then return false end return ns.Wishlist.ValidRecord(rec, s) end,   -- WSH-01, 02
 		rate = function(rec) return ns.Wishlist ~= nil and ns.Wishlist.Within(rec) end,                  -- WSH-03
 		expires = function(rec, t) return ns.Wishlist ~= nil and ns.Wishlist.Expired(rec, t) end,        -- empty after 30 days
@@ -566,7 +428,6 @@ Store.SETS = {
 	board = {      -- the buy and sell board (Data/Board.lua, M13.5, SPEC-17 §6): "P:<GUID>:<n>" a post of its author,
 		feature = "econ",                          -- "D:<author>:<n>:<GUID>" another character's answer to it
 		maxBytes = 448,                            -- a post; an answer is held to 320 bytes by Board.ValidRecord
-		summary = "econ",
 		owner = function(rec, s) if not ns.Board then return false end return ns.Board.ValidRecord(rec, s) end,   -- BRD-01
 		transition = function(held, rec) return ns.Board.Transition(held, rec) end,                     -- BRD-02: "locked"
 		wait = function(rec, ctx) if ns.Board then ns.Board.Wait(rec, ctx) end end,                     -- BRD-03
@@ -577,7 +438,6 @@ Store.SETS = {
 	auction = {    -- the guild auctions (Data/Auction.lua, M13.10, SPEC-17 §9): "A:<GUID>:<n>" an auction of its seller,
 		feature = "auctions",                      -- "B:<seller>:<n>:<GUID>" a character's bid on it
 		maxBytes = 416,                            -- an auction; a bid is held to 224 bytes by Auction.ValidRecord
-		summary = "auction",                       -- a summary kind of its own: v0.14 clients compare the same (§9.6)
 		owner = function(rec, s) if not ns.Auction then return false end return ns.Auction.ValidRecord(rec, s) end,   -- AUC-01
 		transition = function(held, rec) return ns.Auction.Transition(held, rec) end,                -- AUC-02, 03: "locked"
 		wait = function(rec, ctx) if ns.Auction then ns.Auction.Wait(rec, ctx) end end,                 -- AUC-04
@@ -589,7 +449,6 @@ Store.SETS = {
 	goals = {      -- the guild goals (Data/Goals.lua, M13.9, SPEC-17 §7): "G:<n>", one per goal; the progress is never written
 		feature = "econ",
 		maxBytes = 448,
-		summary = "econ",
 		authority = function() return true end,    -- written and passed on only by officers (NET-12)
 		authorAny = true,                          -- a goal stays valid after its officer was demoted
 		owner = function(rec) if not ns.Goals then return false end return ns.Goals.ValidRecord(rec) end,
@@ -599,7 +458,6 @@ Store.SETS = {
 	news = {       -- the board of announcements (Data/News.lua, M14.2, SPEC-18 §3): "N:<GUID>:<n>" an announcement of a
 		feature = "bulletin",                      -- writer, "W" the chosen ranks, "X:<id>" an officer's removal of one
 		maxBytes = 1024,                           -- an announcement; "W" and "X:" are held smaller by News.ValidRecord
-		summary = "bulletin",                      -- its own entries in the summaries, with the other sets of M14 (§9.2)
 		authority = function(rec) return ns.News ~= nil and ns.News.Authority(rec) end,                -- "W", "X:" (NET-12)
 		authorAny = true,                          -- a choice and a removal stay valid after their officer was demoted
 		writer = function(rec, member) return ns.News ~= nil and ns.News.IsWriter(member) end,          -- NEWS-01
@@ -611,7 +469,6 @@ Store.SETS = {
 	motd = {       -- the history of the guild message (Data/MotdHistory.lua, M14.3, SPEC-18 §4): "M:<hash>:<day>" a message
 		feature = "bulletin",                      -- a member saw, "X:<id>" an officer hid it
 		maxBytes = 512,                            -- an entry; "X:" is held smaller by MotdHistory.ValidRecord
-		summary = "bulletin",
 		authority = function(rec) return ns.MotdHistory ~= nil and ns.MotdHistory.Authority(rec) end,  -- "X:" (NET-12)
 		authorAny = true,                          -- a hiding stays valid after its officer was demoted
 		owner = function(rec) if not ns.MotdHistory then return false end return ns.MotdHistory.ValidRecord(rec) end,
@@ -623,7 +480,6 @@ Store.SETS = {
 	polls = {      -- the officers' polls (Data/Polls.lua, M14.4, SPEC-18 §5.1): "Q:<n>", one per poll
 		feature = "bulletin",
 		maxBytes = 768,
-		summary = "bulletin",
 		authority = function() return true end,    -- written and passed on only by officers (NET-12, POLL-01)
 		authorAny = true,                          -- a poll stays valid after its officer was demoted
 		owner = function(rec) if not ns.Polls then return false end return ns.Polls.ValidPoll(rec) end,
@@ -633,7 +489,6 @@ Store.SETS = {
 	ballots = {    -- the ballots of the polls (Data/Polls.lua, M14.4, SPEC-18 §5.3): "B:<n>:<a>", written by the notary
 		feature = "bulletin",                      -- with a pseudonym per poll, never a name or a GUID
 		maxBytes = 256,
-		summary = "bulletin",
 		authority = function() return true end,    -- written and passed on only by officers (NET-12, POLL-02)
 		authorAny = true,                          -- a ballot stays valid after its notary was demoted
 		owner = function(rec, s) if not ns.Polls then return false end return ns.Polls.ValidBallot(rec, s) end,
@@ -647,7 +502,6 @@ Store.SETS = {
 	community = {  -- the guild's switches of the community features (Data/Community.lua, M15.2, SPEC-19 §2.2): "G"
 		feature = "community",
 		maxBytes = 256,
-		summary = "community",                     -- a summary kind of its own: released clients compare the same (§10.2)
 		authority = function() return true end,    -- written and passed on only by officers (NET-12)
 		authorAny = true,                          -- the choice stays valid after its officer was demoted
 		owner = function(rec) if not ns.Community then return false end return ns.Community.ValidRecord(rec) end,
@@ -656,7 +510,6 @@ Store.SETS = {
 		feature = "community",                     -- any member who saw it, "O:<n>" an officer's entry, "X:<id>" a hidden one
 		active = function() return ns.Community ~= nil and ns.Community.On("legacy") end,   -- the guild's switch
 		maxBytes = 3072,                           -- 40 names; an officer's entry and "X:" are held smaller by Legacy.ValidRecord
-		summary = "legacy",                        -- a summary kind of its own: released clients compare the same (§10.2)
 		authority = function(rec) return ns.Legacy ~= nil and ns.Legacy.Authority(rec) end,                -- NET-12
 		authorAny = true,                          -- an officer's entry stays valid after its author was demoted
 		owner = function(rec, s) if not ns.Legacy then return false end return ns.Legacy.Owner(rec, s) end,
@@ -664,7 +517,6 @@ Store.SETS = {
 		transition = function(held, rec) return ns.Legacy.Transition(held, rec) end,                    -- "locked"
 		rate = function(rec) return ns.Legacy ~= nil and ns.Legacy.Within(rec) end,                     -- LEG-04
 		quietWait = true,                          -- a "max" entry whose account is not known yet comes again later
-		ownOnly = true,                            -- an own entry replaced before it left is not sent on (Net/Sync.lua)
 		-- the new engine only: many see the same first at the same moment, and one or two of them write it
 		settle = function(rec, held) return ns.Legacy.Settle(rec, held) end,
 	},
@@ -672,7 +524,6 @@ Store.SETS = {
 		feature = "community",                     -- result, "Y:" a bounty, "C:" a claim, "A:" an award, "X:" a hidden record
 		active = function() return ns.Community ~= nil and ns.Community.On("bingo") end,   -- the guild's switch
 		maxBytes = 768,                            -- a bounty; the others are held smaller by Bingo.ValidRecord
-		summary = "bingo",                         -- a summary kind of its own: released clients compare the same (§10.2)
 		authority = function(rec) return ns.Bingo ~= nil and ns.Bingo.Authority(rec) end,                 -- NET-12
 		authorAny = true,                          -- an officer's record stays valid after its author was demoted
 		owner = function(rec, s) if not ns.Bingo then return false end return ns.Bingo.Owner(rec, s) end,
@@ -686,7 +537,6 @@ Store.SETS = {
 		feature = "community",                     -- who ran the quiz; the questions and the answers are in no record
 		active = function() return ns.Community ~= nil and (ns.Community.On("quiz") or (ns.Quiz ~= nil and ns.Quiz.Hosts())) end,
 		maxBytes = 768,
-		summary = "quiz",                          -- a summary kind of its own: released clients compare the same (§10.2)
 		authority = function() return true end,    -- written and passed on only by officers (NET-12, QUIZ-01)
 		authorAny = true,                          -- a result stays valid after its officer was demoted
 		owner = function(rec) if not ns.Quiz then return false end return ns.Quiz.Owner(rec) end,
@@ -698,7 +548,6 @@ Store.SETS = {
 		feature = "community",                     -- sealed pair; D: and P: are written once (SANTA-02)
 		active = function() return ns.Santa ~= nil and ns.Santa.Active() end,   -- the guild's switch
 		maxBytes = 768,                            -- an event; the others are held smaller by Santa.ValidRecord
-		summary = "santa",                         -- a summary kind of its own: released clients compare the same (§10.2)
 		authority = function(rec) return ns.Santa ~= nil and ns.Santa.Authority(rec) end,                -- NET-12
 		authorAny = true,                          -- an event and its draw stay valid after the organizer was demoted
 		owner = function(rec, s) if not ns.Santa then return false end return ns.Santa.Owner(rec, s) end,
@@ -712,7 +561,6 @@ Store.SETS = {
 		feature = "community",                     -- handbook pages; its code is Accord's own (Data/TalentCode.lua)
 		active = function() return ns.Builds ~= nil and ns.Builds.Enabled() end,   -- the guild's switch
 		maxBytes = 768,
-		summary = "builds",                        -- a summary kind of its own: released clients compare the same (§10.2)
 		authority = function() return true end,    -- written and passed on only by officers (NET-12, BLD-01)
 		authorAny = true,                          -- any officer edits any build; it stays valid after its author was demoted
 		owner = function(rec) if not ns.Builds then return false end return ns.Builds.Owner(rec) end,     -- BLD-02
@@ -725,10 +573,7 @@ Store.SETS = {
 		feature = "buildkit",                      -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		active = function() return ns.Builds ~= nil and ns.Builds.Enabled() end,   -- the guild's switch of the builds
 		maxBytes = 4096,                           -- the largest kind (a guide, M18.12); BuildKit.Owner checks each kind's
-		summary = "buildkit",                      -- a summary kind of its own, asked for, never pushed (SPEC-24 §12.2)
 		keepDeleted = true,                        -- a removed set or priority stays a `del` record: it does not come back (BKT-12)
-		aloneOver = 1024,                          -- a record bigger than this travels alone in its REC (§7.6)
-		bulk = true,                               -- its REC go as BULK
 		authority = function() return true end,    -- written and passed on only by officers (NET-12, BKT-09)
 		authorAny = true,                          -- any officer edits any record; it stays valid after its author was demoted
 		owner = function(rec) if not ns.BuildKit then return false end return ns.BuildKit.Owner(rec) end,   -- BKT-10
@@ -739,7 +584,6 @@ Store.SETS = {
 	gprofile = {   -- the guild's public profile (Data/GuildProfile.lua, M20.2, SPEC-25 §3-§5): "profile", one record
 		feature = "discovery",                     -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		maxBytes = 2560,                           -- SPEC-25 §3.3 (GuildProfile.BYTES, Q158)
-		summary = "gprofile",                      -- a summary kind of its own: released clients compare the same (§5)
 		authority = function() return true end,    -- written and passed on only by officers (NET-12, DIS-05, Q141)
 		authorAny = true,                          -- the profile stays valid after its officer was demoted
 		owner = function(rec) return ns.GuildProfile ~= nil and ns.GuildProfile.ValidRecord(rec) end,
@@ -749,9 +593,6 @@ Store.SETS = {
 	               -- { v, c = the converter's code } or { v } (no logo)
 		feature = "discovery",                     -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		maxBytes = 15360,                          -- GuildLogo.BYTES: a code of 15000 characters at most
-		summary = "glogo",                         -- a summary kind of its own, never `gprofile` nor "extra" (§5.1)
-		aloneOver = 1024,                          -- a record bigger than this travels alone in its REC
-		bulk = true,                               -- its REC go as BULK
 		authority = function() return true end,    -- written and passed on only by officers (NET-12, as gprofile)
 		authorAny = true,                          -- the logo stays valid after its officer was demoted
 		owner = function(rec) return ns.GuildLogo ~= nil and ns.GuildLogo.ValidRecord(rec) end,
@@ -761,7 +602,6 @@ Store.SETS = {
 	               -- "catalog", one record { on, since }
 		feature = "catalog",                       -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		maxBytes = 128,                            -- GuildCatalog.BYTES
-		summary = "gcat",                          -- a summary kind of its own: a client without the set ignores it (§5)
 		authority = function() return true end,    -- written and passed on only by officers (NET-12, as gprofile)
 		authorAny = true,                          -- the choice stays valid after its officer was demoted
 		owner = function(rec) return ns.GuildCatalog ~= nil and ns.GuildCatalog.ValidRecord(rec) end,
@@ -771,7 +611,6 @@ Store.SETS = {
 	               -- id = character GUID, { c = "<end>:<recipe>,...;..." } or { del }, written by a character of the same account
 		feature = "personal",                      -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		maxBytes = 512,                            -- 20 recipes with 20 different ends, estimated by Config.EstimateSize
-		summary = "cdown",                         -- a summary kind of its own: released clients compare the same
 		owner = function(rec, s) return ns.CooldownShare ~= nil and ns.CooldownShare.ValidRecord(rec, s) end,
 		expires = function(rec, t) return ns.CooldownShare ~= nil and ns.CooldownShare.Expired(rec, t) end,   -- 14 days
 	},
@@ -779,7 +618,6 @@ Store.SETS = {
 		feature = "schedule",                      -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		active = function() return Store:OnEngine() end,   -- a set of the new engine alone, as `bnotes`
 		maxBytes = 2048,                           -- a line-up; the other kinds are held smaller by GuildEvents.ValidRecord
-		summary = "events",                        -- never joins a summary of today's sync
 		owner = function(rec, s) return ns.GuildEvents ~= nil and ns.GuildEvents.ValidRecord(rec, s) end,
 		authority = function(rec) return ns.GuildEvents ~= nil and ns.GuildEvents.ByOfficer(rec) end,        -- an officer's hand on a member's run
 		writer = function(_, member) return ns.GuildEvents ~= nil and ns.GuildEvents.IsWriter(member) end,   -- official ones: the chosen ranks too
@@ -787,7 +625,7 @@ Store.SETS = {
 		expires = function(rec, t) return ns.GuildEvents ~= nil and ns.GuildEvents.Expired(rec, t) end,      -- 10 days after the first day
 	},
 	eventlog = {   -- the officers' register of the guild events (Data/GuildEventLog.lua, M32.8, SPEC-30 §6.1): "A:<event key>" an attendance, "W:" a warning
-		feature = "schedule", active = function() return Store:OnEngine() end, maxBytes = 2048, officerTool = true, summary = "eventlog",
+		feature = "schedule", active = function() return Store:OnEngine() end, maxBytes = 2048, officerTool = true,
 		restricted = function() return true end, authority = function() return true end, authorAny = true,
 		owner = function(rec) return ns.GuildEventLog ~= nil and ns.GuildEventLog.ValidRecord(rec) end,
 		expires = function(rec, t) return ns.GuildEventLog ~= nil and ns.GuildEventLog.Expired(rec, t) end },
@@ -796,7 +634,6 @@ Store.SETS = {
 		feature = "guildblacklist",                -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		active = function() return Store:OnEngine() end,   -- a set of the new engine alone: with today's sync it does not exist
 		maxBytes = 512,                            -- the longest there can be is 381, as Config.EstimateSize counts it
-		summary = "bnotes",                        -- never joins a summary of today's sync
 		owner = function(rec, s) return ns.GuildBlacklist ~= nil and ns.GuildBlacklist.ValidRecord(rec, s) end,
 		authority = function(rec) return ns.GuildBlacklist ~= nil and ns.GuildBlacklist.IsTakenOff(rec) end,   -- taking off: officers
 		rate = function(rec) return ns.GuildBlacklist ~= nil and ns.GuildBlacklist.Within(rec) end,            -- 10 an hour
@@ -806,14 +643,12 @@ Store.SETS = {
 	               -- GUID, { s, d, t = 5 totals, w = 7 days x 5 }, written only by that character
 		feature = "discovery",                     -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		maxBytes = 384,                            -- GuildActivity.BYTES (every counter at its cap, measured)
-		summary = "gstats",                        -- a summary kind of its own: released clients compare the same
 		owner = function(rec) return ns.GuildActivity ~= nil and ns.GuildActivity.ValidRecord(rec) end,
 		expires = function(rec, t) return ns.GuildActivity ~= nil and ns.GuildActivity.Expired(rec, t) end,   -- 60 days unwritten
 	},
 	quests = {     -- the quest logs (Data/QuestLog.lua, M16.2, SPEC-20 §4): id = character GUID, { q, zn, lc, t, part } or { del }
 		feature = "quests",                        -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		maxBytes = 6144,                           -- Config.EstimateSize: a full log of 35 quests with headers (measured, §4.2)
-		summary = "quests",                        -- a summary kind of its own: released clients compare the same (§11.2)
 		owner = function(rec, s) if not ns.QuestLog then return false end return ns.QuestLog.ValidRecord(rec, s) end,
 		quietWait = true,                          -- a record that arrives before the roster is read waits (QREC-03)
 		rate = function(rec) return ns.QuestLog ~= nil and ns.QuestLog.Within(rec) end,                -- QREC-05
@@ -824,12 +659,10 @@ Store.SETS = {
 		feature = "security",                      -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		maxBytes = 8192,
 		officerTool = true,                        -- OFF-01..OFF-09: officers only, on OFFICER once the channel is proven
-		summary = "sc",                            -- the summary `sc` of OHELLO, never `m` nor a summary of the members (SEC-21)
 		restricted = function() return true end,
 		authority = function() return true end,
 		authorAny = true,                          -- an observation stays valid after its observer was demoted
 		owner = function(rec) return ns.SecurityScore ~= nil and ns.SecurityScore.ValidWatch(rec) end,
-		group = function(rec) return ns.SecurityScore.WatchGroup(rec) end,   -- "secwatch:<YYYYWW>" | "seclife:<n>" (§6.2)
 		revision = function(rec) return ns.SecurityScore and ns.SecurityScore.Revision(rec) end,   -- SEC-20: rev = upto
 		admit = function(rec, records) return ns.SecurityScore == nil or ns.SecurityScore.Admit(rec, records) end,   -- SEC-24
 		expires = function(rec, t) return ns.SecurityScore ~= nil and ns.SecurityScore.WatchExpired(rec, t) end,
@@ -838,12 +671,10 @@ Store.SETS = {
 		feature = "security",
 		maxBytes = 512,
 		officerTool = true,
-		summary = "sc",
 		restricted = function() return true end,
 		authority = function() return true end,
 		authorAny = true,                          -- a label stays valid after its officer was demoted
 		owner = function(rec) return ns.SecurityScore ~= nil and ns.SecurityScore.ValidLabel(rec) end,
-		group = function(rec) return ns.SecurityScore.LabelGroup(rec) end,   -- "seclabel:<n>", n = Hash.Fast(GUID) % 8
 		expires = function(rec, t) return ns.SecurityScore ~= nil and ns.SecurityScore.LabelExpired(rec, t) end,
 	},
 	gapp = {       -- the officers' copies of the guild applications (Data/AppInbox.lua, M22.1, SPEC-25 §15.4): id = the
@@ -851,12 +682,10 @@ Store.SETS = {
 		feature = "applications",                  -- Core/Features.lua: with the switch off, neither written, accepted nor sent
 		maxBytes = 1536,                           -- a message of 300 accented characters and every field (measured, §15.6)
 		officerTool = true,                        -- OFF-01..OFF-09: officers only, on OFFICER once the channel is proven
-		summary = "ap",                            -- the summary `ap` of OHELLO, never `m` nor `sc`
 		restricted = function() return true end,
 		authority = function() return true end,
 		authorAny = true,                          -- a decision stays valid after its officer was demoted
 		owner = function(rec) return ns.AppInbox ~= nil and ns.AppInbox.ValidRecord(rec) end,
-		group = function(rec) return ns.AppInbox.Group(rec) end,   -- "gapp:<n>", n = Hash.Fast(id) % 8
 		transition = function(held, rec) return ns.AppInbox.Transition(held, rec) end,   -- a closed one never opens: "locked"
 		expires = function(rec, t) return ns.AppInbox ~= nil and ns.AppInbox.Expired(rec, t) end,
 	},
@@ -865,12 +694,10 @@ Store.SETS = {
 		feature = "applications",
 		maxBytes = 256,
 		officerTool = true,
-		summary = "ap",
 		restricted = function() return true end,
 		authority = function() return true end,
 		authorAny = true,
 		owner = function(rec) return ns.AppInbox ~= nil and ns.AppInbox.ValidBlock(rec) end,
-		group = function() return "gblock" end,
 	},
 	ocfg = {       -- the officers' choices (Data/Inactivity.lua, M8.3): id = "tiers", { tiers = { n1, n2, n3, n4 } }
 		maxBytes = 256,
@@ -879,26 +706,15 @@ Store.SETS = {
 		authority = function() return true end,
 		authorAny = true,
 		owner = function(rec) return ns.Inactivity ~= nil and ns.Inactivity.ValidConfig(rec) end,
-		group = function() return "ocfg" end,
 	},
 }
 Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "raidev", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "glogo", "gcat", "gstats", "cdown", "events", "eventlog", "bnotes", "secwatch", "seclabel", "gapp", "gblock" }
 
 ---------------------------------------------------------------------------------------------------------------------
--- Storage
+-- Storage: the door of the facade (SPEC-29 §7.2 counts it), and the tables of the short-lived sets and the demo
 ---------------------------------------------------------------------------------------------------------------------
-local stats = { accepted = 0, unchanged = 0, rejected = 0, reasons = {}, bySet = {}, written = 0, pruned = 0, rebased = 0,
-	behind = 0, held = {} }
+local stats = { accepted = 0, unchanged = 0, rejected = 0, reasons = {}, bySet = {}, written = 0, pruned = 0 }
 Store.stats = stats
-
--- A received record of `set` that changed nothing, for /accord debug (M25.1): `how` is "same" (held as it is), "older"
--- (a version that wins over it is held) or "aside" (a copy the set does not keep).
-local function unchanged(set, how)
-	stats.unchanged = stats.unchanged + 1
-	local by = stats.held[set]
-	if not by then by = { same = 0, older = 0, aside = 0 } stats.held[set] = by end
-	by[how] = by[how] + 1
-end
 
 -- The store table of the current guild ({ sets = { [set] = { [id] = record } } }), or nil without a guild.
 local function root(create)
@@ -912,8 +728,7 @@ local function root(create)
 	return data.store
 end
 
--- The new sync engine, when it answers for the modules (Engine/Live.lua: only in a development copy, until M31.4).
--- Not for the short-lived sets: nobody signs or carries them, and they stay in the tables here (Engine/Services.lua sends them).
+-- The new sync engine, when it answers for the modules; never for the short-lived sets (Engine/Services.lua only carries them).
 local function engineFacade(set)
 	local live = ns.Engine and ns.Engine.Live
 	local facade = live and live.Facade()
@@ -945,7 +760,7 @@ function Store:Get(set, id)
 	return t and t[id] or nil
 end
 
--- true while the new engine answers for the modules: there are no greetings (HELLO) to say something in.
+-- true while the new engine answers for the modules.
 function Store:OnEngine() return engineFacade() ~= nil end
 
 -- true for a record of this client that the new engine has not written yet (Engine/Facade.lua, `later`): the guild does not know it.
@@ -972,8 +787,7 @@ function Store.Compare(a, b)
 	return 0
 end
 
--- A write of this client: the record `id` of `set` with `fields`; author, rev and time are set here. Returns the stored
--- record, or nil plus a reason ("set", "guild", "id", "player", "size", "owner").
+-- A write of this client: author, rev and time are set here. Returns the record, or nil plus a reason ("set", "guild", "size"...).
 function Store:Put(set, id, fields)
 	local engine = engineFacade(set)
 	if engine then return engine:Put(set, id, fields) end
@@ -989,15 +803,12 @@ function Store:Put(set, id, fields)
 	local rec = copy(fields or {})
 	rec.id, rec.author, rec.time = id, author, now()
 	rec.rev = (old and old.rev or 0) + 1
-	-- a set whose revision says what the record holds (the lifetime totals of M21: `rev` = the last week folded, SEC-20)
+	-- `revision`, `stamp`: a rev or a time that says something else (SEC-20, SPEC-18 §5.3); past the cap of NET-07 the write waits
 	if def.revision then
 		local r = def.revision(rec, old)
 		if type(r) == "number" and r >= 1 and r <= Store.MAX_REV and r == floor(r) then rec.rev = r end
 	end
-	-- a set whose records must not say when they were written (the ballots: the time of their poll, SPEC-18 §5.3)
 	if def.stamp then rec.time = def.stamp(rec, self) or rec.time end
-	-- NET-07: past the cap every receiver would refuse it; the write waits (a second, when the record held came from a
-	-- client that wrote it at the cap)
 	if rec.rev > Store.MAX_REV or rec.rev > Store.RevCap(rec.time) then return nil, "rev" end
 	if ns.Config and ns.Config.EstimateSize(rec) > def.maxBytes then return nil, "size" end
 	if def.owner and not def.owner(rec, self) then return nil, "owner" end
@@ -1053,7 +864,7 @@ function Store:Check(set, rec, ctx)
 	if bad then return false, bad end
 	if self:IsDropped(set, rec) then return false, "expired" end   -- a member who left long ago (#473)
 	if def.restricted and def.restricted(rec) and not (ns.Role and ns.Role:IsOfficer()) then return false, "restricted" end
-	local member = ctx.voucher or ctx.member   -- SYN-12: a carried record is checked as if its voucher had sent it
+	local member = ctx.member
 	if member == nil then
 		member = self:Member(ctx.sender) or false
 		ctx.member = member
@@ -1067,12 +878,7 @@ function Store:Check(set, rec, ctx)
 	if def.authority and def.authority(rec) then
 		if not senderOfficer then
 			local char = ctx.dist == "WHISPER" and def.firstHand and def.firstHand(rec)
-			if not (char and self:SameAccount(senderGUID, char)) then
-				if ctx.carry and not self:SameAccount(senderGUID, rec.author) and Store.Carriable(set, rec) then
-					return false, "carry"   -- an officer's row may vouch for it (Net/Vouch.lua)
-				end
-				return false, "authority"
-			end
+			if not (char and self:SameAccount(senderGUID, char)) then return false, "authority" end
 		elseif not def.authorAny then
 			local author = self:MemberByGUID(rec.author)
 			if not (author and author.officer) then return false, "authority" end
@@ -1089,9 +895,7 @@ function Store:Check(set, rec, ctx)
 	local firstHand = self:SameAccount(senderGUID, rec.author)
 	if not firstHand and (not senderOfficer or def.firstHandOnly) then
 		-- somebody else's record from a member who is not an officer: a relay (NET-11) or a forged author (NET-10); a set
-		-- that only travels first hand (the group finder, GRP-02) takes no relay, not even from an officer. Sync v2
-		-- (SYN-12): a member may carry it, and it waits for a vouched row (Net/Vouch.lua) instead
-		if ctx.carry and not senderOfficer and Store.Carriable(set, rec) then return false, "carry" end
+		-- that only travels first hand (the group finder, GRP-02) takes no relay, not even from an officer
 		return false, "relay"
 	end
 	-- a set with writers (the handbook, HBK-01): first hand, the author must be a writer in this client's roster now; an
@@ -1116,54 +920,21 @@ function Store:Check(set, rec, ctx)
 	return true
 end
 
--- true when a record of `set` may be carried by any member and vouched by its row (SPEC-28 SYN-12, SYN-14): a set with
--- manifest rows (Net/Manifest.lua: not the officer tools, the short-lived sets nor `admit`), not one that travels first
--- hand only, and not one of the officers' restricted records.
-function Store.Carriable(set, rec)
-	local def = Store.SETS[set]
-	if not def or def.firstHandOnly or def.officerTool or def.volatile or def.admit then return false end
-	if def.restricted and def.restricted(rec) then return false end
-	local M = ns.Manifest
-	return M ~= nil and M.Covers(set) and M.RowSet(set, rec) ~= nil
-end
-
--- Counts `n` records of `set` refused for `reason` outside Store:Accept (Net/Vouch.lua: `fingerprint`, `timeout`). A
--- `timeout` (no vouched row came in time, SPEC-28 SYN-19) is nobody's refusal: it is counted by reason and set, never in
--- `rejected`, which says what this client refused of what others sent.
+-- Counts `n` records of `set` refused for `reason` outside Store:Accept: what the new engine refused (Engine/Live.lua).
 function Store:CountRefused(reason, set, n)
-	n = n or 1
-	if reason ~= "timeout" then
-		for _ = 1, n do reject(reason, set) end
-		return
-	end
-	stats.reasons[reason] = (stats.reasons[reason] or 0) + n
-	if Store.SETS[set] then
-		local by = stats.bySet[set]
-		if not by then by = {} stats.bySet[set] = by end
-		by[reason] = (by[reason] or 0) + n
-	end
+	for _ = 1, n or 1 do reject(reason, set) end
 end
 
 -- Stores one received record when the trust rules allow it and it is newer than the one held. Returns true when it
--- changed the store, or false plus a reason ("older" and "same" are not errors: nothing to do; "carry": handed to
--- ctx.carry, SYN-12).
+-- changed the store, or false plus a reason ("older" and "same" are not errors: nothing to do).
 function Store:Accept(set, rec, ctx)
 	if engineFacade(set) then return false, "engine" end   -- a record of today's protocol never enters the new engine's. Not counted: the
 	                                                      -- receipt of a like brings its entry along (Data/Likes.lua)
 	local ok, why = self:Check(set, rec, ctx)
-	if why == "carry" then
-		ctx.carry(set, rec)
-		return false, "carry"
-	end
 	if not ok then
 		-- a record that waits for another one (a season entry before its season, SPEC-14 SEA-03) is kept aside by its module
 		local def = Store.SETS[set]
-		-- a carried record written with its voucher (SYN-12) waits as if the voucher had sent it: the module tries it again
-		-- later with that sender, never with its carrier (who would be refused as a relay)
-		if why == "wait" and def and def.wait then
-			local v = ctx.voucher
-			def.wait(rec, (v and type(v.name) == "string") and { sender = v.name, dist = "WHISPER" } or ctx)
-		end
+		if why == "wait" and def and def.wait then def.wait(rec, ctx) end
 		return reject(why, set)
 	end
 	local records = root(true) and self:Records(set)
@@ -1172,33 +943,19 @@ function Store:Accept(set, rec, ctx)
 	if held and Store.SETS[set].immutable then
 		-- append-only: the entry held stays; the same entry again is nothing to do, a different one is refused
 		if Store.Compare(rec, held) == 0 then
-			unchanged(set, "same")
+			stats.unchanged = stats.unchanged + 1
 			return false, "same"
 		end
 		return reject("immutable", set)
 	end
 	local def = Store.SETS[set]
-	-- NET-01: this client's own record came back with a higher rev but an earlier time than the one it holds (it wrote
-	-- again after losing its saved data, or on another computer): its own newer content stays and takes the next rev
-	if held and self:Rebase(set, def, held, rec) then
-		unchanged(set, "older")
-		return false, "older"
-	end
 	if held and def.transition then
 		local okT, whyT = def.transition(held, rec)
 		if not okT then return reject(whyT or "transition", set) end
 	end
 	local cmp = def.compare and held and def.compare(rec, held) or Store.Compare(rec, held)
 	if cmp <= 0 then
-		unchanged(set, cmp == 0 and "same" or "older")
-		-- NET-01: the author's own account sent a version that loses by rev but was written later than the one held: its
-		-- client counts revisions from lower than the guild. Net/Sync.lua sends that author's records back to it.
-		if cmp < 0 and held and Store.Rebasable(def) and held.author == rec.author and rec.rev < held.rev
-			and (rec.time or 0) > (held.time or 0) and ctx.member and self:SameAccount(ctx.member.guid, rec.author) then
-			stats.behind = stats.behind + 1
-			ctx.behind = ctx.behind or {}
-			ctx.behind[rec.author] = true
-		end
+		stats.unchanged = stats.unchanged + 1
 		return false, cmp == 0 and "same" or "older"
 	end
 	if def.expires and def.expires(rec, now()) then return reject("expired", set) end
@@ -1206,7 +963,7 @@ function Store:Accept(set, rec, ctx)
 	-- a set that keeps only some copies (the weeks of M21: the 3 observers with the most coverage, SEC-24): a copy that
 	-- does not make it is not newer for this client, never an error of its sender
 	if def.admit and not def.admit(rec, records) then
-		unchanged(set, "aside")
+		stats.unchanged = stats.unchanged + 1
 		return false, "older"
 	end
 	if def.replaced and held then def.replaced(held, rec, "remote") end
@@ -1219,45 +976,17 @@ function Store:Accept(set, rec, ctx)
 	return true
 end
 
--- true when the sets' records follow the plain order of Store.Compare with a rev of one per write: the ones whose rev
--- this client may move on (NET-01). Not an append-only set, a set whose rev says what the record holds, one with an
--- order of its own, nor one whose records must not tell when they were written.
-function Store.Rebasable(def)
-	return def ~= nil and not def.immutable and not def.revision and not def.compare and not def.stamp and not def.volatile
-end
-
--- NET-01 (review 2026-12-02): `rec` is this client's own record of `set` and wins over the one held by rev only, while
--- the one held was written later: the client counted revisions from lower than the guild (saved data lost, another
--- computer). The content held stays, its rev becomes rec.rev + 1 and it goes out like a local write, so every client
--- takes it. Returns true when it did.
-function Store:Rebase(set, def, held, rec)
-	local me = ownGUID()
-	if not me or rec.author ~= me or held.author ~= me or not Store.Rebasable(def) then return false end
-	if type(held.rev) ~= "number" or not (rec.rev > held.rev and (rec.time or 0) < (held.time or 0)) then return false end
-	local rev = rec.rev + 1
-	if rev > Store.MAX_REV or rev > Store.RevCap(held.time) then return false end
-	held.rev = rev
-	stats.rebased = stats.rebased + 1
-	emit("STORE_CHANGED", set, held.id, "local")
-	return true
-end
-
 -- The reasons of a refused record that are never counted against its sender: nothing to do ("same", "older"), a record
 -- retention drops ("expired": the sender has not pruned yet, NET-02), a roster not loaded yet ("roster", NET-06).
-local QUIET = { same = true, older = true, expired = true, roster = true, carry = true }
+local QUIET = { same = true, older = true, expired = true, roster = true }
 
--- A batch of records of one set from `sender` (as AceComm gives it) over `dist`. Returns accepted, rejected (records
--- that were simply not newer count as neither, nor does one that waits for another in a set with `quietWait`, nor the
--- QUIET reasons) and the authors whose own account sent a version the guild holds with a higher rev (NET-01: the set
--- { [author GUID] = true }, or nil).
--- `pace` (a job of the executor, Core/Executor.lua, SPEC-28 SYN-52): called between two records and between two
--- listeners of a record's STORE_CHANGED, it may put the rest off to the next frame; when it returns false (the guild
--- changed meanwhile) the records left are not written.
--- `carry` (SPEC-28 SYN-12): function(set, rec) for the records a member carries (see the head); `voucher`: the roster
--- entry { guid, officer } that vouched for the records (Net/Vouch.lua), checked in place of the sender.
-function Store:Receive(set, records, sender, dist, pace, carry, voucher)
+-- A batch of records of one set from `sender` over `dist`. Returns accepted and rejected (records that were simply not newer
+-- count as neither, nor does one that waits for another in a set with `quietWait`, nor the QUIET reasons).
+-- `pace` (a job of the executor, Core/Executor.lua): called between two records and between two listeners of a record's
+-- STORE_CHANGED, it may put the rest off to the next frame; when it returns false the records left are not written.
+function Store:Receive(set, records, sender, dist, pace)
 	if type(records) ~= "table" then return 0, 1 end
-	local ctx = { sender = sender, dist = dist, pace = pace, carry = carry, voucher = voucher, carried = voucher ~= nil or nil }
+	local ctx = { sender = sender, dist = dist, pace = pace }
 	local accepted, rejected = 0, 0
 	for i, rec in ipairs(records) do
 		if pace and i > 1 and pace() == false then break end
@@ -1267,7 +996,7 @@ function Store:Receive(set, records, sender, dist, pace, carry, voucher)
 			rejected = rejected + 1
 		end
 	end
-	return accepted, rejected, ctx.behind
+	return accepted, rejected
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -1308,7 +1037,7 @@ function Store:Prune()
 		end
 	end
 	stats.pruned = stats.pruned + removed
-	-- the records went without STORE_CHANGED: the sync's summary is read from the store again
+	-- the records went without STORE_CHANGED: what the modules see is worked out again (Engine/Calls.lua)
 	if removed > 0 and ns.Sync and ns.Sync.Invalidate then ns.Sync:Invalidate() end
 	local engine = engineFacade()
 	return removed + (engine and engine:Prune() or 0)
@@ -1479,19 +1208,18 @@ function Store:DebugLines()
 	local reasons = {}
 	for k, v in pairs(stats.reasons) do reasons[#reasons + 1] = k .. " " .. v end
 	table.sort(reasons)
-	-- set by set (M25.1): which records a client keeps refusing, or receives again and again. A set whose switch is off is
-	-- not named (its records are refused as "off", counted in the reasons above): with its switch off there is nothing of it.
-	local refused, held = {}, {}
+	-- set by set (M25.1): which records a client keeps refusing. A set whose switch is off is not named (its records are refused
+	-- as "off", counted in the reasons above): with its switch off there is nothing of it.
+	local refused = {}
 	for _, set in ipairs(Store.SET_ORDER) do
 		local active = Store.IsActive(set)
-		local by, kept = active and stats.bySet[set], active and stats.held[set]
+		local by = active and stats.bySet[set]
 		if by then
 			local list = {}
 			for why, n in pairs(by) do list[#list + 1] = why .. " " .. n end
 			table.sort(list)
 			refused[#refused + 1] = set .. " (" .. table.concat(list, ", ") .. ")"
 		end
-		if kept then held[#held + 1] = ("%s %d/%d/%d"):format(set, kept.same, kept.older, kept.aside) end
 	end
 	local marked, dropped = 0, 0
 	for _, mark in pairs((leftBook()) or {}) do
@@ -1502,10 +1230,6 @@ function Store:DebugLines()
 		("  accepted %d, unchanged %d, written %d, pruned %d, refused %d%s"):format(stats.accepted, stats.unchanged,
 			stats.written, stats.pruned, stats.rejected, #reasons > 0 and (" (" .. table.concat(reasons, ", ") .. ")") or ""),
 		("  refused by set: %s"):format(#refused > 0 and table.concat(refused, ", ") or "nothing"),
-		("  received and unchanged by set (the same / an older version / a copy not kept): %s"):format(
-			#held > 0 and table.concat(held, ", ") or "nothing"),
-		("  own records given the next revision %d, records of an author whose revisions were behind %d"):format(
-			stats.rebased, stats.behind),
 		("  characters that left: %d waiting, %d with their records dropped"):format(marked, dropped),
 	}
 end

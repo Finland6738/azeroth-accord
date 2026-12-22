@@ -353,19 +353,6 @@ describe("the record `gprofile`: an officer", function()
 		eq(#Mock.errors, 0)
 	end)
 
-	it("keeps a summary of its own, sent only when the guild holds the record (sparse)", function()
-		eq(S().SummaryKind("gprofile"), "gprofile")
-		local sent = capture()
-		A().Sync:SendHello()
-		isNil(ofType(sent, "HELLO")[1].msg.gp, "nothing published, nothing paid")
-		truthy(GP():Save(content()))
-		A().Sync:SendHello()
-		local hello = ofType(sent, "HELLO")[2].msg
-		eq(#hello.gp, A().Sync.ENTRY)
-		eq(#(hello.c or ""), 0, "nothing of it in the census's summary")
-		eq(#Mock.errors, 0)
-	end)
-
 	it("shows the officer the profile's row in What I share", function()
 		truthy(GP():Save(content()))
 		local row
@@ -419,9 +406,6 @@ describe("with the switch discovery turned off", function()
 		eq(select(2, GP():Save(content())), "off")
 		eq(S():Receive("gprofile", { full() }, "Boss", "GUILD"), 0)
 		isNil(GP():Get())
-		local sent = capture()
-		A().Sync:SendHello()
-		isNil(ofType(sent, "HELLO")[1].msg.gp)
 		for _, r in ipairs(A().ShareModel.Describe()) do truthy(r.id ~= "gprofile", r.id) end
 		eq(#Mock.errors, 0)
 	end)
@@ -497,34 +481,4 @@ describe("the public profile between clients", function()
 		eq(sub(3), "Friendly raiders", "asked for by who comes later")
 	end)
 
-	it("keeps the BHELLO of 1000 authors with the summary gpb within 720 B (SPEC-10 Q117)", function()
-		local sim = Sim.new{ clients = 2, officers = { 1 }, latency = { 0.1, 0.1 }, seed = 21,
-			setup = function(M) M.features = { discovery = true } end }
-		sim:advance(5)
-		local ad = sim:client(1):addon()
-		local Sy, groups = ad.Sync, {}
-		for i = 1, 1000 do
-			local guid = ("Player-1-%08X"):format(0x50000 + i)
-			groups[guid] = { key = Sy.KeyOf(guid), d = i * 7919 % 16777216, t = 1767225600 + i, author = guid }
-			local function add(name, extra)
-				groups[name] = { key = Sy.KeyOf(name), d = i * 104729 % 16777216, t = 1767225600 + i, author = guid, extra = extra }
-			end
-			for _, k in ipairs({ { true, Sy.ExtraName, 1000 }, { "hb", Sy.HandbookName, 12 }, { "rc", Sy.CatalogueName, 12 },
-				{ "ec", Sy.EconName, 300 }, { "mn", Sy.MentorName, 40 }, { "bt", Sy.BulletinName, 20 },
-				{ "au", Sy.AuctionName, 30 } }) do
-				if i <= k[3] then add(k[2](guid), k[1]) end
-			end
-			if i <= 40 then
-				for _, k in ipairs(Sy.OWN) do add(Sy.OwnName(k.kind, guid), k.field) end
-			end
-		end
-		local msg = { b = Sy:EncodeBlocks(groups), cb = Sy:EncodeBlocks(groups, true), hbb = Sy:EncodeBlocks(groups, "hb"),
-			rcb = Sy:EncodeBlocks(groups, "rc"), ecb = Sy:EncodeBlocks(groups, "ec"), mnb = Sy:EncodeBlocks(groups, "mn"),
-			btb = Sy:EncodeBlocks(groups, "bt"), aub = Sy:EncodeBlocks(groups, "au"), n = 1000, av = "0.20.0", j = 1, rs = 1 }
-		for _, k in ipairs(Sy.OWN) do msg[k.bfield] = Sy:EncodeBlocks(groups, k.field) end
-		truthy(msg.gpb ~= nil)
-		local wire = ad.Codec:Encode("BHELLO", msg)
-		T.log(("gprofile: a BHELLO with every summary and gpb is %d B"):format(#wire))
-		truthy(#wire <= 735, "BHELLO " .. #wire)   -- 735 B since the summary of the cooldowns (#522, SPEC-10 Q327); 720 B before (Q117)
-	end)
 end)

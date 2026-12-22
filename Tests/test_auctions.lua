@@ -776,56 +776,6 @@ end)
 describe("the summary of the auctions (SPEC-17 §9.6)", function()
 	before_boot(setup())
 
-	it("goes in au, even empty, and leaves the other summaries as they were", function()
-		local sent, T_ = {}, A().Transport
-		local original = T_.Send
-		T_.Send = function(self, dist, msg, opts)
-			sent[#sent + 1] = msg
-			return original(self, dist, msg, opts)
-		end
-		local function last(t)
-			for i = #sent, 1, -1 do if sent[i].t == t then return sent[i] end end
-		end
-		A().Sync:SendHello()
-		local first = last("HELLO")
-		eq(first.au, "")
-		local s0, ec0, bt0 = first.s, first.ec, first.bt
-		must(U():Post({ item = LINEN, start = 10 }))
-		Mock.Advance(400)
-		A().Sync:SendHello()
-		local second = last("HELLO")
-		eq(#second.au, 11, "one entry: this seller")
-		eq(second.s, s0, "an older client sees nothing new")
-		eq(second.ec, ec0)
-		eq(second.bt, bt0)
-		A().Sync.BLOCK_OVER = -1
-		Mock.Advance(400)
-		A().Sync:SendHello()
-		eq(#last("BHELLO").aub, 3)
-		A().Sync.BLOCK_OVER = 200
-	end)
-
-	it("measures a BHELLO of a large guild with every summary", function()
-		local Sy, groups = A().Sync, {}
-		for i = 1, 1000 do
-			local guid = ("Player-1-%08X"):format(0x50000 + i)
-			groups[guid] = { key = Sy.KeyOf(guid), d = i * 7919 % 16777216, t = 1767225600 + i, author = guid }
-			for _, kind in ipairs({ { true, Sy.ExtraName, 1000 }, { "hb", Sy.HandbookName, 12 }, { "rc", Sy.CatalogueName, 12 },
-				{ "ec", Sy.EconName, 300 }, { "mn", Sy.MentorName, 40 }, { "bt", Sy.BulletinName, 20 },
-				{ "au", Sy.AuctionName, 30 } }) do
-				if i <= kind[3] then
-					local name = kind[2](guid)
-					groups[name] = { key = Sy.KeyOf(name), d = i * 104729 % 16777216, t = 1767225600 + i, author = guid, extra = kind[1] }
-				end
-			end
-		end
-		local msg = { b = Sy:EncodeBlocks(groups), cb = Sy:EncodeBlocks(groups, true), hbb = Sy:EncodeBlocks(groups, "hb"),
-			rcb = Sy:EncodeBlocks(groups, "rc"), ecb = Sy:EncodeBlocks(groups, "ec"), mnb = Sy:EncodeBlocks(groups, "mn"),
-			btb = Sy:EncodeBlocks(groups, "bt"), aub = Sy:EncodeBlocks(groups, "au"), n = 1000, av = "0.15.0", j = 1 }
-		local wire = A().Codec:Encode("BHELLO", msg)
-		T.log(("auctions: a BHELLO with every summary is %d B"):format(#wire))
-		truthy(#wire <= 660, "BHELLO " .. #wire)
-	end)
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -850,21 +800,6 @@ describe("with the switch auctions off", function()
 		A().BoardView.side = "auctions"
 		A().MarketView:Redraw()
 		eq(A().BoardView.side, "all")
-		local sent, T_ = {}, A().Transport
-		local original = T_.Send
-		T_.Send = function(self, dist, msg, opts)
-			sent[#sent + 1] = msg
-			return original(self, dist, msg, opts)
-		end
-		A().Sync:SendHello()
-		A().Sync.BLOCK_OVER = -1
-		Mock.Advance(400)
-		A().Sync:SendHello()
-		A().Sync.BLOCK_OVER = 200
-		for _, m in ipairs(sent) do
-			isNil(m.au)
-			isNil(m.aub)
-		end
 		eq(#Mock.errors, 0)
 	end)
 end)
@@ -924,7 +859,6 @@ describe("the auctions between clients", function()
 		truthy(sim:advanceUntil(function() return winner(sim, 6, rec.id) == first end, 25 * 60), "the one away")
 		for i = 1, 6 do
 			for why in pairs(sim:client(i):addon().Store.stats.reasons) do eq(why, "wait", "client " .. i) end
-			eq(sim:client(i):addon().Sync.state.stats.refused, 0, "client " .. i)
 		end
 	end)
 
@@ -950,7 +884,6 @@ describe("the auctions between clients", function()
 		end
 		sim:client(5):login()
 		truthy(sim:advanceUntil(function() return winner(sim, 5, rec.id) == second end, 25 * 60), "the one away")
-		for i = 1, 5 do eq(sim:client(i):addon().Sync.state.stats.refused, 0, "client " .. i) end
 	end)
 
 	-- A client released before M13.10 (v0.14) does not know the set: here it is switched off in it, after every login.
@@ -962,65 +895,6 @@ describe("the auctions between clients", function()
 			return original(set)
 		end
 	end
-
-	it("leaves a v0.14 client as before: nothing pushed, asked or refused", function()
-		local sim = Sim.new{ clients = 4, officers = { 1 }, offline = { 3 }, setup = simulated, accounts = true, seed = 152 }
-		makeOld(sim:client(4))
-		sim:advance(120)
-		local rec = must(sim:client(2):addon().Auction:Post({ item = LINEN, start = 10 }))
-		sim:advance(60)
-		must(sim:client(1):addon().Auction:Bid(rec.id, 12))
-		sim:advance(120)
-		local old = sim:client(4):addon()
-		eq(old.Store:Count("auction"), 0)
-		sim:client(3):login()
-		truthy(sim:advanceUntil(function() return sim:client(3):addon().Store:Count("auction") == 2 end, 25 * 60), "the newcomer")
-		sim:advance(600)
-		if Mock.engine then   -- the rest is about the summaries of today's protocol: a whole guild changes over on one day
-			eq(old.Store:Count("auction"), 0)
-			return
-		end
-		local s, c = old.Sync:EncodeSummary(), old.Sync:EncodeSummary(nil, true)
-		local ec, bt = old.Sync:EncodeSummary(nil, "ec"), old.Sync:EncodeSummary(nil, "bt")
-		for i = 1, 3 do
-			local Sy = sim:client(i):addon().Sync
-			eq(Sy:EncodeSummary(), s, "the per-author summary, client " .. i)
-			eq(Sy:EncodeSummary(nil, true), c, "the census's extra summary, client " .. i)
-			eq(Sy:EncodeSummary(nil, "ec"), ec, "the summary of M13, client " .. i)
-			eq(Sy:EncodeSummary(nil, "bt"), bt, "the summary of M14, client " .. i)
-		end
-		eq(#old.Sync:EncodeSummary(nil, "au"), 0, "the old client has no summary of the auctions")
-		local seen = 0
-		for i = 1, 4 do
-			local Tr = sim:client(i):addon().Transport
-			local original = Tr.Send
-			Tr.Send = function(self, dist, msg, opts)
-				if msg.t == "REC" and msg.s == "auction" then seen = seen + 1 end
-				return original(self, dist, msg, opts)
-			end
-		end
-		local pushes = 0
-		for i = 1, 3 do pushes = pushes + sim:client(i):addon().Sync.state.stats.pushes end
-		for round = 1, 2 do
-			sim:client(4):logout()
-			sim:client(4):login()
-			makeOld(sim:client(4))
-			if round == 2 then for i = 1, 4 do sim:client(i):addon().Sync.BLOCK_OVER = -1 end end
-			sim:advance(45 * 60)
-		end
-		truthy(sim:client(4):addon().Sync.state.stats.bhellosSent >= 1, "the old client sent a BHELLO")
-		eq(seen, 0, "no record of the auctions sent to it or because of it")
-		local after = 0
-		for i = 1, 3 do after = after + sim:client(i):addon().Sync.state.stats.pushes end
-		eq(after, pushes, "nobody pushed anything to it")
-		eq(sim:client(4):addon().Sync.state.stats.requests, 0, "and it asked for nothing")
-		for i = 1, 4 do
-			local Ci = sim:client(i):addon()
-			-- a bid that reaches the newcomer before its auction waits for it (AUC-04): the only refusal allowed
-			for why in pairs(Ci.Store.stats.reasons) do eq(why, "wait", "client " .. i) end
-			eq(Ci.Sync.state.stats.quarantined, 0)
-		end
-	end)
 
 	-- The scenario of M10.8 (SPEC-17 §9.6, §10.3): 50 clients, 45 minutes of churn; with `with`, an auction every 6 minutes
 	-- and, in the last 5 minutes of one put up before the measure, 30 bids raising each other. One client in ten has the
@@ -1108,7 +982,7 @@ describe("the auctions between clients", function()
 						fail("client " .. i .. " refused " .. n .. " for " .. why)
 					end
 				end
-				eq(c:addon().Sync.state.stats.quarantined, 0)
+				eq((c:addon().Transport:Stats().quarantined or 0), 0)
 			end
 		end
 		return sim:stats(), auctions, bids

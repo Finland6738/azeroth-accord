@@ -351,7 +351,6 @@ describe("the wishlists between clients", function()
 		for _, j in ipairs({ 1, 3, 4 }) do eq(held(j), 1, "client " .. j) end
 		sim:client(5):login()
 		truthy(sim:advanceUntil(function() return held(5) == 1 end, 25 * 60), "the one away")
-		for i = 1, 5 do eq(sim:client(i):addon().Sync.state.stats.refused, 0, "client " .. i) end
 	end)
 
 	-- The scenario of M10.8 (SPEC-17 §10.3): 50 clients, 45 minutes of churn; with `with`, a wishlist changed every 3
@@ -401,7 +400,7 @@ describe("the wishlists between clients", function()
 			local c = sim:client(i)
 			if c.online then
 				for why, n in pairs(c:addon().Store.stats.reasons) do fail("client " .. i .. " refused " .. n .. " for " .. why) end
-				eq(c:addon().Sync.state.stats.quarantined, 0)
+				eq((c:addon().Transport:Stats().quarantined or 0), 0)
 			end
 		end
 		return sim:stats(), changed

@@ -419,13 +419,6 @@ describe("OFF-01..OFF-03: who may hold and send these records", function()
 		eq(S():Count("timeline"), 0)
 	end)
 
-	it("never takes such a record from GUILD (OFF-04)", function()
-		local r = rec(OFF)
-		Tr():OnReceive(assert(Codec():Encode("REC", { s = "timeline", r = { r } })), "GUILD", "Officer")
-		eq(S():Count("timeline"), 0)
-		Tr():OnReceive(assert(Codec():Encode("REC", { s = "timeline", r = { r } })), "OFFICER", "Officer")
-		eq(S():Count("timeline"), 1)
-	end)
 end)
 
 describe("who sees the timeline (the answer proposed for SPEC-10 Q13)", function()
@@ -651,7 +644,7 @@ describe("OFF-05, OFF-07: nothing travels before the officer channel is proven",
 
 	before_boot(function() guild() end)
 
-	it("keeps the records on this computer while the channel is unproven, and sends only the summary", function()
+	it("keeps the records on this computer while the channel is unproven", function()
 		local sent = capture()
 		A().Compat:SetFeature("officerAddonChannel", "unknown", "test")
 		eq(A().Officer.ChannelProven(), false)
@@ -659,36 +652,6 @@ describe("OFF-05, OFF-07: nothing travels before the officer channel is proven",
 		eq(T():Write({ ev("level", g(1), t - 60, t, { f = 10, t = 11 }) }), 1)
 		Mock.Advance(30, 0.5)
 		eq(#typesOf(sent, "REC", "timeline"), 0, "no REC of the timeline, on no distribution")
-		Sy():SendHello()
-		Mock.Advance(10, 0.5)
-		local o = typesOf(sent, "OHELLO")[1]
-		truthy(o, "the summary goes")
-		eq(o.dist, "OFFICER")
-		truthy(#o.msg.m >= Sy().ENTRY, "m names the group")
-		eq(#o.msg.s, 0, "the bank's summary is not mixed with it")
-		for _, s in ipairs(sent) do
-			if s.msg and s.msg.t == "HELLO" then eq(#s.msg.s, 0, "nothing of it in the HELLO on GUILD") end
-		end
-	end)
-
-	it("sends the record on OFFICER, never on GUILD, once the channel is proven, and at most every ten minutes", function()
-		local sent = capture()
-		A().Compat:SetFeature("officerAddonChannel", "available", "test")
-		local t = GetServerTime()
-		T():Write({ ev("level", g(1), t - 60, t, { f = 10, t = 11 }) })
-		Mock.Advance(10, 0.5)
-		local first = typesOf(sent, "REC", "timeline")
-		eq(#first, 1); eq(first[1].dist, "OFFICER")
-		T():Write({ ev("rank", g(2), t - 60, t, { f = 3, t = 2 }) })
-		Mock.Advance(60, 0.5)
-		eq(#typesOf(sent, "REC", "timeline"), 1, "the second change waits for the ten minutes")
-		Mock.Advance(560, 1)
-		local all = typesOf(sent, "REC", "timeline")
-		eq(#all, 2); eq(all[2].dist, "OFFICER")
-		eq(#all[2].msg.r, 1); eq(#all[2].msg.r[1].ev, 2, "the whole record of the day")
-		for _, s in ipairs(sent) do
-			if s.msg and s.msg.t == "REC" and s.msg.s == "timeline" then ne(s.dist, "GUILD") end
-		end
 	end)
 
 	it("the transport refuses such a message for GUILD, for a member, and when the target was demoted meanwhile", function()

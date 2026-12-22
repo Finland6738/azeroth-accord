@@ -1,6 +1,7 @@
 -- The new sync engine: the signed list of a writer (Engine/Seal.lua; M27.2, SPEC-29 §8.2). The same bytes as a second
 -- implementation (tools/engine_vectors.py), one change = one page, a list rebuilt from its differences, what is refused, and
 -- the work in small steps. ENG-D3, T26 (the part of the list).
+before_boot(function(M) M.plain = true end)   -- the real hashes and signatures: no engine store with its fast ones (Tests/lib/harness.lua)
 local function S() return AzerothAccord.Engine.Seal end
 local function R() return AzerothAccord.Engine.Revision end
 local function B() return AzerothAccord.Engine.Bytes end

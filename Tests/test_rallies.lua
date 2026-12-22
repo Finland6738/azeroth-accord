@@ -120,12 +120,6 @@ describe("the owner rule of a rally", function()
 		falsy(R():Update(BOB .. ":1", { text = "elsewhere" }))
 	end)
 
-	it("keeps the set out of the sync summary", function()
-		eq(S():Receive("rally", { rally(BOB) }, "Bob", "GUILD"), 1)
-		A().Sync:Invalidate()
-		isNil(A().Sync:Groups()[BOB])
-		truthy(S().IsVolatile("rally"))
-	end)
 end)
 
 describe("calling a rally", function()
@@ -244,16 +238,13 @@ describe("no position", function()
 		eq(read, 0, "no position call")
 		local allowed = { id = true, author = true, rev = true, time = true, kind = true, text = true, created = true,
 			start = true, ends = true, closed = true }
-		local seen = 0
+		-- the record is what goes out (the engine carries it, Engine/Services.lua): only these fields, and nothing of a position
+		local held = S():Get("rally", rec.id)
+		truthy(held, "the rally is written")
+		for k in pairs(held) do truthy(allowed[k], "field " .. k) end
 		for _, e in ipairs(sent) do
-			if e.msg.s == "rally" then
-				for _, r in ipairs(e.msg.r) do
-					seen = seen + 1
-					for k in pairs(r) do truthy(allowed[k], "field " .. k) end
-				end
-			end
+			if e.msg.s == "rally" then for _, r in ipairs(e.msg.r) do for k in pairs(r) do truthy(allowed[k], "field " .. k) end end end
 		end
-		truthy(seen > 0, "the rally went out")
 		C_Map, UnitPosition = nil, nil
 	end)
 end)

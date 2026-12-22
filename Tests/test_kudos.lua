@@ -73,12 +73,9 @@ end
 
 -- The peers this client heard: { name, guid, officer, speaks M14 }.
 local function present(list)
-	local p, b = {}, {}
-	for _, e in ipairs(list) do
-		p[e[1]] = { guid = e[2], at = GetTime(), officer = e[3] == true }
-		b[e[1]] = e[4] ~= false or nil
-	end
-	A().Sync.state.present, A().Sync.state.bulletin = p, b
+	local p = {}
+	for _, e in ipairs(list) do p[e[1]] = { guid = e[2], officer = e[3] == true, bulletin = e[4] ~= false, ago = 0 } end
+	A().Sync.Peers = function() return p end
 end
 
 -- A ledger entry for `target` written by the officer `author`.

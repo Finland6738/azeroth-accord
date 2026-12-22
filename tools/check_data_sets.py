@@ -1,10 +1,10 @@
-"""Compares the two annexes of SPEC-29 with the code (M26.2). Run by tools/check_docs.py.
+"""Compares the annex of the data sets of SPEC-29 with the code (M26.2). Run by tools/check_docs.py.
 
-  1. docs/specs/SPEC-29-data-sets.md has exactly one row for each set of Store.SETS (AzerothAccord/Net/Store.lua), with the
-     same largest size; the officers' sets are on the shelf `officer`, the sets of Sync.ALWAYS on `now`, the short-lived
-     ones on none, and every column is filled. Engine/Sets.lua has the same shelf, size and policy.
-  2. docs/specs/SPEC-29-tests-of-m25.md has exactly one row for each test of the files it names, sorted as still, rewritten
-     or gone, with a reason for the last two.
+  docs/specs/SPEC-29-data-sets.md has exactly one row for each set of Store.SETS (AzerothAccord/Net/Store.lua), with the
+  same largest size; the officers' sets are on the shelf `officer`, the short-lived ones on none, and every column is
+  filled. Engine/Sets.lua has the same shelf, size and policy.
+  (The annex of the tests of M25, docs/specs/SPEC-29-tests-of-m25.md, was compared with the test files until M31.5, which
+  removed M25's sync and its tests.)
 
 Usage: python -I -X utf8 tools/check_data_sets.py      (exit code 0 = all good, 1 = problems, listed one per line)
 """
@@ -14,7 +14,6 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TABLE = "docs/specs/SPEC-29-data-sets.md"
-TESTS = "docs/specs/SPEC-29-tests-of-m25.md"
 
 
 def read(path):
@@ -27,7 +26,7 @@ def cells(line):
 
 
 def store_sets():
-    """{set: {max, officer, volatile}} from Store.SETS, and the sets of Sync.ALWAYS."""
+    """{set: {max, officer, volatile}} from Store.SETS, and the sets on the shelf `now` of Engine/Sets.lua."""
     text = read("AzerothAccord/Net/Store.lua")
     start = text.index("Store.SETS = {")
     block = text[start:text.index("\n}\n", start)]
@@ -35,8 +34,8 @@ def store_sets():
     for m in re.finditer(r"^\t(\w+) = \{(.*?)(?=^\t\w+ = \{|\Z)", block, re.M | re.S):
         size = re.search(r"maxBytes = (\d+)", m[2])
         out[m[1]] = {"max": size and size[1], "officer": "officerTool = true" in m[2], "volatile": "volatile = true" in m[2]}
-    always = re.search(r"Sync\.ALWAYS = \{(.*?)\}", read("AzerothAccord/Net/Sync.lua"), re.S)[1]
-    return out, set(re.findall(r"(\w+) = true", always))
+    now = re.findall(r'^\t(\w+) = \{.*shelf = "now"', read("AzerothAccord/Engine/Sets.lua"), re.M)
+    return out, set(now)
 
 
 def check_sets(problems):
@@ -83,48 +82,9 @@ def check_engine(problems):
                 problems.append(f"Engine/Sets.lua: {m[1]} does not say {part} as {TABLE} does")
 
 
-def test_names(path):
-    """The (group, test) pairs of a test file, in order; a name made by the code is kept as its expression."""
-    group, out = "", []
-    pattern = r'^\s*(describe|it|case)\((?:"((?:[^"\\]|\\.)*)"|([^\n]*?)), ?function'
-    for m in re.finditer(pattern, read(path), re.M):
-        name = (m[2] if m[2] is not None else m[3]).replace('\\"', '"')
-        if m[1] == "describe":
-            group = name
-        else:
-            out.append((group, name if m[2] is not None else "(generated) " + name))
-    return out
-
-
-def check_tests(problems):
-    files, current = {}, None
-    for line in read(TESTS).splitlines():
-        m = re.match(r"^## `(test_\w+\.lua)`", line)
-        if m:
-            current = files.setdefault(m[1], [])
-        elif current is not None and line.startswith("| ") and not line.startswith("| Group |"):
-            row = [c.replace("\\|", "|").replace("&lt;", "<") for c in cells(line)]
-            current.append((row[0], row[1]))
-            if row[2] not in ("still", "rewritten", "gone") or (row[2] != "still" and not row[3]):
-                problems.append(f"{TESTS}: {row[1]}: not sorted, or without its reason")
-    for name, rows in files.items():
-        path = "Tests/" + name
-        if not os.path.isfile(os.path.join(ROOT, path)):
-            problems.append(f"{TESTS}: {path} does not exist")
-            continue
-        real = test_names(path)
-        for pair in real:
-            if pair not in rows:
-                problems.append(f"{TESTS}: no row for {name} > {pair[0]} > {pair[1]}")
-        for pair in rows:
-            if pair not in real:
-                problems.append(f"{TESTS}: {name} has no test {pair[0]} > {pair[1]}")
-
-
 def check(problems):
     check_sets(problems)
     check_engine(problems)
-    check_tests(problems)
 
 
 def main():

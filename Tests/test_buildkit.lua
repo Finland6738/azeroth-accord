@@ -91,9 +91,6 @@ describe("with the switch buildkit off", function()
 		eq(check(gear()), "set")
 		eq(select(2, K():SaveGear("WARRIOR", "FURY", "raid", { slots = { [1] = { item = HELM } } })), "off")
 		falsy(A().Shell.Visible(A().Shell.views.gear))
-		local sent = capture()
-		A().Sync:SendHello()
-		for _, e in ipairs(sent) do isNil(e.msg.bk); isNil(e.msg.bkb) end
 	end)
 end)
 
@@ -416,97 +413,6 @@ describe("the officers' editor (SPEC-24 §8.2)", function()
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
-describe("the summary `bk` (SPEC-24 §7.6, §12.2)", function()
-	before_boot(setup(1))
-
-	local function entry(guid)
-		local key = A().Sync.KeyOf("[" .. guid)
-		return string.char(math.floor(key / 16777216) % 256, math.floor(key / 65536) % 256, math.floor(key / 256) % 256,
-			key % 256) .. "\0\0\1" .. "\127\0\0\0", key
-	end
-
-	it("goes in `bk` even empty, apart from the other summaries, and an officer with records has one entry", function()
-		local sent = capture()
-		A().Sync:SendHello()
-		local hello
-		for _, e in ipairs(sent) do if e.msg.t == "HELLO" then hello = e.msg end end
-		eq(hello.bk, "")
-		local s0, bd0 = hello.s, hello.bd
-		truthy(K():SaveGear("WARRIOR", "FURY", "raid", { slots = { [1] = { item = HELM } } }))
-		Mock.Advance(400)
-		A().Sync:SendHello()
-		for _, e in ipairs(sent) do if e.msg.t == "HELLO" then hello = e.msg end end
-		eq(#hello.bk, 11, "one entry: this officer")
-		eq(hello.s, s0); eq(hello.bd, bd0, "the other summaries did not change")
-		A().Sync.BLOCK_OVER = -1
-		Mock.Advance(400)
-		A().Sync:SendHello()
-		local bh
-		for _, e in ipairs(sent) do if e.msg.t == "BHELLO" then bh = e.msg end end
-		eq(#bh.bkb, 3)
-		A().Sync.BLOCK_OVER = 200
-	end)
-
-	it("is never pushed, is asked for once, and is answered on GUILD once a minute per author", function()
-		truthy(K():SaveGear("WARRIOR", "FURY", "raid", { slots = { [1] = { item = HELM } } }))
-		Mock.Advance(10)
-		local sent = capture()
-		hear({ t = "HELLO", d = {}, s = "", bk = "", av = "0.19.0" }, "Bob")
-		Mock.Advance(30)
-		for _, e in ipairs(sent) do truthy(not (e.msg.t == "REC" and e.msg.s == "buildkit"), "nothing of it is pushed") end
-		-- behind on another officer: one REQ s = "buildkit", g = 1, after the wait of the handbook
-		local theirs, key = entry(OFF)
-		hear({ t = "HELLO", d = {}, s = "", bk = theirs, av = "0.19.0" }, "Officer")
-		Mock.Advance(A().Sync.HB_REQ_AFTER + 25)
-		local reqs = {}
-		for _, e in ipairs(sent) do if e.msg.t == "REQ" and e.msg.s == "buildkit" then reqs[#reqs + 1] = e end end
-		eq(#reqs, 1); eq(reqs[1].msg.g, 1); eq(reqs[1].dist, "WHISPER"); eq(reqs[1].target, "Officer")
-		deepEq(reqs[1].msg.a, { key })
-		-- this officer answers for its own records on GUILD, not twice within a minute
-		local _, mineKey = entry(ME)
-		sent = capture()
-		hear({ t = "REQ", s = "buildkit", g = 1, a = { mineKey } }, "Bob", "WHISPER")
-		hear({ t = "REQ", s = "buildkit", g = 1, a = { mineKey } }, "Officer", "WHISPER")
-		Mock.Advance(10)
-		local recs = {}
-		for _, e in ipairs(sent) do if e.msg.t == "REC" and e.msg.s == "buildkit" then recs[#recs + 1] = e end end
-		eq(#recs, 1); eq(recs[1].dist, "GUILD")
-		eq(A().Sync.state.stats.bkAnswers, 1)
-	end)
-
-	it("keeps the BHELLO of 1000 authors with every summary within 720 B (SPEC-10 Q117)", function()
-		local Sy, groups = A().Sync, {}
-		for i = 1, 1000 do
-			local guid = ("Player-1-%08X"):format(0x50000 + i)
-			groups[guid] = { key = Sy.KeyOf(guid), d = i * 7919 % 16777216, t = 1767225600 + i, author = guid }
-			local function add(name, extra)
-				groups[name] = { key = Sy.KeyOf(name), d = i * 104729 % 16777216, t = 1767225600 + i, author = guid, extra = extra }
-			end
-			for _, kind in ipairs({ { true, Sy.ExtraName, 1000 }, { "hb", Sy.HandbookName, 12 }, { "rc", Sy.CatalogueName, 12 },
-				{ "ec", Sy.EconName, 300 }, { "mn", Sy.MentorName, 40 }, { "bt", Sy.BulletinName, 20 },
-				{ "au", Sy.AuctionName, 30 } }) do
-				if i <= kind[3] then add(kind[2](guid), kind[1]) end
-			end
-			for _, k in ipairs(Sy.OWN) do
-				if i <= 10 then add(Sy.OwnName(k.kind, guid), k.field) end
-			end
-		end
-		local msg = { b = Sy:EncodeBlocks(groups), cb = Sy:EncodeBlocks(groups, true), hbb = Sy:EncodeBlocks(groups, "hb"),
-			rcb = Sy:EncodeBlocks(groups, "rc"), ecb = Sy:EncodeBlocks(groups, "ec"), mnb = Sy:EncodeBlocks(groups, "mn"),
-			btb = Sy:EncodeBlocks(groups, "bt"), aub = Sy:EncodeBlocks(groups, "au"), n = 1000, av = "0.18.10", j = 1, rs = 1 }
-		for _, k in ipairs(Sy.OWN) do msg[k.bfield] = Sy:EncodeBlocks(groups, k.field) end
-		eq(#msg.bkb, 3)
-		local wire = A().Codec:Encode("BHELLO", msg)
-		local without = {}
-		for k, v in pairs(msg) do if k ~= "bkb" then without[k] = v end end
-		local before = #A().Codec:Encode("BHELLO", without)
-		T.log(("buildkit: a BHELLO of 1000 authors with every summary is %d B, %d B without bkb"):format(#wire, before))
-		truthy(#wire <= 735, "BHELLO " .. #wire)   -- 735 B since the summary of the cooldowns (#522, SPEC-10 Q327); 720 B before (Q117)
-		truthy(#wire <= 765, "three AceComm pieces")
-	end)
-end)
-
----------------------------------------------------------------------------------------------------------------------
 -- Between clients: the criterion
 local function kitOn(Mk) Mk.features = { community = true, buildkit = true } end
 local function released(Mk) Mk.features = { community = true, buildkit = false } end   -- a v0.18 client: the builds of M15, no kit
@@ -570,25 +476,8 @@ describe("the gear sets between clients", function()
 		eq(old.Store:Count("buildkit"), 0)
 		eq(old.Store.stats.rejected, 0)
 		eq(#old.Builds:List({ cls = "WARRIOR" }), 1, "the talent build reached it")
-		if Mock.engine then return end   -- the rest is about today's summaries
-		eq(old.Sync.state.stats.bkRequests, 0)
-		eq(old.Sync:EncodeSummary(), sim:client(2):addon().Sync:EncodeSummary())
-		eq(old.Sync:EncodeSummary(nil, "bd"), sim:client(2):addon().Sync:EncodeSummary(nil, "bd"))
-		for i = 1, 4 do eq(sim:client(i):addon().Store.stats.rejected, 0, "client " .. i) end
 	end)
 
-	it("works with block summaries too", function()
-		local sim = Sim.new{ clients = 3, officers = { 1 }, offline = { 3 }, setup = kitOn, seed = 63 }
-		for i = 1, 2 do sim:client(i):addon().Sync.BLOCK_OVER = -1 end
-		sim:advance(60)
-		truthy(sim:client(1):addon().BuildKit:SaveGear("WARRIOR", "FURY", "raid", { slots = { [1] = { item = HELM } } }))
-		truthy(sim:advanceUntil(function() return sim:client(2):addon().Store:Get("buildkit", "S:WARRIOR:FURY:raid") end, 60))
-		sim:client(3):login()
-		sim:client(3):addon().Sync.BLOCK_OVER = -1
-		truthy(sim:advanceUntil(function() return sim:client(3):addon().Store:Get("buildkit", "S:WARRIOR:FURY:raid") end,
-			25 * 60), "the DIGEST told it")
-		truthy(Mock.engine or sim:client(3):addon().Sync.state.stats.bkRequests >= 1)
-	end)
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -779,7 +668,6 @@ describe("the traffic of the kit", function()
 				rec.time = rec.time - 2 * 86400
 				if rec.created then rec.created = rec.created - 2 * 86400 end
 			end
-			A1.Sync.state.dirty = {}
 			A1.Sync:Invalidate()
 			-- a guide saved goes once on GUILD (SPEC-24 §7.7): the other officers online then hold it, so a reader may
 			-- ask any of them (the gear sets and priorities stay with their writer only, as in M18.10 and M18.11)
@@ -793,7 +681,6 @@ describe("the traffic of the kit", function()
 							truthy(co:addon().Store:Accept("buildkit", rec, { sender = sim:client(1).name, dist = "GUILD" }))
 						end
 					end
-					co:addon().Sync.state.dirty = {}
 				end
 			end
 		end

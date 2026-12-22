@@ -232,9 +232,6 @@ describe("`gcat` between clients (simulator)", function()
 			for i = #a.Store.SET_ORDER, 1, -1 do
 				if a.Store.SET_ORDER[i] == "gcat" then table.remove(a.Store.SET_ORDER, i) end
 			end
-			for i = #a.Sync.OWN, 1, -1 do
-				if a.Sync.OWN[i].kind == "gcat" then table.remove(a.Sync.OWN, i) end
-			end
 		end
 		local sim = newSim{ clients = 3, officers = { 1 }, seed = 244 }
 		forget(sim:client(3):addon())
@@ -247,7 +244,6 @@ describe("`gcat` between clients (simulator)", function()
 		eq(held(sim, 2), true)
 		isNil(next(a3.Store:Records("gcat")), "nothing stored")
 		eq(a3.Store:Get("gprofile", "profile").sub, "Friendly raiders", "the profile still arrives")
-		eq(a3.Sync.state.stats.refused, 0, "nothing counted against the sender")
 		falsy(a3.Transport:IsQuarantined(sim:client(1):fullName()))
 	end)
 

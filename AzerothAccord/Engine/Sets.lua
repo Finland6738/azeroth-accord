@@ -16,7 +16,7 @@
 --             on a bank request or the removal of a mentor's offer). `whoOf`: the kinds that differ, by the start of the id.
 --             The module of the set may say no to what this allows (the ranks that write announcements, the steps of an order)
 --   raid      it travels also inside an instance, first hand (Engine/Away.lua): what a raid needs while it plays. The same sets as
---             Sync.INSTANCE_SETS today (SPEC-02 §4.8)
+--             M25's INSTANCE_SETS (SPEC-02 §4.8)
 --   ephemeral short-lived, first hand only: never a revision (SPEC-29 §6.1)
 local ADDON_NAME, ns = ...
 ns = ns or {}

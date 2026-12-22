@@ -76,7 +76,6 @@ Engine\Calls.lua
 Engine\Live.lua
 Data\OwnKey.lua
 Data\Changeover.lua
-Data\SideBySide.lua
 Core\Normalize.lua
 Core\Diagnostics.lua
 Core\DiagLog.lua
@@ -86,8 +85,6 @@ Net\Codec.lua
 Net\Transport.lua
 Net\Upgrade.lua
 Net\Store.lua
-Net\Manifest.lua
-Net\Vouch.lua
 Net\Sync.lua
 Data\Actions.lua
 Data\FirstRun.lua

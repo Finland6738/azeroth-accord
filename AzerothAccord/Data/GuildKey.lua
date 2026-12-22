@@ -151,12 +151,12 @@ function GuildKey:Known()
 	return keys
 end
 
--- The key of a guild in the file of the new sync engine: its number; side by side the trial's, never the guild's.
+-- The key of a guild in the file of the new sync engine: its number.
 local function engineKey(key)
 	local live = ns.Engine and ns.Engine.Live
 	local session = live and live.state.session
 	if not session then return key end
-	return live.Named(session.name == key and session:Key() or GuildKey.NumberOf(key))
+	return session.name == key and session:Key() or GuildKey.NumberOf(key)
 end
 
 -- The file of the new sync engine for this guild while the engine answers for the modules (M30.5), else nil. Read only.

@@ -1,9 +1,9 @@
--- Engine/Calls: what the modules and the pages ask of today's sync (Net/Sync.lua), answered by the new engine (M30.1, SPEC-29 §6.1).
+-- Engine/Calls: what the modules and the pages ask of the sync (Net/Sync.lua), answered by the new engine (M30.1, SPEC-29 §6.1).
 -- Lua 5.1. On since M31.4.
 --
 -- Net/Store.lua asks Engine/Facade.lua for records; the rest is here: who else is in the guild with the addon, a page that opens,
--- the state line of the window, the refresh button. Calls.Take(sync, live) puts them in place of the functions of the same names,
--- once, when the engine starts: nothing of today's sync runs after that (`side`: side by side, it all goes on). What is not here is not asked by anybody outside Net/.
+-- the state line of the window, the refresh button. Calls.Take(sync, live) puts them in place of the defaults of Net/Sync.lua, once,
+-- when the engine starts.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 ns.Engine = ns.Engine or {}
@@ -176,16 +176,7 @@ function Calls:ForgetWaits() for _, e in pairs(node() and node().exchanges or {}
 -- What this client may see or keep changed (a switch, a rank, a restored file).
 function Calls:Invalidate() if live.state.facade then live.state.facade:All() end end
 
--- Today's protocol: nothing starts, nothing is answered, nothing is prepared.
-function Calls:Start() return false end
-function Calls:OnMessage() end
-function Calls:OnStoreChanged() end
-function Calls:OnGuildChanged() end
-
-function Calls.Take(today, engine, side)
+function Calls.Take(today, engine)
 	sync, live, made = today, engine, nil
-	if side then return end
 	for name, fn in pairs(Calls) do if type(fn) == "function" and name ~= "Take" and name ~= "Officers" then today[name] = fn end end
-	if ns.Manifest then ns.Manifest.AUTO = false end
-	if ns.Upgrade then ns.Upgrade.AUTO = false end
 end

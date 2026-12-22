@@ -106,7 +106,7 @@ end
 -- The new sync engine answers for the modules and is not certain of the guild now (Engine/Guild.lua).
 local function engineUnsure()
 	local live = ns.Engine and ns.Engine.Live
-	local session = live and not live.state.side and live.state.session
+	local session = live and live.state.session
 	return session and session:State() == "uncertain" and not (ns.Demo and ns.Demo:IsActive()) or false
 end
 

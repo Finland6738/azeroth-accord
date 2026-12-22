@@ -1,6 +1,6 @@
 # 0046. Sync v2: any member transports, only the author, an alt or an officer vouches for a fingerprint (replaces NET-11 relay-only delivery)
 
-- Status: Accepted (design; built in M25)
+- Status: Superseded by [ADR 0048](0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md) (built in M25; the change-over of M31.4 replaced it, and M31.5 removed its code on 2026-12-22)
 - Date: 2026-12-07 (the owner approved [SPEC-28](../specs/SPEC-28-sync-v2.md) and chose every recommended option of its §12)
 - Amends: [SPEC-02](../specs/SPEC-02-network-protocol.md) §4–§6 (NET-11)
 - Related: [ADR 0020](0020-one-version-per-milestone.md) (`v0.25.0`, `v1.0.0` after M25)

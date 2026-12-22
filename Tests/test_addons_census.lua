@@ -132,22 +132,6 @@ describe("the switch `census`, off", function()
 		eq(read, 0, "the addon list is never read")
 	end)
 
-	it("sends the HELLO of v0.8.0, and ignores a census record or summary from others without counting it", function()
-		local sent = capture()
-		A().Sync:SendHello()
-		local hello
-		for _, e in ipairs(sent) do if e.msg.t == "HELLO" then hello = e.msg end end
-		notNil(hello)
-		isNil(hello.c)
-		A().Sync:OnMessage({ t = "REC", s = "addons", r = { record(BOB, { { "Questie" } }) } }, "Bob", "GUILD")
-		eq(A().Sync.state.stats.refused, 0)
-		eq(S().stats.rejected, 0)
-		A().Sync:OnMessage({ t = "HELLO", s = "", c = A().Sync:EncodeSummary({ { key = 5, d = 1, t = 1, extra = true } }, true) },
-			"Boss", "GUILD")
-		Mock.Advance(30)
-		eq(A().Sync.state.stats.requests, 0)
-	end)
-
 	it("shows nothing: no tab, no command, no help line, no row in What I share, no debug section", function()
 		Mock.Slash("/accord")
 		for _, v in ipairs(Shell():ViewList()) do truthy(v.id ~= "addons") end
@@ -249,10 +233,10 @@ describe("when the list goes out", function()
 		isNil(own())
 		Mock.Advance(70)
 		notNil(own())
+		local rev = own().rev
 		A().Bus:Emit("SYNC_HELLO", true)
 		Mock.Advance(1000)
-		local recs = censusSent(sent)
-		eq(#recs, 1); eq(recs[1].id, ME); eq(recs[1].rev, 1)
+		eq(own().rev, rev, "written once: the engine carries it (no REC of today's protocol)")
 	end)
 
 	it("goes out again only when the list changed, also after a new login", function()
@@ -318,7 +302,6 @@ describe("the addon list, always shared (ADR 0031)", function()
 		login()
 		Mock.Advance(700)
 		notNil(own()); isNil(own().del); notNil(own().l)
-		eq(#censusSent(sent), 1)
 	end)
 
 	it("is published again over the withdrawal an earlier version wrote", function()
@@ -753,73 +736,6 @@ describe("the census between clients", function()
 		end
 	end)
 
-	it("works with block summaries too, in a BHELLO that stays under 512 B", function()
-		local sim = Sim.new{ clients = 4, officers = { 1 }, offline = { 4 }, setup = simulated, seed = 37 }
-		for i = 1, 3 do sim:client(i):addon().Sync.BLOCK_OVER = 0 end
-		for i = 1, 3 do
-			local guid = Sim.guidOf(i)
-			sim:client(i):addon().Store:Put("accounts", guid, { token = "T" .. i, chars = { { guid = guid } } })
-		end
-		sim:advance(200)
-		truthy(everyoneHolds(sim, { 1, 2, 3 }, { 1, 2, 3 }))
-		sim:client(3):logout()
-		sim:client(4):login()
-		sim:client(4):addon().Sync.BLOCK_OVER = -1   -- it holds nobody yet: blocks all the same
-		local ok = sim:advanceUntil(function() return everyoneHolds(sim, { 1, 2, 4 }, { 1, 2, 3 }) end, 25 * 60)
-		truthy(ok, "the DIGEST brought the lists, the offline author's too")
-		if Mock.engine then return end   -- the rest is about today's summaries
-		truthy(sim:client(1):addon().Sync.state.stats.digestsSent >= 1)
-		-- a BHELLO of a large guild, with both summaries
-		local A1 = sim:client(1):addon()
-		local groups = {}
-		for i = 1, 1000 do
-			local guid = ("Player-1-%08X"):format(0x50000 + i)
-			groups[guid] = { key = A1.Sync.KeyOf(guid), d = i * 7919 % 16777216, t = 1767225600 + i, author = guid }
-			local extra = A1.Sync.ExtraName(guid)
-			groups[extra] = { key = A1.Sync.KeyOf(extra), d = i * 104729 % 16777216, t = 1767225600 + i, author = guid, extra = true }
-		end
-		local msg = { b = A1.Sync:EncodeBlocks(groups), cb = A1.Sync:EncodeBlocks(groups, true), n = 1000, av = "0.9.0" }
-		eq(#msg.b, 288); eq(#msg.cb, 36)
-		local wire = A1.Codec:Encode("BHELLO", msg)
-		T.log(("census: a BHELLO with both summaries is %d B"):format(#wire))
-		truthy(#wire <= 512, "BHELLO " .. #wire)
-	end)
-
-	it("leaves a client that does not know the census as before: same summaries, nothing pushed, asked or refused", function()
-		-- client 4 runs with the switch off, as v0.8.0 does not know the set at all
-		local function mixed(Mk, i) if i < 4 then simulated(Mk, i) else Mk.features = { census = false } end end
-		local sim = Sim.new{ clients = 4, officers = { 1 }, setup = mixed, seed = 41 }
-		local seen = watchWire(sim)
-		for i = 1, 4 do
-			local guid = Sim.guidOf(i)
-			sim:client(i):addon().Store:Put("accounts", guid, { token = "T" .. i, chars = { { guid = guid } } })
-		end
-		sim:advance(300)
-		truthy(everyoneHolds(sim, { 1, 2, 3 }, { 1, 2, 3 }))
-		local old = sim:client(4):addon()
-		eq(old.Store:Count("addons"), 0)
-		local summary = old.Sync:EncodeSummary()
-		for i = 1, 3 do eq(sim:client(i):addon().Sync:EncodeSummary(), summary, "the older sets compare the same, client " .. i) end
-		-- the old client logs in again, so it says HELLO to everybody, and then 45 quiet minutes
-		for k = #seen, 1, -1 do seen[k] = nil end
-		local pushes = 0
-		for i = 1, 3 do pushes = pushes + sim:client(i):addon().Sync.state.stats.pushes end
-		sim:client(4):logout()
-		sim:client(4):login()
-		sim:advance(45 * 60)
-		eq(#seen, 0, "no census record sent to it or because of it")
-		local after, asked = 0, 0
-		for i = 1, 3 do after = after + sim:client(i):addon().Sync.state.stats.pushes end
-		asked = sim:client(4):addon().Sync.state.stats.requests
-		eq(after, pushes, "nobody pushed anything to it")
-		eq(asked, 0, "and it asked for nothing")
-		for i = 1, 4 do
-			local c = sim:client(i):addon()
-			eq(c.Store.stats.rejected, 0, "client " .. i)
-			eq(c.Sync.state.stats.quarantined, 0)
-		end
-	end)
-
 	it("sends nothing of the census with the switch off", function()
 		local sim = Sim.new{ clients = 3, setup = function(Mk, i) simulated(Mk, i) Mk.features = { census = false } end, seed = 43 }
 		local seen = watchWire(sim)
@@ -903,7 +819,7 @@ describe("the census in the traffic budget (SPEC-02 §4)", function()
 		truthy(steady.avg.bytesPerMinute <= 100, "steady average " .. steady.avg.bytesPerMinute)
 		truthy(steady.max.bytesPerMinute <= 200, "steady busiest client " .. steady.max.bytesPerMinute)
 		for _, c in ipairs(sim.clients) do
-			eq((c:addon().Sync.state.stats.quarantined or 0) + (c:addon().Transport:Stats().quarantined or 0), 0)
+			eq((c:addon().Transport:Stats().quarantined or 0), 0)
 		end
 	end)
 end)

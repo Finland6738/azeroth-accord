@@ -275,7 +275,6 @@ describe("switched off", function()
 			eq(select(2, B():Save(nil, spec({ title = "Off" }))), "off")
 			refused(record(OFF, now() + 50), OFF, "set")
 			eq(#B():List(), 0)
-			eq(A().Sync:EncodeSummary(nil, "bd"), "")
 		end
 		-- the member has no switch of the feature, and one saved off by an earlier version is ignored (ADR 0031)
 		eq(A().Community:SetMe("builds", false), false)
@@ -358,8 +357,6 @@ describe("the guild builds between clients", function()
 		truthy(stats.sent.bytes / N / 45 <= 600, "the mean of the first exchange (SPEC-10 Q39)")
 		truthy(stats.max.bytesPerMinute * stats.elapsed / 60 / 45 <= 2816, "the busiest client (SPEC-10 Q39)")
 		eq(sim:client(N):addon().Store:Count("builds"), 0)
-		eq(first.Sync:EncodeSummary(), sim:client(N):addon().Sync:EncodeSummary(), "the summary of a client without it")
-		for i = 1, N do eq(sim:client(i):addon().Sync.state.stats.refused, 0, "client " .. i) end
 	end)
 end)
 

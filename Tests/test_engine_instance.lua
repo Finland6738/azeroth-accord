@@ -20,8 +20,8 @@ local function watch(net, c)
 end
 
 describe("the engine inside an instance", function()
-	it("the sets that travel there are today's", function()
-		local Sets, today = E().Sets, AzerothAccord.Sync.INSTANCE_SETS
+	it("the sets that travel there are those of M25's pause", function()
+		local Sets, today = E().Sets, { raidev = true, season = true, guildcfg = true, legacy = true, events = true }
 		for name, set in pairs(Sets.LIST) do eq(set.raid == true, today[name] == true, name) end
 	end)
 

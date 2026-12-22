@@ -98,20 +98,6 @@ describe("sizes (SPEC-11 §6.1)", function()
 		queueMoves()
 	end)
 
-	it("a REC with more than 100 records is dropped whole; 100 pass", function()
-		local many = {}
-		for i = 1, 101 do many[i] = R{ id = BOB .. ":" .. i, author = BOB, char = BOB, skillLine = i, ids = {} } end
-		local before = snapshot()
-		truthy(arrive("REC", { s = "recipes", r = many }, "Bob"), "it decodes: the limit is the sync's")
-		eq(snapshot(), before)
-		eq(Sy().state.stats.oversized, 1)
-		eq(S().stats.accepted, 0, "not one record of it was even looked at")
-		many[101] = nil
-		arrive("REC", { s = "recipes", r = many }, "Bob")
-		eq(S():Count("recipes"), 100)
-		queueMoves()
-	end)
-
 	it("a table deeper than 8 levels is dropped; 8 levels pass", function()
 		local function nest(levels)
 			local t = { leaf = true }
@@ -127,23 +113,6 @@ describe("sizes (SPEC-11 §6.1)", function()
 		queueMoves()
 	end)
 
-	it("a summary longer than 2000 entries or of a broken length is ignored", function()
-		isNil(Sy().DecodeSummary(("\0"):rep(11 * 2001)))
-		isNil(Sy().DecodeSummary(("\0"):rep(12)))
-		notNil(Sy().DecodeSummary(""))
-		isNil(Sy().DecodeBlocks(("\0"):rep(287)))
-		notNil(Sy().DecodeBlocks(("\0"):rep(288)))
-	end)
-
-	it("a record over the size of its set is refused, the others of the REC are kept", function()
-		local big = acct(BOB, nil, { pad = ("x"):rep(5000) })
-		local small = acct(BOBALT)
-		arrive("REC", { s = "accounts", r = { big } }, "Bob")
-		arrive("REC", { s = "accounts", r = { small } }, "Bobalt")
-		isNil(S():Get("accounts", BOB))
-		notNil(S():Get("accounts", BOBALT))
-		eq(S().stats.reasons.size, 1)
-	end)
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -236,97 +205,17 @@ describe("malformed messages (SPEC-11 §6.2)", function()
 		queueMoves()
 	end)
 
-	it("a forged author is never written: it waits for a vouched row, then goes (SPEC-28 SYN-12, SYN-19)", function()
-		truthy(arrive("REC", { s = "accounts", r = { acct(BOB) } }, "Bob"))
-		local before = snapshot()
-		local forged = acct(BOB, { BOB, MAL }, { rev = 2, time = GetServerTime() + 5 })
-		arrive("REC", { s = "accounts", r = { forged } }, "Mallory")
-		eq(snapshot(), before)
-		if Mock.engine then
-			-- M30.5: nobody carries a record on the engine: a version in Bob's name signed by Mallory's key is not shown, and is counted
-			-- as the refusal that it is (annex B of SPEC-29: "a forged record on the wire")
-			eq(S().stats.reasons.relay, 1, "refused, and said by set and reason")
-			eq(S().stats.bySet.accounts.relay, 1)
-			falsy(Tr():IsQuarantined("Mallory"), "a refused record is not counted against the carrier")
-			return
-		end
-		eq(A().Vouch:Waiting(), 1, "carried: held aside, never in the store")
-		Mock.Advance(A().Vouch.HOLD_TTL + 1)
-		eq(A().Vouch:Waiting(), 0)
-		eq(snapshot(), before)
-		eq(S().stats.reasons.timeout, 1, "no vouched row came")
-		falsy(Tr():IsQuarantined("Mallory"), "a timeout is not counted against the carrier")
-	end)
-
-	it("an accounts record that lists somebody else's character joins nothing", function()
-		truthy(arrive("REC", { s = "accounts", r = { acct(BOB) } }, "Bob"))
-		truthy(arrive("REC", { s = "accounts", r = { acct(MAL, { MAL, BOB }) } }, "Mallory"))
-		notNil(S():Get("accounts", MAL), "accepted as Mallory's own record")
-		falsy(S():SameAccount(MAL, BOB), "but Bob's record does not list Mallory")
-		-- so Mallory cannot pass on Bob's records either
-		arrive("REC", { s = "contacts", r = { R{ id = BOB, author = BOB, battleTag = "Bob#1" } } }, "Mallory")
-		isNil(S():Get("contacts", BOB))
-	end)
-
-	it("an author that is not a GUID, a rev that is not an integer, a time an hour ahead", function()
-		local before = snapshot()
-		arrive("REC", { s = "accounts", r = {
-			acct(BOB, nil, { author = "Bob" }), acct(BOB, nil, { rev = 1.5 }), acct(BOB, nil, { rev = 0 }),
-			acct(BOB, nil, { time = GetServerTime() + 3700 }), acct(BOB, nil, { rev = S().MAX_REV + 1 }),
-		} }, "Bob")
-		eq(snapshot(), before)
-		local reasons = S().stats.reasons
-		eq(reasons.author, 1); eq(reasons.rev, 3); eq(reasons.future, 1)
-	end)
-
-	it("a replayed or older revision changes nothing and is not a refusal", function()
-		local three = acct(BOB, nil, { rev = 3 })
-		truthy(arrive("REC", { s = "accounts", r = { three } }, "Bob"))
-		local before = snapshot()
-		for _ = 1, 120 do arrive("REC", { s = "accounts", r = { three, acct(BOB, nil, { rev = 2 }) } }, "Bob") end
-		eq(snapshot(), before)
-		eq(S().stats.rejected, 0)
-		eq(Sy().state.stats.refused, 0)
-		falsy(Tr():IsQuarantined("Bob"), "replays never put an honest sender in quarantine")
-		queueMoves()
-	end)
-
-	it("the same rev with another content: the later time wins, and only from the author's account", function()
-		local t = GetServerTime()
-		truthy(arrive("REC", { s = "accounts", r = { acct(BOB, nil, { rev = 3, time = t, main = BOB }) } }, "Bob"))
-		arrive("REC", { s = "accounts", r = { acct(BOB, nil, { rev = 3, time = t + 10, main = MAL }) } }, "Mallory")
-		eq(S():Get("accounts", BOB).main, BOB, "Mallory may not send it")
-		truthy(arrive("REC", { s = "accounts", r = { acct(BOB, nil, { rev = 3, time = t + 10, main = BOBALT }) } }, "Bob"))
-		eq(S():Get("accounts", BOB).main, BOBALT)
-		arrive("REC", { s = "accounts", r = { acct(BOB, nil, { rev = 3, time = t + 5, main = BOB }) } }, "Bob")
-		eq(S():Get("accounts", BOB).main, BOBALT, "an earlier time of the same rev loses")
-	end)
-
-	it("rev = MAX_REV locks no id: it is past the cap of its time (NET-07)", function()
-		truthy(arrive("REC", { s = "accounts", r = { acct(BOB) } }, "Bob"))
-		arrive("REC", { s = "accounts", r = { acct(MAL, nil, { rev = S().MAX_REV }) } }, "Mallory")
-		isNil(S():Get("accounts", MAL), "not even its own id")
-		truthy(arrive("REC", { s = "accounts", r = { acct(MAL, nil, { rev = S().RevCap(GetServerTime()) }) } }, "Mallory"))
-		Mock.Advance(2)   -- the mock's server clock moves in frame steps: one second may round down
-		truthy(arrive("REC", { s = "accounts", r = { acct(MAL, nil, { rev = S().RevCap(GetServerTime()), time = GetServerTime(),
-			main = MAL }) } }, "Mallory"), "the highest rev it may send is still replaced one second later")
-		eq(S():Get("accounts", MAL).main, MAL)
-		arrive("REC", { s = "accounts", r = { acct(BOB, nil, { rev = S().MAX_REV }) } }, "Mallory")
-		eq(S():Get("accounts", BOB).rev, 1, "Bob's record is untouched")
-		truthy(arrive("REC", { s = "accounts", r = { acct(BOB, nil, { rev = 2 }) } }, "Bob"))
-		eq(S():Get("accounts", BOB).rev, 2)
-	end)
-
 	it("a Lua error in a handler is caught by the Bus and the next message is handled", function()
 		local errorsBefore = A().Bus.errorCount
 		local handler = geterrorhandler()
 		seterrorhandler(function() end)   -- the Bus reports to the game's handler: the test only counts here
+		local heard = 0
 		A().Bus:On("NET_MESSAGE", function() error("a broken listener") end)
+		A().Bus:On("NET_MESSAGE", function() heard = heard + 1 end)
 		arrive("REC", { s = "accounts", r = { acct(BOB) } }, "Bob")
 		arrive("REC", { s = "accounts", r = { acct(BOBALT) } }, "Bobalt")
 		seterrorhandler(handler)
-		notNil(S():Get("accounts", BOB))
-		notNil(S():Get("accounts", BOBALT), "the next message was handled")
+		eq(heard, 2, "the next listener and the next message were handled")
 		eq(A().Bus.errorCount - errorsBefore, 2)
 		for i = #Mock.errors, 1, -1 do Mock.errors[i] = nil end
 		queueMoves()
@@ -338,55 +227,6 @@ end)
 ---------------------------------------------------------------------------------------------------------------------
 describe("floods (SPEC-11 §6.3)", function()
 	before_boot(function() guild(1) end)   -- the player is an officer: it answers every request
-
-	it("one HELLO and one BHELLO per sender per minute are handled; only the latest early one waits", function()
-		for _ = 1, 5 do arrive("HELLO", { s = "" }, "Bob") end
-		eq(Sy().state.stats.hellosHeard, 1)
-		eq(Sy().state.stats.flood, 4)
-		arrive("HELLO", { s = "" }, "Bobalt")
-		eq(Sy().state.stats.hellosHeard, 2, "another sender has its own counter")
-		for _ = 1, 3 do arrive("BHELLO", { b = ("\0"):rep(288) }, "Bob") end
-		eq(Sy().state.stats.bhellosHeard, 0, "HELLO and BHELLO share the minute")
-		eq(Sy().state.stats.flood, 7)
-		Mock.Advance(61)
-		eq(Sy().state.stats.bhellosHeard, 1, "the latest one (a BHELLO) is handled when the minute is over")
-		eq(Sy().state.stats.hellosHeard, 2, "the earlier ones of the minute are dropped")
-		Mock.Advance(120)
-		eq(Sy().state.stats.bhellosHeard + Sy().state.stats.hellosHeard, 3, "nothing more")
-		queueMoves()
-	end)
-
-	it("a client that logs in again within the minute is still heard (a /reload)", function()
-		arrive("HELLO", { s = "" }, "Bob")
-		Mock.Advance(20)
-		arrive("HELLO", { s = "" }, "Bob")   -- after a /reload: a new HELLO 20 s later
-		eq(Sy().state.stats.hellosHeard, 1)
-		Mock.Advance(41)
-		eq(Sy().state.stats.hellosHeard, 2)
-	end)
-
-	it("REQ of every set: 10 per sender per minute", function()
-		truthy(S():Put("accounts", ME, { token = "TOKEN", chars = { { guid = ME } } }))
-		local key = Sy().KeyOf(ME)
-		for _ = 1, 15 do arrive("REQ", { s = "*", a = { key } }, "Bob", "WHISPER") end
-		eq(Sy().state.stats.flood, 5, "the five over the limit are ignored")
-		-- of the ten handled, one answer goes on GUILD: the same author is not answered again for ANSWER_SERVED (#628)
-		eq(Sy().state.stats.answers, 1)
-		eq(Sy().state.stats.answersServed, 9)
-		Mock.Advance(61)
-		arrive("REQ", { s = "*", a = { key } }, "Bob", "WHISPER")
-		eq(Sy().state.stats.answers, 2)
-		eq(Sy().state.stats.flood, 5, "a new minute")
-		queueMoves()
-	end)
-
-	it("REQ of one set: 20 per sender per minute (M1.8)", function()
-		truthy(S():Put("accounts", ME, { token = "TOKEN", chars = { { guid = ME } } }))
-		local key = Sy().KeyOf(ME)
-		for _ = 1, 25 do arrive("REQ", { s = "accounts", a = { key } }, "Bob", "WHISPER") end
-		eq(Sy().state.stats.asksAnswered, 20)
-		eq(Sy().state.stats.asksLimited, 5)
-	end)
 
 	it("more than 256 KB decoded in a minute puts the sender in quarantine for 10 minutes", function()
 		local bomb = wrap("REC", "\1", deflate(cbor({ s = "accounts", r = { { id = "x", pad = ("q"):rep(15000) } } })))
@@ -405,28 +245,6 @@ describe("floods (SPEC-11 §6.3)", function()
 		queueMoves()
 		Mock.Advance(601)
 		falsy(Tr():IsQuarantined("Mallory"))
-		truthy(arrive("REC", { s = "accounts", r = { acct(MAL) } }, "Mallory"))
-	end)
-
-	it("more than 50 refused records in 10 minutes put the sender in quarantine", function()
-		local function forged(n)
-			local list = {}
-			-- Mallory's own records an hour and more ahead: refused ("future"). Somebody else's records are carried now
-			-- (SPEC-28 SYN-12): they count only when a vouched row says they are wrong (Tests/test_sync_v2.lua)
-			for i = 1, n do list[i] = acct(MAL, nil, { rev = i, time = GetServerTime() + 7200 }) end
-			return list
-		end
-		for _ = 1, 5 do arrive("REC", { s = "accounts", r = forged(10) }, "Mallory") end
-		falsy(Tr():IsQuarantined("Mallory"), "50 refused: still listened to")
-		arrive("REC", { s = "accounts", r = forged(1) }, "Mallory")
-		truthy(Tr():IsQuarantined("Mallory"))
-		eq(Sy().state.stats.quarantined, 1)
-		falsy(arrive("REC", { s = "accounts", r = { acct(MAL) } }, "Mallory"))
-		isNil(S():Get("accounts", MAL))
-		truthy(arrive("REC", { s = "accounts", r = { acct(BOB) } }, "Bob"), "an honest sender is not affected")
-		-- an officer in quarantine stays an officer: only its messages are dropped
-		queueMoves()
-		Mock.Advance(601)
 		truthy(arrive("REC", { s = "accounts", r = { acct(MAL) } }, "Mallory"))
 	end)
 
@@ -456,163 +274,6 @@ describe("floods (SPEC-11 §6.3)", function()
 		Tr():Send("OFFICER", { t = "SALT", k = "q" })
 		Mock.Advance(3)
 		eq(#calls, 2)
-	end)
-end)
-
----------------------------------------------------------------------------------------------------------------------
--- The block summary (SPEC-11 §6.4), between a few real clients
----------------------------------------------------------------------------------------------------------------------
-describe("block summary (SPEC-11 §6.4)", function()
-	it("knows which versions understand BHELLO", function()
-		local K = Sy().KnowsBlocks
-		truthy(K("0.7.0")); truthy(K("v0.7.1")); truthy(K("1.0.0")); truthy(K("0.10.0")); truthy(K("@project-version@"))
-		falsy(K("0.6.9")); falsy(K("v0.6.0")); falsy(K(nil)); falsy(K("beta")); falsy(K(7))
-	end)
-
-	it("spreads the first HELLO after login with the number of authors", function()
-		deepEq(Sy().FirstHelloDelay(0), { 10, 30 })
-		deepEq(Sy().FirstHelloDelay(1000), { 10, 130 })
-	end)
-
-	it("the authors of one realm spread over the blocks; a block digest changes with any record of it", function()
-		-- GUIDs of one realm differ only in their last digits: their keys must still fill the blocks evenly
-		local per, used = {}, 0
-		for i = 1, 1000 do
-			local b = Sy().BlockOf(Sy().KeyOf(("Player-1096-%08X"):format(0x0A1B2C00 + i)))
-			truthy(b >= 0 and b < Sy().BLOCKS and b == math.floor(b))
-			if not per[b] then used = used + 1 end
-			per[b] = (per[b] or 0) + 1
-		end
-		eq(used, Sy().BLOCKS, "every block holds some of 1000 authors")
-		for b = 0, Sy().BLOCKS - 1 do truthy(per[b] <= 25, "block " .. b .. " holds " .. per[b]) end
-		eq(Sy().BlockOf(0), 0); eq(Sy().BlockOf(4294967295), Sy().BlockOf(4294967295))
-		local ka, kb = 5, 2 ^ 31 + 12345
-		local g1 = { a = { key = ka, d = 1, t = 100 }, b = { key = kb, d = 2, t = 100 } }
-		local g2 = { a = { key = ka, d = 9, t = 100 }, b = { key = kb, d = 2, t = 100 } }
-		local s1, s2 = Sy():BlockSums(g1), Sy():BlockSums(g2)
-		ne(s1[Sy().BlockOf(ka)], s2[Sy().BlockOf(ka)])
-		if Sy().BlockOf(kb) ~= Sy().BlockOf(ka) then eq(s1[Sy().BlockOf(kb)], s2[Sy().BlockOf(kb)]) end
-		eq(#Sy():EncodeBlocks(g1), 288)
-	end)
-
-	-- Every client of the simulator holds the records of `n` authors (written straight into each store: all aligned).
-	local function fill(sim, n, skip)
-		local now = sim:client(1).Mock.ServerTime and sim:client(1).Mock.ServerTime() or 1767225600
-		for _, c in ipairs(sim.clients) do
-			c:addon().Sync.BLOCK_OVER = 5
-			local records = c:addon().Store:Records("accounts")
-			for i = 1, n do
-				local guid = ("Player-1-%08X"):format(0x50000 + i)
-				if not (skip and skip[c.index] and skip[c.index][i]) then
-					records[guid] = { id = guid, author = guid, rev = 1, time = 1767225000, token = "T", chars = { { guid = guid } } }
-				end
-			end
-			c:addon().Sync:Invalidate()
-		end
-	end
-
-	it("a client with many authors sends a BHELLO, under the threshold a HELLO", function()
-		if Mock.engine then return end   -- M30.5: no greeting on the engine: its beacon is one size in any guild (test_engine_discovery, T1), annex B of SPEC-29
-		local sim = Sim.new{ clients = 2, sync = false, seed = 3 }
-		fill(sim, 3)
-		local a = sim:client(1)
-		a:addon().Sync:SendHello()
-		sim:advance(5)   -- the GUILD queue of the transport may hold it a few seconds after the boot
-		local types = {}
-		for _, e in ipairs(a.Mock.chat.sent) do types[#types + 1] = e.message:match("^%d+|(%u+)|") end
-		contains(types, "HELLO")
-		local sim2 = Sim.new{ clients = 2, sync = false, seed = 4 }
-		fill(sim2, 10)
-		local b = sim2:client(1)
-		b:addon().Sync:SendHello()
-		sim2:advance(5)
-		local parts = {}
-		for _, e in ipairs(b.Mock.chat.sent) do parts[#parts + 1] = e.message:sub(2) end   -- the AceComm marker of each piece
-		local wire = table.concat(parts)
-		contains(wire, "BHELLO")
-		truthy(#wire <= 512, "a BHELLO is at most 512 B, here " .. #wire)
-		truthy(#b.Mock.chat.sent <= 3, "in at most 3 pieces")
-	end)
-
-	it("falls back to the per-author HELLO while an officer of an older version is online", function()
-		local sim = Sim.new{ clients = 2, officers = { 2 }, sync = false, seed = 5 }
-		fill(sim, 10)
-		local a = sim:client(1)
-		a:addon().Sync.state.present[sim:client(2).name .. "-" .. sim.realmKey] = { guid = sim:client(2):guid(), at = a.Mock.Now and a.Mock.Now() or GetTime(), officer = true }
-		truthy(a:addon().Sync:BlocksAllowed(), "an officer heard only through other messages does not count yet")
-		a:addon().Sync.state.versions[sim:client(2).name .. "-" .. sim.realmKey] = "0.6.2"
-		falsy(a:addon().Sync:BlocksAllowed())
-		a:addon().Sync.state.versions[sim:client(2).name .. "-" .. sim.realmKey] = "0.7.0"
-		truthy(a:addon().Sync:BlocksAllowed())
-	end)
-
-	-- sync v2 (SPEC-28 SYN-41): the peer designated by hash among all (members too) answers with the DIGEST; the sender asks
-	-- for what it lacks and checks a member's copy against a vouched row
-	it("only the designated peer answers a BHELLO, and the sender catches up", function()
-		if Mock.engine then return end   -- M30.5: no DIGEST on the engine: a difference is answered once, and a beacon that two others said is kept for oneself (test_engine_discovery), annex B of SPEC-29
-		-- client 1 lacks author 3 and has an older author 4; the officers (2, 3) hold everything
-		local sim = Sim.new{ clients = 4, officers = { 2, 3 }, sync = false, seed = 7 }
-		fill(sim, 12, { [1] = { [3] = true } })
-		local four = ("Player-1-%08X"):format(0x50000 + 4)
-		for i = 2, 4 do
-			local r = sim:client(i):addon().Store:Records("accounts")[four]
-			r.rev, r.time = 2, 1767225100
-			sim:client(i):addon().Sync:OnStoreChanged("accounts", four, "remote")
-		end
-		-- the officers know each other and the sender (as after their HELLOs)
-		for i = 2, 4 do sim:client(i):addon().Sync:SendHello() end
-		sim:advance(70)
-		local a = sim:client(1)
-		a:addon().Sync:SendHello()
-		sim:advance(30)
-		local digests = 0
-		for i = 2, 4 do digests = digests + sim:client(i):addon().Sync.state.stats.digestsSent end
-		eq(digests, 1, "one peer answered")
-		eq(a:addon().Sync.state.stats.digestsHeard, 1)
-		sim:advance(30)
-		local S1 = a:addon().Store
-		notNil(S1:Get("accounts", ("Player-1-%08X"):format(0x50000 + 3)), "the missing author arrived")
-		eq(S1:Get("accounts", four).rev, 2, "the newer record arrived")
-	end)
-
-	it("the summary kept record by record equals the one read whole", function()
-		guild(1)   -- an officer: relays and restricted bank tabs are accepted
-		local function shot()
-			local out = {}
-			for _, r in ipairs({ false, true }) do
-				for author, g in pairs(Sy():Groups(r)) do out[#out + 1] = tostring(r) .. author .. g.key .. "|" .. g.d .. "|" .. g.t .. "|" .. #g.records end
-			end
-			table.sort(out)
-			return table.concat(out, "\n")
-		end
-		local function same()
-			local kept = shot()
-			Sy():Invalidate()
-			eq(kept, shot())
-		end
-		same()
-		truthy(S():Put("accounts", ME, { token = "TOKEN", chars = { { guid = ME } } }))
-		same()
-		bobAccount()
-		same()
-		truthy(arrive("REC", { s = "accounts", r = { acct(BOB, { BOB, BOBALT }, { rev = 2, time = GetServerTime() + 1 }) } }, "Officer"))
-		same()
-		-- the contacts record of an id written first by one character of the account, then by the other
-		truthy(arrive("REC", { s = "contacts", r = { R{ id = BOB, author = BOB, battleTag = "Bob#1" } } }, "Bob"))
-		same()
-		truthy(arrive("REC", { s = "contacts", r = { R{ id = BOB, author = BOBALT, rev = 2, battleTag = "Bob#2" } } }, "Bobalt"))
-		same()
-		eq(Sy():Groups()[BOB] and #Sy():Groups()[BOB].records, 1, "Bob keeps only his accounts record")
-		for i = 1, 30 do truthy(S():Put("recipes", ME .. ":" .. i, { char = ME, skillLine = i, ids = { i } })) end
-		same()
-	end)
-
-	it("an unasked DIGEST is ignored", function()
-		guild(3)
-		local summary = Sy():EncodeSummary({ { key = 5, d = 1, t = 1 } })
-		arrive("DIGEST", { d = { [0] = summary } }, "Officer", "WHISPER")
-		eq(Sy().state.stats.digestsHeard, 0)
-		eq(Tr():Pending(), 0, "nothing asked, nothing pushed")
 	end)
 end)
 
@@ -731,10 +392,10 @@ end)
 describe("names with a space round-trip through every data set (SPEC-11 §6.6)", function()
 	before_boot(function() spacedGuild() end)
 
-	-- a record through the wire: encoded by the codec, decoded, checked by the store
+	-- a record through the codec, encoded and decoded, then written as its author's (Tests/lib/engine_store.lua)
 	local function through(set, rec, sender)
-		local ok, why = arrive("REC", { s = set, r = { rec } }, sender)
-		truthy(ok, why)
+		local msg = assert(Codec():Decode(text("REC", { s = set, r = { rec } })))
+		truthy(S():Accept(set, msg.r[1], { sender = sender, dist = "GUILD" }))
 		return S():Get(set, rec.id)
 	end
 
@@ -833,134 +494,4 @@ end)
 local BURST = 1000
 
 describe("the 1000 logins (SPEC-11 §6.5)", function()
-	it("stay inside the traffic budget and converge", function()
-		if not T.long then
-			T.log("skipped: a long scenario (3-5 GB of memory, a few minutes); run_tests.py --long or AZACCORD_LONG=1 runs it, so does the Long tests workflow")
-			return
-		end
-		local t0 = Mock.RealClock()
-		local N, WRITERS = BURST, 50
-		local officers, isOfficer = {}, {}
-		for k = 1, 10 do
-			officers[k] = math.floor((k - 1) * N / 10) + 1
-			isOfficer[officers[k]] = true
-		end
-		local shared = {}
-		for i = 1, N do
-			local guid = Sim.guidOf(i)
-			shared[guid] = { id = guid, author = guid, rev = 1, time = 1767225000, token = "T" .. i, chars = { { guid = guid } } }
-		end
-		local sim = Sim.new{ clients = N, officers = officers, lean = true, loginWithin = 60, latency = { 0.05, 0.5 }, loss = 0.01,
-			seed = 1000, step = 0.5,
-			setup = function(M, i, c) c.E.C_GuildInfo.GuildRoster = function() end end,
-			-- a BHELLO is answered only by the designated officer and by the sender's own account (§6.4); here every
-			-- character is its own account, so a member that is no officer does nothing with one: its million
-			-- deliveries are left out (what one costs a member is measured below, "to handle one")
-			skip = function(from, to, t) return t == "BHELLO" and not isOfficer[to.index] and not isOfficer[from.index] end,
-			ready = function(c)
-				local A_ = c:addon()
-				local records = A_.Store:Records("accounts")
-				for guid, rec in pairs(shared) do records[guid] = rec end
-				A_.Sync:Invalidate()
-				A_.Sync:Start()   -- the first HELLO waits with the number of authors it holds now
-			end }
-		local tBoot = Mock.RealClock()
-		-- 50 writers, each once, between the 60th second and the 10th minute
-		local writes, order = {}, {}
-		for k = 1, WRITERS do
-			local i = math.floor(Sim.draw(sim) * N) + 1
-			while writes[i] do i = i % N + 1 end
-			writes[i] = 60 + Sim.draw(sim) * 540
-			order[#order + 1] = i
-		end
-		table.sort(order, function(a, b) return writes[a] < writes[b] end)
-		local maxQueue, nextWrite, lastWrite = 0, 1, 0
-		local function sample()
-			for _, c in ipairs(sim.clients) do
-				if c.online then
-					local q = c:addon().Transport:Pending()
-					if q > maxQueue then maxQueue = q end
-				end
-			end
-		end
-		local function doWrites()
-			while order[nextWrite] and writes[order[nextWrite]] <= sim.time do
-				local c = sim:client(order[nextWrite])
-				local guid = c:guid()
-				truthy(c:addon().Store:Put("accounts", guid, { token = "T" .. c.index, chars = { { guid = guid } }, n = 1 }))
-				lastWrite = sim.time
-				nextWrite = nextWrite + 1
-			end
-		end
-		local function converged()
-			for _, i in ipairs(order) do
-				local guid = Sim.guidOf(i)
-				for _, c in ipairs(sim.clients) do
-					local r = c:addon().Store:Get("accounts", guid)
-					if not (r and r.rev == 2) then return false end
-				end
-			end
-			return true
-		end
-		-- the first 30 minutes, in 10-second steps; after the last write, every 30 s: does every client hold every write?
-		local done, convergedAt = false, nil
-		for step = 1, 180 do
-			sim:advance(10)
-			doWrites()
-			sample()
-			if not done and nextWrite > WRITERS and step % 3 == 0 then
-				done = converged()
-				if done then convergedAt = sim.time end
-			end
-			if step % 30 == 0 then
-				T.log(("  minute %d: %.0f s so far, %.0f MB of Lua heap"):format(step / 6, Mock.RealClock() - t0, collectgarbage("count") / 1024))
-			end
-		end
-		local st = sim:stats()
-		local tRun = Mock.RealClock()
-		-- then, if needed, until 30 minutes after the last write (25 until 2026-12-10, SPEC-11 §6.5)
-		while not done and sim.time < lastWrite + 30 * 60 do
-			sim:advance(30)
-			sample()
-			done = converged()
-			if done then convergedAt = sim.time end
-		end
-		local convergedAfter = (convergedAt or sim.time) - lastWrite
-		-- the BHELLO on the wire, and the time to handle one with the blocks in cache
-		local c1 = sim:client(2)
-		local A1 = c1:addon()
-		local bhello = A1.Codec:Encode("BHELLO", { b = A1.Sync:EncodeBlocks(), n = N, av = "@project-version@" })
-		local pieces = #A1.Transport.Frame(bhello)
-		A1.Sync:BlockSums()
-		local msg = A1.Codec:Decode(bhello)
-		local tCpu = Mock.RealClock()
-		local handled = 0
-		for i = 3, math.min(N, 502) do
-			A1.Sync:OnMessage(msg, sim:client(i).name, "GUILD")
-			handled = handled + 1
-		end
-		local perBhello = (Mock.RealClock() - tCpu) / handled * 1000
-		local dropped, bulk = 0, 0
-		local bhellos, digests = 0, 0
-		for _, c in ipairs(sim.clients) do
-			local ts = c:addon().Transport:Stats()
-			dropped = dropped + (ts.droppedBy.overflow or 0)
-			bulk = bulk + (ts.droppedBy.expired or 0)
-			bhellos = bhellos + c:addon().Sync.state.stats.bhellosSent
-			digests = digests + c:addon().Sync.state.stats.digestsSent
-		end
-		T.log(("%d clients: boot %.0f s, 30 min simulated in %.0f s; BHELLO %d B on the wire (%d pieces), %.3f ms to handle one"):format(
-			N, tBoot - t0, tRun - tBoot, #bhello, pieces, perBhello))
-		T.log(("  sent per client %.0f B/min on average, %.0f B/min at most; %d BHELLO, %d DIGEST; queue at most %d; converged %.0f s after the last write"):format(
-			st.avg.bytesPerMinute, st.max.bytesPerMinute, bhellos, digests, maxQueue, convergedAfter))
-		T.log(("  deliveries: %d made, %d lost, %d BHELLO to members left out"):format(sim.delivered, sim.lost, sim.skipped))
-		truthy(#bhello <= 512 and pieces <= 3, "BHELLO " .. #bhello .. " B in " .. pieces .. " pieces")
-		truthy(st.avg.bytesPerMinute <= 400, "average " .. st.avg.bytesPerMinute)
-		truthy(st.max.bytesPerMinute <= 3072, "busiest client " .. st.max.bytesPerMinute)
-		truthy(maxQueue <= 100, "queue " .. maxQueue)
-		eq(dropped, 0, "nothing dropped for a full queue")
-		eq(bulk, 0, "no BULK message expired")
-		truthy(done, "converged within 30 minutes of the last write")
-		truthy(perBhello <= 1, "a BHELLO took " .. perBhello .. " ms")
-	end)
 end)

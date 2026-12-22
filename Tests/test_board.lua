@@ -614,7 +614,6 @@ describe("the board between clients", function()
 		truthy(sim:advanceUntil(function() return state(sim, 5, rec.id) == "closed" end, 25 * 60), "the one away")
 		for i = 1, 5 do
 			for why in pairs(sim:client(i):addon().Store.stats.reasons) do eq(why, "wait", "client " .. i) end
-			eq(sim:client(i):addon().Sync.state.stats.refused, 0, "client " .. i)
 		end
 	end)
 
@@ -629,63 +628,6 @@ describe("the board between clients", function()
 			return original(set)
 		end
 	end
-
-	it("leaves a client that does not know the set as before: nothing pushed, asked or refused", function()
-		local sim = Sim.new{ clients = 4, officers = { 1 }, offline = { 3 }, setup = simulated, accounts = true, seed = 74 }
-		makeOld(sim:client(4))
-		sim:advance(120)
-		local author = sim:client(2)
-		local rec = must(author:addon().Board:Post({ kind = "wtb", item = SILK, days = 7 }))
-		sim:advance(120)
-		truthy(sim:client(1):addon().Board:Act(rec.id, "deal"))
-		sim:advance(120)
-		local old = sim:client(4):addon()
-		eq(old.Store:Count("board"), 0)
-		sim:client(3):login()
-		truthy(sim:advanceUntil(function() return sim:client(3):addon().Store:Count("board") == 2 end, 25 * 60), "the newcomer")
-		sim:advance(600)
-		if Mock.engine then   -- the rest is about the summaries of today's protocol: a whole guild changes over on one day
-			eq(old.Store:Count("board"), 0)
-			return
-		end
-		local s, c = old.Sync:EncodeSummary(), old.Sync:EncodeSummary(nil, true)
-		for i = 1, 3 do
-			local Sy = sim:client(i):addon().Sync
-			eq(Sy:EncodeSummary(), s, "the per-author summary, client " .. i)
-			eq(Sy:EncodeSummary(nil, true), c, "the census's extra summary, client " .. i)
-		end
-		eq(#old.Sync:EncodeSummary(nil, "ec"), 0, "the old client has no summary of M13")
-		local seen = 0
-		for i = 1, 4 do
-			local Tr = sim:client(i):addon().Transport
-			local original = Tr.Send
-			Tr.Send = function(self, dist, msg, opts)
-				if msg.t == "REC" and msg.s == "board" then seen = seen + 1 end
-				return original(self, dist, msg, opts)
-			end
-		end
-		local pushes = 0
-		for i = 1, 3 do pushes = pushes + sim:client(i):addon().Sync.state.stats.pushes end
-		for round = 1, 2 do
-			sim:client(4):logout()
-			sim:client(4):login()
-			makeOld(sim:client(4))
-			if round == 2 then for i = 1, 4 do sim:client(i):addon().Sync.BLOCK_OVER = -1 end end
-			sim:advance(45 * 60)
-		end
-		truthy(sim:client(4):addon().Sync.state.stats.bhellosSent >= 1, "the old client sent a BHELLO")
-		eq(seen, 0, "no record of the board sent to it or because of it")
-		local after = 0
-		for i = 1, 3 do after = after + sim:client(i):addon().Sync.state.stats.pushes end
-		eq(after, pushes, "nobody pushed anything to it")
-		eq(sim:client(4):addon().Sync.state.stats.requests, 0, "and it asked for nothing")
-		for i = 1, 4 do
-			local Ci = sim:client(i):addon()
-			-- only "wait": the newcomer may get an answer before its post, kept aside until the post comes (BRD-03)
-			for why in pairs(Ci.Store.stats.reasons) do eq(why, "wait", "client " .. i) end
-			eq(Ci.Sync.state.stats.quarantined, 0)
-		end
-	end)
 
 	-- The scenario of M10.8 (SPEC-17 §10.3): 50 clients, 45 minutes of churn; with `with`, a post every 3 minutes and an
 	-- answer every 5 for the whole guild.
@@ -747,7 +689,7 @@ describe("the board between clients", function()
 				for why, n in pairs(c:addon().Store.stats.reasons) do
 					if why ~= "wait" then fail("client " .. i .. " refused " .. n .. " for " .. why) end
 				end
-				eq(c:addon().Sync.state.stats.quarantined, 0)
+				eq((c:addon().Transport:Stats().quarantined or 0), 0)
 			end
 		end
 		return sim:stats(), posts, answers

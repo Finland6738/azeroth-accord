@@ -2,6 +2,7 @@
 -- The expected values come from the standards (and were checked with Python's hashlib). The mock's `bit` library is
 -- the old BitLib of WoW Forever (no ror, rol or tobit), and every vector runs twice: with the unsigned results of
 -- Forever and with a build that returns values over 2^31 as negative numbers (Mock.UseBit("signed")).
+before_boot(function(M) M.plain = true end)   -- the real hashes and signatures: no engine store with its fast ones (Tests/lib/harness.lua)
 local function H() return AzerothAccord.Hash end
 local function bytes(...) return string.char(...) end
 local VARIANTS = { "unsigned", "signed" }

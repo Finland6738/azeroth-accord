@@ -274,7 +274,6 @@ def main(argv):
         b"zcompress": zcompress,
         b"zdecompress": zdecompress,
         b"bitop": bitop,
-        b"engine": os.environ.get("AZACCORD_ENGINE") == "1",   # the modules on the new sync engine: Tests/lib/engine_store.lua
         b"histories": int(os.environ.get("AZACCORD_HISTORIES", "0")) or None,   # Tests/test_engine_validity.lua
         b"pages": b(os.environ["AZACCORD_PAGES"]) if os.environ.get("AZACCORD_PAGES") in ("side", "top") else None,   # issue #755
         b"sha256": lambda text: hashlib.sha256(bytes(text)).digest(),

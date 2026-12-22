@@ -28,11 +28,10 @@ function InputDevice.Read()
 	return nil
 end
 
--- A HELLO or BHELLO on GUILD, or the presence reply (Net/Sync.lua). One without the field (an older release) forgets.
+-- A HELLO or BHELLO on GUILD, of a client of M25's sync. One without the field (an older release) forgets.
 function InputDevice:Heard(msg, sender, dist)
 	local hello = dist == "GUILD" and (msg.t == "HELLO" or msg.t == "BHELLO")
-	local reply = dist == "WHISPER" and msg.t == "REC" and ns.Sync and msg.s == ns.Sync.HI_SET
-	if not (hello or reply) or type(sender) ~= "string" then return end
+	if not hello or type(sender) ~= "string" then return end
 	local member = ns.Store and ns.Store:Member(sender)
 	if member and member.guid then heard[member.guid] = known(msg.inp) end
 end

@@ -88,12 +88,8 @@ describe("the handbook with the switch `raid` off", function()
 		falsy(H():SetWriters({ 2 }))
 		eq(#H():Pages(true), 0)
 		falsy(H():CanWrite())
-		A().Sync:SendHello()
 		Mock.Advance(30)
-		for _, e in ipairs(sent) do
-			isNil(e.msg.hb, "no handbook summary in a HELLO"); isNil(e.msg.hbb)
-			truthy(e.msg.s ~= "handbook")
-		end
+		for _, e in ipairs(sent) do truthy(e.msg.s ~= "handbook") end
 		for _, row in ipairs(A().Actions:Rows()) do truthy(row.provider ~= "handbook") end
 		falsy(A().Diagnostics.Report():find("Handbook:", 1, true))
 	end)
@@ -298,34 +294,12 @@ describe("an officer writes", function()
 		eq(revs[1].body, "v8"); eq(revs[1].current, true)
 		eq(revs[2].body, "v7"); eq(revs[6].body, "v3")
 		Mock.Advance(10)
-		local recs = 0
-		for _, e in ipairs(sent) do
-			if e.msg.t == "REC" and e.msg.s == "handbook" then
-				recs = recs + 1
-				eq(e.dist, "GUILD"); eq(e.prio, "BULK")
-				for _, r in ipairs(e.msg.r) do eq(r.body, "v8", "only the current revision travels") end
-			end
-		end
-		eq(recs, 1, "the 8 saves went out once, after the batch")
+		for _, e in ipairs(sent) do falsy(e.msg.t == "REC" and e.msg.s == "handbook", "no REC of today's protocol: the engine carries the pages") end
 		-- nothing of the revisions is in the store's record
 		isNil(S():Get("handbook", "P:rules").revs)
 		-- restore writes a new revision
 		local back = H():Restore("P:rules", revs[5].rev)   -- v4
 		eq(back.rev, 9); eq(back.body, "v4")
-	end)
-
-	it("sends a long page alone and short ones together", function()
-		local sent = capture()
-		H():Save("P:long", { title = "Long", body = prose(4000), order = 1 })
-		H():Save("P:a", { title = "A", body = "short", order = 2 })
-		H():Save("P:b", { title = "B", body = "short", order = 3 })
-		Mock.Advance(10)
-		local sizes = {}
-		for _, e in ipairs(sent) do
-			if e.msg.t == "REC" and e.msg.s == "handbook" then sizes[#sizes + 1] = #e.msg.r end
-		end
-		table.sort(sizes)
-		deepEq(sizes, { 1, 2 })
 	end)
 
 	it("lets an officer choose the ranks that write", function()
@@ -444,50 +418,6 @@ end)
 describe("the handbook's summary", function()
 	before_boot(officer)
 
-	it("goes apart, in `hb`, and only when this client holds pages", function()
-		local sent = capture()
-		A().Sync:SendHello()
-		local hello
-		for _, e in ipairs(sent) do if e.msg.t == "HELLO" then hello = e.msg end end
-		eq(hello.t, "HELLO"); isNil(hello.hb)
-		local s0 = hello.s
-		H():Save("P:rules", { title = "Rules", body = "x", order = 1 })
-		Mock.Advance(400)
-		A().Sync:SendHello()
-		local last
-		for _, e in ipairs(sent) do if e.msg.t == "HELLO" then last = e.msg end end
-		eq(#last.hb, 11, "one entry: this writer")
-		eq(last.s, s0, "the summary per author did not change: an older client sees nothing new")
-		-- a BHELLO carries its 12 blocks
-		A().Sync.BLOCK_OVER = -1
-		Mock.Advance(400)
-		A().Sync:SendHello()
-		local bh
-		for _, e in ipairs(sent) do if e.msg.t == "BHELLO" then bh = e.msg end end
-		eq(#bh.hbb, 3)
-		A().Sync.BLOCK_OVER = 200
-	end)
-
-	it("keeps a BHELLO of a large guild with the three summaries under 512 B (SPEC-11 §6.5)", function()
-		local Sy, groups = A().Sync, {}
-		for i = 1, 1000 do
-			local guid = ("Player-1-%08X"):format(0x50000 + i)
-			groups[guid] = { key = Sy.KeyOf(guid), d = i * 7919 % 16777216, t = 1767225600 + i, author = guid }
-			local extra = Sy.ExtraName(guid)
-			groups[extra] = { key = Sy.KeyOf(extra), d = i * 104729 % 16777216, t = 1767225600 + i, author = guid, extra = true }
-			if i <= 12 then   -- a dozen writers
-				local hb = Sy.HandbookName(guid)
-				groups[hb] = { key = Sy.KeyOf(hb), d = i * 15485863 % 16777216, t = 1767225600 + i, author = guid, extra = "hb" }
-			end
-		end
-		local msg = { b = Sy:EncodeBlocks(groups), cb = Sy:EncodeBlocks(groups, true), hbb = Sy:EncodeBlocks(groups, "hb"),
-			n = 1000, av = "0.11.0" }
-		eq(#msg.b, 288); eq(#msg.cb, 36); eq(#msg.hbb, 3)
-		local wire = A().Codec:Encode("BHELLO", msg)
-		T.log(("handbook: a BHELLO with the three summaries is %d B"):format(#wire))
-		truthy(#wire <= 512, "BHELLO " .. #wire)
-	end)
-
 	it("is never pushed: a HELLO without pages gets no WHISPER of them", function()
 		H():Save("P:rules", { title = "Rules", body = "x", order = 1 })
 		Mock.Advance(10)
@@ -498,36 +428,6 @@ describe("the handbook's summary", function()
 		for _, e in ipairs(sent) do truthy(not (e.msg.t == "REC" and e.msg.s == "handbook"), "nothing of the handbook goes") end
 	end)
 
-	it("asks once for pages it is behind on, and answers on GUILD once a minute per author", function()
-		local key = A().Sync.KeyOf("#" .. OFF)
-		local entry = string.char(math.floor(key / 16777216) % 256, math.floor(key / 65536) % 256, math.floor(key / 256) % 256, key % 256)
-			.. "\0\0\1" .. "\127\0\0\0"
-		local sent = capture()
-		hear({ t = "HELLO", d = {}, s = "", hb = entry, av = "0.11.0" }, "Boss")
-		Mock.Advance(25)
-		local reqs = {}
-		for _, e in ipairs(sent) do if e.msg.t == "REQ" then reqs[#reqs + 1] = e end end
-		eq(#reqs, 1); eq(reqs[1].msg.s, "handbook"); eq(reqs[1].msg.g, 1); eq(reqs[1].target, "Boss"); eq(reqs[1].dist, "WHISPER")
-		deepEq(reqs[1].msg.a, { key })
-		-- this officer answers a request for its own pages on GUILD, and not again within a minute
-		H():Save("P:rules", { title = "Rules", body = "x", order = 1 })
-		Mock.Advance(10)
-		local mineKey = A().Sync.KeyOf("#" .. ME)
-		sent = capture()
-		hear({ t = "REQ", s = "handbook", g = 1, a = { mineKey } }, "Bob", "WHISPER")
-		hear({ t = "REQ", s = "handbook", g = 1, a = { mineKey } }, "Ann", "WHISPER")
-		Mock.Advance(10)
-		local recs = {}
-		for _, e in ipairs(sent) do if e.msg.t == "REC" and e.msg.s == "handbook" then recs[#recs + 1] = e end end
-		eq(#recs, 1); eq(recs[1].dist, "GUILD")
-		eq(A().Sync.state.stats.hbServedSkipped, 1)
-		Mock.Advance(61)
-		hear({ t = "REQ", s = "handbook", g = 1, a = { mineKey } }, "Ann", "WHISPER")
-		Mock.Advance(10)
-		recs = 0
-		for _, e in ipairs(sent) do if e.msg.t == "REC" and e.msg.s == "handbook" then recs = recs + 1 end end
-		eq(recs, 2)
-	end)
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -604,34 +504,6 @@ describe("the handbook between clients", function()
 		for i = 1, 5 do eq(sim:client(i):addon().Store.stats.rejected, 0, "client " .. i) end
 	end)
 
-	it("works with block summaries too", function()
-		local sim = Sim.new{ clients = 3, officers = { 1 }, offline = { 3 }, setup = simulated, seed = 55 }
-		for i = 1, 2 do sim:client(i):addon().Sync.BLOCK_OVER = -1 end
-		sim:advance(60)
-		truthy(sim:client(1):addon().Handbook:Save("P:rules", { title = "Rules", body = "x", order = 20 }))
-		truthy(sim:advanceUntil(function() return holdsAll(sim, { 2 }, { "P:rules" }) end, 60))
-		sim:client(3):login()
-		sim:client(3):addon().Sync.BLOCK_OVER = -1
-		truthy(sim:advanceUntil(function() return holdsAll(sim, { 3 }, { "P:rules" }) end, 25 * 60), "the DIGEST told it")
-		truthy(Mock.engine or sim:client(3):addon().Sync.state.stats.hbRequests >= 1)
-	end)
-
-	it("leaves a client without the switch alone: it ignores the summary and asks for nothing", function()
-		local function mixed(Mk, i) if i < 3 then simulated(Mk) else Mk.features = { raid = false } end end
-		local sim = Sim.new{ clients = 3, officers = { 1 }, setup = mixed, seed = 57 }
-		sim:advance(60)
-		truthy(sim:client(1):addon().Handbook:Save("P:rules", { title = "Rules", body = "x", order = 20 }))
-		local seen = watchWire(sim)
-		sim:advance(45 * 60)
-		truthy(holdsAll(sim, { 2 }, { "P:rules" }))
-		local old = sim:client(3):addon()
-		eq(old.Store:Count("handbook"), 0)
-		eq(old.Sync.state.stats.hbRequests, 0)
-		for _, e in ipairs(seen) do truthy(e.from ~= 3, "the older client sends nothing of it") end
-		eq(old.Store.stats.rejected, 0, "and refuses nothing: the set is unknown to it")
-		-- its summary per author equals the others': nothing is asked forever
-		eq(old.Sync:EncodeSummary(), sim:client(2):addon().Sync:EncodeSummary())
-	end)
 end)
 
 ---------------------------------------------------------------------------------------------------------------------

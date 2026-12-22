@@ -466,8 +466,7 @@ describe("the goals between clients", function()
 		sim:client(5):login()
 		truthy(sim:advanceUntil(function() return seen(sim, 5, rec.id) == "55 reached" end, 25 * 60), "the one away")
 		for i = 1, 5 do
-			eq(sim:client(i):addon().Sync.state.stats.refused, 0, "client " .. i)
-			eq(sim:client(i):addon().Sync.state.stats.quarantined, 0, "client " .. i)
+			eq((sim:client(i):addon().Transport:Stats().quarantined or 0), 0, "client " .. i)
 		end
 	end)
 
@@ -481,48 +480,4 @@ describe("the goals between clients", function()
 		end
 	end
 
-	it("leaves a client that does not know the set as before: nothing pushed, asked or refused", function()
-		local sim = Sim.new{ clients = 4, officers = { 1 }, offline = { 3 }, setup = simulated, accounts = true, seed = 75 }
-		makeOld(sim:client(4))
-		sim:advance(120)
-		local officer = sim:client(1)
-		must(officer:addon().Goals:Create({ kind = "gold", target = 10, title = "Gold" }))
-		sim:advance(120)
-		local old = sim:client(4):addon()
-		eq(old.Store:Count("goals"), 0)
-		sim:client(3):login()
-		truthy(sim:advanceUntil(function() return sim:client(3):addon().Store:Count("goals") == 1 end, 25 * 60), "the newcomer")
-		sim:advance(600)
-		if Mock.engine then   -- the rest is about the summaries of today's protocol: a whole guild changes over on one day
-			eq(old.Store:Count("goals"), 0)
-			return
-		end
-		local s, c = old.Sync:EncodeSummary(), old.Sync:EncodeSummary(nil, true)
-		for i = 1, 3 do
-			local Sy = sim:client(i):addon().Sync
-			eq(Sy:EncodeSummary(), s, "the per-author summary, client " .. i)
-			eq(Sy:EncodeSummary(nil, true), c, "the census's extra summary, client " .. i)
-		end
-		eq(#old.Sync:EncodeSummary(nil, "ec"), 0, "the old client has no summary of M13")
-		local sent = 0
-		for i = 1, 4 do
-			local Tr = sim:client(i):addon().Transport
-			local original = Tr.Send
-			Tr.Send = function(self, dist, msg, opts)
-				if msg.t == "REC" and msg.s == "goals" then sent = sent + 1 end
-				return original(self, dist, msg, opts)
-			end
-		end
-		sim:client(4):logout()
-		sim:client(4):login()
-		makeOld(sim:client(4))
-		sim:advance(45 * 60)
-		eq(sent, 0, "no goal sent to it or because of it")
-		eq(sim:client(4):addon().Sync.state.stats.requests, 0, "and it asked for nothing")
-		for i = 1, 4 do
-			local Ci = sim:client(i):addon()
-			eq(Ci.Store.stats.rejected, 0, "client " .. i)
-			eq(Ci.Sync.state.stats.quarantined, 0)
-		end
-	end)
 end)

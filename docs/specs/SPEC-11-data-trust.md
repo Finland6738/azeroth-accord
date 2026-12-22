@@ -1,5 +1,7 @@
 # SPEC-11: Data trust
 
+**Since M31.5 (2026-12-22):** §6.2 to §6.5 (fake authors, repeated revisions, floods of summaries, the block summary, the 1000 logins) describe M25's sync, which is gone from the code; the new engine has its own limits and tests ([SPEC-29 §5.3, §6.4, §12](SPEC-29-sync-engine.md#53-limits)). The limits of the transport in §6.1 to §6.3 (sizes, malformed messages, the quarantine of a sender that floods) still hold for every message of `Net/Transport.lua`, and the rest of this specification is unchanged.
+
 Specification of milestone M7 ([roadmap](../roadmap/M7-data-trust.md)): every value says where it comes from and how old it is, alts outside the guild show their guild, and the demo mode, the personal backup, the "what I share" panel and the limits against malicious clients and very large guilds arrive. Each section names the step that delivers it; steps M7.2–M7.7 have no design choices to make beyond these.
 
 Code names, fields and interface texts are in English (with the Italian translation in the language file `itIT.lua`, [ADR 0015](../adr/0015-interface-and-documentation-languages.md)).

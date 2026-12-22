@@ -52,7 +52,7 @@ end
 
 function T.fail(message) error(message or "failed", 2) end
 
--- The modules on the new sync engine (AZACCORD_ENGINE=1, M30): a record's `rev` is a stamp there and not 1, 2, 3. The harness notes
+-- The modules on the new sync engine (M30; the only one since M31.5): a record's `rev` is a stamp there and not 1, 2, 3. The harness notes
 -- which version of its record each stamp is, and a test that expects "the second version" gets its answer.
 local stamps = rawget(_G, "__stamps") or {}
 rawset(_G, "__stamps", stamps)

@@ -218,7 +218,7 @@ Shell.PAGE_ICONS = {
 
 -- The sets each page shows, by the key of its tab or by its view (SPEC-28 §5, SYN-21, SYN-22; M25.7): opening the page
 -- asks the guild for them (Sync:Want), and the page says it is loading while they come (Shell.PageLoading). The level
--- "always" (Sync.ALWAYS) syncs by itself; a page without an entry reads only that, this computer or short-lived sets.
+-- the shelf `now` (Engine/Sets.lua) syncs by itself; a page without an entry reads only that, this computer or short-lived sets.
 Shell.PAGE_SETS = {
 	roster = { "contacts", "coplay", "likes" }, reputation = { "likes" }, mentors = { "mentor" },
 	addons = { "addons", "addonpins" }, gblacklist = { "bnotes" }, profile = { "gprofile", "glogo", "gstats", "gcat" },

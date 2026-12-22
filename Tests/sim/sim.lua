@@ -27,7 +27,6 @@
 --   only      function(fileName) -> true for the addon files the clients load (default: all, or Sim.lean with `lean`)
 --   lean      clients load only the libraries, Core, the guild key and the network layer (Sim.lean): a guild of a
 --             thousand clients fits in memory (the 1000-login scenario of SPEC-11 §6.5)
---   sync      the guild sync starts by itself after login, as in the game (default true)
 --   accounts  every client registers itself and publishes its own `accounts` record after login, as in the game (default
 --             false: tests that write their own records keep exact control of the store)
 --   contacts  the same for the `contacts` record (BattleTag and Discord), default false
@@ -38,13 +37,8 @@
 --   timeline  officers observe the roster and write the timeline by themselves (Data/Timeline.lua), default false
 --   likes     waiting votes are delivered to a notary every 15 s (Data/Likes.lua), and every client starts with its own
 --             account token (the same clock would give them all the same one), default false
---   manifest  the manifest of sync v2 is kept by itself (Net/Manifest.lua, M25.4), as in the game: default true (false for
---             `lean` clients). Since M25.5 a member's copy of another author's records is written only with a vouched row,
---             which the voucher reads from its manifest
---   upgrade   the move to protocol 2 runs by itself (Net/Upgrade.lua, M25.5: the signal on the old prefix, the copy at the
---             first start), default false
---   levels    the sync levels (M25.7, SPEC-28 SYN-22): a client syncs only the level "always" and the sets of the pages
---             opened (Sync:Want), as in the game; default false (every set, as before the levels)
+--   upgrade   the signal to M25's clients and the copy at the first start run by themselves (Net/Upgrade.lua), default false
+--   levels    a client syncs the shelf `page` only once a page opened (Sync:Want), as in the game; default false (every shelf)
 --   officerChannel  false: OFFICER addon messages reach nobody, not even the sender's echo (S5 failing); default true
 --   setup     function(Mock, i, client) called after the mock client is built, before the addon loads
 --   loginWithin  seconds: every client logs in (boots) for the first time at a random moment of this window instead of
@@ -52,7 +46,7 @@
 --   ready     function(client) called right after a client's first login (its addon is running, before any frame)
 --   skip      function(from, to, type) -> true to leave out the delivery of a message of that type (a scenario that
 --             proves the receiver would do nothing with it may spare the simulator the work); counted in sim.skipped
--- With the new engine (AZACCORD_ENGINE, Mock.useEngine) a message with anything of the officers' shelf for a member is an error in every
+-- With the engine a message with anything of the officers' shelf for a member is an error in every
 -- scenario, and Client:tap(fn) tells fn(bytes, dist, target, kind) of every message of it before it is compressed.
 -- Time starts at 0 when the clients exist; sim:resetStats() starts a fresh measurement.
 local H, T = ...
@@ -483,7 +477,6 @@ local function bootClient(sim, i, opts)
 	local only = opts.only or (sim.lean and Sim.lean) or nil
 	local world = H.newWorld(only and { only = only } or nil)
 	H.worlds[#H.worlds + 1] = world
-	world.autoSync = sim.sync
 	world.simulated = true
 	world.autoAccounts = sim.accounts
 	world.autoContacts = sim.contacts
@@ -494,7 +487,6 @@ local function bootClient(sim, i, opts)
 	world.autoLikes = sim.likes
 	world.autoTimeline = sim.timeline
 	world.autoSecurity = sim.security
-	world.autoManifest = sim.manifest
 	world.autoUpgrade = sim.upgrade
 	world.syncLevels = sim.levels
 	local c = setmetatable({
@@ -533,7 +525,7 @@ local function bootClient(sim, i, opts)
 	return c
 end
 
--- With AZACCORD_ENGINE=1: the new engine opens its file some seconds after a login, and the tests write and look at once.
+-- The engine opens its file some seconds after a login, and the tests write and look at once.
 function Sim:opened()
 	for _ = 1, self.clients[1] and self.clients[1].Mock.engine and 200 or 0 do
 		local opening = false

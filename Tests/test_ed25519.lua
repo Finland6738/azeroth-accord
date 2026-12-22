@@ -1,6 +1,7 @@
 -- The signatures of the new sync engine (Core/Ed25519.lua, Core/Sha512.lua; M26.5, SPEC-29 §10.5): the examples of RFC 8032
 -- and the answers of a second implementation (tools/ed25519_vectors.py writes Tests/fixtures/ed25519_vectors.lua), on
 -- valid, changed and malformed signatures; the work in small steps; two operations in progress at the same time.
+before_boot(function(M) M.plain = true end)   -- the real hashes and signatures: no engine store with its fast ones (Tests/lib/harness.lua)
 local function Ed() return AzerothAccord.Ed25519 end
 local function hex(h) return (h:gsub("%x%x", function(x) return string.char(tonumber(x, 16)) end)) end
 local function tohex(s) return (s:gsub(".", function(c) return ("%02x"):format(c:byte()) end)) end

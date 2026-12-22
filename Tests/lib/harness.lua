@@ -184,13 +184,7 @@ function H.boot(opts)
 		end
 	end
 
-	-- The guild sync (Net/Sync.lua) starts by itself after login in the game. Single-client tests switch that off (their
-	-- traffic counts stay exact); the simulator switches it on for its clients (Sim.new option `sync`).
 	local addonObject = E.AzerothAccord
-	if addonObject and addonObject.Sync then addonObject.Sync.AUTO = H.autoSync == true end
-	-- The sync levels (M25.7, SPEC-28 SYN-22): off unless a test asks (Sim.new option `levels`, Tests/test_sync_levels.lua),
-	-- so a single-client test still asks for every set it is behind on, as before the levels.
-	if addonObject and addonObject.Sync then addonObject.Sync.LEVELS = H.syncLevels == true end
 	-- The gaps that keep the roster, the Action Center and the login summary from reading again a moment after their
 	-- last read (2026-12-06) are off: the tests change something and look at once. Tests/test_read_gaps.lua sets them.
 	if addonObject and addonObject.Roster then
@@ -206,15 +200,9 @@ function H.boot(opts)
 	if addonObject and addonObject.Digest then addonObject.Digest.REFRESH_MIN = 0 end
 	-- no sample of the diagnostics every five minutes: the tests count timers and saved tables (Tests/test_diag_log.lua)
 	if addonObject and addonObject.DiagLog then addonObject.DiagLog.AUTO = false end
-	-- the manifest of sync v2 (M25.4) is not kept by itself: its jobs would change what the executor's tests count; the
-	-- simulator switches it on (Sim.new option `manifest`), Tests/test_manifest.lua by hand
-	if addonObject and addonObject.Manifest then addonObject.Manifest.AUTO = H.autoManifest == true end
-	-- the move to sync protocol 2 (M25.5): no signal on the old prefix and no copy at the first start, which would change
-	-- what the tests count; the simulator switches it on (Sim.new option `upgrade`), Tests/test_sync_v2.lua by hand
+	-- the signal to M25's clients and the copy at the first start, which would change what the tests count; the simulator switches
+	-- it on (Sim.new option `upgrade`)
 	if addonObject and addonObject.Upgrade then addonObject.Upgrade.AUTO = H.autoUpgrade == true end
-	-- The new sync engine is on for everybody since M31.4: in the tests it starts only where a vault file says run = "on" (or "side"),
-	-- as before the change-over, so that the tests of today's sync go on testing it (it goes in M31.5).
-	if addonObject and addonObject.Engine and addonObject.Engine.Live then addonObject.Engine.Live.AUTO = false end
 	-- Likewise Data/Accounts.lua publishes the character's own record by itself after login (Sim.new option `accounts`).
 	if addonObject and addonObject.Accounts then addonObject.Accounts.AUTO = H.autoAccounts == true end
 	if addonObject and addonObject.Contacts then addonObject.Contacts.AUTO = H.autoContacts == true end
@@ -249,12 +237,12 @@ function H.boot(opts)
 	if pageMenu and addonObject and addonObject.Config then addonObject.Config.defaults.account.settings.pageMenu = pageMenu end
 
 	for name, text in pairs(opts.saved or {}) do E[name] = deserialize(text) end
-	-- AZACCORD_ENGINE=1: the modules on the new sync engine (M30.1)
-	-- the modules on the new sync engine (M30.1): a client of the simulator has the whole engine, with a key of its own and every
-	-- shelf, and speaks with the others; a single client has one that a test feeds by hand
-	-- Mock.useEngine: the setup of a test asks for it, also in the ordinary run of the suite
-	Mock.world.useEngine = Mock.world.useEngine or Mock.useEngine   -- through a /reload and the next login too
-	local engine = (cfg.engine or Mock.world.useEngine) and ns.Engine and ns.Engine.Facade ~= nil   -- the lean clients of the simulator have no engine
+	-- The modules on the new sync engine, the only one since M31.5 (M30.1): a client of the simulator has the whole engine, with a key
+	-- of its own and every shelf, and speaks with the others; a single client has one that a test feeds by hand (Tests/lib/engine_store.lua).
+	-- Mock.plain (a setup writes it): none, and the real hashes and signatures, for the tests of those (the engine's tests put fast ones
+	-- in their place).
+	if Mock.plain then Mock.world.plain = true end   -- through a /reload and the next login too
+	local engine = not Mock.world.plain and ns.Engine and ns.Engine.Facade ~= nil   -- the lean clients of the simulator have no engine
 	if engine then   -- which version of its record a stamp is: Tests/lib/assert.lua
 		local Facade, stamps = ns.Engine.Facade, rawget(_G, "__stamps")
 		Mock.world.versions = Mock.world.versions or {}   -- through a /reload too
@@ -298,6 +286,12 @@ function H.boot(opts)
 
 	-- The Raid tab is hidden from the interface for the moment (UI/Raid.lua View.HIDDEN); the tests of what it shows see it, test_features checks the hiding.
 	if ns.RaidView and not H.raidHidden then ns.RaidView.HIDDEN = false end
+	-- The engine is on for everybody since M31.4. A test starts the real one by writing run = "on" in the vault file, as the
+	-- simulator does for its clients; the others feed it by hand, or have none (Mock.plain).
+	if ns.Engine and ns.Engine.Live then
+		local vault = rawget(E, "AzerothAccordVaultDB")
+		ns.Engine.Live.AUTO = type(vault) == "table" and vault.run == "on"
+	end
 	Mock.Fire("ADDON_LOADED", cfg.addonName)
 	Mock.player.loggedIn = true
 	Mock.Fire("PLAYER_LOGIN")

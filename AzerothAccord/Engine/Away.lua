@@ -19,7 +19,7 @@ local pairs, ipairs, next, byte, sub = pairs, ipairs, next, string.byte, string.
 local concat = table.concat
 local Bytes, Sets, Revision, Seal, Wire, Gossip = ns.Engine.Bytes, ns.Engine.Sets, ns.Engine.Revision, ns.Engine.Seal, ns.Engine.Wire, ns.Engine.Gossip
 
-Node.RESUME = { 5, 60 }     -- seconds after the instance, as Sync.RESUME_DELAY
+Node.RESUME = { 5, 60 }     -- seconds after the instance, as M25's RESUME_DELAY was
 Node.BY_HAND = 120          -- seconds in which the answers to what the player asked for are taken here
 Node.HAND_AGAIN = 35        -- seconds: nothing came, so it is asked again, while that time lasts. The others may have told the list to everybody a
                             -- moment before, and then they do not answer (Exchange.JUST), nor the same question twice in half a minute

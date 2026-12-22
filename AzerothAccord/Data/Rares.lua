@@ -201,12 +201,11 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Who chose to receive them
 ---------------------------------------------------------------------------------------------------------------------
--- A HELLO or BHELLO on GUILD, or the presence reply (Net/Sync.lua): does its sender take rare sightings?
+-- A HELLO or BHELLO on GUILD, of a client of M25's sync: does its sender take rare sightings?
 function Rares:Heard(msg, sender, dist)
 	if not (ns.Community and ns.Community.Enabled()) or type(sender) ~= "string" then return end
 	local hello = dist == "GUILD" and (msg.t == "HELLO" or msg.t == "BHELLO")
-	local reply = dist == "WHISPER" and msg.t == "REC" and ns.Sync and msg.s == ns.Sync.HI_SET
-	if not (hello or reply) then return end
+	if not hello then return end
 	if msg.rs == 1 and ns.Store:Member(sender) then state.peers[sender] = now()
 	else state.peers[sender] = nil end
 end

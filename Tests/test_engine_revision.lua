@@ -1,5 +1,6 @@
 -- The new sync engine: one version of a record (Engine/Revision.lua, Engine/Bytes.lua, Engine/Sets.lua; M27.1, SPEC-29 §8.1).
 -- T20 (ENG-F10, ENG-D1): the same bytes in Lua, in Python (tools/engine_vectors.py) and in clients of different languages.
+before_boot(function(M) M.plain = true end)   -- the real hashes and signatures: no engine store with its fast ones (Tests/lib/harness.lua)
 local function Rev() return AzerothAccord.Engine.Revision end
 local function B() return AzerothAccord.Engine.Bytes end
 local GUID = "Player-12-0000A001"

@@ -1,5 +1,7 @@
 # SPEC-02: Network protocol
 
+**Since M31.5 (2026-12-22):** the guild's records travel with the new sync engine of [SPEC-29](SPEC-29-sync-engine.md), on prefixes of its own; M25's sync is gone from the code. So the synchronisation per author of §4 (`HELLO`, `BHELLO`, `OHELLO`, `DIGEST`, the pushes, `REQ`, `MANIFEST`, `NACK`, the summaries of every kind) and the carried records of §6 ([SPEC-28](SPEC-28-sync-v2.md)) describe the published versions `v0.25.0` to `v0.30.x`, for the history. Still valid: the channels of §1; the prefix `AzAccord2` and the format of §2 for the messages between two players and those of players without a guild (`Net/Transport.lua`, `Net/Codec.lua`, [SPEC-29 §9.3](SPEC-29-sync-engine.md#93-getting-a-revision)); the limits of the transport; the pause of §4 point 8 (`Net/Sync.lua`: the engine rests in an instance, on a flight and in a vehicle, and nothing goes out in a fight and a random moment after it); and the signal to M25's clients (`Net/Upgrade.lua`, [SPEC-29 §11.5](SPEC-29-sync-engine.md#115-the-change-over-and-the-way-back)). The rules of trust of §6 hold, in `Net/Store.lua`, for the short-lived sets that the engine only carries.
+
 ## 1. Channels
 
 | Distribution | Use | Notes |

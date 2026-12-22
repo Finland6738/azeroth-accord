@@ -391,32 +391,6 @@ describe("officers, the page and the notice", function()
 		eq(#Mock.errors, 0)
 	end)
 
-	it("keeps the BHELLO of a large guild under the limit", function()
-		local Sy, groups = A().Sync, {}
-		for i = 1, 1000 do
-			local guid = ("Player-1-%08X"):format(0x50000 + i)
-			groups[guid] = { key = Sy.KeyOf(guid), d = i * 7919 % 16777216, t = 1767225600 + i, author = guid }
-			local function add(name, extra)
-				groups[name] = { key = Sy.KeyOf(name), d = i * 104729 % 16777216, t = 1767225600 + i, author = guid, extra = extra }
-			end
-			for _, k in ipairs({ { true, Sy.ExtraName, 1000 }, { "hb", Sy.HandbookName, 12 }, { "rc", Sy.CatalogueName, 12 },
-				{ "ec", Sy.EconName, 300 }, { "mn", Sy.MentorName, 40 }, { "bt", Sy.BulletinName, 20 },
-				{ "au", Sy.AuctionName, 30 } }) do
-				if i <= k[3] then add(k[2](guid), k[1]) end
-			end
-			if i <= 40 then
-				for _, k in ipairs(Sy.OWN) do add(Sy.OwnName(k.kind, guid), k.field) end
-			end
-		end
-		local msg = { b = Sy:EncodeBlocks(groups), cb = Sy:EncodeBlocks(groups, true), hbb = Sy:EncodeBlocks(groups, "hb"),
-			rcb = Sy:EncodeBlocks(groups, "rc"), ecb = Sy:EncodeBlocks(groups, "ec"), mnb = Sy:EncodeBlocks(groups, "mn"),
-			btb = Sy:EncodeBlocks(groups, "bt"), aub = Sy:EncodeBlocks(groups, "au"), n = 1000, av = "0.15.0", j = 1, rs = 1 }
-		for _, k in ipairs(Sy.OWN) do msg[k.bfield] = Sy:EncodeBlocks(groups, k.field) end
-		local wire = A().Codec:Encode("BHELLO", msg)
-		T.log(("legacy: a BHELLO with every summary and rs is %d B"):format(#wire))
-		truthy(msg.lgb ~= nil)
-		truthy(#wire <= 735, "BHELLO " .. #wire)   -- 735 B since the summary of the cooldowns (#522, SPEC-10 Q327); 720 B before (Q117)
-	end)
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -433,7 +407,6 @@ describe("switched off", function()
 			eq(G():OnLevelUp(60), false)
 			falsy(A().Shell.Visible(A().Shell.views.legacy))
 			eq(#G():List(), 0)
-			eq(A().Sync:EncodeSummary(nil, "lg"), "")
 		end
 		-- the member has no switch of the feature, and one saved off by an earlier version is ignored (ADR 0031)
 		eq(A().Community:SetMe("legacy", false), false)
@@ -540,7 +513,6 @@ describe("the guild legacy between clients", function()
 		local summary = sim:client(42):addon().Sync:EncodeSummary()
 		eq(first.Sync:EncodeSummary(), summary, "the per-author summary of a client without it")
 		for i = 1, N do
-			eq(sim:client(i):addon().Sync.state.stats.refused, 0, "client " .. i)
 		end
 	end)
 

@@ -46,13 +46,6 @@ local function track()
 	return changes
 end
 
--- Ann's recipe carried by Bob: it waits for a vouched row (SPEC-28 SYN-19).
-local function carried()
-	A().Vouch:Hold("recipes", { id = ANN .. ":171", author = ANN, char = ANN, skillLine = 171, rev = 1,
-		time = GetServerTime() - 3600, rank = 300, maxRank = 300, name = "Alchemy", ids = { 2329 } }, "Bob")
-	eq(A().Vouch:Waiting(), 1)
-end
-
 local function debugText() return table.concat(R():DebugLines(), "\n") end
 
 -- A test of a character in "Accord" with the game's waits.
@@ -67,12 +60,8 @@ end
 
 describe("a known guild that the client does not give for a moment (#683)", function()
 	for name, lose in pairs({ ["no guild"] = noGuild, ["a guild without a name"] = noName }) do
-		case(name .. ", then the same guild: nothing changes, the sync and the waiting records stay", function()
+		case(name .. ", then the same guild: nothing changes", function()
 			local changes = track()
-			local S = A().Sync.state
-			S.present.Bob = { guid = BOB, at = GetTime(), officer = false }
-			S.stats.recSent = 7
-			carried()
 			local back = lose()
 			eq(R():GuildKey(), KEY); eq(R():Get(), "gm"); truthy(R():Unsure())
 			Mock.Advance(2)
@@ -80,9 +69,6 @@ describe("a known guild that the client does not give for a moment (#683)", func
 			falsy(R():Unsure())
 			Mock.Advance(30)
 			deepEq(changes, {}, "neither GUILD_CHANGED nor ROLE_CHANGED")
-			eq(A().Sync.state, S, "the sync was not reset")
-			notNil(S.present.Bob); eq(S.stats.recSent, 7)
-			eq(A().Vouch:Waiting(), 1, "the record still waits for its row")
 			contains(debugText(), "read empty: 1 time(s)")
 			contains(debugText(), "ignored 1 (longest 2.0 s), confirmed 0")
 		end)
@@ -172,8 +158,6 @@ end)
 
 describe("a real change of guild (#683)", function()
 	case("a leave, a kick or a disband counts once every read agrees, and resets what it did", function()
-		carried()
-		local S = A().Sync.state
 		local changes = track()
 		Mock.guild.Leave()
 		Mock.Advance(CONFIRM - 1)
@@ -181,8 +165,6 @@ describe("a real change of guild (#683)", function()
 		Mock.Advance(2)
 		deepEq(changes, { "none<gm", "nil<" .. KEY })
 		isNil(R():GuildKey()); eq(R():Get(), "none"); falsy(R():Unsure())
-		ne(A().Sync.state, S, "the sync starts from nothing")
-		eq(A().Vouch:Waiting(), 0)
 		contains(debugText(), "ignored 0 (longest 0.0 s), confirmed 1")
 	end)
 

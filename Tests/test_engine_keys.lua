@@ -1,5 +1,6 @@
 -- The new sync engine: the birth of a key, its announcement, who confirms it and how it is revoked (Engine/Keys.lua,
 -- Engine/Authority.lua; M28.3, M28.4, SPEC-29 §10.3). T16, T22, T25, ENG-X5, ENG-S8.
+before_boot(function(M) M.plain = true end)   -- the real hashes and signatures: no engine store with its fast ones (Tests/lib/harness.lua)
 local World = include("engine_world.lua")
 local world, later, bodies, meet = World.new, World.later, World.bodies, World.meet
 local function E() return AzerothAccord.Engine end

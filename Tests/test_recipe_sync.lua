@@ -108,7 +108,6 @@ describe("a view asks for a list (Ensure)", function()
 	it("a shared list that is already here is not asked again, a stale one is", function()
 		put(BOB, ALCHEMY, { 2330 })
 		eq(R():Ensure(BOB, ALCHEMY).shared, "have")
-		A().Sync.state.present = {}
 		Mock.SetServerTime(GetServerTime() + R().SHARED_REFRESH + 10)
 		eq(R():Ensure(BOB, ALCHEMY).shared, "nobody", "old: it would be asked for again, but nobody is there")
 	end)
@@ -146,27 +145,6 @@ describe("asking for one set of one author (Sync:RequestSet)", function()
 			return from.index == victim and entry.chatType == "GUILD" and entry.message:find("|HELLO|", 1, true) ~= nil
 		end
 	end
-
-	it("sends one small WHISPER REQ to the author when it is online, and gets the author's records of that set only", function()
-		if Mock.engine then return end   -- today's messages. On the engine: Tests/test_engine_members.lua, "a view that needs one member's records"
-		local sim = Sim.new{ clients = 4, seed = 31, loss = deaf(3) }
-		recipeRecord(sim:client(1), numbers(120))
-		sim:client(1):addon().Store:Put("contacts", sim:client(1):guid(), { battleTag = "One#1" })
-		sim:advance(40)
-		local c3 = sim:client(3):addon()
-		isNil(c3.Store:Get("recipes", sim:client(1):guid() .. ":171"), "the broadcast never reached client 3")
-		sim:resetStats()
-		local status, name = c3.Sync:RequestSet("recipes", sim:client(1):guid())
-		eq(status, "sent"); eq(name, Sim.nameOf(1))
-		local ok = sim:advanceUntil(function() return c3.Store:Get("recipes", sim:client(1):guid() .. ":171") ~= nil end, 10)
-		truthy(ok, "the answer arrived")
-		isNil(c3.Store:Get("contacts", sim:client(1):guid()), "only the set that was asked for")
-		deepEq(c3.Recipes:Lookup(sim:client(1):guid(), ALCHEMY).ids, numbers(120))
-		eq(sim:client(1):addon().Sync.state.stats.asksAnswered, 1)
-		local st = sim:stats()
-		eq(st.byDist.GUILD.msgs, 0, "nothing was broadcast")
-		truthy(st.sent.bytes < 1200, "the request and its answer: " .. st.sent.bytes .. " bytes")
-	end)
 
 	it("the same request is not repeated within five minutes, and an unknown set or author is refused", function()
 		if Mock.engine then return end   -- today's messages. On the engine: Tests/test_engine_members.lua, "a view that needs one member's records"
@@ -220,48 +198,6 @@ describe("asking for one set of one author (Sync:RequestSet)", function()
 		eq(Sync:RequestSet("recipes", sim:client(1):guid()), "sent")
 	end)
 
-	-- sync v2 (SPEC-28 SYN-12): any member answers with what it holds; the asker checks it against a vouched row
-	it("a member that is not an officer answers for somebody else's records", function()
-		if Mock.engine then return end   -- today's messages. On the engine: Tests/test_engine_members.lua, "a view that needs one member's records"
-		local sim = Sim.new{ clients = 3, seed = 39 }
-		recipeRecord(sim:client(1), numbers(10))
-		sim:advance(40)
-		sim:client(1):logout()
-		sim:advance(20)
-		-- client 3 sends the request straight to client 2, a plain member holding a copy
-		local Transport = sim:client(3):addon().Transport
-		Transport:Send("WHISPER", { t = "REQ", s = "recipes", a = { sim:client(3):addon().Sync.KeyOf(sim:client(1):guid()) } },
-			{ target = Sim.nameOf(2) })
-		sim:advance(10)
-		eq(sim:client(2):addon().Sync.state.stats.asksAnswered, 1)
-	end)
-
-	it("answers at most 20 set requests per minute to one sender", function()
-		if Mock.engine then return end   -- today's messages. On the engine: Tests/test_engine_members.lua, "a view that needs one member's records"
-		local sim = Sim.new{ clients = 2, seed = 41 }
-		recipeRecord(sim:client(1), numbers(5))
-		sim:advance(40)
-		local c2, key = sim:client(2):addon(), sim:client(2):addon().Sync.KeyOf(sim:client(1):guid())
-		for i = 1, 30 do
-			c2.Transport:Send("WHISPER", { t = "REQ", s = "recipes", a = { key } }, { target = Sim.nameOf(1), key = "x" .. i })
-		end
-		sim:advance(30)
-		local st = sim:client(1):addon().Sync.state.stats
-		eq(st.asksAnswered, 20)
-		eq(st.asksLimited, 10)
-	end)
-
-	it("a request for every set ('*') still gets the GUILD answer for everyone", function()
-		if Mock.engine then return end   -- today's messages. On the engine: Tests/test_engine_members.lua, "a view that needs one member's records"
-		local sim = Sim.new{ clients = 3, seed = 43, loss = deaf(3) }
-		recipeRecord(sim:client(1), numbers(10))
-		sim:advance(40)
-		local c3 = sim:client(3):addon()
-		c3.Transport:Send("WHISPER", { t = "REQ", s = "*", a = { c3.Sync.KeyOf(sim:client(1):guid()) } }, { target = Sim.nameOf(1) })
-		sim:advance(10)
-		truthy(sim:client(1):addon().Sync.state.stats.answers >= 1, "answered on GUILD")
-		eq(sim:client(1):addon().Sync.state.stats.asksAnswered, 0, "and not as a set request")
-	end)
 end)
 
 describe("a recipe list reaches the whole guild inside the traffic budget (M3.3)", function()

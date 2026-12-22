@@ -331,7 +331,6 @@ describe("the record `glogo` (SPEC-25 §5.1)", function()
 		isNil(GL():Get())
 		local _, none = GL():Remove()
 		eq(none, "none")
-		eq(S().SummaryKind("glogo"), "glogo", "a summary kind of its own, never `gprofile` nor extra")
 		isNil(S():Get("gprofile", "profile"), "the profile record is not touched")
 	end)
 

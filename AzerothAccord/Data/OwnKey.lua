@@ -30,13 +30,13 @@ local state, Part = Live.state, Live.Part
 
 Own.TAG_WAIT = 120     -- seconds of the session that a key ready to be made waits for the BattleTag, then it is made without it
 Own.EVERY = 5          -- seconds between two looks: the BattleTag at login, the own key announced by somebody else
--- What "Start again" empties, after its confirmation: every table of the account that Accord saves. The vault keeps its format and the
--- development switch; the file of the character that plays now (AzerothAccordCharDB) is this player's own, and stays.
+-- What "Start again" empties, after its confirmation: every table of the account that Accord saves. The vault keeps its format (and `run`,
+-- which only the offline tests read); the file of the character that plays now (AzerothAccordCharDB) is this player's own, and stays.
 Own.WIPE = { "AzerothAccordDB", "AzerothAccordPersonalDB", "AzerothAccordDiagDB", "AzerothAccordSyncDB" }
 
 local function saved() local db = state.session and Eng.Vault.DB(true) return db and db.key end   -- never made while the engine is off
 local function today() return Eng.Revision.Day(ns.Compat.ServerTime()) end
-local function emit() if ns.Bus and not state.side then ns.Bus:Emit("KEY_CHANGED") end end
+local function emit() if ns.Bus then ns.Bus:Emit("KEY_CHANGED") end end
 local function making() return not state.foreign and (state.fresh or not state.keys:Get() and state.keys) or nil end
 
 local function swap(key)
@@ -141,14 +141,14 @@ local function verify()
 		state.foreign = true
 		Part.stop()
 		emit()
-		if ns.CopyWindow and not state.side then ns.CopyWindow:Open() end   -- side by side the engine only stops
+		if ns.CopyWindow then ns.CopyWindow:Open() end
 		return "foreign"
 	end
 	db.tag, db.chars[me] = print, true
 	return "ok"
 end
 function Own.Verify() Own.verdict = verify() return Own.verdict end
-function Own.Foreign() return state.session ~= nil and state.foreign == true and not state.side end
+function Own.Foreign() return state.session ~= nil and state.foreign == true end
 
 -- "Start again", confirmed in the window: the tables of Own.WIPE go, the interface is loaded again, and a new key is made from nothing.
 function Own.StartAgain()
@@ -299,7 +299,7 @@ function Own.Name(writer) return (tostring(writer):sub(1, 6):gsub("[^%w]", "x"))
 Own.NOTICE = "update"
 function Own.Check()
 	local N = ns.Notify
-	if state.side or not (N and N.Enabled() and Own.State()) then return end
+	if not (N and N.Enabled() and Own.State()) then return end
 	local told = N:Seen(Own.NOTICE) or {}
 	for _, k in ipairs(Own.Strange()) do
 		local key = "key#" .. k.writer

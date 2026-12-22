@@ -33,39 +33,9 @@ describe("what a member plays with (SPEC-05 §1.1)", function()
 		playing(nil, nil, function() isNil(I().Read()) end)
 	end)
 
-	it("keeps what a HELLO or a presence reply said, and forgets it with one that says nothing", function()
-		if Mock.engine then return end   -- no HELLO there
-		I():Heard({ t = "HELLO", inp = 1 }, "Bob", "GUILD")
-		eq(I():Of(BOB), 1)
-		I():Heard({ t = "REC", s = A().Sync.HI_SET, inp = 2 }, "Bob", "WHISPER")
-		eq(I():Of(BOB), 2)
-		I():Heard({ t = "REC", s = "accounts", inp = 1 }, "Bob", "GUILD")
-		eq(I():Of(BOB), 2, "an ordinary record says nothing about it")
-		I():Heard({ t = "BHELLO", inp = 9 }, "Bob", "GUILD")
-		isNil(I():Of(BOB), "a value this release does not know")
-		I():Heard({ t = "HELLO", inp = 1 }, "Bob", "GUILD")
-		I():Heard({ t = "HELLO" }, "Bob", "GUILD")
-		isNil(I():Of(BOB), "an older release")
-		I():Heard({ t = "HELLO", inp = 1 }, "Nobody", "GUILD")
-	end)
-
 	it("answers for this client's own character with what it plays with now", function()
 		playing(true, false, function() eq(I():Of(ME), 1) end)
 		playing(false, true, function() eq(I():Of(ME), 2) end)
-	end)
-
-	it("says it in the HELLO", function()
-		if Mock.engine then return end
-		local sent
-		local T = A().Transport
-		local original = T.Send
-		T.Send = function(self, dist, msg, opts)
-			if msg.t == "HELLO" then sent = msg end
-			return original(self, dist, msg, opts)
-		end
-		playing(true, false, function() truthy(A().Sync:SendHello()) end)
-		T.Send = original
-		eq(sent and sent.inp, 1)
 	end)
 
 	it("says it in What I share", function()

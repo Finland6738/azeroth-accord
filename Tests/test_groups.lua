@@ -116,11 +116,6 @@ describe("the switch `groups`", function()
 		falsy(A().Diagnostics.Report():find("Groups:", 1, true))
 	end)
 
-	it("leaves the sync summary as in v0.8.0: the set is not in it", function()
-		S():Records("groups")[BOB .. ":1"] = listing(BOB)
-		A().Sync:Invalidate()
-		isNil(A().Sync:Groups()[BOB])
-	end)
 end)
 
 describe("the owner rule and the texts", function()
@@ -248,17 +243,12 @@ end)
 describe("posting, changing and closing (the leader's client)", function()
 	before_boot(on)
 
-	it("posts a listing that goes on GUILD after the batch, never in a HELLO", function()
-		local sent = capture()
+	it("posts a listing (the engine carries it on GUILD: Tests/test_engine_live.lua)", function()
 		local rec = post({ note = "  bring  water ", meet = "Westfall, the tower" })
 		notNil(rec)
 		eq(rec.id, ME .. ":1"); eq(rec.author, ME); eq(rec.size, 5); eq(rec.min, 15); eq(rec.max, 23); eq(rec.have, 1)
 		eq(rec.note, "bring water"); eq(rec.ends - rec.created, G().DURATION); eq(rec.status, "open")
 		eq(A().Config.db.char.groups.next, 1)
-		Mock.Advance(6)
-		local recs = ofType(sent, "REC")
-		eq(#recs, 1); eq(recs[1].dist, "GUILD"); eq(recs[1].msg.s, "groups")
-		isNil(A().Sync:Groups()[ME], "not in the summary (GRP-03)")
 	end)
 
 	it("refuses a bad form and says why", function()
@@ -673,8 +663,6 @@ describe("the automatic size and the roles templates (SPEC-22 §3.2-§3.4)", fun
 		eq(rec.note, "stay for the chapel")
 		eq(rec.ends - rec.created, G().FINDER_DURATION)
 		truthy(G().ValidRecord(rec))
-		Mock.Advance(6)
-		eq(#ofType(sent, "REC"), 1, "on GUILD after the batch, as in M9")
 	end)
 
 	it("refuses a role the class cannot take, levels outside the limits, a size the activity does not allow and a bad style", function()
@@ -1225,7 +1213,7 @@ describe("the traffic budget (SPEC-13 §6.8, SPEC-02 §4, SPEC-22 §10)", functi
 		truthy(queueMax <= 100, "transport queue " .. queueMax)
 		local quarantined = 0
 		for _, c in ipairs(sim.clients) do
-			if c.online then quarantined = quarantined + (c:addon().Sync.state.stats.quarantined or 0) + (c:addon().Transport:Stats().quarantined or 0) end
+			if c.online then quarantined = quarantined + (c:addon().Transport:Stats().quarantined or 0) end
 		end
 		eq(quarantined, 0, "no honest client is put in quarantine")
 	end

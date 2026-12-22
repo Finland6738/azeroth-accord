@@ -919,48 +919,6 @@ describe("the summary of M13 (SPEC-17 §10.2)", function()
 		return sent
 	end
 
-	it("goes in ec, even empty, and leaves the summary per author as it was", function()
-		local sent = capture()
-		A().Sync:SendHello()
-		local first = sent[#sent].msg
-		for _, e in ipairs(sent) do if e.msg.t == "HELLO" then first = e.msg end end
-		eq(first.ec, "")
-		local s0 = first.s
-		place()
-		Mock.Advance(400)
-		A().Sync:SendHello()
-		local last
-		for _, e in ipairs(sent) do if e.msg.t == "HELLO" then last = e.msg end end
-		eq(#last.ec, 11, "one entry: this buyer")
-		eq(last.s, s0, "an older client sees nothing new")
-		A().Sync.BLOCK_OVER = -1
-		Mock.Advance(400)
-		A().Sync:SendHello()
-		local bh
-		for _, e in ipairs(sent) do if e.msg.t == "BHELLO" then bh = e.msg end end
-		eq(#bh.ecb, 3)
-		A().Sync.BLOCK_OVER = 200
-	end)
-
-	it("keeps a BHELLO of a large guild with every summary under 512 B", function()
-		local Sy, groups = A().Sync, {}
-		for i = 1, 1000 do
-			local guid = ("Player-1-%08X"):format(0x50000 + i)
-			groups[guid] = { key = Sy.KeyOf(guid), d = i * 7919 % 16777216, t = 1767225600 + i, author = guid }
-			for _, kind in ipairs({ { true, Sy.ExtraName, 1000 }, { "hb", Sy.HandbookName, 12 }, { "rc", Sy.CatalogueName, 12 },
-				{ "ec", Sy.EconName, 300 } }) do
-				if i <= kind[3] then
-					local name = kind[2](guid)
-					groups[name] = { key = Sy.KeyOf(name), d = i * 104729 % 16777216, t = 1767225600 + i, author = guid, extra = kind[1] }
-				end
-			end
-		end
-		local msg = { b = Sy:EncodeBlocks(groups), cb = Sy:EncodeBlocks(groups, true), hbb = Sy:EncodeBlocks(groups, "hb"),
-			rcb = Sy:EncodeBlocks(groups, "rc"), ecb = Sy:EncodeBlocks(groups, "ec"), n = 1000, av = "0.13.0" }
-		local wire = A().Codec:Encode("BHELLO", msg)
-		T.log(("orders: a BHELLO with every summary is %d B"):format(#wire))
-		truthy(#wire <= 512, "BHELLO " .. #wire)
-	end)
 end)
 
 describe("the orders between clients", function()
@@ -991,7 +949,6 @@ describe("the orders between clients", function()
 		for i = 1, 5 do
 			local stats = sim:client(i):addon().Store.stats
 			for why in pairs(stats.reasons) do eq(why, "wait", "client " .. i) end
-			eq(sim:client(i):addon().Sync.state.stats.refused, 0, "client " .. i)
 		end
 	end)
 
@@ -1086,7 +1043,7 @@ describe("the orders between clients", function()
 				for why, n in pairs(c:addon().Store.stats.reasons) do
 					eq(why, "wait", "client " .. i .. " refused " .. n .. " for " .. why)
 				end
-				eq(c:addon().Sync.state.stats.quarantined, 0)
+				eq((c:addon().Transport:Stats().quarantined or 0), 0)
 			end
 		end
 		return sim:stats(), placed, steps

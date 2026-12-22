@@ -237,10 +237,6 @@ describe("trust and size of a catalogue record", function()
 		truthy(size <= 4096, "estimated " .. size)
 	end)
 
-	it("is summarised apart from the older sets, and apart from the census's extra summary", function()
-		eq(S().SummaryKind("recipecat"), "catalogue")
-		eq(A().Sync.GroupName("recipecat", BOB), A().Sync.CatalogueName(BOB))
-	end)
 end)
 
 local function names(rows)
@@ -750,69 +746,4 @@ describe("one catalogue reaches the guild (simulator)", function()
 		return seen
 	end
 
-	it("leaves a client that does not know the catalogue as before: same summaries, nothing pushed, asked or refused", function()
-		local learned, unlearned, levels = bigProfession()
-		local sim = Sim.new{ clients = 4, officers = { 1 }, offline = { 3 }, latency = { 0.05, 0.3 }, seed = 67, setup = function(M, i)
-			if i == 1 then
-				M.tradeskill.AddAllRecipeIDs()
-				M.tradeskill.own = { { name = "Leatherworking", skillLine = LEATHER, rank = 120, maxRank = 150,
-					recipes = learned, unlearned = unlearned, levels = levels } }
-			end
-		end }
-		makeOld(sim:client(4))
-		for i = 1, 4 do
-			local guid = Sim.guidOf(i)
-			sim:client(i):addon().Store:Put("accounts", guid, { token = "T" .. i, chars = { { guid = guid } } })
-		end
-		sim:advance(60)
-		sim:client(1).Mock.tradeskill.open = 1
-		sim:client(1).Mock.Fire("TRADE_SKILL_SHOW")
-		sim:advance(120)
-		notNil(sim:client(2):addon().Store:Get("recipecat", "165"))
-		local old = sim:client(4):addon()
-		eq(old.Store:Count("recipecat"), 0)
-		-- a newer client that comes later gets the catalogue through its own summary
-		sim:client(3):login()
-		local ok = sim:advanceUntil(function() return sim:client(3):addon().Store:Get("recipecat", "165") ~= nil end, 300)
-		truthy(ok, "the newcomer holds the catalogue")
-		sim:advance(600)   -- and the older sets
-		if Mock.engine then   -- the rest is about the summaries of today's protocol: a whole guild changes over on one day
-			eq(old.Store:Count("recipecat"), 0)
-			return
-		end
-		-- the summaries an older client compares are the same as its own
-		local s, c = old.Sync:EncodeSummary(), old.Sync:EncodeSummary(nil, true)
-		for i = 1, 3 do
-			local Sy = sim:client(i):addon().Sync
-			eq(Sy:EncodeSummary(), s, "the per-author summary, client " .. i)
-			eq(Sy:EncodeSummary(nil, true), c, "the census's extra summary, client " .. i)
-			truthy(#Sy:EncodeSummary(nil, "rc") > 0, "the catalogue's summary, client " .. i)
-		end
-		-- the old client logs in again (HELLO), then again with block summaries (BHELLO): nothing of the catalogue travels
-		local seen = watchCatalogue(sim)
-		local pushes = 0
-		for i = 1, 3 do pushes = pushes + sim:client(i):addon().Sync.state.stats.pushes end
-		for round = 1, 2 do
-			sim:client(4):logout()
-			sim:client(4):login()
-			makeOld(sim:client(4))
-			if round == 2 then for i = 1, 4 do sim:client(i):addon().Sync.BLOCK_OVER = -1 end end
-			sim:advance(45 * 60)
-		end
-		truthy(sim:client(4):addon().Sync.state.stats.bhellosSent >= 1, "the old client sent a BHELLO")
-		eq(#seen, 0, "no catalogue record sent to it or because of it")
-		local after = 0
-		for i = 1, 3 do after = after + sim:client(i):addon().Sync.state.stats.pushes end
-		eq(after, pushes, "nobody pushed anything to it")
-		eq(sim:client(4):addon().Sync.state.stats.requests, 0, "and it asked for nothing")
-		for i = 1, 4 do
-			local Ci = sim:client(i):addon()
-			-- sync v2 asks for the sets of a group in any order: a catalogue that comes before its author's list waits for
-			-- it (`wait`, the rule of M17), which is not a refusal
-			local why = {}
-			for k, v in pairs(Ci.Store.stats.reasons) do why[#why + 1] = k .. "=" .. v end
-			eq(Ci.Store.stats.rejected - (Ci.Store.stats.reasons.wait or 0), 0, "client " .. i .. " " .. table.concat(why, " "))
-			eq(Ci.Sync.state.stats.quarantined, 0)
-		end
-	end)
 end)

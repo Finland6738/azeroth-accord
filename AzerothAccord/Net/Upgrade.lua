@@ -14,9 +14,7 @@
 --     (Backup:Export, the player's own data only) is kept in AzerothAccordDB.syncBackup, one place, replaced only by the
 --     first start of a later protocol. It is never sent. When it cannot be made (too big for the saved variables, an
 --     error) the player is told once to use the Backup card of the Settings; the start goes on.
---   * /accord sync reset (SYN-64): the sync state only (the manifest, computed again in slices; the vouched rows and the
---     holding area; the list of v1 clients; what the sync asked, pushed and answered) is forgotten and computed again.
---     Never the Store, the settings, the send queue or the personal data. It says what it did.
+--   * /accord sync reset (SYN-64) went with M25's sync in M31.5: there is no manifest, no vouched row and no holding area left.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Upgrade = {}
@@ -45,7 +43,7 @@ local function inDemo() return ns.Demo ~= nil and ns.Demo:IsActive() end
 local function say(text) if ns.addon and ns.addon.Print then ns.addon:Print(text) end end
 
 local state = { lastSignal = nil, timer = nil, started = false, noticeTimer = nil, noticed = 0,
-	stats = { signals = 0, v1Heard = 0, oldHeard = 0, resets = 0, notices = 0 } }
+	stats = { signals = 0, v1Heard = 0, oldHeard = 0, notices = 0 } }
 Upgrade.state = state
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -195,38 +193,6 @@ function Upgrade:Copy()
 end
 
 ---------------------------------------------------------------------------------------------------------------------
--- /accord sync reset (SYN-64)
----------------------------------------------------------------------------------------------------------------------
--- Resets the sync state and computes it again. Returns a summary { sets, held, v1, manifest }.
-function Upgrade:Reset()
-	local out = { sets = 0, held = 0, v1 = 0, manifest = false }
-	local S, M = ns.Store, ns.Manifest
-	if S and M then
-		for _, set in ipairs(S.SET_ORDER) do
-			if M.Covers(set) then out.sets = out.sets + 1 end
-		end
-		out.manifest = M:Recompute() and true or false
-	end
-	if ns.Vouch then out.held = ns.Vouch:Reset() end
-	if ns.Transport and ns.Transport.ResetV1Peers then out.v1 = ns.Transport:ResetV1Peers() end
-	state.noticed = 0
-	if ns.Sync and ns.Sync.ResetMemory then ns.Sync:ResetMemory() end
-	state.stats.resets = state.stats.resets + 1
-	return out
-end
-
--- `/accord sync`: `reset` resets the sync state; anything else tells how.
-function Upgrade.Command(input)
-	local word = (input or ""):match("^%s*%S+%s+(%S+)")
-	if word and word:lower() == "reset" then
-		if not (ns.GuildKey and ns.GuildKey:Current()) then return say(phrase("SYNC_RESET_NO_GUILD")) end
-		local r = Upgrade:Reset()
-		return say(phrase("SYNC_RESET_DONE"):format(r.sets, r.held))
-	end
-	say(phrase("SYNC_RESET_USAGE"))
-end
-
----------------------------------------------------------------------------------------------------------------------
 -- Start, debug
 ---------------------------------------------------------------------------------------------------------------------
 -- At login: the copy first (before the sync changes anything), then the first signal.
@@ -259,9 +225,9 @@ function Upgrade:DebugLines()
 	end
 	local v1 = ns.Transport and ns.Transport.V1Peers and #ns.Transport:V1Peers() or 0
 	return {
-		("Upgrade (SPEC-28 §9): protocol %s; v1 clients heard now %d (%d time(s) this session); messages of today's sync heard %d; signals sent %d%s; copy at the first v2 start: %s; resets %d; officers' notices %d"):format(
+		("Upgrade (SPEC-28 §9): protocol %s; v1 clients heard now %d (%d time(s) this session); messages of today's sync heard %d; signals sent %d%s; copy at the first v2 start: %s; officers' notices %d"):format(
 			tostring(ns.Codec and ns.Codec.PROTO), v1, state.stats.v1Heard, state.stats.oldHeard, state.stats.signals,
-			state.lastSignal and (", the last %d s ago"):format(now() - state.lastSignal) or "", copyText, state.stats.resets,
+			state.lastSignal and (", the last %d s ago"):format(now() - state.lastSignal) or "", copyText,
 			state.stats.notices),
 	}
 end

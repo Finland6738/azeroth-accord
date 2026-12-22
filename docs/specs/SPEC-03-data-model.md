@@ -1,5 +1,7 @@
 # SPEC-03: Data model
 
+**Since M31.5 (2026-12-22):** the guild's records are the new engine's ([SPEC-29 §8](SPEC-29-sync-engine.md#8-the-data)): they are saved in `AzerothAccordVaultDB`, and there `rev` is a stamp, not a count. The sets and their fields below are unchanged; their shelves, policies and largest sizes are in [annex A of SPEC-29](SPEC-29-data-sets.md). The old guild tables in `AzerothAccordDB.guilds` and `AzerothAccordSyncDB` stay on the players' computers and are only read ([SPEC-29 §11.1](SPEC-29-sync-engine.md#111-principles)); the modules go on keeping there what is not synced. The separate summaries named below (`ec`, `bt`, `qs` and the others, SPEC-02 §4) went with M25's sync. Only the short-lived sets (`groups`, `rally`) and the demo mode still live in the tables of `Net/Store.lua`.
+
 All records have `id`, `author` (GUID of the character that writes), `rev`, `time` ([SPEC-02 §3](SPEC-02-network-protocol.md#3-data-sets)). The data lives in `AzerothAccordDB.guilds[<realm>/<guild>]`.
 
 ## 1. Accounts and characters (`accounts`)

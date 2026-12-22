@@ -2,7 +2,7 @@
 
 The new sync engine ([SPEC-29](../specs/SPEC-29-sync-engine.md)) runs beside today's sync on **your two clients only**. Today's sync decides everything, as always: what you see, what is saved, what the guild gets. The new one listens, computes, and a report says each day where the two differ ([SPEC-29 §11.5](../specs/SPEC-29-sync-engine.md#115-the-change-over-and-the-way-back)). **Nothing of this has run in the game yet.**
 
-> **Since M31.4** (the sources after `v0.30.0`) the new engine runs alone in every copy, a published one too: on those sources `/accord measure side off` leaves the new engine alone, not today's sync. This page is for the sources before M31.4; the change-over has [its own checklist](M31.md).
+> **Since M31.4** (the sources after `v0.30.0`) the new engine runs alone in every copy, a published one too, and **since M31.5 the side by side mode is gone** with M25's sync (no `/accord measure side`, no section *Side by side*). This page is kept as the record of M31.3, for the sources before M31.4; the change-over has [its own checklist](M31.md).
 
 **You need:** **O**, an officer or the Guild Master, and **M**, a second account, better a member who is not an officer. The rest of the guild needs nothing and notices nothing. You can play and raid as usual: unlike the switch `run = "on"` of [M30](M30.md), this one goes on exchanging the guild's data with everybody.
 

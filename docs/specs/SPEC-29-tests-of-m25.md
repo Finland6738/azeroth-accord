@@ -1,6 +1,6 @@
 # SPEC-29, annex B: the tests of M25
 
-**Status: 2026-12-13, step [M26.2](../roadmap/M26-engine-foundations.md), for [SPEC-29 §12.2](SPEC-29-sync-engine.md#122-the-tests).** Every test of M25's sync has a row, so that none disappears without a word. `tools/check_data_sets.py` compares the list with the test files: a new, renamed or removed test needs its row here until M31.5.
+**Status: 2026-12-13, step [M26.2](../roadmap/M26-engine-foundations.md), for [SPEC-29 §12.2](SPEC-29-sync-engine.md#122-the-tests). Closed on 2026-12-22 by M31.5**, which removed M25's sync and the tests of it: the rows *gone* went with their files (`test_sync_sim`, `test_sync_v2`, `test_sync_levels`, `test_sync_migration`, `test_sync_providers`, `test_sync_repeats`, `test_manifest`) or were taken out of the files that stay; the rows *still* and *rewritten* are the engine's tests named in each reason. Since M31.5 every test runs on the engine; `tools/check_data_sets.py` no longer compares this list with the test files, and it is kept as the record of what became of each test.
 
 | Word | Meaning |
 |---|---|

@@ -2,7 +2,7 @@
 
 **Status: approved by the owner on 2026-12-07 (decisions in §12); milestone [M25](../roadmap/M25-sync-v2.md).** Nothing in this specification is in the code, except what §3 lists as already done. It replaces the parts of [SPEC-02 §4–§6](SPEC-02-network-protocol.md) that it changes, step by step: [ADR 0046](../adr/0046-sync-v2-any-member-transports-vouched-fingerprints.md).
 
-**To be replaced (owner, 2026-12-13):** [SPEC-29](SPEC-29-sync-engine.md) is the new sync engine. This specification stays valid for the published versions until the change-over of [M31.4](../roadmap/M31-engine-changeover.md).
+**Replaced by [SPEC-29](SPEC-29-sync-engine.md)** (decided by the owner on 2026-12-13). The change-over of [M31.4](../roadmap/M31-engine-changeover.md) turned the new engine on for everybody, and M31.5 (2026-12-22) removed this sync from the code: `Net/Sync.lua` keeps only the pause of §5 (SYN-20) and what the modules ask, which the engine answers; `Net/Manifest.lua` and `Net/Vouch.lua` are gone, and so are the side by side mode and `/accord sync reset` (SYN-64). The signal to the clients of this protocol stays (`Net/Upgrade.lua`). This specification describes the published versions `v0.25.0` to `v0.30.x`.
 
 ## 1. Why
 

@@ -587,7 +587,7 @@ describe("the history between clients", function()
 					end
 				end
 				for why, n in pairs(c:addon().Store.stats.reasons) do fail("client " .. i .. " refused " .. n .. " for " .. why) end
-				eq(c:addon().Sync.state.stats.quarantined, 0)
+				eq((c:addon().Transport:Stats().quarantined or 0), 0)
 			end
 		end
 		local entries, written = 0, 0

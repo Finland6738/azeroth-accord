@@ -1,4 +1,4 @@
--- The modules' tests on the new sync engine (M30.1): with AZACCORD_ENGINE=1 every client of a test asks Engine/Facade.lua for its
+-- The modules' tests on the new sync engine (M30.1; the only one since M31.5): every single client of a test asks Engine/Facade.lua for its
 -- records, and what a test gives to Store:Receive or Store:Accept as today's record of somebody else becomes a version written and
 -- signed by a computer of that author. Loaded by the harness after the addon's files. The tests are the same; a test about a rule
 -- of today's protocol (a number that has to grow by one, a relay) fails here and is in docs/specs/SPEC-29-tests-of-m25.md.

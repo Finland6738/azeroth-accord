@@ -109,9 +109,6 @@ describe("the guild's switches (SPEC-19 §2.2)", function()
 		local rec = { id = "x", author = OFF, rev = 1, time = now() }
 		eq(select(2, S():Accept("testfeature", rec, { sender = "Officer", dist = "GUILD" })), "set")
 		eq(S():Put("testfeature", "x", {}), nil)
-		local before = S().stats.rejected
-		Sy:OnMessage({ t = "REC", s = "testfeature", r = { rec } }, "Officer", "GUILD")
-		eq(S().stats.rejected, before, "its records are ignored, nobody is counted against")
 		truthy(C():SetMe("rares", true))
 		truthy(S().IsActive("testfeature"))
 		-- an invented set has no number on the wire of the new engine: there a real one says the same (Tests/test_legacy.lua, "switched off")
@@ -144,60 +141,6 @@ end)
 describe("the summary of the community switches (SPEC-19 §10.2)", function()
 	before_boot(setup(1))
 
-	it("goes in cm, even empty, and leaves the other summaries as they were", function()
-		local _, last = sends()
-		A().Sync:SendHello()
-		local first = last("HELLO")
-		eq(first.cm, "")
-		local s0 = first.s
-		truthy(C():SetGuild("bingo", false))
-		Mock.Advance(400)
-		A().Sync:SendHello()
-		local second = last("HELLO")
-		eq(#second.cm, 11, "one entry: this officer")
-		eq(second.s, s0, "an older client sees nothing new")
-		-- without the record every other summary is the same: it is in none of them
-		local Sy = A().Sync
-		S():Records("community").G = nil
-		Sy:Invalidate()
-		eq(Sy:EncodeSummary(), second.s)
-		eq(Sy:EncodeSummary(nil, true), second.c)
-		eq(Sy:EncodeSummary(nil, "ec"), second.ec)
-		eq(Sy:EncodeSummary(nil, "bt"), second.bt)
-		eq(Sy:EncodeSummary(nil, "au"), second.au)
-		eq(Sy:EncodeSummary(nil, "cm"), "")
-		A().Sync.BLOCK_OVER = -1
-		Mock.Advance(400)
-		A().Sync:SendHello()
-		eq(#last("BHELLO").cmb, 3)
-		A().Sync.BLOCK_OVER = 200
-	end)
-
-	it("measures a BHELLO of a large guild with every summary", function()
-		local Sy, groups = A().Sync, {}
-		for i = 1, 1000 do
-			local guid = ("Player-1-%08X"):format(0x50000 + i)
-			groups[guid] = { key = Sy.KeyOf(guid), d = i * 7919 % 16777216, t = 1767225600 + i, author = guid }
-			local function add(name, extra)
-				groups[name] = { key = Sy.KeyOf(name), d = i * 104729 % 16777216, t = 1767225600 + i, author = guid, extra = extra }
-			end
-			for _, kind in ipairs({ { true, Sy.ExtraName, 1000 }, { "hb", Sy.HandbookName, 12 }, { "rc", Sy.CatalogueName, 12 },
-				{ "ec", Sy.EconName, 300 }, { "mn", Sy.MentorName, 40 }, { "bt", Sy.BulletinName, 20 },
-				{ "au", Sy.AuctionName, 30 } }) do
-				if i <= kind[3] then add(kind[2](guid), kind[1]) end
-			end
-			for _, k in ipairs(Sy.OWN) do
-				if i <= 10 then add(Sy.OwnName(k.kind, guid), k.field) end
-			end
-		end
-		local msg = { b = Sy:EncodeBlocks(groups), cb = Sy:EncodeBlocks(groups, true), hbb = Sy:EncodeBlocks(groups, "hb"),
-			rcb = Sy:EncodeBlocks(groups, "rc"), ecb = Sy:EncodeBlocks(groups, "ec"), mnb = Sy:EncodeBlocks(groups, "mn"),
-			btb = Sy:EncodeBlocks(groups, "bt"), aub = Sy:EncodeBlocks(groups, "au"), n = 1000, av = "0.15.0", j = 1, rs = 1 }
-		for _, k in ipairs(Sy.OWN) do msg[k.bfield] = Sy:EncodeBlocks(groups, k.field) end
-		local wire = A().Codec:Encode("BHELLO", msg)
-		T.log(("community: a BHELLO with every summary and rs is %d B"):format(#wire))
-		truthy(#wire <= 735, "BHELLO " .. #wire)   -- 735 B since the summary of the cooldowns (#522, SPEC-10 Q327); 720 B before (Q117)
-	end)
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -224,17 +167,8 @@ describe("with the switch community off", function()
 		eq(#A().Rares:PendingList(), 0)
 		eq(select(2, A().Rares:Receive({}, "Bob", "WHISPER")), "off")
 		local sent = sends()
-		A().Sync:SendHello()
-		A().Sync.BLOCK_OVER = -1
 		Mock.Advance(400)
-		A().Sync:SendHello()
-		A().Sync.BLOCK_OVER = 200
-		for _, m in ipairs(sent) do
-			isNil(m.cm)
-			isNil(m.cmb)
-			isNil(m.rs)
-			truthy(m.t ~= "RARE")
-		end
+		for _, m in ipairs(sent) do truthy(m.t ~= "RARE") end
 		eq(#Mock.errors, 0)
 	end)
 end)
@@ -253,11 +187,8 @@ describe("the guild's switches between clients", function()
 		sim:advance(1300)
 		local old = sim:client(4):addon()
 		eq(old.Store:Count("community"), 0)
-		local s = old.Sync:EncodeSummary()
-		for _, i in ipairs({ 1, 2, 3, 5 }) do eq(sim:client(i):addon().Sync:EncodeSummary(), s, "the per-author summary " .. i) end
 		for i = 1, 5 do
 			eq(sim:client(i):addon().Store.stats.rejected, 0, "client " .. i)
-			eq(sim:client(i):addon().Sync.state.stats.refused, 0, "client " .. i)
 		end
 	end)
 end)

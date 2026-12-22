@@ -93,13 +93,6 @@ function Log.Build(note)
 		s.sentGuild, s.sentOfficer, s.sentWhisper = st.sentBy.GUILD, st.sentBy.OFFICER, st.sentBy.WHISPER
 		s.overflow = st.droppedBy and st.droppedBy.overflow or 0
 	end
-	local Sync = ns.Sync
-	if Sync and Sync.state and Sync.state.stats then
-		local x = Sync.state.stats
-		s.pushes, s.pushRepeats, s.answers, s.recSent, s.recReceived, s.hellosHeard = x.pushes, x.pushRepeats, x.answers, x.recSent,
-			x.recReceived, x.hellosHeard
-		s.streams = Sync.state.streams and #Sync.state.streams or nil
-	end
 	if ns.Theme and ns.Theme.Count then s.regions = ns.Theme.Count() end
 	local R = ns.Roster
 	if R and R.state then s.rosterBuilds, s.rosterMembers = R.state.builds, #R.state.list end

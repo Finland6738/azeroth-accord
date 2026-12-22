@@ -1,5 +1,5 @@
 -- The new sync engine in whole addons (M30.1; Engine/Live.lua): the simulator's clients, each with the real game session, roster,
--- key, executor and Store, with the switch of development on. Nothing of today's sync runs in them.
+-- key, executor and Store. M25's sync is gone since M31.5.
 local DEADMINES = 36
 local function on(sim)
 	for i = 1, sim:count() do
@@ -429,22 +429,41 @@ describe("the engine in whole addons", function()
 		isNil(AzerothAccordVaultDB)
 	end)
 
-	-- M31.4: on for everybody. Tests/lib/harness.lua switches Live.AUTO off, as it was before the change-over.
-	it("on for everybody since M31.4, in a package too; side by side only in a development copy; off with a newer file", function()
+	-- M31.4: on for everybody. Tests/lib/harness.lua switches Live.AUTO off where a test does not ask for it. Since M31.5 there is no
+	-- development switch: neither "side" nor anything else in the file changes it.
+	it("on for everybody since M31.4, in a package and in a development copy alike; off with a newer file", function()
 		local Live, Config = AzerothAccord.Engine.Live, AzerothAccord.Config
 		Live.AUTO = true
 		eq(Live.Mode(), "on", "no file yet")
 		Config.DEV = false
 		eq(Live.Mode(), "on", "a package")
 		AzerothAccordVaultDB = { format = 1, run = "side" }
-		eq(Live.Mode(), "on", "a package is never side by side")
+		eq(Live.Mode(), "on", "the switch of the side by side is gone")
 		Config.DEV = true
-		eq(Live.Mode(), "side")
+		eq(Live.Mode(), "on", "in a development copy too")
 		AzerothAccordVaultDB.run = nil
 		eq(Live.Mode(), "on")
 		AzerothAccordVaultDB = { format = AzerothAccord.Engine.Vault.FORMAT + 1 }
 		eq(Live.Mode(), nil, "a file of a newer Accord is not read, and not written")
 		Live.AUTO = false
+	end)
+
+	-- M31.5: starting, the engine no longer switches off the signal to M25's clients (a leftover of M30.1 kept Upgrade.AUTO off, so the
+	-- signal of SPEC-29 §11.5, step 3, never went out in the game).
+	it("tells M25's clients of a newer version on their prefix while it runs", function()
+		local sim = guild(2, { 1 }, { upgrade = true })
+		local c = sim:client(1)
+		local A = c:addon()
+		truthy(A.Upgrade.AUTO, "still on after the engine started")
+		eq(live(c).Mode(), "on")
+		sim:advance(120)                                      -- the modules know the guild once the engine has read its file
+		sim:advance(A.Upgrade.SIGNAL_DELAY[2] + 5)
+		local n = 0
+		for _, e in ipairs(c.Mock.chat.SentWithPrefix(A.Codec.PREFIX)) do
+			if e.message == A.Codec.ENGINE_TEXT then n = n + 1 eq(e.chatType, "GUILD") end
+		end
+		eq(n, 1, "the header 3|UPGRADE| once, on GUILD")
+		eq(#c.Mock.errors, 0)
 	end)
 
 	-- After #799: a value that the client hides is never compared or used as a name (the engine's own addon-message handler).

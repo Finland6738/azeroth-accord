@@ -110,7 +110,7 @@ end
 describe("a player who did not choose it", function()
 	before_boot(setup())
 
-	it("sends and receives nothing, and the HELLO does not say rs", function()
+	it("sends and receives nothing", function()
 		watch()
 		heard("Bob", 1)
 		see()
@@ -121,25 +121,11 @@ describe("a player who did not choose it", function()
 		eq(#R():List(), 0)
 		isNil(R().Flag())
 		eq(select(2, R():ShareTarget()), "off")
-		A().Sync:SendHello()
-		for _, s in ipairs(sent) do isNil(s.msg.rs) end
+		for _, s in ipairs(sent) do truthy(s.msg.t ~= "RARE") end
 		falsy(A().Shell.Visible(A().Shell.views.rares))
 		eq(#Mock.errors, 0)
 	end)
 
-	it("says so in the HELLO and the presence reply once it chose it", function()
-		watch()
-		truthy(C():SetMe("rares", true))
-		eq(R().Flag(), 1)
-		if Mock.engine then
-			A().Accounts:RegisterSelf()
-			eq(A().Accounts:BuildRecord().rs, 1, "in the own record: nobody says HELLO")
-		else
-			A().Sync:SendHello()
-			eq(sent[1].msg.rs, 1)
-		end
-		truthy(A().Shell.Visible(A().Shell.views.rares))
-	end)
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -514,7 +500,6 @@ describe("rare sightings between clients (the exit criterion of M15)", function(
 		truthy(bytes / count <= 200, "a RARE of " .. (bytes / count) .. " B")
 		for i = 1, 6 do
 			eq(sim:client(i):addon().Store.stats.rejected, 0, "client " .. i)
-			eq(sim:client(i):addon().Sync.state.stats.refused, 0, "client " .. i)
 		end
 	end)
 end)

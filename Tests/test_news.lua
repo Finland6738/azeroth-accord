@@ -576,21 +576,6 @@ describe("the board with the switch off", function()
 		for _, s in ipairs(A().ShareModel.Describe()) do truthy(s.id ~= "news") end
 		for _, m in ipairs(A().SettingsModel.NoticeModules()) do truthy(m.id ~= "news") end
 		falsy(A().Diagnostics.Report():find("Announcements:", 1, true))
-		local sent, T_ = {}, A().Transport
-		local original = T_.Send
-		T_.Send = function(self, dist, msg, opts)
-			sent[#sent + 1] = msg
-			return original(self, dist, msg, opts)
-		end
-		A().Sync:SendHello()
-		A().Sync.BLOCK_OVER = -1
-		Mock.Advance(400)
-		A().Sync:SendHello()
-		A().Sync.BLOCK_OVER = 200
-		for _, m in ipairs(sent) do
-			isNil(m.bt)
-			isNil(m.btb)
-		end
 		eq(#Mock.errors, 0)
 	end)
 end)
@@ -601,55 +586,6 @@ end)
 describe("the summary of M14 (SPEC-18 §9.2)", function()
 	before_boot(setup(1))
 
-	it("goes in bt, even empty, and leaves the other summaries as they were", function()
-		local sent, T_ = {}, A().Transport
-		local original = T_.Send
-		T_.Send = function(self, dist, msg, opts)
-			sent[#sent + 1] = msg
-			return original(self, dist, msg, opts)
-		end
-		local function last(t)
-			for i = #sent, 1, -1 do if sent[i].t == t then return sent[i] end end
-		end
-		A().Sync:SendHello()
-		local first = last("HELLO")
-		eq(first.bt, "")
-		local s0, ec0 = first.s, first.ec
-		must(N():Post({ title = "x" }))
-		Mock.Advance(400)
-		A().Sync:SendHello()
-		local second = last("HELLO")
-		eq(#second.bt, 11, "one entry: this author")
-		eq(second.s, s0, "an older client sees nothing new")
-		eq(second.ec, ec0)
-		A().Sync.BLOCK_OVER = -1
-		Mock.Advance(400)
-		A().Sync:SendHello()
-		eq(#last("BHELLO").btb, 3)
-		A().Sync.BLOCK_OVER = 200
-	end)
-
-	-- R25, SPEC-10 Q62: every summary of v0.14.0 in one BHELLO of a thousand authors.
-	it("measures a BHELLO of a large guild with every summary", function()
-		local Sy, groups = A().Sync, {}
-		for i = 1, 1000 do
-			local guid = ("Player-1-%08X"):format(0x50000 + i)
-			groups[guid] = { key = Sy.KeyOf(guid), d = i * 7919 % 16777216, t = 1767225600 + i, author = guid }
-			for _, kind in ipairs({ { true, Sy.ExtraName, 1000 }, { "hb", Sy.HandbookName, 12 }, { "rc", Sy.CatalogueName, 12 },
-				{ "ec", Sy.EconName, 300 }, { "mn", Sy.MentorName, 40 }, { "bt", Sy.BulletinName, 20 } }) do
-				if i <= kind[3] then
-					local name = kind[2](guid)
-					groups[name] = { key = Sy.KeyOf(name), d = i * 104729 % 16777216, t = 1767225600 + i, author = guid, extra = kind[1] }
-				end
-			end
-		end
-		local msg = { b = Sy:EncodeBlocks(groups), cb = Sy:EncodeBlocks(groups, true), hbb = Sy:EncodeBlocks(groups, "hb"),
-			rcb = Sy:EncodeBlocks(groups, "rc"), ecb = Sy:EncodeBlocks(groups, "ec"), mnb = Sy:EncodeBlocks(groups, "mn"),
-			btb = Sy:EncodeBlocks(groups, "bt"), n = 1000, av = "0.14.0", j = 1 }
-		local wire = A().Codec:Encode("BHELLO", msg)
-		T.log(("news: a BHELLO with every summary is %d B"):format(#wire))
-		truthy(#wire <= 660, "BHELLO " .. #wire)
-	end)
 end)
 
 describe("the board between clients", function()
@@ -674,7 +610,6 @@ describe("the board between clients", function()
 		for _, j in ipairs({ 2, 3, 4, 5 }) do isNil(has(sim, j, rec.id), "client " .. j) end
 		for i = 1, 5 do
 			eq(sim:client(i):addon().Store.stats.rejected, 0, "client " .. i)
-			eq(sim:client(i):addon().Sync.state.stats.refused, 0, "client " .. i)
 		end
 	end)
 
@@ -687,51 +622,6 @@ describe("the board between clients", function()
 			return original(set)
 		end
 	end
-
-	it("leaves a client that does not know the set as before: nothing pushed, asked or refused", function()
-		local sim = Sim.new{ clients = 4, officers = { 1 }, offline = { 3 }, setup = simulated, accounts = true, seed = 143 }
-		makeOld(sim:client(4))
-		sim:advance(120)
-		must(sim:client(1):addon().News:Post({ title = "Welcome" }))
-		sim:advance(120)
-		local old = sim:client(4):addon()
-		eq(old.Store:Count("news"), 0)
-		sim:client(3):login()
-		truthy(sim:advanceUntil(function() return sim:client(3):addon().Store:Count("news") == 1 end, 25 * 60), "the newcomer")
-		sim:advance(600)
-		if Mock.engine then   -- the rest is about the summaries of today's protocol: a whole guild changes over on one day
-			eq(old.Store:Count("news"), 0)
-			return
-		end
-		local s, c, ec = old.Sync:EncodeSummary(), old.Sync:EncodeSummary(nil, true), old.Sync:EncodeSummary(nil, "ec")
-		for i = 1, 3 do
-			local Sy = sim:client(i):addon().Sync
-			eq(Sy:EncodeSummary(), s, "the per-author summary, client " .. i)
-			eq(Sy:EncodeSummary(nil, true), c, "the census's extra summary, client " .. i)
-			eq(Sy:EncodeSummary(nil, "ec"), ec, "the summary of M13, client " .. i)
-		end
-		eq(#old.Sync:EncodeSummary(nil, "bt"), 0, "the old client has no summary of M14")
-		local sent = 0
-		for i = 1, 4 do
-			local Tr = sim:client(i):addon().Transport
-			local original = Tr.Send
-			Tr.Send = function(self, dist, msg, opts)
-				if msg.t == "REC" and msg.s == "news" then sent = sent + 1 end
-				return original(self, dist, msg, opts)
-			end
-		end
-		sim:client(4):logout()
-		sim:client(4):login()
-		makeOld(sim:client(4))
-		sim:advance(45 * 60)
-		eq(sent, 0, "no announcement sent to it or because of it")
-		eq(sim:client(4):addon().Sync.state.stats.requests, 0, "and it asked for nothing")
-		for i = 1, 4 do
-			local Ci = sim:client(i):addon()
-			eq(Ci.Store.stats.rejected, 0, "client " .. i)
-			eq(Ci.Sync.state.stats.quarantined, 0)
-		end
-	end)
 
 	-- The scenario of M10.8 (SPEC-18 §9.3): 50 clients, 45 minutes of churn; with `with`, every 5 minutes an announcement
 	-- with the longest text is posted or edited. One client in ten has the switch off.
@@ -805,7 +695,7 @@ describe("the board between clients", function()
 			if c.online then
 				if off(i) then eq(c:addon().Store:Count("news"), 0, "client " .. i .. " takes nothing") end
 				for why, n in pairs(c:addon().Store.stats.reasons) do fail("client " .. i .. " refused " .. n .. " for " .. why) end
-				eq(c:addon().Sync.state.stats.quarantined, 0)
+				eq((c:addon().Transport:Stats().quarantined or 0), 0)
 			end
 		end
 		return sim:stats(), posted

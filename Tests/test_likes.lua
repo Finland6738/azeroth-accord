@@ -51,10 +51,11 @@ local function capture()
 	return sent
 end
 
+-- The peers this client heard (what the engine answers: Engine/Calls.lua): { name, guid, officer }.
 local function present(list)
 	local p = {}
-	for _, e in ipairs(list) do p[e[1]] = { guid = e[2], at = GetTime(), officer = e[3] == true } end
-	A().Sync.state.present = p
+	for _, e in ipairs(list) do p[e[1]] = { guid = e[2], officer = e[3] == true, bulletin = false, ago = 0 } end
+	A().Sync.Peers = function() return p end
 end
 
 local function entry(p, target, author, extra)

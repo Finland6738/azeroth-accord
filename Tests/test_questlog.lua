@@ -416,15 +416,6 @@ describe("the switch `quests` off", function()
 		falsy(ok); eq(why, "set")
 		isNil(S():Put("quests", ME, { q = {} }))
 		for _, r in ipairs(A().ShareModel.Describe()) do falsy(r.id == "quests") end
-		local sent = {}
-		local original = A().Transport.Send
-		A().Transport.Send = function(self, dist, msg, opts)
-			sent[#sent + 1] = msg
-			return original(self, dist, msg, opts)
-		end
-		A().Sync:SendHello()
-		A().Transport.Send = original
-		for _, msg in ipairs(sent) do isNil(msg.qs, "no summary field"); isNil(msg.qsb) end
 		contains(table.concat(Q():DebugLines(), "\n"), "Quest logs: off")
 	end)
 end)
@@ -433,62 +424,6 @@ end)
 describe("the summary `qs` (SPEC-20 §11.2, Q82)", function()
 	before_boot(setup())
 
-	it("is a kind of its own, sent even empty, with four blocks in a BHELLO", function()
-		eq(S().SummaryKind("quests"), "quests")
-		local kind
-		for _, k in ipairs(A().Sync.OWN) do if k.kind == "quests" then kind = k end end
-		must(kind)
-		eq(kind.field, "qs"); eq(kind.bfield, "qsb"); eq(kind.blocks, 4); eq(kind.prefix, ">")
-		local seen = {}
-		for _, k in ipairs(A().Sync.OWN) do
-			falsy(seen[k.prefix], "prefix used twice"); seen[k.prefix] = true
-		end
-		for _, used in ipairs({ "+", "#", "%", "$", "&", "~", "^" }) do falsy(seen[used], used) end
-		local sent = {}
-		local original = A().Transport.Send
-		A().Transport.Send = function(self, dist, msg, opts)
-			sent[#sent + 1] = msg
-			return original(self, dist, msg, opts)
-		end
-		A().Sync:SendHello()
-		A().Transport.Send = original
-		local hello
-		for _, msg in ipairs(sent) do if msg.t == "HELLO" then hello = msg end end
-		must(hello)
-		eq(hello.qs, "", "sent empty")
-		loggedIn()
-		eq(A().Sync.GroupName("quests", ME), ">" .. ME)
-	end)
-
-	it("keeps the BHELLO of a guild of 1000 authors, every one with a quest log, within the limit", function()
-		local Sy, groups = A().Sync, {}
-		for i = 1, 1000 do
-			local guid = ("Player-1-%08X"):format(0x50000 + i)
-			groups[guid] = { key = Sy.KeyOf(guid), d = i * 7919 % 16777216, t = 1767225600 + i, author = guid }
-			local function add(name, extra)
-				groups[name] = { key = Sy.KeyOf(name), d = i * 104729 % 16777216, t = 1767225600 + i, author = guid, extra = extra }
-			end
-			for _, k in ipairs({ { true, Sy.ExtraName, 1000 }, { "hb", Sy.HandbookName, 12 }, { "rc", Sy.CatalogueName, 12 },
-				{ "ec", Sy.EconName, 300 }, { "mn", Sy.MentorName, 40 }, { "bt", Sy.BulletinName, 20 },
-				{ "au", Sy.AuctionName, 30 } }) do
-				if i <= k[3] then add(k[2](guid), k[1]) end
-			end
-			for _, k in ipairs(Sy.OWN) do
-				if k.kind == "quests" or i <= 40 then add(Sy.OwnName(k.kind, guid), k.field) end
-			end
-		end
-		local msg = { b = Sy:EncodeBlocks(groups), cb = Sy:EncodeBlocks(groups, true), hbb = Sy:EncodeBlocks(groups, "hb"),
-			rcb = Sy:EncodeBlocks(groups, "rc"), ecb = Sy:EncodeBlocks(groups, "ec"), mnb = Sy:EncodeBlocks(groups, "mn"),
-			btb = Sy:EncodeBlocks(groups, "bt"), aub = Sy:EncodeBlocks(groups, "au"), n = 1000, av = "0.16.0", j = 1, rs = 1 }
-		for _, k in ipairs(Sy.OWN) do msg[k.bfield] = Sy:EncodeBlocks(groups, k.field) end
-		eq(#msg.qsb, 12)
-		local wire = A().Codec:Encode("BHELLO", msg)
-		local without = {}
-		for k, v in pairs(msg) do if k ~= "qsb" then without[k] = v end end
-		local before = #A().Codec:Encode("BHELLO", without)
-		T.log(("quests: a BHELLO of 1000 authors with every summary is %d B, %d B without qsb"):format(#wire, before))
-		truthy(#wire <= 735, "BHELLO " .. #wire)   -- 735 B since the summary of the cooldowns (#522, SPEC-10 Q327); 720 B before (Q117)
-	end)
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -544,8 +479,6 @@ describe("the quest logs between clients", function()
 			return rec ~= nil and entry(rec, 900) ~= nil
 		end, 30 * 60), "the one that was away")
 		eq(sim:client(N):addon().Store:Count("quests"), 0)
-		eq(first.Sync:EncodeSummary(), sim:client(N):addon().Sync:EncodeSummary(), "the summary of a client without it")
-		for i = 1, N do eq(sim:client(i):addon().Sync.state.stats.refused, 0, "client " .. i) end
 		for i = 1, N do eq(#sim:client(i).Mock.questlog.forbidden, 0) end
 	end)
 end)

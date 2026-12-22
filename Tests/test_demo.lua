@@ -280,18 +280,6 @@ describe("nothing is sent", function()
 		contains(table.concat(T:DebugLines(), "\n"), "demo 1")
 	end)
 
-	it("starts no sync timer, and the sync starts again after the exit", function()
-		Mock.guild.Set{ name = "Real Guild", myRank = 3, members = { { name = "Someone", level = 20, class = "MAGE", rank = 3, guid = "Player-1-0000AAAA" } } }
-		Mock.Fire("PLAYER_GUILD_UPDATE")
-		A().Sync.AUTO = true
-		enter()
-		isNil(A().Sync.state.helloTimer)
-		Mock.Advance(2000)
-		eq(#Mock.chat.sent, 0)
-		leave()
-		notNil(A().Sync.state.helloTimer)
-	end)
-
 	it("sends nothing while the player gives a like, asks the bank, changes the main and the theme", function()
 		enter()
 		local R = A().Roster

@@ -137,27 +137,8 @@ end
 local today   -- MB
 
 describe("the weight of the sync", function()
-	before_boot(function() build() end)
-
-	it("today's, with the fingerprints of sync v2", function()
-		begin()
-		Mock.FastCrypto()
-		for _, r in ipairs(records(GetServerTime())) do S():Records(r.set)[r.rec.id] = r.rec end
-		A().Manifest.AUTO = true
-		truthy(A().Manifest:Start())
-		A().Executor:Flush()
-		truthy(A().Manifest:IsReady())
-		Mock.Reload()
-		Mock.FastCrypto()
-		local bare = memory()
-		A().Manifest.AUTO = true
-		A().Manifest:Start()
-		A().Executor:Flush()
-		Mock.Advance(120)
-		today = memory()
-		log(("today: %d records, saved %.2f MB, memory %.1f MB"):format(count(), savedText() / 1048576, today))
-		eq(#Mock.errors, 0)
-	end)
+	-- Mock.plain: the real engine that the test starts answers the Store, not the hand-fed one of Tests/lib/engine_store.lua
+	before_boot(function(M) M.plain = true build() end)
 
 	it("the new engine's", function()
 		local t = GetServerTime()
@@ -208,6 +189,7 @@ describe("the weight of the sync", function()
 		A().Executor:Reset()
 		AzerothAccordVaultDB.run = "on"
 		local Live = A().Engine.Live
+		Live.AUTO = true   -- the harness read run = nil at the /reload (Tests/lib/harness.lua)
 		Live.Start()
 		local wait, at = nil, {}
 		for frame = 1, 120 * 60 do

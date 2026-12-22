@@ -1,5 +1,7 @@
 # SPEC-07: Reputation and social index
 
+**Since M31.5 (2026-12-22):** the likes ledger and the co-play records travel with the new sync engine ([SPEC-29](SPEC-29-sync-engine.md)); its rules replace the relay of NET-11 and the checks of NET-12 and NET-13 that `Net/Store.lua` made on a received record (the same rules, signed: [SPEC-29 §10](SPEC-29-sync-engine.md#10-guild-keys-and-rights) and the policy `append` of the ledger in [annex A](SPEC-29-data-sets.md)). The whispers of a vote, of its receipt and of the salt (§2) go on with `Net/Transport.lua` as before.
+
 ## 1. Purpose
 
 Two different signals: the **likes** say how much a player is appreciated by others; the **social index** measures automatically whether a player plays with many different companions or always with the same small group, and the **group map** shows whether the guild is splitting.
