@@ -13,6 +13,7 @@
 ## Notes-roRO: Viața guildei în WoW Forever: fila Accord din fereastra guildei. Funcționează doar pe client, iar datele sunt partajate doar în interiorul guildei.
 ## Notes-huHU: A guild élete a WoW Foreverben: az Accord fül a guildablakban. Csak a kliensen működik, az adatokat csak a guilden belül osztja meg.
 ## Notes-trTR: Lonca hayatı WoW Forever'da: lonca penceresindeki Accord sekmesi. Yalnızca istemcide çalışır, veriler yalnızca lonca içinde paylaşılır.
+## Notes-nlNL: Gildeleven in WoW Forever: het Accord-tabblad in het gildevenster. Werkt alleen op de client; gegevens worden alleen binnen de gilde gedeeld.
 ## Author: Finland6738
 ## Version: @project-version@
 ## SavedVariables: AzerothAccordDB, AzerothAccordPersonalDB, AzerothAccordDiagDB, AzerothAccordSyncDB, AzerothAccordVaultDB
@@ -52,6 +53,7 @@ Locale\csCZ.lua
 Locale\roRO.lua
 Locale\huHU.lua
 Locale\trTR.lua
+Locale\nlNL.lua
 Core\Init.lua
 Core\Perf.lua
 Core\Features.lua
