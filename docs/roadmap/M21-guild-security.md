@@ -212,7 +212,8 @@ Planned 2026-12-21 ([#829](https://github.com/Finland6738/azeroth-accord/issues/
 - Branch: `step/m21-11-release`
 - Scope: update `docs/wiki/Guild-Security.md` (English only): what is observed now (the days a login falls on, how long, the time of day in 15-minute slots, never a list of logins), the nine signals and the families, how to read yellow and red, N/A, the prime-band setting, the bank-character note; the transparency notice of SPEC-26 §9 gets the one sentence on login times of day; an addition to `docs/checklists/M21.md` for the in-game checks (the realm hour, a week of check-in counters, the prime band); README only if the status changes; the switch `securityv2` turned on **only after M31.4 and the owner's word**.
 - Depends on: M21.10 and, for the switch, M31.4.
-- Done when: [ ] `tools/check_docs.py` passes; the in-game checks of the addendum are listed and not yet run. Suggested model: Sonnet, low effort.
+- Done when: [x] `tools/check_docs.py` passes; [x] the in-game checks of the addendum are listed and not yet run. Suggested model: Sonnet, low effort.
+- *Done (2026-12-22, documentation only):* the wiki page [Guild security](../wiki/Guild-Security.md) has the section on the score of version 2; [the checklist](../checklists/M21.md) has the new section 10 with ten checks, **none run**; the README claims did not change (the switch is off), so it is untouched. **Left open and the owner's:** Q350 (the readings of *verified*, *contested* and when the new long-term score shows) keeps its defaults; the switch `securityv2` **stays off** until after M31.4 and the owner's word; the in-game checks are not run; **no version bump, tag or release** was made: they are the owner's decision.
 
 ### The ten acceptance tests (owner, 2026-12-21)
 

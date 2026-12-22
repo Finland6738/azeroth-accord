@@ -17,7 +17,7 @@ While at least one officer with Accord is online, that officer's addon notes, fo
 - the **group time** with players of other accounts, and the accounts it proved to share with other guild characters (from the declared alts);
 - whether it **alternates** with another character (one goes out as the other comes in), and whether it is online **outside a guild raid** when the guild raids.
 
-Only **weekly totals** are kept (8 weeks, then lifetime totals), never a list of logins with the hour, never a position, never the zones visited. The officers' addons share them **only among officers**, on the officer channel once it works; a member's addon stores and receives nothing.
+Only **weekly totals** are kept (8 weeks, then lifetime totals), never a list of logins with the hour, never a position, never the zones visited. (With the score of version 2, below, the totals also say which days a login falls on and the time of day in 15-minute slots, still never a list.) The officers' addons share them **only among officers**, on the officer channel once it works; a member's addon stores and receives nothing.
 
 Accord sees only what happens while an officer with Accord is online: the page always says how many hours were observed. With too little observed, the light is grey and there is no number.
 
@@ -47,6 +47,38 @@ The line above the table says the hours observed, the state of the officer chann
 You can filter by light and by label, show or hide the **cleared** characters and the **former members** that still have a label, and sort by score. On a small window the columns *Main facts*, *Observed* and *Account* leave first.
 
 Officers can also add a **Security** column to the roster (column chooser; it is not on by default): the shape and the score, with the facts in the tooltip. A member never has it.
+
+## The score of version 2 (issue 829)
+
+> **Not on yet.** The score below is built and tested offline but **switched off**: it is behind the officers' switch `securityv2`, which stays **off** until the sync change-over of the guild (M31.4) is done and the owner says so. Until then officers see the first version described above. Nothing here has been checked in the real game.
+
+Version 2 looks for **low-integration characters**: very short logins, "check-in" logins, absence from the evening, little play and never grouped with other players. It also observes **which days** a login falls on, **how long** it lasts and the **time of day in 15-minute slots**, still only as counters: never a list of logins.
+
+**Nine signals in five families.** A family is a kind of behaviour; two signals of one family are one behaviour seen twice, never two confirmations.
+
+| Family | Signals |
+|---|---|
+| Session behaviour | short sessions (under 5 minutes), check-in days |
+| Time | absence from the prime band, regularity of login times |
+| Guild integration | low activity together with isolation, raid avoidance |
+| Character activity | stalled levels, zones (capital and starting zone) |
+| Communication | silence in guild chat (the number of messages, never the text) |
+
+**The lights.** Same shapes and words as above. **Red needs two independent families**: a total of 65 or more that rests on one family only is shown as **yellow** with the line *Only one kind of signal*. No family can reach red alone.
+
+**N/A is not 0.** A signal that cannot be computed (too few sessions, fewer than 14 observed days for the check-in days, too little of the evening seen by officers, too few comparable members) is shown as *n/a* with the reason; it adds no points and is never spread over the others. *Prime time: 0* and *Prime time: n/a* mean different things. If fewer than 3 of the 5 families can be computed, or under 60 of the 100 points, the whole score is *Not enough data* (grey).
+
+**The check-in pattern.** A day with two or more short logins (under 30 minutes) and none longer is a *check-in day*. Many of them give **Worth a look** and the tooltip adds that an honest player with little time who logs in briefly twice a day looks the same. It never implies guilt.
+
+**A declared and verified alt.** A character whose account link is proved (both lists confirm it) and not contested is **yellow at most**; the raw score stays visible to officers (*72/100, shown as yellow: declared alt of Name*). It is never made green automatically: *Legitimate* stays an officer's decision. A link that is only a public note, or one that is contested (the other list no longer confirms it, or the character has the label *Suspected* or *Malicious*), gets the normal light. *(How "verified" and "contested" are read is still open for the owner: SPEC-10 Q350.)*
+
+**The prime band.** The evening hours that count as prime time (by default 20:00–24:00, guild realm time) are a setting under the table of *Officers → Security*, for officers only and only with `securityv2` on. Changing it does not reclassify the past: weeks recorded with another band are ignored by that signal, which stays *n/a* until enough weeks with the new band are observed.
+
+**Two long-term scores.** The tooltip shows the long-term score of the first version and the new one **apart**, never added together as if they were alike; the new one appears after 4 folded weeks.
+
+**What officers observe, in short.** Per character and week: the days with logins, how long they last, the time of day in 15-minute slots, the minutes in the prime band, level, zone kind, group time and the **number** of guild chat messages. Only officers' addons keep and share it, only among officers; a member's addon stores and sends nothing, and a member sees nothing. A client of the first version keeps working and ignores the new fields.
+
+**A hint, not proof.** Every tooltip ends with *A hint, not proof: check before acting.* Accord never kicks anyone, changes a rank or a note, or writes to a player: officers look and decide by hand.
 
 ## Labels
 
