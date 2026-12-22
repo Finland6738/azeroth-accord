@@ -93,7 +93,7 @@ A label records who set it and when, may have a short reason (up to 120 characte
 
 ## Account links to check
 
-*(From `v0.31.0`. Not tried in the game yet.)* *Officers → Account links* lists, for officers only, the places where Accord's way of joining characters into one player rests on little. It is **read-only**: it changes nothing about how characters are joined, sends nothing and uses only what your addon already holds. It never shows a BattleTag or an account key. Each row says which characters and what to look at; it is **a thing to check, never an accusation**.
+*(From `v1.0.0`. Not tried in the game yet.)* *Officers → Account links* lists, for officers only, the places where Accord's way of joining characters into one player rests on little. It is **read-only**: it changes nothing about how characters are joined, sends nothing and uses only what your addon already holds. It never shows a BattleTag or an account key. Each row says which characters and what to look at; it is **a thing to check, never an accusation**.
 
 | Kind | What it means |
 |---|---|

@@ -1,6 +1,6 @@
 # Your key
 
-> **From `v0.31.0`.** This page describes a part of Accord's new way of keeping the guild in sync, on for the whole guild together from `v0.31.0` ([[Bringing the old data over|Bringing-Over]]). Older versions have no key and no such page. Nothing here has been checked in the real game yet.
+> **From `v1.0.0`.** This page describes a part of Accord's new way of keeping the guild in sync, on for the whole guild together from `v1.0.0` ([[Bringing the old data over|Bringing-Over]]). Older versions have no key and no such page. Nothing here has been checked in the real game yet.
 
 ## What it is
 

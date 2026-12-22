@@ -1,6 +1,6 @@
 # Bringing the old data over
 
-> **From `v0.31.0`.** This page describes the day when the guild moves to Accord's new way of keeping the guild in sync. It is on in every copy of `v0.31.0` and later, and the whole guild moves together. Nothing here has been checked in the real game yet.
+> **From `v1.0.0`.** This page describes the day when the guild moves to Accord's new way of keeping the guild in sync. It is on in every copy of `v1.0.0` and later, and the whole guild moves together. Nothing here has been checked in the real game yet.
 
 ## The day of the change-over
 

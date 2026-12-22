@@ -118,7 +118,7 @@ From `v0.19.0` the module **Personal** has a switch for **A profession cooldown 
 
 ## Words in guild chat
 
-*(From `v0.31.0`.)* The card **Words in guild chat** lets you hear when something you care about is said in guild chat: add a word (*enchanter*, *summon*, your guild's raid night) with the field and **Add**, or turn on **My character's name**. When a guildmate says one of them you get a notice, like the other [[notices|Action-Center]] (a line in the chat and a box on screen, a sound if you chose it, and nothing during a fight or inside an instance). It is **off until you add a word or turn the name on**.
+*(From `v1.0.0`.)* The card **Words in guild chat** lets you hear when something you care about is said in guild chat: add a word (*enchanter*, *summon*, your guild's raid night) with the field and **Add**, or turn on **My character's name**. When a guildmate says one of them you get a notice, like the other [[notices|Action-Center]] (a line in the chat and a box on screen, a sound if you chose it, and nothing during a fight or inside an instance). It is **off until you add a word or turn the name on**.
 
 - Only **whole words** count, in any case, also with accents and in Cyrillic: *healer* is found in *Healer?* but not in *healers*. A word in Chinese or Korean is found inside a sentence.
 - Up to **10 words** of 2 to 24 characters; remove one with the bin icon. The same word does not notify again for **2 minutes**.

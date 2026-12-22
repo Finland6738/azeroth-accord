@@ -189,7 +189,7 @@ Your **average item level** (of what you wear) is the one thing of this section 
 
 ## Before the pull
 
-*(From `v0.31.0`. Not tried in the game yet.)* When someone starts a **ready check** in a **guild raid**, Accord gives you, **for yourself alone**, a line with the things people forget, and only if there is something to look at. In a guild raid means a raid group with at least 10 guild members in it, or at least half of the group; in any other group, or alone, it says nothing.
+*(From `v1.0.0`. Not tried in the game yet.)* When someone starts a **ready check** in a **guild raid**, Accord gives you, **for yourself alone**, a line with the things people forget, and only if there is something to look at. In a guild raid means a raid group with at least 10 guild members in it, or at least half of the group; in any other group, or alone, it says nothing.
 
 - **Your lowest durability**, when a worn item is below **25 %** (*Before the pull: lowest durability 24%*) or one is broken.
 - **A flask or food that is about to end** (less than 10 minutes left), for the ones Accord knows. Accord has **no way to know every flask and food of the game in every language**, so it never says that you have none: only what it recognises, and only when it is about to end.

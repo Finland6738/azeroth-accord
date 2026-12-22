@@ -115,7 +115,7 @@ The second page of the Action Center, **Notices**, is the history of what the ad
 | Somebody wants your [board post](Professions-and-Recipes); the other side confirmed the deal; your post expired *(from `v0.15.0`)* | the author; the other side; the author | a chat line and an on-screen box |
 | A new bid on your [auction](Professions-and-Recipes); somebody bid more than you; you won; your auction ended *(from `v0.15.0`)* | the seller; who was outbid; the winner; the seller | a chat line and an on-screen box |
 | *Azeroth Accord vX.Y.Z is available: update it from CurseForge* *(from `v0.15.0`)* | everybody, once per version | a chat line and an on-screen box |
-| *Before the pull: lowest durability 24%; …* *(from `v0.31.0`)*, see [Personal](Personal) | you alone, at a ready check in a guild raid, only when there is something to look at | a chat line |
+| *Before the pull: lowest durability 24%; …* *(from `v1.0.0`)*, see [Personal](Personal) | you alone, at a ready check in a guild raid, only when there is something to look at | a chat line |
 
 ### Chat, screen or sound
 
@@ -158,9 +158,9 @@ An addon cannot reach the internet, so Accord learns from the guild that a newer
 
 ## What is new after an update
 
-After you update Accord, a **window** opens once with what is new (before `v0.31.0` it was a notice in chat and a toast). It shows the news of the release you installed, up to five pieces on a page, and one page for each release you skipped (the last three at most), with the arrows and the dots at the bottom. Esc or the cross closes it. A piece that talks about a page of Accord has an icon that opens that page. It waits for a quiet moment like the notices do: not in combat, in an instance, a battleground or an arena, nor in your quiet hours, and not over the Accord window, another Accord dialog, or a game window such as the map, the mail, a trade, a merchant, the bank or a conversation. If something is in the way it tries again every few seconds and, after ten tries, leaves it for the next login. It needs a guild, and a new installation does not get it. Switch it off with *Tell me what is new after an update* in [[Settings|Settings]]: then nothing opens by itself, and you can still read the news on the **Info** page of Settings, where the icon of the megaphone opens the window again.
+After you update Accord, a **window** opens once with what is new (before `v1.0.0` it was a notice in chat and a toast). It shows the news of the release you installed, up to five pieces on a page, and one page for each release you skipped (the last three at most), with the arrows and the dots at the bottom. Esc or the cross closes it. A piece that talks about a page of Accord has an icon that opens that page. It waits for a quiet moment like the notices do: not in combat, in an instance, a battleground or an arena, nor in your quiet hours, and not over the Accord window, another Accord dialog, or a game window such as the map, the mail, a trade, a merchant, the bank or a conversation. If something is in the way it tries again every few seconds and, after ten tries, leaves it for the next login. It needs a guild, and a new installation does not get it. Switch it off with *Tell me what is new after an update* in [[Settings|Settings]]: then nothing opens by itself, and you can still read the news on the **Info** page of Settings, where the icon of the megaphone opens the window again.
 
-![The news window after an update: the logo faded behind the text, the news of 0.31.0 with the way to the release before (design preview)](../specs/mockups/previews/news-window.webp)
+![The news window after an update: the logo faded behind the text, the news of a release with the way to the release before (design preview)](../specs/mockups/previews/news-window.webp)
 
 Nothing of the news window has been checked in the real game yet.
 
