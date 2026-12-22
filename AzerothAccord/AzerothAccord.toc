@@ -8,6 +8,7 @@
 ## Notes-viVN: Đời sống guild trên WoW Forever: một tab Accord trong cửa sổ guild. Chỉ chạy trên client, dữ liệu chỉ được chia sẻ trong guild.
 ## Notes-idID: Kehidupan guild di WoW Forever: tab Accord di jendela guild. Hanya berjalan di client, data hanya dibagikan di dalam guild.
 ## Notes-jaJP: WoW Forever でのギルド生活：ギルドウィンドウの Accord タブ。クライアント上でのみ動作し、データはギルド内でのみ共有されます。
+## Notes-plPL: Życie gildii w WoW Forever: zakładka Accord w oknie gildii. Działa tylko na kliencie, dane są dzielone tylko w obrębie gildii.
 ## Author: Finland6738
 ## Version: @project-version@
 ## SavedVariables: AzerothAccordDB, AzerothAccordPersonalDB, AzerothAccordDiagDB, AzerothAccordSyncDB, AzerothAccordVaultDB
@@ -42,6 +43,7 @@ Locale\elGR.lua
 Locale\viVN.lua
 Locale\idID.lua
 Locale\jaJP.lua
+Locale\plPL.lua
 Core\Init.lua
 Core\Perf.lua
 Core\Features.lua

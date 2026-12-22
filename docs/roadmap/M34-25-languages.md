@@ -113,7 +113,7 @@ Each is the brief above with its row of the table. Done when: [ ] the table is c
 - [x] M34.5 `viVN`: `Locale/viVN.lua` (6,113 keys, no `_FEW`: one plural form, informal *bạn*, `“…”`, full diacritics, numbers before the unit, English loanwords unchanged), [glossary](../translations/viVN.md); `viVN` in `WIDTH_STRICT`
 - [x] M34.6 `idID`: `Locale/idID.lua` (6,113 keys, no `_FEW`: one plural form, informal *kamu*, `“…”`, standard words, English loanwords unchanged), [glossary](../translations/idID.md); `idID` in `WIDTH_STRICT`
 - [x] M34.7 `jaJP` (and the Japanese font file): `Locale/jaJP.lua` (6,113 keys, no `_FEW`: one plural form, polite です・ます, `「…」`, no spaces between Japanese and Latin letters, katakana game terms), [glossary](../translations/jaJP.md), `NotoSansJP-Regular.ttf` (2.3 MB) and the `notoJapanese` row; `jaJP` in `WIDTH_STRICT` only if its views are clean
-- [ ] M34.8 `plPL`
+- [x] M34.8 `plPL`: `Locale/plPL.lua` (6,113 keys and the 21 `_FEW` keys, informal *ty*, `„…”`, gaming loanwords kept), [glossary](../translations/plPL.md); `plPL` in `WIDTH_STRICT`
 - [ ] M34.9 `csCZ`
 - [ ] M34.10 `roRO`
 - [ ] M34.11 `huHU`
