@@ -5280,7 +5280,7 @@ L["SEC_CARD_OTHER"] = "%s sullo stesso account: %s"
 L["SEC_BAND_FROM"] = "Fascia serale (ora del reame della gilda): dalle"
 L["SEC_BAND_TO"] = "alle"
 L["SEC_BAND_TITLE"] = "Fascia serale"
-L["SEC_BAND_TIP"] = "Le ore che contano come fascia serale per il segnale dell'orario di gioco. Salvata solo sul tuo computer: i membri non la vedono mai. Cambiarla riavvia i contatori della fascia di questa settimana; le settimane precedenti tengono la loro fascia e il segnale resta N/D finché non si osservano di nuovo abbastanza sessioni."
+L["SEC_BAND_TIP"] = "Le ore che contano come fascia serale per il segnale dell'orario di gioco. Salvata solo sul tuo computer: i membri non la vedono mai. Cambiarla riavvia i contatori della fascia di questa settimana; le settimane precedenti tengono la loro fascia e il segnale resta n.d. finché non si osservano di nuovo abbastanza sessioni."
 L["SEC_BAND_ERR"] = "L'ora di inizio e quella di fine devono essere diverse."
 
 -- Che cosa osservano gli ufficiali (M21.6, SPEC-26 §9, SEC-08)

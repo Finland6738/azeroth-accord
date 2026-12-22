@@ -290,17 +290,17 @@ Weights and thresholds stay in one place (`SecurityScore.WEIGHTS`, `SecurityScor
 
 ### 5.4 The facts
 
-The tooltip (and the member card section) states the facts of the window, always with the coverage. Rows without data are omitted; a signal that could not be computed says `n/a` and why (§5.1).
+The tooltip (and the member card section) states the facts of the window, always with the coverage. Rows without data are omitted; a signal that could not be computed says `n/a` and why (§5.1); the other languages use their own short form of *not available* (`n.d.`, `k. A.`, `n/d`, `н/д`, `해당 없음`, `不适用`), the same in every text of a language.
 
 ```
 Unusual activity · 68/100
 Last 4 weeks, observed by officers for 100 h (5%):
 14 logins · average 2m 30s · 14 under 5 minutes · 0 over 30 minutes
 Check-in days: 7 of 28 observed days (2 or more logins under 30 min, none longer)
-Prime time (20:00-24:00): 0 min of 35 · login times: 7 of 14 in 4 time slots
+Prime time (20:00-24:00): 0 min of 35 observed · login times: 7 of 14 logins in 4 time slots
 Online 0.6 h · level 30 → 30 · 0 levels per online hour
 Zones: 96% in a capital, always in Orgrimmar · 0% in instances
-Low activity and no group time: 35 min against a guild median of 1200 · grouped with members: 0 min
+Observed 35 min against a guild median of 1200 (low activity and no group time) · grouped with members: 0 min
 Guild chat: 0 messages
 Raid avoidance: n/a (no guild raid observed)
 Declared alt of <Name>: −5 (shown apart; verified, so the light is yellow at most)
@@ -310,7 +310,7 @@ Label: Suspected · by <officer>, 2026-12-10
 A hint, not proof: check before acting.
 ```
 
-The facts of decision 4 are all there; the v2 lines are the check-in days, the prime-time and regularity line, the isolation line and the `n/a` lines. A sentence says when the check-in pattern is **also what an honest player who logs in briefly twice a day looks like** (`Same pattern as a player with little time`). The text is in the interface language; the numbers with `Locale` as elsewhere.
+The facts of decision 4 are all there; the v2 lines are the check-in days, the prime-time and regularity line, the isolation line and the `n/a` lines. A sentence says when the check-in pattern is **also what an honest player who logs in briefly twice a day looks like** (`Same pattern as a player with little time who logs in briefly twice a day`). The text is in the interface language; the numbers with `Locale` as elsewhere.
 
 ### 5.5 Test profiles (version 2, hand-computed in M21.7 and re-run by the code in M21.8)
 

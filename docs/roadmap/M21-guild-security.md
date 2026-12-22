@@ -206,7 +206,7 @@ Planned 2026-12-21 ([#829](https://github.com/Finland6738/azeroth-accord/issues/
 - Branch: `step/m21-10-strings`
 - Scope: check that every new text of M21.7–M21.9 exists in the **nine** languages with the same placeholders, that no text says *spy* or *suspect*, that the tooltips end with `A hint, not proof: check before acting.`, and that the wording says *Worth a look* for the check-in pattern and never implies guilt; fix what the tests do not catch (translations of the new `n/a` reasons).
 - Depends on: M21.9.
-- Done when: [ ] `test_locales.lua` passes; the wording list in SPEC-26 §5.3 and §5.4 matches the interface. Suggested model: Sonnet, low effort.
+- Done when: [x] `test_locales.lua` passes (not verified in the real client); the wording list in SPEC-26 §5.3 and §5.4 matches the interface. Suggested model: Sonnet, low effort.
 
 ## M21.11 — Wiki, checklist and release
 - Branch: `step/m21-11-release`
