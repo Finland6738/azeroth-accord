@@ -111,7 +111,7 @@ Each is the brief above with its row of the table. Done when: [ ] the table is c
 - [x] M34.3 `ukUA`: `Locale/ukUA.lua` (6,133 keys: the 20 `_FEW` forms of the East Slavic rule, informal *ти*, `«…»`), [glossary](../translations/ukUA.md); `ukUA` in `WIDTH_STRICT` only if its views are clean
 - [x] M34.4 `elGR`: `Locale/elGR.lua` (6,113 keys, no `_FEW`: two plural forms, informal *εσύ*, `«…»`, Latin loanwords unchanged), [glossary](../translations/elGR.md); `elGR` in `WIDTH_STRICT`
 - [x] M34.5 `viVN`: `Locale/viVN.lua` (6,113 keys, no `_FEW`: one plural form, informal *bạn*, `“…”`, full diacritics, numbers before the unit, English loanwords unchanged), [glossary](../translations/viVN.md); `viVN` in `WIDTH_STRICT`
-- [ ] M34.6 `idID`
+- [x] M34.6 `idID`: `Locale/idID.lua` (6,113 keys, no `_FEW`: one plural form, informal *kamu*, `“…”`, standard words, English loanwords unchanged), [glossary](../translations/idID.md); `idID` in `WIDTH_STRICT`
 - [ ] M34.7 `jaJP` (and the Japanese font file)
 - [ ] M34.8 `plPL`
 - [ ] M34.9 `csCZ`

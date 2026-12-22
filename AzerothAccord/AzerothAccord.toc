@@ -6,6 +6,7 @@
 ## Notes-ukUA: Життя гільдії на WoW Forever: вкладка Accord у вікні гільдії. Працює лише на клієнті, дані діляться тільки всередині гільдії.
 ## Notes-elGR: Η ζωή του guild στο WoW Forever: μια καρτέλα Accord στο παράθυρο του guild. Λειτουργεί μόνο στον client, τα δεδομένα μοιράζονται μόνο μέσα στο guild.
 ## Notes-viVN: Đời sống guild trên WoW Forever: một tab Accord trong cửa sổ guild. Chỉ chạy trên client, dữ liệu chỉ được chia sẻ trong guild.
+## Notes-idID: Kehidupan guild di WoW Forever: tab Accord di jendela guild. Hanya berjalan di client, data hanya dibagikan di dalam guild.
 ## Author: Finland6738
 ## Version: @project-version@
 ## SavedVariables: AzerothAccordDB, AzerothAccordPersonalDB, AzerothAccordDiagDB, AzerothAccordSyncDB, AzerothAccordVaultDB
@@ -38,6 +39,7 @@ Locale\zhTW.lua
 Locale\ukUA.lua
 Locale\elGR.lua
 Locale\viVN.lua
+Locale\idID.lua
 Core\Init.lua
 Core\Perf.lua
 Core\Features.lua
