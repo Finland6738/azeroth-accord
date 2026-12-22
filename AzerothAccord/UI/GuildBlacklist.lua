@@ -1,5 +1,5 @@
 -- GuildBlacklistView: "Guild blacklist", a page of the Guild destination after "Guild addons" (M33.2; SPEC-31 §8, GBL-07 to GBL-13; ADR 0051;
--- SPEC-10 Q322, Q324; ui-style §9.9, §9.11). Lua 5.1. The page is there only while the switch `guildblacklist` is on (off until M33.4) and the
+-- SPEC-10 Q322, Q324; ui-style §9.9, §9.11). Lua 5.1. The page is there only while the switch `guildblacklist` is on (on since M33.4) and the
 -- notes are on the new sync engine (Data/GuildBlacklist.lua).
 --
 -- The notes that members chose to share about players OUTSIDE the guild, one row for each player (GBL-10): the name, how many notes, the

@@ -1,5 +1,5 @@
 -- GuildBlacklist: the notes that members choose to share about players outside the guild (M33.1; SPEC-31, ADR 0051; SPEC-10 Q315 to
--- Q325). Lua 5.1. OFF until M33.4: Core/Features.lua `guildblacklist`, which needs `personal`; and only on the new sync engine.
+-- Q325). Lua 5.1. On since M33.4: Core/Features.lua `guildblacklist`, which needs `personal`; and only on the new sync engine.
 --
 -- It is data about people. The rules that come before everything else:
 --   GBL-03  an entry of the private list (Data/Blacklist.lua) is shared by Share(), which a click calls for that one entry, and by nothing

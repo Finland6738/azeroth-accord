@@ -155,7 +155,7 @@ Without a guild the notices are chat lines that only you see. Nothing here is ev
 
 > New in `v0.19.1`. Not checked in the real game yet.
 
-**Blacklist** is your private list of players you want to be warned about, each with **your reason**. It is one list for your whole WoW account: every character sees the same list. **Only you see it**: it is never sent, it is not in an export, and nobody else ever sees a mark of it. It does go into your [[personal backup|Settings]], with your reasons, so a new computer gets it back: that text then holds data about other people, and Accord warns you. Keep it private.
+**Blacklist** is your list of players you want to be warned about, each with **your reason**. It is one list for your whole WoW account: every character sees the same list. **An entry is private unless you share it**: the form has two buttons, **Only for me** and **Share with the guild** (from `v1.0.0`, see [[Guild blacklist|Guild-Blacklist]]); what you wrote before is private and stays so until you click. A private entry is never sent, it is not in an export, and nobody else ever sees a mark of it. It does go into your [[personal backup|Settings]], with your reasons, so a new computer gets it back: that text then holds data about other people, and Accord warns you. Keep it private.
 
 **Add a player** in three ways:
 
@@ -165,7 +165,7 @@ Without a guild the notices are chat lines that only you see. Nothing here is ev
 
 `/accord blacklist Name` also opens the form with that name. The **reason is required** (up to 120 bytes): without one Accord refuses to save. No time to write? The menu **Ready reasons** has short facts to choose from, scroll it for more (*Left the group before the end*, *Did not pay what was agreed*...): pick one, change it or add to it if you want, then save. The list holds up to 500 players.
 
-The table shows the **Player**, the **Reason** (whole in the tooltip), the date it was **Added** and the **Last notice**. Every column sorts; the search box filters by name or reason. Click a row for **Edit** (a new reason, never empty) and **Remove** (click **Confirm**).
+The table shows the **Player**, the **Reason** (whole in the tooltip), the date it was **Added**, the **Last notice** and an icon in **Shared** (*shared until a date* or *only you see this*). Every column sorts; the search box filters by name or reason. Click a row for **Edit** (a new reason, never empty) and **Remove** (click **Confirm**).
 
 **Notices.** Accord tells you when a player on your list:
 

@@ -19,6 +19,7 @@
 - [[Quiz and Secret Santa|Quiz-and-Secret-Santa]]
 - [[Guild builds|Guild-Builds]]
 - [[Personal|Personal]]
+- [[Guild blacklist|Guild-Blacklist]]
 - [[Guild discovery|Guild-Discovery]]
 - [[Guild applications|Guild-Applications]]
 - [[Guild security|Guild-Security]]

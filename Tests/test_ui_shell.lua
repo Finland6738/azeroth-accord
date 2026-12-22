@@ -820,7 +820,7 @@ for _, where in ipairs({ "top", "side" }) do describe("the rail and the pages (S
 	-- The map of ui-style §9.11 with the switches as they ship (all on).
 	local MAP = {
 		home = { "actions:inbox", "actions:notices", "news", "motd" },
-		guild = { "roster", "reputation", "mentors", "addons", "profile" },   -- Public profile (M20.5, on since M20.6)
+		guild = { "roster", "reputation", "mentors", "addons", "gblacklist", "profile" },   -- Public profile (M20.5, on since M20.6)
 		raid = { "season", "raid" },
 		groups = { "schedule", "groups:list", "quests", "rallies", "availability" },   -- the M18 finder is one page (M18.6); Schedule since M32.7b
 		professions = { "professions", "orders", "shopping", "levelling" },
@@ -1263,7 +1263,7 @@ describe("more pages than the row has room for (M9.10; the Guild destination, M1
 
 	it("shows every page of the destination when there is room, and no More tab", function()
 		local tabs = open(2000)
-		deepEq(tabs.order, { "roster", "reputation", "mentors", "addons", "profile" })
+		deepEq(tabs.order, { "roster", "reputation", "mentors", "addons", "gblacklist", "profile" })
 		deepEq(onBar(tabs), tabs.order)
 		isNil(tabs.more)
 	end)

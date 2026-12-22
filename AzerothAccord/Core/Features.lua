@@ -120,7 +120,7 @@
 --          choose to share about players outside the guild (M33.1: the data set `bnotes`, Data/GuildBlacklist.lua) and the
 --          steps that follow (the two pages, the box, the officers' part). It needs `personal` (Features.REQUIRES) and the
 --          new sync engine (Store:OnEngine). Off: the blacklist is private in everything, and `bnotes` is neither written,
---          shown nor sent. Off until M33.4.
+--          shown nor sent. On since M33.4.
 --   schedule  the M32 guild events (docs/roadmap/M32-guild-events.md, SPEC-30, ADR 0049): events, sign-ups and line-ups inside Accord
 --          (M32.2: the data set `events`, Data/GuildEvents.lua; M32.4: the page Schedule and `/accord schedule`) and the steps that follow. It needs `season` (Features.REQUIRES) and the
 --          new sync engine (Store:OnEngine): on the old engine there are no guild events at all. Off: nothing of them is shown, and `events`
@@ -143,7 +143,7 @@ ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
 	bulletin = true, auctions = true, community = true, quests = true, professions = true,
 	groupfinder = true, buildkit = true, personal = true, discovery = true, security = true, applications = true, catalog = true,
-	guildblacklist = false, schedule = true, securityv2 = false, memberRecipes = false }
+	guildblacklist = true, schedule = true, securityv2 = false, memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 

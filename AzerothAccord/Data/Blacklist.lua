@@ -12,7 +12,7 @@
 --     seen    { [kind] = server time of the last notice of that kind } (the rhythm of Q185) } } }
 -- At most MAX entries (Q192). Never sent, never in a record, a summary, an export, What I share or /accord debug (only
 -- the count). A copy of an entry's name and reason goes to the guild only when the player presses a button for that entry
--- (Data/GuildBlacklist.lua, M33, switch `guildblacklist`: off until M33.4). The one copy that leaves the file is the text of the personal backup, which the player copies by hand and
+-- (Data/GuildBlacklist.lua, M33, switch `guildblacklist`: on since M33.4). The one copy that leaves the file is the text of the personal backup, which the player copies by hand and
 -- which warns that it holds data about other people (SPEC-11 §4, #523; ADR 0036). Accord never touches the game's ignore list, never hides a whisper, never declines an
 -- invitation or a request: it observes and tells, the player decides (ADR 0036 point 2).
 --

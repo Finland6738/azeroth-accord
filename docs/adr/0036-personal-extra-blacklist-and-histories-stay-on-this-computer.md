@@ -1,6 +1,6 @@
 # 0036. Personal extra: the blacklist and the personal histories stay on this computer
 
-- Status: Accepted
+- Status: Accepted; point 1 replaced for the blacklist by [ADR 0051](0051-blacklist-notes-shared-with-the-guild-one-by-one.md) since M33.4 (2026-12-22)
 - Date: 2026-12-01 (M19.8; owner's choices of 2026-12-01, SPEC-10 Q170–Q172)
 
 ## Context
@@ -23,7 +23,7 @@ The owner chose that the blacklist notices are on, as notices of their own kind 
 
 ## Decision
 
-1. **No new exception to ADR 0032.** The partners' roll-up, the blacklist, the gold and time-played histories, the diaries, the to-do list and the reminders live only in `AzerothAccordPersonalDB`. They are in no record, message, summary, personal backup or export. Nothing new is sent (0 B/min).
+1. **No new exception to ADR 0032.** (**For the blacklist, replaced by [ADR 0051](0051-blacklist-notes-shared-with-the-guild-one-by-one.md) since M33.4, 2026-12-22**: an entry is sent to the guild only when the player clicks *Share with the guild*; every other entry, and every one written before, stays as this point says.) The partners' roll-up, the blacklist, the gold and time-played histories, the diaries, the to-do list and the reminders live only in `AzerothAccordPersonalDB`. They are in no record, message, summary, personal backup or export. Nothing new is sent (0 B/min).
 2. **The blacklist observes and tells; it never acts.**
    - One list per account, with a required reason (1–120 bytes).
    - A notice of kind `blacklist` (module *Personal*, switchable in *Settings → Notices*, no separate switch, [ADR 0031](0031-no-player-switches-for-features-and-sharing.md)) when a listed player joins the group, whispers, asks to join one of the player's groups, or is in the guild roster.

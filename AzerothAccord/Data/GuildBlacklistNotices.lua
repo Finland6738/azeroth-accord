@@ -1,5 +1,5 @@
 -- GuildBlacklistNotices: what the shared blacklist tells by itself (M33.3; SPEC-31 §5, §7; GBL-14, GBL-18, GBL-21 to GBL-26; ADR 0051).
--- Lua 5.1. Only while the switch `guildblacklist` is on (off until M33.4); with it off nothing here listens, writes or tells, and the
+-- Lua 5.1. Only while the switch `guildblacklist` is on (on since M33.4); with it off nothing here listens, writes or tells, and the
 -- notices of the private list (Data/Blacklist.lua) are as they were.
 --
 -- Three kinds of the notice module "gblacklist" (Data/Notify.lua), each with its switch in Settings, Notices:

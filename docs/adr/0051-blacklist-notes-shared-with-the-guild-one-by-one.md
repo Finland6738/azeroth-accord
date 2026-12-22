@@ -1,8 +1,8 @@
 # 0051. Blacklist notes may be shared with the guild, one by one, with the author's name (replaces 0036 point 1 for the blacklist at its release)
 
-- Status: Accepted (owner, 2026-12-20, with [SPEC-31](../specs/SPEC-31-shared-blacklist.md)); the notes are built since M33.1, off until M33.4
+- Status: Accepted (owner, 2026-12-20, with [SPEC-31](../specs/SPEC-31-shared-blacklist.md)); the notes are built since M33.1; **on since M33.4 (2026-12-22)**, so point 1 of ADR 0036 is replaced for the blacklist from then
 - Date: 2026-12-20 (the owner's request of 2026-12-19 in issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751))
-- Supersedes, from the release of M33.4: point 1 of [ADR 0036](0036-personal-extra-blacklist-and-histories-stay-on-this-computer.md), **for the blacklist only**. **Until that release ADR 0036 describes the addon and stays valid as it is**
+- Supersedes, from the release of M33.4: point 1 of [ADR 0036](0036-personal-extra-blacklist-and-histories-stay-on-this-computer.md), **for the blacklist only**. **ADR 0036 described the addon until the switch was turned on (M33.4, 2026-12-22); it now carries a note that points here**
 - Related: [ADR 0031](0031-no-player-switches-for-features-and-sharing.md), [ADR 0032](0032-personal-section-own-file-never-sent-except-item-level.md), [ADR 0048](0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md)
 
 ## Context

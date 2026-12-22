@@ -408,6 +408,8 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 
 **After the old page Events went (M32.7b, 2026-12-22): 11,990**: the set `raidev` left the table `Store.SETS`, now 469 (`Net/Store.lua` lines 232 to 701), 9 lines less; its line in `Engine/Sets.lua` stays, so that its code number is never given to another set. Everything else as after M31.5. So 10 lines are left; with `Net/Sync.lua` and the rest of `Net/Store.lua` (still 666 lines) the sync would be 12,799.
 
+**With the shared blacklist switched on (M33.4, 2026-12-22): 11,990, unchanged.** The step touched no line of `Engine/` or `Net/` (`Engine/` 8,591, the signatures 720, `Core/Executor.lua` 385, `Net/Transport.lua` 1,516, `Net/Codec.lua` 201, `Store.SETS` 469, the door of the facade 108); the set `bnotes` was counted by M33.1. So 10 lines are left.
+
 **Like with like, the new engine is larger than today's sync.** The 8,992 lines of M25 have `Transport`, `Codec`, `Executor` and the whole `Store` in them, and no signatures. Against them stand these 11,360, or 10,640 without the signatures: about a quarter and a fifth more. The earlier counts of this section (6,503, 7,961, 8,443, 8,532) left `Transport`, `Codec`, `Executor`, `Store.SETS` and, by mistake, `Field25519` out, and so compared a part with the whole. The first goal, 6,500 lines, is missed whichever way it is counted. What M31.5 leaves of `Net/Store.lua` besides the table is the door of the facade; that step counts it too.
 
 **No file over 600 lines** holds for `Engine/` (the longest is 555). It cannot hold for `Net/Transport.lua`, which stays.

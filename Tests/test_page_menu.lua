@@ -35,7 +35,7 @@ describe("the pages of each destination (SPEC-04 §10.1)", function()
 	local MEMBER = {
 		home = { "actions:inbox", "actions:notices", "news", "motd" },
 		personal = { "characters", "search", "timers", "progress", "todo", "overtime", "diary", "partners", "blacklist" },
-		guild = { "roster", "reputation", "mentors", "addons", "profile" },
+		guild = { "roster", "reputation", "mentors", "addons", "gblacklist", "profile" },
 		groups = { "schedule", "groups:list", "quests", "rallies", "availability" },   -- Schedule: switch on and the engine in every copy (M32.7b, M31.4)
 		professions = { "professions", "orders", "shopping", "levelling" },
 		economy = { "bank", "market", "goals" },
@@ -166,7 +166,7 @@ describe("the menu at the side", function()
 	it("takes the place of the tabs: one pill, the page's name in the row, the page at its right", function()
 		Mock.Slash("/accord mentors")
 		isNil(content().tabs)
-		deepEq(rows(), { "roster", "reputation", "mentors", "addons", "profile" })
+		deepEq(rows(), { "roster", "reputation", "mentors", "addons", "gblacklist", "profile" })
 		eq(menu().active, "mentors")
 		eq(menu():GetWidth(), A().Widgets.PAGE_MENU_WIDTH)
 		local pills = 0

@@ -1,6 +1,6 @@
 # M33 — The shared blacklist
 
-> **Approved by the owner on 2026-12-20** (issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751)), with the recommended answers to Q315 to Q325 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). On 2026-12-21 the owner said to start. **M33.1, M33.2 and M33.3 are built, with the switch off; they do nothing until the new engine runs (M31.4) and M33.4 turns the switch on.**
+> **Approved by the owner on 2026-12-20** (issue [#751](https://github.com/Finland6738/azeroth-accord/issues/751)), with the recommended answers to Q315 to Q325 in [SPEC-10](../specs/SPEC-10-risks-open-questions.md). On 2026-12-21 the owner said to start. **M33.1, M33.2 and M33.3 were built with the switch off; M33.4 turned it on (2026-12-22), and it is on `main` and goes out with `v1.0.0`.**
 
 **Goal:** members share with the guild a short note about a player outside it, and who has that player in the group reads the notes.
 
@@ -29,7 +29,7 @@ How they were measured: [SPEC-31 §9.2](../specs/SPEC-31-shared-blacklist.md#92-
 
 **Rule of stop:** if M33.1 measures a login over 10 KB, or more than 1 MB for a full list, the work stops before any page and the owner is asked.
 
-All steps: the switch `guildblacklist` (it needs `personal` and the new engine) stays off until M33.4.
+All steps: the switch `guildblacklist` (it needs `personal` and the new engine) was off until M33.4 and is on now.
 
 ### M33.1 — The notes
 - Branch: `step/m33-1-notes`. Size: medium. Suggested: Opus, high: it is data about people.
@@ -58,4 +58,6 @@ All steps: the switch `guildblacklist` (it needs `personal` and the new engine) 
 - Branch: `step/m33-4-release`. Size: small. Suggested: Sonnet, medium.
 - Scope: the switch on; wiki, checklist, news; SPEC-23 §2.7 and ADR 0036 brought into line with ADR 0051.
 - Done when: [ ] the five checks pass in the game; [ ] the owner releases it and closes #751.
+- Built (2026-12-22), in the owner's final run to `v1.0.0` (no `v0.32.0`, no tag, no version bump): the switch `guildblacklist` is on in `Core/Features.lua`; the tests that assumed it off now say so (`test_blacklist` keeps the private notice with the switch off, `test_locales` lists the new page); no line of `Engine/` or `Net/`, so the sync stays at **11,990** of 12,000 (recounted); the wiki page [Guild blacklist](../wiki/Guild-Blacklist.md), the sidebar, *Personal*, *Commands* and *Interface tour*; the checklist [M33](../checklists/M33-shared-blacklist.md) with the five checks of SPEC-31 §12; SPEC-23 §2.7 and ADR 0036 carry a note that ADR 0051 replaces them for the sharing of entries. **No release news**: the pending set is full ([Q355](../specs/SPEC-10-risks-open-questions.md)).
+- The two boxes of *Done when* stay open: the five checks pass in the game (after `v1.0.0`, the owner with a guildmate), and the owner releases it and closes #751.
 - From the game: a guildmate and a character outside the guild.

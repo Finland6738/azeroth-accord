@@ -1230,7 +1230,7 @@ describe("an Italian client", function()
 		for _, v in ipairs(A.Shell:ViewList()) do labels[#labels + 1] = v.label end
 		deepEq(labels, { "Centro azioni", "Annunci", "Storico MOTD", "Roster", "Professioni", "Ordini", "Lista della spesa", "Livellamento", "Reputazione", "Mentori", "Programma", "Banca",
 			"Gruppi", "Missioni", "Mercato", "Obiettivi", "Season", "Raduni", "Raid", "Disponibilità", "Modelli e ripetizioni", "Manuale", "Sondaggi", "Kudos",
-			"Build", "Alberi dei talenti", "Equipaggiamento", "Statistiche", "Guide", "Primati", "Bingo", "Quiz", "Secret Santa", "Addon della gilda",
+			"Build", "Alberi dei talenti", "Equipaggiamento", "Statistiche", "Guide", "Primati", "Bingo", "Quiz", "Secret Santa", "Addon della gilda", "Lista nera della gilda",
 			"I miei personaggi", "Cerca", "Tempi", "Progressi", "Nel tempo", "Diario", "Giocato con", "Da fare", "Lista nera", "Ufficiali", "Profilo pubblico", "Impostazioni" })   -- the Personal pages (M19.7, M19.9-M19.14)
 		-- the rail (M13.7): the destinations' names in Italian
 		local names = {}

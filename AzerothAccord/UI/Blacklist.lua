@@ -10,7 +10,7 @@
 -- a row: Edit (the reason only, never empty) and Remove (the icon of a person, a second click confirms). Opened from the
 -- right-click menu of a player, the member card or /accord blacklist <name>, the form comes with the name filled in.
 -- Nothing here is sent (SPEC-23 PER-01, §7). The demo shows two invented entries and changes nothing (PER-08).
--- With the switch `guildblacklist` on (M33.2, SPEC-31 §2, §8; it is off until M33.4) the form has two buttons in place of Save, *Share with the
+-- With the switch `guildblacklist` on (M33.2, SPEC-31 §2, §8; it is on since M33.4) the form has two buttons in place of Save, *Share with the
 -- guild* and *Only for me*, with the line of GBL-08 before the click; the table has the column *Shared*, an icon with a tooltip in each row
 -- (`share`: shared until a day, a second click stops it; `lock`: only for the player, a click opens the form to read the text again and share
 -- it, GBL-03; *differs*: the guild reads another text); and the line *It is never sent* goes. Off, nothing of this is there.

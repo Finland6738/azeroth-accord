@@ -213,7 +213,7 @@ end)
 
 ---------------------------------------------------------------------------------------------------------------------
 describe("the other notices (Q185)", function()
-	before_boot(setup({ personal = true, groups = true, groupfinder = false }))
+	before_boot(setup({ personal = true, groups = true, groupfinder = false, guildblacklist = false }))
 
 	it("tells when a listed player joins the group, once", function()
 		afterLogin()
