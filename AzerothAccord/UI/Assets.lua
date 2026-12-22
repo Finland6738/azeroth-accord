@@ -284,7 +284,7 @@ end
 Assets.ACTIONS = {
 	{ "copy", "KEY_ADDRESS" },
 	{ "plus", "BANKREQ_NEW NEWS_NEW BRD_NEW BINGO_NEW GOAL_NEW POLL_NEW POLL_ADD_OPTION LEGACY_NEW SANTA_NEW HANDBOOK_NEW TRI_START WISH_ADD BL_NEW TODO_NEW KEY_NEW KEY_MAKE_NOW CW_ADD" },
-	{ "calendar_add_on", "EVENTS_CREATE" },
+	{ "calendar_add_on", "EVENTS_CREATE RHE_MAKE" },   -- RHE_MAKE: the paste of Raid-Helper makes an event (M32.11)
 	{ "warning", "WRN_GIVE" },   -- a warning of the guild events (M32.9)
 	{ "edit", "NEWS_EDIT GOAL_EDIT BUILDS_EDIT LEGACY_EDIT SANTA_EDIT HANDBOOK_EDIT MEN_EDIT TRI_NOTE_WRITE RALLY_CHANGE LOOT_CHANGE BL_EDIT TODO_EDIT EVT_EDIT RPT_EDIT" },
 	{ "trash", "NEWS_REMOVE BUILDS_REMOVE KUDOS_DELETE KUDOS_DELETE_ALL QUIZ_DELETE HANDBOOK_DELETE ONT_DELETE MYCH_DELETE DISC_REMOVE TODO_REMOVE SEC_CLEAR_LABEL GPED_LOGO_REMOVE CW_REMOVE EVT_DELETE RPT_DELETE" },
@@ -296,6 +296,7 @@ Assets.ACTIONS = {
 	{ "share", "RARES_SHARE RARES_SHARE_TARGET BINGO_ASK_YES BL_SHARE" },
 	{ "copy", "EVT_DUPLICATE" },
 	{ "event_repeat", "RPT_NEW_REPEAT RPT_GO_ON" },   -- a repeat of the guild events (M32.10)
+	{ "link", "RH_MATCH" },   -- a Discord name matched to a member by hand (M32.11)
 	{ "bookmark", "RPT_NEW_TEMPLATE EVT_AS_TEMPLATE" },   -- a template of the guild events (M32.10)
 	{ "lock_open", "EVT_REOPEN" },
 	{ "lock", "BL_ONLY_ME EVT_CLOSE_SIGNUPS" },

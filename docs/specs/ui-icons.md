@@ -84,7 +84,7 @@ that it is in the atlas without use.
 | `bug_report` | Report a problem (Feedback) | — |
 | `language` | Interface language: the globe button of the title bar next to Report a problem (M23.6b) | — |
 | `build` | Builds destination and build kits | `nav.build`, `notice.buildkit`, `page.build` |
-| `calendar_add_on` | Create an event | `action.EVENTS_CREATE` |
+| `calendar_add_on` | Create an event; make the event from a Raid-Helper paste (M32.11) | `action.EVENTS_CREATE`, `action.RHE_MAKE` |
 | `calendar_month` | Calendar, events, dates; the Events destination of the rail (id `groups`, owner, 2026-12-19); the page *Schedule* (M32.4); the notices of the guild events (M32.7a) | `action.LINEUP_WRITE`, `action.RH_PUSH`, `activity.events`, `home.events`, `nav.groups`, `notice.events`, `page.events`, `page.schedule`, `profile.activity` |
 | `campaign` | Announcements, asking the whole guild, publishing; in *Find a guild* a guild that came from the realm catalogue, with the word *Catalogue* (M24.5); the button of the Info page that shows the news of the releases again (#753) (*Publish* a guild event, M32.5) | `action.EVTF_PUBLISH`, `action.RECRUIT_BUTTON`, `action.RN_SHOW`, `action.SHOP_ASK_GUILD`, `find.catalog`, `notice.news`, `page.news`, `profile.publish` |
 | `cancel` | Cancel a request (of the bank); withdraw an application, and the *Withdrawn* state (M22.2); take a key back (M30.4); take a note back from the guild's blacklist (M33.2) (cancel a guild event, with a reason, M32.5) (end a repeat of the guild events: its evenings with sign-ups are cancelled, M32.10) | `action.APP_WITHDRAW`, `action.BANKREQ_CANCEL`, `action.EVT_CANCEL_EVENT`, `action.GBL_TAKE_BACK`, `action.KEY_TAKE_BACK`, `action.RPT_END` |
@@ -127,7 +127,7 @@ that it is in the atlas without use.
 | `filter_alt` | Filters; recruitment open only to some classes or roles (yellow badge, #395) | `questchip.hideGray`, `recruit.selected` |
 | `flag` | Goals, milestones; the "other" group type | `action.GOAL_CREATE`, `groupkind.other`, `notice.goals`, `page.goals` |
 | `format_size` | Interface size | — |
-| `forum` | Social, contacts, messages; the ready-made reply to the candidate (M22.3) | `action.APPDESK_REPLY`, `activity.social`, `card.social`, `notice.words`, `profile.contact`, `repmode.social` |
+| `forum` | Social, contacts, messages; the ready-made reply to the candidate (M22.3); *From Discord*, said on Discord and not answered in Accord yet (M32.11) | `action.APPDESK_REPLY`, `activity.social`, `card.social`, `event.discord`, `notice.words`, `profile.contact`, `repmode.social` |
 | `gavel` | Auctions | `action.AUC_DO_SELL`, `action.AUC_START_BUTTON`, `notice.auctions` |
 | `grid_view` | Bingo | `bankmode.tabs`, `community.bingo`, `notice.bingo`, `page.bingo` |
 | `group` | A group, people; a member's run (M32.4) (who creates guild events, M32.5; the line-up of a guild event, M32.6) | `action.EVL_TITLE`, `action.EVT_RANKS`, `action.HANDBOOK_WRITERS`, `action.NEWS_WRITERS`, `card.account`, `event.run`, `page.groups:mine`, `quests.group` |
@@ -148,7 +148,7 @@ that it is in the atlas without use.
 | `inventory_2` | Archive, also the closed or done ones; search in the items; archive a closed application (M22.3) | `action.APPDESK_ARCHIVE`, `action.APPDESK_UNARCHIVE`, `action.BANKREQ_SHOW_CLOSED`, `action.ORD_SHOW_CLOSED`, `action.TODO_SHOW_DONE`, `page.search` |
 | `key` | The keys of the new sync engine: the page *Key* of Settings (M30.4) and the Guild Master's page *Officers' keys* | `page.settings:key`, `page.settings:officerkeys` |
 | `kid_star` | Likes badge | — |
-| `link` | Link; the officers' list of account links to check (#520) | `page.officers:accounts` |
+| `link` | Link; the officers' list of account links to check (#520); match a Discord name to a member by hand (M32.11) | `action.RH_MATCH`, `page.officers:accounts` |
 | `list` | List, roster, discovered guilds | `page.discovered`, `page.roster`, `partners.guildmates` |
 | `list_alt` | Recipe catalogue | `page.professions` |
 | `local_cafe` | Relaxed group | `groupstyle.r` |

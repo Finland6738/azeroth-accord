@@ -239,6 +239,20 @@ function LM.Model(key)
 		end
 	end
 	free(st.places, "places") free(st.reserve, "reserve") free(st.tentative, "tentative") free(st.apart, "apart")
+	-- M32.11: said on Discord and not answered here: not a place and not an answer, but the organiser may place them (SPEC-30 §10.2)
+	local told = {}
+	for _, one in ipairs(m.discord or {}) do
+		told[ns.RaidHelper.AccountKey(one.char)] = true
+		if not placed[one.char] and not placed[ns.RaidHelper.AccountKey(one.char)] then
+			local p = plain(one.char)
+			local a = V().Answer({ rec = { a = one.answer } })
+			p.role, p.free, p.discord, p.icon, p.token = one.role, true, one, a.icon, a.token
+			p.text = L["EVT_DISCORD"]
+			p.sure = (one.answer == "c" or one.answer == "l") or nil
+			p.tip[2] = { text = L["EVT_DISCORD_NOW"]:format(a.text), token = "text-2" }
+			out.free[#out.free + 1] = p
+		end
+	end
 
 	for i, letter in ipairs(LETTERS) do
 		local most = m.e.r and m.e.r[letter]
@@ -271,7 +285,7 @@ function LM.Model(key)
 	end
 	for _, one in ipairs(side.silent or {}) do
 		local account = ns.RaidHelper.AccountKey(one.guid)
-		if not placed[account] and not gone[account] then
+		if not placed[account] and not gone[account] and not told[account] then
 			local p = plain(one.guid)
 			p.role, p.free, p.tip[2] = roleOf(one.guid, p.classFile, side.second), true, { text = L["EVENTS_ANSWER_NONE"], token = "text-2" }
 			out.silent[#out.silent + 1] = p
@@ -323,7 +337,8 @@ local function placeOf(m, char)
 	local rec = GE():SignUp(m.key, char)
 	local coming = rec ~= nil and rec.a ~= "n" and rec.a ~= "w"
 	local side = LM.side[m.key] or {}
-	return { char = char, role = rec and rec.r or roleOf(char, select(2, V().Who(char)), side.second), hand = not coming }
+	local said = ns.EventsRaidHelper and ns.EventsRaidHelper.Told(m.key)[char]   -- M32.11: the role it was written down with on Discord
+	return { char = char, role = rec and rec.r or said and said.role or roleOf(char, select(2, V().Who(char)), side.second), hand = not coming }
 end
 
 -- Puts a character in a group. On somebody (`before`): in the reserve before them; in a group they change places, or, when the one who comes had no

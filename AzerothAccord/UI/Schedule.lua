@@ -38,7 +38,7 @@ View.DOTS = "..."
 
 -- What a player said, the kinds of event, and what does not count: the icons (docs/specs/ui-icons.md) and the colours. Every one has its word.
 View.ICONS = { coming = "event_available", late = "schedule", tentative = "help", reserve = "hourglass_top", absent = "event_busy",
-	official = "shield_person", run = "group" }
+	official = "shield_person", run = "group", discord = "forum" }
 View.ANSWERS = {   -- in the order of the form
 	{ id = "c", icon = "coming", word = "EVT_COMING", token = "ok" },
 	{ id = "l", icon = "late", word = "EVT_LATE", token = "warn" },
@@ -459,6 +459,9 @@ function View.Build(f)
 	Widgets.Tooltip.Attach(f.only, function() return { L["EVT_MINE"], { text = L["EVT_MINE_TIP"], token = "text-2" } } end, "BOTTOM")
 	f.create = Widgets.Button(main, { icon = ns.Assets.ActionIcon("EVENTS_CREATE"), text = L["EVENTS_CREATE"], style = "filled", dense = true,
 		onClick = function() ns.ScheduleForm:Open({ mode = "new" }) end })
+	f.paste = Widgets.IconButton(main, { icon = ns.Assets.ActionIcon("RH_IMPORT_BUTTON"), dense = true,   -- M32.11: the paste of a Raid-Helper export
+		tooltip = function() return { L["RH_IMPORT_BUTTON"], { text = L["RHE_PASTE_TIP"], token = "text-2" } } end,
+		onClick = function() ns.RaidHelperBox:Open() end })
 	f.ranks = Widgets.IconButton(main, { icon = ns.Assets.ActionIcon("EVT_RANKS"), dense = true,
 		tooltip = function() return { L["EVT_RANKS"], { text = L["EVT_RANKS_TIP"], token = "text-2" } } end,
 		onClick = function() ns.ScheduleDialogs:Ranks() end })
@@ -547,7 +550,9 @@ function View:Draw()
 	local FM = ns.ScheduleFormModel
 	f.ranks:SetShown(FM.CanChooseRanks())
 	f.create:SetShown(FM.CanCreate())
+	f.paste:SetShown(ns.EventsRaidHelper ~= nil and ns.EventsRaidHelper.Can())
 	if f.ranks:IsShown() then items[#items + 1] = f.ranks end
+	if f.paste:IsShown() then items[#items + 1] = f.paste end
 	if f.create:IsShown() then items[#items + 1] = f.create end
 	local tools = Widgets.Flow(f.main, items, width - 2 * View.PAD, 32, 8, View.PAD, View.PAD)
 	f.table:ClearAllPoints()

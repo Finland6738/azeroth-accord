@@ -167,7 +167,7 @@ function FM.SetPlace(d, id)
 end
 
 function FM.SetKind(d, kind)
-	if d.kind == kind then return end
+	if d.kind == kind or d.discord then return end   -- what came from Raid-Helper is an official event only (SPEC-30 §10.2)
 	d.kind = kind
 	FM.FromInstance(d)
 end
@@ -201,6 +201,20 @@ function FM.New(kind)
 	local d = { mode = "new", kind = kind, title = "", category = "raid", where = "", day = dayOf(realm() + DAY), time = "20:30", length = 180, closing = 0,
 		places = nil, roles = {}, level = "", rank = nil, full = false, text = "", pages = {}, mine = {}, touched = false, tried = false }
 	FM.SetCategory(d, "raid")
+	return d
+end
+
+-- M32.11 (SPEC-30 §10.2): the draft of an official event from the paste of a Raid-Helper export: its title and its time, the places and the roles that the
+-- guild's target gives (as for any official raid), and what was said on Discord (`d.discord` = { text, n, left }), which goes into the line-up with the event.
+-- The officer says where, and may change anything; nothing is written before Publish. Returns the draft, or nil and a reason.
+function FM.FromRaidHelper(preview)
+	local ER = ns.EventsRaidHelper
+	if not (ER and ER.Can()) then return nil, "authority" end
+	local d = FM.New("o")
+	d.title, d.touched = ER.Title(preview.title), true
+	d.day, d.time = dayOf(preview.start), timeOf(preview.start)
+	local text, n, left = ER.Discord(preview)
+	if text then d.discord = { text = text, n = n, left = left } end
 	return d
 end
 
@@ -445,7 +459,14 @@ function FM.Submit(d)
 	else
 		rec, why = GE():Create(d.kind, f)
 	end
-	if rec then return { rec = rec, key = rec.id:sub(3) } end
+	if rec then
+		local out = { rec = rec, key = rec.id:sub(3) }
+		if d.discord and d.mode == "new" then   -- what was said on Discord goes with the event, in the line-up record of this officer
+			local line, wrong = ns.EventsRaidHelper.Attach(out.key, d.discord.text)
+			out.discord, out.discordWhy = line ~= nil, wrong
+		end
+		return out
+	end
 	local text, soon = FM.Text(why, d)
 	return { why = why, field = FM.FieldOf(why), text = text, soon = soon }
 end

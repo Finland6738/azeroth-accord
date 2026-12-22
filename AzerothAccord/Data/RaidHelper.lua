@@ -67,7 +67,7 @@ local function S() return ns.Store end
 local function Cal() return ns.Compat.Calendar end
 local function Text() return ns.RaidHelperText end
 
--- Off while the guild's own events take the place of the game calendar (SPEC-30 §12, M32.7); its paste makes an event of Accord with M32.11.
+-- Off while the guild's own events take the place of the game calendar (SPEC-30 §12, M32.7); its paste makes an event of Accord (Data/EventsRaidHelper.lua, M32.11), which reuses the reader and the matching below.
 function RH.Enabled()
 	return ns.Features ~= nil and ns.Features.On("season") and not (ns.GuildEvents ~= nil and ns.GuildEvents.Replaces())
 end
@@ -468,12 +468,10 @@ function RH:Import(event, opts)
 	return id, preview
 end
 
--- An officer matches a Discord name to a member (its character's name as in the roster); the match is remembered for
--- later events. With the export of event `id` still in memory the event is imported again; else it must be pasted again.
--- Returns true and "added" or "paste", or false and a reason ("off", "officer", "member", "name").
-function RH:SetMatch(id, name, memberName)
-	if not RH.Enabled() then return false, "off" end
-	if not RH.CanImport() then return false, "officer" end
+-- Remembers that a Discord name is a member (its character's name as in the roster), for this officer and for later events (SPEC-10 Q22: never
+-- sent). No switch is asked: the old page (SetMatch) and the paste that makes a guild event (Data/EventsRaidHelper.lua, M32.11) both use it.
+-- Returns true, or false and a reason ("name", "member", "off").
+function RH.Learn(name, memberName)
 	local n = RH.Normalize(name)
 	if not n then return false, "name" end
 	local member = type(memberName) == "string" and ns.Roster:ByName((memberName:gsub("^%s+", ""):gsub("%s+$", "")))
@@ -481,10 +479,21 @@ function RH:SetMatch(id, name, memberName)
 	local t = localData(true)
 	if not t then return false, "off" end
 	t.manual[n] = member.guid
+	return true
+end
+
+-- An officer matches a Discord name to a member (its character's name as in the roster); the match is remembered for
+-- later events. With the export of event `id` still in memory the event is imported again; else it must be pasted again.
+-- Returns true and "added" or "paste", or false and a reason ("off", "officer", "member", "name").
+function RH:SetMatch(id, name, memberName)
+	if not RH.Enabled() then return false, "off" end
+	if not RH.CanImport() then return false, "officer" end
+	local ok, why = RH.Learn(name, memberName)
+	if not ok then return false, why end
 	local held = id and self.session[id]
 	if held and self:Get(id) then
-		local done, why = self:Import(held.event, held.opts)
-		if not done then return false, why end
+		local done, again = self:Import(held.event, held.opts)
+		if not done then return false, again end
 		return true, "added"
 	end
 	changed(id or "")

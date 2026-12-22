@@ -9,8 +9,9 @@
 -- What the player has typed is the DRAFT (UI/ScheduleFormModel.lua): it stays when the guild's data change, when a save is refused and while the
 -- page is drawn again. Nothing is sent before Publish or Save, and the limits are the data module's: this page writes its reason next to the
 -- field. Tab goes through the boxes, Enter publishes (Widgets.FormKeys).
---   Form:Open{ mode = "new" | "edit" | "duplicate", kind?, key? } -> true | false, reason       Form:Leave() asks before it drops what was written
+--   Form:Open{ mode = "new" | "edit" | "duplicate", kind?, key?, draft? } -> true | false, reason       Form:Leave() asks before it drops what was written
 --   Form:Submit(), Form:Close(); .draft (the form is open while it is not nil); :Draw(page)
+-- M32.11: `draft` is one that FM.FromRaidHelper made from the paste of an export (title, time and what was said on Discord, SPEC-30 §10.2).
 -- M32.10: Form:Open{ mode = "template", id? | key? } and { mode = "repeat", id? } draw the same form on the page Templates and repeats
 -- (UI/Repeats.lua): a template has no day and may have no start; a repeat has its first day, how often, how many days ahead, its last day.
 local ADDON_NAME, ns = ...
@@ -80,7 +81,7 @@ function Form:Open(spec)
 		if #kinds == 0 then return false, "authority" end
 		local kind = kinds[1]
 		for _, k in ipairs(kinds) do if k == spec.kind then kind = k end end
-		draft, self.from = FM.New(kind), V.key
+		draft, self.from = spec.draft or FM.New(kind), V.key
 	end
 	self.draft, self.said = draft, nil
 	ns.Shell:OpenView("schedule")
@@ -129,6 +130,9 @@ function Form:Submit()
 		self.draft, self.from = nil, nil
 		V:Open(r.key)
 		ns.ScheduleCard.done = { text = L[mode == "edit" and "EVTF_SAVED" or "EVTF_PUBLISHED"], token = "ok" }
+		if r.discord ~= nil then   -- M32.11: the paste of Raid-Helper
+			ns.ScheduleCard.done = r.discord and { text = L["EVTD_PUBLISHED"]:format(d.discord.n), token = "ok" } or { text = L["EVTD_NOT_KEPT"], token = "warn" }
+		end
 		V:Draw()
 		return true, r.key
 	end
@@ -586,6 +590,7 @@ function Form:Draw(page)
 	local p, say, token = self.problem, nil, "text-3"
 	if p and not p.field then say, token = p.text, "warn"
 	elseif self.said then say, token = self.said.text, self.said.token
+	elseif d.discord then say = L["EVTD_HINT"]:format(d.discord.n)   -- M32.11
 	else say = L[FM.IsPlan(d) and (d.mode == "template" and "RPTF_HINT_TEMPLATE" or "RPTF_HINT_REPEAT") or d.mode == "edit" and "EVTF_HINT_EDIT" or "EVTF_HINT_NEW"] end
 	Widgets.Say(f.say, say, token)
 	f.soon:SetShown(self.soonShown == true)

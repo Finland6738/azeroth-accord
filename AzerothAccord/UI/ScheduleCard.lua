@@ -100,7 +100,11 @@ function Card.Model(key, places)
 	local st = GE():Standing(key, places)
 	local can, as = GE().CanEdit(key)
 	local m = { key = key, x = GE().Key(e.id), e = e, st = st, loading = st == nil, state = V.State(e, st), mine = V.Mine(st), chars = V.OwnChars(),
-		canEdit = can == true, asOfficer = as == true }
+		canEdit = can == true, asOfficer = as == true, discord = {}, told = {} }
+	-- M32.11: who was answered for on Discord (the paste of Raid-Helper) and has not answered here
+	if st and ns.EventsRaidHelper then
+		m.discord, m.told = ns.EventsRaidHelper.Unanswered(key, st), ns.EventsRaidHelper.Told(key)
+	end
 	m.ends = m.state ~= "over" and m.state ~= "cancelled"
 	return m
 end
@@ -136,7 +140,7 @@ local function person(m, row, list)
 	if row.left then
 		mark(L["EVT_W_LEFT"], "warn")
 		p.icon = "warning"
-	elseif row.hand then mark(L["EVT_W_HAND"]) end
+	elseif row.hand then mark(L[m.told and m.told[row.char] and not rec and "EVT_DISCORD" or "EVT_W_HAND"]) end
 	if row.moved and m.canEdit and m.ends and rec.a ~= "n" and rec.a ~= "w" then   -- EVT-18: the organiser sees who has not said that the new time is good
 		tip(L["EVT_W_MOVED"])
 		p.icon = p.icon or "warning"
@@ -144,6 +148,21 @@ local function person(m, row, list)
 	return p
 end
 Card.Person = person
+
+-- The people said for on Discord, as the lists show them: { char, name, classFile, icon, text, token, tip }, in the order of the export.
+function Card.DiscordPeople(m)
+	local out = {}
+	for i, one in ipairs(m.discord) do
+		local name, classFile = V.Who(one.char)
+		local answer = V.Answer({ rec = { a = one.answer } })
+		local p = { char = one.char, name = name, classFile = classFile, icon = answer.icon, token = answer.token, text = answer.text, discord = one, role = one.role,
+			tip = { escape(name) } }
+		p.tip[2] = { text = roleName(one.role), token = "text-2" }
+		p.tip[3] = { text = L["EVT_DISCORD_TIP"], token = "text-3" }
+		out[i] = p
+	end
+	return out
+end
 
 -- The lists of the card: { roles = { { role, title, n, max, people } x 4 }, more = { { id, title, icon, token, people } } }, in `more` only those with somebody.
 function Card.People(m)
@@ -171,6 +190,9 @@ function Card.People(m)
 	add("late", "EVT_LATE", V.ICONS.late, "warn", late)
 	add("tentative", "EVT_TENTATIVE", V.ICONS.tentative, "warn", st.tentative)
 	add("reserve", "EVT_RESERVE", V.ICONS.reserve, "text-2", st.reserve)
+	if #m.discord > 0 and m.state ~= "cancelled" then   -- M32.11: said on Discord, until the player answers here; no place of their own
+		out.more[#out.more + 1] = { id = "discord", title = L["EVT_DISCORD"], icon = V.ICONS.discord, token = "text-2", people = Card.DiscordPeople(m) }
+	end
 	add("absent", "EVT_S_ABSENT", V.ICONS.absent, "text-3", st.absent)
 	if m.state == "cancelled" then add("apart", "EVT_S_HAD", V.ICONS.coming, "text-3", st.apart)
 	else add("apart", "EVT_OUT", "warning", "warn", st.apart) end
@@ -230,6 +252,15 @@ function Card.Status(m)
 	if m.loading then return { text = L["EVT_LOADING"], icon = V.ICONS.reserve, token = "text-2" } end
 	if m.state == "cancelled" then return { text = L["EVT_IS_CANCELLED"], icon = "info", token = "warn" } end
 	local row = m.mine
+	if not row and m.ends and #m.discord > 0 then   -- M32.11: said on Discord, not here yet
+		local me = ns.Compat.Player.GUID()
+		for _, one in ipairs(m.discord) do
+			if me and ns.Store:SameAccount(me, one.char) then
+				local a = V.Answer({ rec = { a = one.answer } })
+				return { text = L["EVT_DISCORD_YOU"]:format(a.text), icon = V.ICONS.discord, token = "accent-text" }
+			end
+		end
+	end
 	if not row then return { text = L[m.ends and "EVENTS_ANSWER_NONE" or "EVT_IS_OVER"], icon = "info", token = m.ends and "accent-text" or "text-2" } end
 	local a = V.Answer(row)
 	if row.place and not row.left then a.text = row.group and L["EVT_GROUP"]:format(row.group) or L["EVT_PLACE"]

@@ -188,3 +188,22 @@ Same switch as in part 1, on a guild that is on the new engine. **One account is
 | 11 | The guildmate signs up for an evening; the officer: *End the repeat*, *Confirm* | *The repeat ends today.*; the guildmate reads that evening as cancelled; the evenings nobody answered are gone |
 | 12 | A repeat whose last day is within two weeks | a row in the Action Center *The repeat ... ends soon*; *Go on* on its row: a new repeat from the next evening, and the row goes |
 | 13 | The guild window (narrow), the themes, your language | nothing cut; the icons of each row have their tooltip |
+
+## 8. The paste of Raid-Helper (M32.11)
+
+Same switch as in part 1, on a guild that is on the new engine, as an officer. **Nobody has tried a real export yet** ([SPEC-10 R16](../specs/SPEC-10-risks-open-questions.md)): Raid-Helper's own field names are not in its public text. A guildmate's computer is needed for points 6 and 7.
+
+| | Do | Look at |
+|---|---|---|
+| 1 | Open an event of the guild's Raid-Helper in a browser (`raid-helper.xyz/api/v4/events/<id>`), copy all; *Schedule* | the icon *Import from Raid-Helper* at the end of the filters' row, for officers only |
+| 2 | The icon, paste with Ctrl+V, *Check* | the title, the date and time (the realm's clock), *Members matched: n*, the names not matched; *Make the event* enabled |
+| 3 | A text that is not an export (any other text); an export cut in the middle | the red line says that it is not a Raid-Helper export; nothing else changes |
+| 4 | A name not matched: choose it, write a character, the link icon | *<name> matched and remembered.*, the count goes up; after a `/reload` and a new paste it is matched at once |
+| 5 | *Make the event* | the form of a new official event with the export's title and time and the line *n sign-ups from Discord go with the event*; say where, *Publish* | 
+| 6 | The card of the new event, on the guildmate's computer | *From Discord (n)* with every answer (coming, late, tentative, reserve, not coming); the guildmate's own line says *From Discord: ... Answer here to confirm.* |
+| 7 | The guildmate answers *Coming* | they leave *From Discord* and are among the sign-ups; the others stay |
+| 8 | The officer: *Line-up* | the Discord people are *Not placed* with their roles; *Fill by role* places who said coming or late; a placed one says *From Discord* |
+| 9 | The game's calendar (`C` key) | nothing was written there; no invitation was sent |
+| 10 | The role of someone in the export: a tank class with no role, a name with `#0000`, two sign-ups of one account | the role of the class, the name matched, the account counted once |
+| 11 | An export with more than 60 matched members | the preview says how many were left out; the first (who come) are kept |
+

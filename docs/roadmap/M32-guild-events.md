@@ -151,8 +151,9 @@ Split on 2026-12-21 in two parts, because the guild still runs the old engine an
 ### M32.11 — The paste of Raid-Helper
 - Branch: `step/m32-11-raid-helper`. Size: small. Suggested: Sonnet, high. If the guild has left Discord by then, ask the owner whether the import goes instead (Q294).
 - Scope: the paste makes an event; matched sign-ups *From Discord*; the writes into the calendar go.
-- Done when: [ ] the tests of the reader and of the matching are green on the new events.
-- From the game: one real export, which nobody has tried yet (SPEC-10 R16).
+- Done when: [x] the tests of the reader and of the matching are green on the new events (`Tests/test_events_raidhelper.lua`).
+- Built (2026-12-22), switch off: `Data/EventsRaidHelper.lua` (the paste read with the old reader and matching, the text of what was said on Discord, who has not answered here), the button of the page *Schedule* and the box of the paste (`UI/RaidHelperBox.lua`, which makes an official event when the guild events are on, and matches a name by hand), `FM.FromRaidHelper` (the form is filled with the title and the time), *From Discord* on the card and in the line-up. No line of `Engine/`, no new shape of record (`h` of `L:` since M32.2); no write into the game calendar, nothing in `raidev`. 11 texts in nine languages; no new icon. How the open points were read: SPEC-30 §10.2, *As built*.
+- From the game: one real export, which nobody has tried yet (SPEC-10 R16): part 8 of [the checklist](../checklists/M32-guild-events.md).
 
 ### M32.12 — Month, invitations, release
 - Branch: `step/m32-12-release`. Size: medium. Suggested: Sonnet, high.
