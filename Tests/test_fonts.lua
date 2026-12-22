@@ -83,7 +83,7 @@ local function missing(set, first, last)
 end
 
 local FILES = { ruRU = "NotoSans-Regular.ttf", koKR = "NotoSansKR-Regular.ttf", zhCN = "NotoSansSC-Regular.ttf",
-	zhTW = "NotoSansTC-Regular.ttf" }   -- zhTW: M34.2
+	zhTW = "NotoSansTC-Regular.ttf", jaJP = "NotoSansJP-Regular.ttf" }   -- zhTW: M34.2, jaJP: M34.7
 -- the file each script uses besides the three above (M34.1, SPEC-27 §5.4): Noto Sans draws all four of these
 local FILE_OF_SCRIPT = { cyrillic = "NotoSans-Regular.ttf", greek = "NotoSans-Regular.ttf", vietnamese = "NotoSans-Regular.ttf",
 	latinext = "NotoSans-Regular.ttf" }
@@ -96,7 +96,7 @@ describe("the fonts of the non-Latin scripts (ADR 0045)", function()
 				local key = A.scriptFonts[lang.script]
 				truthy(key, lang.code .. ": a font plan for " .. lang.script)
 				local face = A.fonts[key]
-				-- Japanese and Traditional Chinese name their file before M34.2 bundles it (the game's font until then)
+				-- every one of the non-Latin scripts has its file now (zhTW since M34.2, jaJP since M34.7)
 				if face then truthy(face.path:find(FILES[lang.code] or FILE_OF_SCRIPT[lang.script] or "?", 1, true), lang.code) end
 			end
 		end
@@ -154,6 +154,32 @@ describe("the fonts of the non-Latin scripts (ADR 0045)", function()
 		end
 		eq(missing(set, 0x410, 0x44F), 0, "Cyrillic")
 		for _, c in ipairs(codePoints(AzerothAccord.Locales.SAMPLES.hant)) do
+			truthy(set[c], "the probe sample of the script (LANG-42f)")
+		end
+	end)
+
+	it("give Japanese every kana, the kanji of JIS X 0208 levels 1 and 2, three jōyō kanji outside it, the CJK marks and Latin (M34.7)", function()
+		local set = cmap(FILES.jaJP)
+		eq(missing(set, 0x3041, 0x3096), 0, "hiragana")
+		eq(missing(set, 0x30A1, 0x30FA), 0, "katakana")
+		truthy(set[0x30FC] and set[0x30FB] and set[0x309D] and set[0x30FD], "the long vowel mark, the middle dot and the iteration marks")
+		local han = 0
+		for c = 0x4E00, 0x9FFF do
+			if set[c] then han = han + 1 end
+		end
+		eq(han, 6358, "the 6,355 kanji of JIS X 0208 levels 1 and 2 as Unicode maps them and the jōyō kanji of tools/make_script_fonts.py JA_EXTRA")
+		for _, c in ipairs(codePoints("日本語亜唖娃阿哀愛挨姶逢葵茜穐悪握渥旭葦芦鯵梓圧斡扱宛姐虻飴絢綾鮎或粟袷安庵按暗案闇鞍杏以伊位依偉囲夷委威尉惟意慰易椅為畏異移維緯胃萎衣謂違遺医井亥域育郁磯一壱溢逸稲茨芋鰯允印咽員因姻引飲淫胤蔭頰剝龍劍")) do
+			truthy(set[c], ("U+%04X"):format(c))
+		end
+		for _, c in ipairs(codePoints("、。，．・：；？！゛゜´｀¨＾￣＿ヽヾゝゞ〃仝々〆〇ー―‐／＼～∥｜…‥‘’“”（）〔〕［］｛｝〈〉《》「」『』【】＋－±×÷＝≠＜＞≦≧∞∴♂♀°′″℃￥＄￠￡％＃＆＊＠§☆★○●◎◇◆□■△▲▽▼※〒→←↑↓〓")) do
+			truthy(set[c], ("the symbols of JIS X 0208 U+%04X"):format(c))
+		end
+		eq(missing(set, 0xFF10, 0xFF19), 0, "full-width digits")
+		eq(missing(set, 0xFF21, 0xFF3A), 0, "full-width Latin capitals")
+		eq(missing(set, 0xFF41, 0xFF5A), 0, "full-width Latin small letters")
+		eq(missing(set, 0x410, 0x44F), 0, "Cyrillic")
+		eq(missing(set, 32, 126), 0, "ASCII")
+		for _, c in ipairs(codePoints(AzerothAccord.Locales.SAMPLES.japanese)) do
 			truthy(set[c], "the probe sample of the script (LANG-42f)")
 		end
 	end)
@@ -241,20 +267,16 @@ describe("the fonts of the new scripts (M34.1)", function()
 		end
 	end)
 
-	it("the Japanese file is not bundled yet, the Traditional Chinese one is (M34.2): the bundled Han file lacks their letters", function()
+	it("the Japanese (M34.7) and Traditional Chinese (M34.2) files are bundled: the Simplified Han file lacks their letters", function()
 		local A = AzerothAccord
-		-- M34.2 added NotoSansTC; M34.7 adds NotoSansJP, and this test then checks it too (kana, jōyō kanji)
 		local jp, tc = A.Assets.fonts.notoJapanese, A.Assets.fonts.notoHant
+		truthy(jp and tc, "both keys have a file")
 		local han = cmap("NotoSansSC-Regular.ttf")
-		if not jp then truthy(absent(han, "説駅辻検査設権広戦") ~= "", "Simplified Chinese lacks Japanese forms") end
+		truthy(absent(han, "説駅辻検査設権広戦") ~= "", "Simplified Chinese lacks Japanese forms")
 		truthy(absent(han, "說設權別廣戰檢選單") ~= "", "Simplified Chinese lacks Traditional forms")
-		if jp then
-			local set = cmap((jp.path:gsub("^.*\\", "")))
-			eq(absent(set, "あいうえおかきくけこアイウエオカキクケコー、。「」説駅弁辻検査設定権限個人"), "", "Japanese")
-		end
-		if tc then
-			local set = cmap((tc.path:gsub("^.*\\", "")))
-			eq(absent(set, "說設權限個別廣戰檢查選單"), "", "Traditional Chinese")
-		end
+		local set = cmap((jp.path:gsub("^.*\\", "")))
+		eq(absent(set, "あいうえおかきくけこアイウエオカキクケコー、。「」説駅弁辻検査設定権限個人"), "", "Japanese")
+		set = cmap((tc.path:gsub("^.*\\", "")))
+		eq(absent(set, "說設權限個別廣戰檢查選單"), "", "Traditional Chinese")
 	end)
 end)

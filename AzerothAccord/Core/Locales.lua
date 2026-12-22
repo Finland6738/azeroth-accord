@@ -76,7 +76,7 @@ Locales.CLIENT_FALLBACK = { zhTW = "zhCN" }
 
 -- Two letters of each non-Latin script, and as many characters of the private use area that no font has (LANG-43).
 -- latinext: Latin Extended-A and the Romanian comma letters; vietnamese: stacked diacritics; hant: traditional-only
--- characters; japanese: two kanji (the kana are checked when M34.2 chooses the file, SPEC-27 §5.4).
+-- characters; japanese: two kanji (the kana are checked in Tests/test_fonts.lua against the file M34.7 bundles, SPEC-27 §5.4).
 Locales.SAMPLES = { cyrillic = "Жж", hangul = "한글", han = "中文", greek = "Ωλ", vietnamese = "ệở", latinext = "Łő",
 	hant = "體繁", japanese = "日本" }
 Locales.BOXES = "\238\128\128\238\128\129"   -- U+E000 U+E001
