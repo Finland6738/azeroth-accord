@@ -19,7 +19,7 @@ local function tablesPresent()
 end
 -- The tables whose width check fails the test instead of only reporting (LANG-61): a language joins when it is translated
 -- and its views are clean (M23.3-M23.6).
-local WIDTH_STRICT = { frFR = true, deDE = true, esES = true, ptBR = true, ruRU = true, koKR = true, zhCN = true, zhTW = true }
+local WIDTH_STRICT = { frFR = true, deDE = true, esES = true, ptBR = true, ruRU = true, koKR = true, zhCN = true, zhTW = true, ukUA = true }
 
 local function readSource(name)
 	local text = Mock.ReadSource("AzerothAccord/Locale/" .. name)
@@ -235,7 +235,7 @@ describe("the language setting on an English client", function()
 		eq(GetLocale(), "enUS")
 		local ids = {}
 		for i, c in ipairs(A.SettingsModel.LanguageChoices()) do ids[i] = c.id end
-		deepEq(ids, { "auto", "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN", "zhTW" })
+		deepEq(ids, { "auto", "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN", "zhTW", "ukUA" })
 		A.Locales.meta.koKR.complete = false   -- an incomplete table is not offered
 		local ok, why = A.SettingsModel.SetLanguage("koKR")
 		falsy(ok)
@@ -1670,11 +1670,20 @@ describe("each language added by M34 that has a table (M34.1: the same check for
 				eq(A.Locales.Script(code), A.Locales.byCode[code].script)
 				A.Shell:OpenView("settings")
 				eq(#Mock.errors, 0, code .. ": the Settings page")
+				local wide, seen = {}, {}
 				for _, view in ipairs(VIEWS) do
 					truthy(A.Shell:OpenView(view), code .. ": " .. view)
 					Mock.Advance(2)
+					for _, line in ipairs(overflows(view, false)) do
+						if not seen[line] then seen[line] = true; wide[#wide + 1] = line end
+					end
 				end
 				eq(#Mock.errors, 0, code .. ": every view")
+				if #wide > 0 then
+					log(("width report %s: %d texts wider than their box"):format(code, #wide))
+					for i = 1, math.min(#wide, 40) do log("  " .. wide[i]) end
+				end
+				if WIDTH_STRICT[code] then deepEq(wide, {}, code .. ": no text wider than its box (LANG-61)") end
 			end
 		end
 	end)
