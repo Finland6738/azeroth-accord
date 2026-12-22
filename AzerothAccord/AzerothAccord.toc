@@ -2,6 +2,7 @@
 ## Title: Azeroth Accord
 ## Notes: Guild life on WoW Forever: an Accord tab in the guild window. Client-only, data shared only inside the guild.
 ## Notes-itIT: La vita di gilda su WoW Forever: una scheda Accord nella finestra della gilda. Solo client, dati condivisi solo nella gilda.
+## Notes-zhTW: WoW Forever 上的公會生活：公會視窗中的 Accord 分頁。只在客戶端執行，資料只在公會內分享。
 ## Author: Finland6738
 ## Version: @project-version@
 ## SavedVariables: AzerothAccordDB, AzerothAccordPersonalDB, AzerothAccordDiagDB, AzerothAccordSyncDB, AzerothAccordVaultDB
@@ -30,6 +31,7 @@ Locale\ptBR.lua
 Locale\ruRU.lua
 Locale\koKR.lua
 Locale\zhCN.lua
+Locale\zhTW.lua
 Core\Init.lua
 Core\Perf.lua
 Core\Features.lua

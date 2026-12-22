@@ -430,4 +430,31 @@ zhCN = {
 	SOURCE_FDCP = true, SPEC_SHOCKADIN = true, SPEC_SMITER = true, TALENT_RANK_SHORT = true, THEME_ACCORD = true,
 	THEME_AURORA = true, THEME_NEBULA = true, TL_LINE = true, WINDOW_TITLE = true,
 },
+zhTW = {
+	COLL_CHIP = true,   -- #526: "%s (%d)" (a name and a count)
+	EVTF_DAY_FORMAT = true, EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
+	DATE_FORMAT = true,   -- #489: year-month-day, the order of the language too
+	FLOAT_LINE = true, FLOAT_TIP_TITLE_GUILDLESS = true,   -- the floating icon (#529): "%s · %s" and the name Guild Finder
+	GPAGE_KIND_PVE = true, GPAGE_KIND_PVP = true, GPROF_LANG_SHORT_BG = true, GPROF_LANG_SHORT_CS = true, GPROF_LANG_SHORT_DA = true, GPROF_LANG_SHORT_EL = true, GPROF_LANG_SHORT_FI = true, GPROF_LANG_SHORT_FIL = true, GPROF_LANG_SHORT_HR = true, GPROF_LANG_SHORT_ID = true, GPROF_LANG_SHORT_JA = true, GPROF_LANG_SHORT_MS = true, GPROF_LANG_SHORT_NL = true, GPROF_LANG_SHORT_NO = true, GPROF_LANG_SHORT_RO = true, GPROF_LANG_SHORT_SK = true, GPROF_LANG_SHORT_SL = true, GPROF_LANG_SHORT_SR = true, GPROF_LANG_SHORT_SV = true, GPROF_LANG_SHORT_TR = true, GPROF_LANG_SHORT_UK = true, GPROF_LANG_SHORT_VI = true,   -- #395 #397 #400 #406: language codes, names, PvE/PvP, roles the same as English
+	-- M23.6: names (Accord, the themes, FDCP, Discord, PvP, DKP, CSV), codes (MS1, OS, EN) and strings of placeholders,
+	-- numbers and punctuation only, the same in Chinese
+	ABS_DATE_HINT = true, ADDON_TITLE = true, AUC_BAR_INFO = true, AUC_HOURS_HINT = true, BANK_TAB_COUNT = true,
+	BINGO_COUNT = true, BK_OV_BUILD = true, BK_OV_MORE = true, BRD_BAR_INFO = true, BUILDS_CTX_PVP = true,
+	CONTACT_BT_SHORT = true, CONTACT_DISCORD_SHORT = true, EVENTS_WHEN_HINT = true,
+	EXPORT_CSV = true, EXPORT_DISCORD = true, FDCP_PRESET_PATTO = true, FDCP_STATUS = true,
+	GATH_AT_MOST = true, GATH_BAND_PART = true, GATH_MORE = true, GATH_PERCENT = true, GATH_RISE = true,
+	GOAL_BAR_INFO = true, GOAL_PROGRESS = true, GOAL_WHO_ONE = true, GOLDT_DATE = true, GPED_COUNT = true,
+	GPROF_LANG_SHORT_DE = true, GPROF_LANG_SHORT_EN = true, GPROF_LANG_SHORT_ES = true, GPROF_LANG_SHORT_FR = true,
+	GPROF_LANG_SHORT_IT = true, GPROF_LANG_SHORT_PL = true, GPROF_LANG_SHORT_PT = true, GPROF_LANG_SHORT_RU = true,
+	GRPF_COUNT = true, GRPF_SLOT = true, GRP_KIND_PVP = true, INTEG_ADDON = true, ISRCH_MORE_SHORT = true,
+	LOOT_SYSTEM_DKP = true, LOOT_URL_HINT = true, LVL_ALT = true,
+	LVL_CHOICE_OWN = true, LVL_CRAFTS = true, LVL_LEVEL = true, LVL_LEVEL_PLAIN = true, LVL_MENU_LEVEL = true,
+	LVL_RANGE = true, MEN_TOPIC_PVP = true, MYCH_BAGS = true, MYCH_REST_ABOUT = true, MYCH_REST_PCT = true,
+	ORD_BY_HINT = true, ORD_ITEM = true, POLL_TOTAL = true, QUIZ_RANK = true, RAID_MS1 = true, RAID_MS2 = true,
+	RAID_OS = true, RALLY_KIND_PVP = true, RECRUIT_DISCORD = true, REP_COL_DISCORD = true,
+	RV_TITLE = true, SEASON_MS1 = true, SEASON_MS2 = true, SEASON_OS = true, SEC_FACT_HEAD = true,
+	SET_LOOK_SCALE_VALUE = true, SHOP_GUILD_ITEM = true, SHOP_PART = true, SHOP_TIMES = true, SOURCE_ACCORD = true,
+	SOURCE_FDCP = true, SPEC_SHOCKADIN = true, SPEC_SMITER = true, TALENT_RANK_SHORT = true, THEME_ACCORD = true,
+	THEME_AURORA = true, THEME_NEBULA = true, TL_LINE = true, WINDOW_TITLE = true,
+},
 }

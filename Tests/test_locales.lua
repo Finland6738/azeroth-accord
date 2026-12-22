@@ -19,7 +19,7 @@ local function tablesPresent()
 end
 -- The tables whose width check fails the test instead of only reporting (LANG-61): a language joins when it is translated
 -- and its views are clean (M23.3-M23.6).
-local WIDTH_STRICT = { frFR = true, deDE = true, esES = true, ptBR = true, ruRU = true, koKR = true, zhCN = true }
+local WIDTH_STRICT = { frFR = true, deDE = true, esES = true, ptBR = true, ruRU = true, koKR = true, zhCN = true, zhTW = true }
 
 local function readSource(name)
 	local text = Mock.ReadSource("AzerothAccord/Locale/" .. name)
@@ -213,11 +213,13 @@ describe("the client locales (SPEC-27 §2, §4.2)", function()
 		eq(Lc.Pick("itIT", "enUS"), "itIT")
 		eq(Lc.Pick("enUS", "itIT"), "enUS")
 		eq(Lc.Pick("xxYY", "itIT"), "itIT", "an unknown choice is Automatic")
-		eq(Lc.Pick("auto", "zhTW"), "zhCN", "until zhTW is translated (M34), Simplified Chinese serves a zhTW client (LANG-11)")
+		eq(Lc.Pick("auto", "zhTW"), "zhTW", "zhTW has a table of its own since M34.2 (LANG-11)")
 		eq(Lc.Pick("auto", "koKR"), "koKR")
+		Lc.scripts.hant = false
+		eq(Lc.Pick("auto", "zhTW"), "zhCN", "a Traditional script the client cannot draw is served Simplified")
 		Lc.scripts.han = false
 		eq(Lc.Pick("auto", "zhTW"), "enUS", "a script the client cannot draw is English")
-		Lc.scripts.han = true
+		Lc.scripts.han, Lc.scripts.hant = true, true
 	end)
 end)
 
@@ -233,7 +235,7 @@ describe("the language setting on an English client", function()
 		eq(GetLocale(), "enUS")
 		local ids = {}
 		for i, c in ipairs(A.SettingsModel.LanguageChoices()) do ids[i] = c.id end
-		deepEq(ids, { "auto", "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" })
+		deepEq(ids, { "auto", "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN", "zhTW" })
 		A.Locales.meta.koKR.complete = false   -- an incomplete table is not offered
 		local ok, why = A.SettingsModel.SetLanguage("koKR")
 		falsy(ok)
@@ -343,7 +345,7 @@ describe("a client that cannot draw Cyrillic, Hangul or Han", function()
 	before_boot(function(M)
 		M.missingScripts.cyrillic, M.missingScripts.hangul, M.missingScripts.han = true, true, true
 		-- and the addon's Noto files do not load (new files before a restart of the game): the game fonts are probed
-		for _, name in ipairs({ "NotoSans", "NotoSansKR", "NotoSansSC" }) do
+		for _, name in ipairs({ "NotoSans", "NotoSansKR", "NotoSansSC", "NotoSansTC" }) do
 			M.missingFonts["Interface\\AddOns\\AzerothAccord\\Media\\Fonts\\" .. name .. "-Regular.ttf"] = true
 		end
 	end)
@@ -354,7 +356,7 @@ describe("a client that cannot draw Cyrillic, Hangul or Han", function()
 		-- go with Han; Greek, Vietnamese and Latin Extended are not modelled and read as drawn
 		deepEq(Lc.scripts, { latin = true, cyrillic = false, hangul = false, han = false, hant = false, japanese = false,
 			greek = true, vietnamese = true, latinext = true })
-		for _, code in ipairs({ "ruRU", "koKR", "zhCN" }) do
+		for _, code in ipairs({ "ruRU", "koKR", "zhCN", "zhTW" }) do
 			Lc.meta[code].complete = true
 			falsy(Lc.Offered(code), code)
 		end
@@ -597,7 +599,7 @@ end)
 for _, case in ipairs({
 	{ client = "koKR", table = "koKR", script = "hangul", guild = "길드", nonSpace = false },
 	{ client = "zhCN", table = "zhCN", script = "han", guild = "公会", nonSpace = true },
-	{ client = "zhTW", table = "zhCN", clientTable = "zhTW", script = "han", guild = "公会", nonSpace = true },
+	{ client = "zhTW", table = "zhTW", clientTable = "zhTW", script = "hant", guild = "公會", nonSpace = true },
 }) do
 	describe("a " .. case.client .. " client (M23.6)", function()
 		before_boot(function(M) M.player.locale = case.client end)
@@ -606,7 +608,7 @@ for _, case in ipairs({
 			local A = AzerothAccord
 			local Lc = A.Locales
 			eq(Lc.client, case.clientTable or case.table)
-			eq(Lc.current, case.table, "Automatic follows the client once the table is complete (zhTW: Simplified until M34 translates it)")
+			eq(Lc.current, case.table, "Automatic follows the client once the table is complete")
 			eq(Lc.root.L["NAV_GUILD"], case.guild)
 			eq(A.Theme.fontScript, case.script)
 			for id, obj in pairs(A.Theme.fontObjects) do
@@ -1443,6 +1445,8 @@ describe("the 25 languages (M34.1)", function()
 
 	it("serve a zhTW client with Simplified Chinese until zhTW is complete, then with its own table", function()
 		local Lc = AzerothAccord.Locales
+		local real = Lc.meta.zhTW   -- complete since M34.2: an incomplete one is simulated
+		Lc.meta.zhTW = { complete = false }
 		eq(Lc.ClientPick("zhTW"), "zhCN")
 		Lc.meta.zhTW = { complete = true }
 		eq(Lc.ClientPick("zhTW"), "zhTW")
@@ -1453,7 +1457,7 @@ describe("the 25 languages (M34.1)", function()
 		eq(Lc.Pick("auto", "zhTW"), "zhCN", "a Traditional script the client cannot draw falls back to Simplified")
 		Lc.scripts.han = false
 		eq(Lc.Pick("auto", "zhTW"), "enUS")
-		Lc.meta.zhTW = nil
+		Lc.meta.zhTW = real
 	end)
 
 	it("offer a new language in the menu only when its table is complete and its script drawable, under its native name", function()
@@ -1622,14 +1626,14 @@ describe("the fonts per script (SPEC-27 §5.4, M34.1)", function()
 	end)
 end)
 
-describe("a zhTW client until zhTW is translated (M34.1)", function()
+describe("a zhTW client with the table of its own (M34.1, M34.2)", function()
 	before_boot(function(M) M.player.locale = "zhTW" end)
 
-	it("reads Simplified Chinese with the game's own font, which draws both forms", function()
+	it("reads Traditional Chinese with the game's own font, which draws both forms", function()
 		local A = AzerothAccord
 		local Lc = A.Locales
 		eq(Lc.client, "zhTW")
-		eq(Lc.current, "zhCN")
+		eq(Lc.current, "zhTW")
 		eq(Lc.Script(Lc.client), "hant")
 		local fs = UIParent:CreateFontString(nil, "OVERLAY")
 		local set, source = Lc.ApplyScriptFont(fs, "han", 12)
@@ -1642,6 +1646,12 @@ describe("a zhTW client until zhTW is translated (M34.1)", function()
 end)
 
 describe("each language added by M34 that has a table (M34.1: the same check for every language step)", function()
+	before_boot(function(M)
+		M.guild.Set{ name = "Accord", myRank = 1, members = {
+			{ name = "Bob", level = 60, class = "MAGE", rank = 3, guid = "Player-1-00000B0B", professions = { { name = "Alchemy", rank = 285, max = 300 } } },
+		} }
+	end)
+
 	it("is chosen in the setting on an English client and draws every view without a Lua error", function()
 		local A = AzerothAccord
 		local added = {}

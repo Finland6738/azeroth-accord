@@ -107,7 +107,7 @@ language (order of Locales.LANGS) and a ## Notes-<code> line. When tools/locale_
 ## M34.2 to M34.17 — The languages
 Each is the brief above with its row of the table. Done when: [ ] the table is complete and in the TOC; [ ] the glossary is in `docs/translations/`; [ ] `test_locales` and `test_fonts` are green; [ ] the step is ticked here.
 
-- [ ] M34.2 `zhTW` (and the Traditional Chinese font file)
+- [x] M34.2 `zhTW` (and the Traditional Chinese font file): `Locale/zhTW.lua` (6,113 keys, Taiwan usage, `「…」`), [glossary](../translations/zhTW.md), `NotoSansTC-Regular.ttf` and the `notoHant` row, `zhTW` in `WIDTH_STRICT`; a `zhTW` client now reads it
 - [ ] M34.3 `ukUA`
 - [ ] M34.4 `elGR`
 - [ ] M34.5 `viVN`

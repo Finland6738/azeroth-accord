@@ -30,7 +30,7 @@ describe("font families on an English client", function()
 			eq(member(family, "russian").file, A().Assets.fonts.notoCyrillic.path, id)
 			eq(member(family, "korean").file, A().Assets.fonts.notoHangul.path, id)
 			eq(member(family, "simplifiedchinese").file, A().Assets.fonts.notoHan.path, id)
-			eq(member(family, "traditionalchinese").file, A().Assets.fonts.notoHan.path, id)
+			eq(member(family, "traditionalchinese").file, A().Assets.fonts.notoHant.path, id)   -- M34.2: its own file
 			for _, m in ipairs(family._members) do
 				eq(m.height, size, id)
 				eq(m.flags, "", id)
@@ -166,7 +166,7 @@ describe("a client whose alphabets are values of Enum.FontAlphabet", function()
 		eq(seen[4], A().Assets.fonts.notoCyrillic.path)
 		eq(seen[1], A().Assets.fonts.notoHangul.path)
 		eq(seen[2], A().Assets.fonts.notoHan.path)
-		eq(seen[3], A().Assets.fonts.notoHan.path)
+		eq(seen[3], A().Assets.fonts.notoHant.path)
 		-- and the mixed line is drawn in full
 		Mock.coverage = true
 		local fs = UIParent:CreateFontString(nil, "OVERLAY")

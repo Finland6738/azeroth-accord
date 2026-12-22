@@ -166,13 +166,15 @@ Assets.fonts = {
 	notoCyrillic = { path = "Interface\\AddOns\\AzerothAccord\\Media\\Fonts\\NotoSans-Regular.ttf",          fallback = "STANDARD" },
 	notoHangul   = { path = "Interface\\AddOns\\AzerothAccord\\Media\\Fonts\\NotoSansKR-Regular.ttf",        fallback = "STANDARD" },
 	notoHan      = { path = "Interface\\AddOns\\AzerothAccord\\Media\\Fonts\\NotoSansSC-Regular.ttf",        fallback = "STANDARD" },
+	-- Traditional Chinese (M34.2): Big5 level 1, made by the same tool
+	notoHant     = { path = "Interface\\AddOns\\AzerothAccord\\Media\\Fonts\\NotoSansTC-Regular.ttf",        fallback = "STANDARD" },
 }
 -- The faces per script of the interface language (SPEC-27 §5, ADR 0045). The six faces above have Latin letters only, so
 -- for another script every face is one of the Noto files, which also have Latin letters: "addon" is the faces above,
 -- any other value a key of Assets.fonts (Core/Locales.lua ApplyScriptFont).
 -- M34 (SPEC-27 §5.4): NotoSans-Regular.ttf also draws Greek, Vietnamese and Latin Extended-A and the Romanian comma letters
--- (checked in Tests/test_fonts.lua), so those scripts use it too. Japanese and Traditional Chinese have no bundled file yet:
--- their keys name the files M34.2 adds (`notoJapanese`, `notoHant`); until then Locales.ApplyScriptFont uses the game's font
+-- (checked in Tests/test_fonts.lua), so those scripts use it too. Traditional Chinese has its file since M34.2; Japanese has none yet:
+-- its key `notoJapanese` names the file M34.7 adds; until then Locales.ApplyScriptFont uses the game's font
 -- on a client of that script and no other client offers the language (the probe, LANG-43).
 Assets.scriptFonts = { latin = "addon", cyrillic = "notoCyrillic", hangul = "notoHangul", han = "notoHan",
 	greek = "notoCyrillic", vietnamese = "notoCyrillic", latinext = "notoCyrillic", hant = "notoHant", japanese = "notoJapanese" }

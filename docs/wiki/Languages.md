@@ -14,7 +14,9 @@ Accord speaks **nine languages**. By default it uses the language of your game c
 | Portuguese (Brazil) | Português (Brasil) | `ptBR`, `ptPT` |
 | Russian | Русский | `ruRU` |
 | Korean | 한국어 | `koKR` |
-| Simplified Chinese | 简体中文 | `zhCN`, `zhTW` |
+| Simplified Chinese | 简体中文 | `zhCN` |
+
+A `zhTW` game client reads **Traditional Chinese** (繁體中文, a first translation that no native speaker has read yet: report what is wrong). The page lists the 16 new languages together when the whole set is finished.
 
 ## Choosing a language
 

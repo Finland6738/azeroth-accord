@@ -1,4 +1,5 @@
-"""Builds the fonts for Russian, Korean and Simplified Chinese in AzerothAccord/Media/Fonts/ (issue #605, ADR 0045).
+"""Builds the fonts for Russian, Korean, Simplified and Traditional Chinese in AzerothAccord/Media/Fonts/ (issue #605,
+ADR 0045; the Traditional file is M34.2).
 
 Source: the official repository google/fonts at one commit. The three variable fonts are pinned to weight 400 (the
 client needs static files) and reduced to the characters of the script, so that names and messages typed by players are
@@ -7,11 +8,13 @@ covered, not only the strings of the locale tables:
   NotoSans-Regular.ttf    Latin, Greek, Cyrillic (U+0400-052F)
   NotoSansKR-Regular.ttf  Latin, Cyrillic, Jamo, every Hangul syllable (U+AC00-D7A3), CJK punctuation
   NotoSansSC-Regular.ttf  Latin, Cyrillic, the 6763 hanzi of GB 2312, CJK punctuation
+  NotoSansTC-Regular.ttf  Latin, Cyrillic, the 5401 hanzi of Big5 level 1 (the common ones) and two of level 2, CJK punctuation (M34.2)
 
 SIL OFL 1.1; the only Reserved Font Name of these families is "Source", which the files do not use.
 
 The sources are downloaded into tools/.cache/google-fonts/<commit>/ (git-ignored) and refused when their SHA-256 is not
-the recorded one. Needs fontTools (written with 4.68). Usage: python -X utf8 tools/make_script_fonts.py
+the recorded one. Needs fontTools (written with 4.68). Usage: python -X utf8 tools/make_script_fonts.py [family ...]  (no family: all).
+The environment variable MAKE_SCRIPT_FONTS_CACHE puts the downloaded sources in another, empty folder.
 """
 import hashlib
 import os
@@ -22,7 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "AzerothAccord", "Media", "Fonts")
 REPOSITORY = "google/fonts"
 COMMIT = "968634d4d33dfa242e85beec3f738fbe5db237c4"
-CACHE = os.path.join(ROOT, "tools", ".cache", "google-fonts", COMMIT)
+CACHE = os.environ.get("MAKE_SCRIPT_FONTS_CACHE") or os.path.join(ROOT, "tools", ".cache", "google-fonts", COMMIT)
 
 OFL_CJK = "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"
 # family -> (folder of ofl/, the variable font, its SHA-256, the SHA-256 of OFL.txt)
@@ -34,6 +37,8 @@ FAMILIES = {
                    "194018e6b2b293a7964f037b25c0249ce1418bc9ab3c971060a03aa57861e252", OFL_CJK),
     "NotoSansSC": ("notosanssc", "NotoSansSC[wght].ttf",
                    "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da", OFL_CJK),
+    "NotoSansTC": ("notosanstc", "NotoSansTC[wght].ttf",
+                   "864727d210d54f2537bbe23b3a839436c3992af72de9322af5270897246bd44f", OFL_CJK),
 }
 
 
@@ -58,11 +63,29 @@ def gb2312():
     return found
 
 
+def big5_level1():
+    """The 5,401 hanzi of Big5 level 1 (lead bytes 0xA4 to 0xC6), the forms Taiwan writes every day."""
+    found = set()
+    for high in range(0xA4, 0xC7):
+        for low in list(range(0x40, 0x7F)) + list(range(0xA1, 0xFF)):
+            try:
+                found.add(ord(bytes([high, low]).decode("big5")))
+            except UnicodeDecodeError:
+                pass
+    return {c for c in found if 0x4E00 <= c <= 0x9FFF}
+
+
+# Two hanzi the zhTW table writes that Big5 puts in level 2 (Tests/test_fonts.lua checks the table against the file)
+TC_EXTRA = {0x994B, 0x95BE}   # 饋 (回饋, feedback), 閾 (閾值, threshold)
+
+
 def characters(family):
     if family == "NotoSans":
         return LATIN | CYRILLIC | span(0x370, 0x3FF) | span(0x1E00, 0x1EFF)
     if family == "NotoSansKR":
         return LATIN | CYRILLIC | CJK_PUNCTUATION | span(0x1100, 0x11FF) | span(0x3130, 0x318F) | span(0xAC00, 0xD7A3)
+    if family == "NotoSansTC":
+        return LATIN | CYRILLIC | CJK_PUNCTUATION | big5_level1() | TC_EXTRA
     return LATIN | CYRILLIC | CJK_PUNCTUATION | gb2312()
 
 
@@ -108,8 +131,14 @@ def build(family, source, target):
 
 
 def main():
+    import sys
+    wanted = sys.argv[1:] or list(FAMILIES)
+    unknown = [w for w in wanted if w not in FAMILIES]
+    if unknown:
+        raise SystemExit(f"unknown family {unknown}: one of {list(FAMILIES)}")
     os.makedirs(OUT, exist_ok=True)
-    for family, (folder, name, sha, ofl_sha) in FAMILIES.items():
+    for family in wanted:
+        folder, name, sha, ofl_sha = FAMILIES[family]
         fetch(f"ofl/{folder}/{name}", sha, name)
         target = os.path.join(OUT, f"{family}-Regular.ttf")
         build(family, os.path.join(CACHE, name), target)

@@ -82,7 +82,8 @@ local function missing(set, first, last)
 	return n
 end
 
-local FILES = { ruRU = "NotoSans-Regular.ttf", koKR = "NotoSansKR-Regular.ttf", zhCN = "NotoSansSC-Regular.ttf" }
+local FILES = { ruRU = "NotoSans-Regular.ttf", koKR = "NotoSansKR-Regular.ttf", zhCN = "NotoSansSC-Regular.ttf",
+	zhTW = "NotoSansTC-Regular.ttf" }   -- zhTW: M34.2
 -- the file each script uses besides the three above (M34.1, SPEC-27 §5.4): Noto Sans draws all four of these
 local FILE_OF_SCRIPT = { cyrillic = "NotoSans-Regular.ttf", greek = "NotoSans-Regular.ttf", vietnamese = "NotoSans-Regular.ttf",
 	latinext = "NotoSans-Regular.ttf" }
@@ -138,6 +139,22 @@ describe("the fonts of the non-Latin scripts (ADR 0045)", function()
 		eq(han, 6763)
 		for _, c in ipairs(codePoints("的一是在不了有和人这龙剑风云骑士法师牧猎战圣魔灵梦雪夜月天地")) do
 			truthy(set[c], ("U+%04X"):format(c))
+		end
+	end)
+
+	it("give Traditional Chinese the 5,401 hanzi of Big5 level 1 and two more, the CJK corner quotes and Latin (M34.2)", function()
+		local set = cmap(FILES.zhTW)
+		local han = 0
+		for c = 0x4E00, 0x9FFF do
+			if set[c] then han = han + 1 end
+		end
+		eq(han, 5403, "Big5 level 1 (5,401) and the two level-2 hanzi of tools/make_script_fonts.py TC_EXTRA")
+		for _, c in ipairs(codePoints("的一是在不了有和人這龍劍風雲騎士法師牧獵戰聖魔靈夢雪夜月天地說設權限個別廣檢查選單「」『』，。：；！？（）……")) do
+			truthy(set[c], ("U+%04X"):format(c))
+		end
+		eq(missing(set, 0x410, 0x44F), 0, "Cyrillic")
+		for _, c in ipairs(codePoints(AzerothAccord.Locales.SAMPLES.hant)) do
+			truthy(set[c], "the probe sample of the script (LANG-42f)")
 		end
 	end)
 
@@ -224,13 +241,13 @@ describe("the fonts of the new scripts (M34.1)", function()
 		end
 	end)
 
-	it("the Japanese and Traditional Chinese files are not bundled yet: the bundled Han file lacks their letters", function()
+	it("the Japanese file is not bundled yet, the Traditional Chinese one is (M34.2): the bundled Han file lacks their letters", function()
 		local A = AzerothAccord
-		-- M34.2 adds NotoSansJP / NotoSansTC subsets; this test then checks them instead (kana, jōyō kanji, Big5 common forms)
+		-- M34.2 added NotoSansTC; M34.7 adds NotoSansJP, and this test then checks it too (kana, jōyō kanji)
 		local jp, tc = A.Assets.fonts.notoJapanese, A.Assets.fonts.notoHant
 		local han = cmap("NotoSansSC-Regular.ttf")
 		if not jp then truthy(absent(han, "説駅辻検査設権広戦") ~= "", "Simplified Chinese lacks Japanese forms") end
-		if not tc then truthy(absent(han, "說設權別廣戰檢選單") ~= "", "Simplified Chinese lacks Traditional forms") end
+		truthy(absent(han, "說設權別廣戰檢選單") ~= "", "Simplified Chinese lacks Traditional forms")
 		if jp then
 			local set = cmap((jp.path:gsub("^.*\\", "")))
 			eq(absent(set, "あいうえおかきくけこアイウエオカキクケコー、。「」説駅弁辻検査設定権限個人"), "", "Japanese")

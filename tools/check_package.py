@@ -43,7 +43,7 @@ PKGMETA = os.path.join(ROOT, ".pkgmeta")
 TEXTURES = ["rr_fill_8", "rr_fill_12", "rr_fill_18", "rr_ring_8", "rr_ring_12", "rr_ring_18", "shadow", "glow_s", "glow_l",
             "pill", "circle", "circle_ring_32", "circle_ring_40", "blob_radial", "symbols", "logo_256", "logo_64", "nebula_dark_256", "nebula_light_256"]
 FONT_FILES = {"Outfit": ["Regular", "Medium", "SemiBold"], "JetBrainsMono": ["Regular", "Medium"], "Orbitron": ["Bold"],
-              "NotoSans": ["Regular"], "NotoSansKR": ["Regular"], "NotoSansSC": ["Regular"]}
+              "NotoSans": ["Regular"], "NotoSansKR": ["Regular"], "NotoSansSC": ["Regular"], "NotoSansTC": ["Regular"]}
 REQUIRED_MEDIA = ([f"Media/{t}.tga" for t in TEXTURES]
                   + [f"Media/Fonts/{fam}-{style}.ttf" for fam, styles in FONT_FILES.items() for style in styles]
                   + [f"Media/Fonts/{fam}-OFL.txt" for fam in FONT_FILES]
