@@ -19,7 +19,7 @@ local function tablesPresent()
 end
 -- The tables whose width check fails the test instead of only reporting (LANG-61): a language joins when it is translated
 -- and its views are clean (M23.3-M23.6).
-local WIDTH_STRICT = { frFR = true, deDE = true, esES = true, ptBR = true, ruRU = true, koKR = true, zhCN = true, zhTW = true, ukUA = true, elGR = true, viVN = true, idID = true, jaJP = true, plPL = true, csCZ = true, roRO = true, huHU = true }
+local WIDTH_STRICT = { frFR = true, deDE = true, esES = true, ptBR = true, ruRU = true, koKR = true, zhCN = true, zhTW = true, ukUA = true, elGR = true, viVN = true, idID = true, jaJP = true, plPL = true, csCZ = true, roRO = true, huHU = true, trTR = true }
 
 local function readSource(name)
 	local text = Mock.ReadSource("AzerothAccord/Locale/" .. name)
@@ -235,7 +235,7 @@ describe("the language setting on an English client", function()
 		eq(GetLocale(), "enUS")
 		local ids = {}
 		for i, c in ipairs(A.SettingsModel.LanguageChoices()) do ids[i] = c.id end
-		deepEq(ids, { "auto", "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN", "zhTW", "ukUA", "elGR", "viVN", "idID", "jaJP", "plPL", "csCZ", "roRO", "huHU" })
+		deepEq(ids, { "auto", "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN", "zhTW", "ukUA", "elGR", "viVN", "idID", "jaJP", "plPL", "csCZ", "roRO", "huHU", "trTR" })
 		A.Locales.meta.koKR.complete = false   -- an incomplete table is not offered
 		local ok, why = A.SettingsModel.SetLanguage("koKR")
 		falsy(ok)
@@ -364,7 +364,7 @@ describe("a client that cannot draw Cyrillic, Hangul or Han", function()
 		truthy(Lc.Offered("frFR"), "a Latin language is always drawable")
 		local ids = {}
 		for _, c in ipairs(AzerothAccord.SettingsModel.LanguageChoices()) do ids[#ids + 1] = c.id end
-		deepEq(ids, { "auto", "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "elGR", "viVN", "idID", "plPL", "csCZ", "roRO", "huHU" })
+		deepEq(ids, { "auto", "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "elGR", "viVN", "idID", "plPL", "csCZ", "roRO", "huHU", "trTR" })
 		contains(AzerothAccord.Locales.DebugLine(), "scripts=cyrillic:false,hangul:false,han:false")
 	end)
 end)
@@ -1469,22 +1469,22 @@ describe("the 25 languages (M34.1)", function()
 			return table.concat(out, " ")
 		end
 		local before = ids()
-		falsy(before:find("trTR", 1, true), "an unregistered table is not offered")
+		falsy(before:find("nlNL", 1, true), "an unregistered table is not offered")
 		local jaMeta = Lc.meta.jaJP   -- M34.7: the Japanese table is registered and complete
-		Lc.meta.trTR = { complete = true }
+		Lc.meta.nlNL = { complete = true }
 		Lc.meta.jaJP = { complete = true }
 		Lc.scripts.japanese = false
-		truthy(ids():find("trTR", 1, true))
+		truthy(ids():find("nlNL", 1, true))
 		falsy(ids():find("jaJP", 1, true), "a script the client cannot draw is not offered")
 		Lc.scripts.japanese = true
 		truthy(ids():find("jaJP", 1, true))
 		local row
 		for _, c in ipairs(A.SettingsModel.LanguageChoices()) do
-			if c.id == "trTR" then row = c end
+			if c.id == "nlNL" then row = c end
 		end
-		eq(row.text, "Türkçe")
-		eq(row.script, "latinext")
-		Lc.meta.trTR, Lc.meta.jaJP = nil, jaMeta
+		eq(row.text, "Nederlands")
+		eq(row.script, "latin")
+		Lc.meta.nlNL, Lc.meta.jaJP = nil, jaMeta
 		eq(ids(), before)
 	end)
 
