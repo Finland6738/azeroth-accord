@@ -122,6 +122,34 @@ local function build(f, officers)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 20)
 	f.count = Widgets.Text(f, "Small", "text-3", "LEFT")
 	f.count:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 2)
+	-- the prime band (M21.9): only while the format 2 switch is on, only for an officer
+	f.bandFrom = Widgets.Text(f, "Small", "text-2", "LEFT")
+	f.bandFrom:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 30)
+	f.bandFrom:SetText(L["SEC_BAND_FROM"])
+	local function choices(first, last)
+		local list = {}
+		for h = first, last do list[#list + 1] = { id = h, text = Model().BandHour(h) } end
+		return list
+	end
+	local function pick()
+		if f.painting then return end
+		local ok, text = Model().SetBand(f.bandStart:Selected(), f.bandEnd:Selected())
+		say(f.bandStatus, text or "", "err")
+		if not ok then View.PaintBand(f) end
+		officers:Redraw()
+	end
+	f.bandStart = Widgets.Select(f, { width = 92, choices = choices(0, 23), onSelect = pick })
+	f.bandStart:SetPoint("LEFT", f.bandFrom, "RIGHT", 8, 0)
+	f.bandTo = Widgets.Text(f, "Small", "text-2", "LEFT")
+	f.bandTo:SetPoint("LEFT", f.bandStart, "RIGHT", 8, 0)
+	f.bandTo:SetText(L["SEC_BAND_TO"])
+	f.bandEnd = Widgets.Select(f, { width = 92, choices = choices(1, 24), onSelect = pick })
+	f.bandEnd:SetPoint("LEFT", f.bandTo, "RIGHT", 8, 0)
+	f.bandStatus = Widgets.Text(f, "Small", "text-3", "LEFT")
+	f.bandStatus:SetPoint("LEFT", f.bandEnd, "RIGHT", 12, 0)
+	for _, part in ipairs({ f.bandStart, f.bandEnd }) do
+		Widgets.Tooltip.Attach(part, { L["SEC_BAND_TITLE"], L["SEC_BAND_TIP"], L["SEC_HINT"] }, "TOP")
+	end
 	f.shownWidth = nil
 end
 
@@ -131,6 +159,15 @@ function View.InfoText(t)
 	local _, cov = ns.SecurityScore:Window("Player-0-0", t)
 	return L["SEC_INFO"]:format(math.floor((cov or 0) / 60), L[ns.Officer.ChannelProven() and "SEC_CHANNEL_OK" or "SEC_CHANNEL_NO"],
 		L["SEC_HINT"])
+end
+
+-- Shows the band in use in the two fields.
+function View.PaintBand(f)
+	local a, b = Model().Band()
+	f.painting = true
+	f.bandStart:Select(a, true)
+	f.bandEnd:Select(b, true)
+	f.painting = false
 end
 
 local function refresh(f, officers)
@@ -156,6 +193,10 @@ local function refresh(f, officers)
 		f.shownWidth = band
 		f.table:SetColumns(View.Columns(width))
 	end
+	local showBand = M.BandVisible()
+	for _, part in ipairs({ f.bandFrom, f.bandStart, f.bandTo, f.bandEnd, f.bandStatus }) do part:SetShown(showBand) end
+	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, showBand and 64 or 20)
+	if showBand then View.PaintBand(f) end
 	local observing = M.Observing()
 	f.info:SetText(View.InfoText())
 	local rows = observing and {} or M.Rows(filter)

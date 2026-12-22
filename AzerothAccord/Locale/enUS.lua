@@ -5289,6 +5289,11 @@ L["SEC_ERR_REASON"] = "Malicious needs a reason."
 L["SEC_ERR_NONE"] = "There is no label to remove."
 L["SEC_CARD_TITLE"] = "Security"
 L["SEC_CARD_OTHER"] = "%s on the same account: %s"
+L["SEC_BAND_FROM"] = "Prime band (guild-realm time): from"
+L["SEC_BAND_TO"] = "to"
+L["SEC_BAND_TITLE"] = "Prime band"
+L["SEC_BAND_TIP"] = "The hours that count as the prime band for the prime-time signal. Saved only on your computer: members never see it. Changing it restarts this week's prime-time counters; earlier weeks keep their own band and the signal reads N/A until enough sessions are observed again."
+L["SEC_BAND_ERR"] = "The start and the end hour must differ."
 
 -- What officers observe (M21.6, SPEC-26 §9, SEC-08)
 

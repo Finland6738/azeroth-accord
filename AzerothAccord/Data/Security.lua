@@ -24,6 +24,7 @@
 --
 -- Saved, only in the officer's own data of the guild (GuildKey:Data().officer, which OFF-10 deletes on a demotion):
 --   officer.sec      = { v = 1, w = { [YYYYWW] = { cov = minutes, r = { [GUID] = row } } }, life = { [GUID] = row }, upto = YYYYWW }
+--   officer.secBand  = { start hour, end hour } the prime band setting (M21.9, SEC-32); absent = the default 20..24
 --   officer.secOpen  = { at = time of the last complete read, s = { [GUID] = { b = start, c = 1 when cut, z = class, k = index } } }
 -- A weekly row is a string of base-36 numbers in the order of Security.FIELDS (SPEC-26 §4.2), a lifetime row in the order
 -- of Security.LIFE (§4.4). The week in progress and the 7 before stay as weekly rows (LIVE); an older week folds into the
@@ -77,7 +78,8 @@ local OPTIONAL, STRING = { d = true, pm = true, rg = true, sw = true, ck = true,
 Security.WINDOW_WEEKS = 4     -- weeks of the score window: a week of format 2 leaving it gets its `sw` (§4.4)
 Security.CHECKIN_MIN = 30     -- minutes: a session of this length or more makes the day a plain day (SEC-30)
 Security.DAY_MIN = 30         -- minutes of guild coverage that make a day an observed day (SEC-31)
-Security.BAND = { 20, 24 }    -- the prime band in guild-realm hours, start and end (SEC-32; M21.9 makes it a setting)
+Security.DEFAULT_BAND = { 20, 24 }
+Security.BAND = { 20, 24 }    -- the prime band in use, in guild-realm hours, start and end (SEC-32): the officer's setting, M21.9
 Security.BUCKET = 15          -- minutes of one login bucket (SEC-33)
 
 -- Hours online per level expected in each band (SPEC-26 §3.6, Q211): our own estimate, no experience table copied.
@@ -282,6 +284,44 @@ function Security.Tz(t)
 	if state.tzAt and math.abs(t - state.tzAt) < 900 then return state.tz end
 	state.tz, state.tzAt = Security.RealmOffset(t), t
 	return state.tz
+end
+
+-- The band setting (SEC-32, M21.9): whole hours, start 0..23 and end 1..24 (0 reads as 24), never the same hour twice.
+-- Saved with the officer's own data (`secBand`), never shared and never in a member's data.
+function Security.ValidBand(a, b)
+	if type(a) ~= "number" or type(b) ~= "number" or a ~= floor(a) or b ~= floor(b) then return nil end
+	if b == 0 then b = 24 end
+	if a < 0 or a > 23 or b < 1 or b > 24 or a == b then return nil end
+	return a, b
+end
+
+-- The band in use is the saved one, else the default. Read when the module starts and when it is set.
+function Security:LoadBand()
+	local O = ns.Officer and ns.Officer:Peek()
+	local saved = O and type(O.secBand) == "table" and O.secBand or nil
+	local a, b
+	if saved then a, b = Security.ValidBand(saved[1], saved[2]) end
+	if not a then a, b = Security.DEFAULT_BAND[1], Security.DEFAULT_BAND[2] end
+	Security.BAND = { a, b }
+	return Security.BandKey()
+end
+
+-- true while an officer may see and change the band: the format 2 switch is on and the role is officer.
+function Security.BandAllowed()
+	return v2On() and ns.Role ~= nil and ns.Role:IsOfficer() == true
+end
+
+-- Sets the band for this officer. Returns true, or false and why ("switch" | "officer" | "range" | "data"). The new epoch (Q342)
+-- starts at the next read (`Header`): nothing stored is reclassified.
+function Security:SetBand(a, b)
+	if not Security.BandAllowed() then return false, ns.Features and ns.Features.On("securityv2") and "officer" or "switch" end
+	a, b = Security.ValidBand(a, b)
+	if not a then return false, "range" end
+	local O = ns.Officer and ns.Officer:Data()
+	if not O then return false, "data" end
+	O.secBand = { a, b }
+	self:LoadBand()
+	return true
 end
 
 -- The band as one number (start hour * 100 + end hour), the same in the week's header (`pb`).
@@ -918,6 +958,7 @@ function Security:Start()
 	if not self:Eligible() then self:Stop() return false end
 	if state.running then return true end
 	state.running = true
+	self:LoadBand()
 	local Z = zones()
 	if Z then Z:Build() end
 	self:Resume(now())
@@ -942,6 +983,7 @@ function Security:Stop()
 		if state[key] then state[key]:Cancel() end
 	end
 	flush()   -- into the table the rows came from, whatever the guild or the role is by now
+	Security.BAND = { Security.DEFAULT_BAND[1], Security.DEFAULT_BAND[2] }   -- nothing of the officer's setting stays in memory
 	local stats = state.stats
 	resetState()
 	state.stats = stats

@@ -5289,6 +5289,11 @@ L["SEC_ERR_REASON"] = "악의적에는 이유가 필요합니다."
 L["SEC_ERR_NONE"] = "제거할 라벨이 없습니다."
 L["SEC_CARD_TITLE"] = "보안"
 L["SEC_CARD_OTHER"] = "같은 계정의 %s: %s"
+L["SEC_BAND_FROM"] = "주 시간대 (길드 서버 시간): 시작"
+L["SEC_BAND_TO"] = "종료"
+L["SEC_BAND_TITLE"] = "주 시간대"
+L["SEC_BAND_TIP"] = "플레이 시간대 신호에서 주 시간대로 계산되는 시간입니다. 내 컴퓨터에만 저장되며 길드원에게는 보이지 않습니다. 바꾸면 이번 주의 카운터가 다시 시작되고, 이전 주는 각자의 시간대를 유지하며, 충분한 세션이 다시 관찰될 때까지 신호는 N/A로 표시됩니다."
+L["SEC_BAND_ERR"] = "시작 시각과 종료 시각은 달라야 합니다."
 
 -- What officers observe (M21.6, SPEC-26 §9, SEC-08)
 

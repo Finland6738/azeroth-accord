@@ -790,6 +790,23 @@ describe("SPEC-26 §5.1: the rules one by one (the owner's acceptance tests, 202
 		contains(facts(LURKER), "Prime time: n/a (officers saw ")
 	end)
 
+	it("M21.9: the officer's new band leaves the weeks of the old band out of the signal", function()
+		truthy(start2())
+		cohort()
+		local data = Sec():Data()
+		for i = 1, 4 do data.w[WEEKS[i]] = { cov = 1500, r = {}, v = 2, cd = 127, pc = 1030, pb = BAND_KEY, tz = 0 } end
+		spread2(LURKER, { h2 = 14, m = 35, zc = 35, l0 = 30, l1 = 30, ck = 7, T = 7 })
+		SS():Changed()
+		falsy(SS():Of(LURKER, NOW).parts.signals.prime.na, "the weeks were recorded with the band in use")
+		truthy(Sec():SetBand(16, 18))
+		SS():Changed()
+		local prime = SS():Of(LURKER, NOW).parts.signals.prime
+		truthy(prime.na, "N/A, not 0: every week was recorded with 20:00-24:00"); eq(prime.why, "sessions")
+		truthy(Sec():SetBand(20, 24))
+		SS():Changed()
+		falsy(SS():Of(LURKER, NOW).parts.signals.prime.na, "back to the band the weeks were recorded with")
+	end)
+
 	it("8: fewer than 3 evaluable families, or under 60 of 100 points computable: the overall score is N/A and the light grey", function()
 		-- two families only: stalled levels and zones (D) and the chat (E)
 		local few = window({ h3 = 0, h2 = 2, c = 1, obsDays = 0, pmS = 0, rgN = 0 })

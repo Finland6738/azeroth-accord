@@ -48,6 +48,19 @@ function Model.Allowed()
 	return Score() ~= nil
 end
 
+-- The prime band setting (M21.9, SEC-32): shown only to an officer while the format 2 switch is on.
+function Model.BandVisible() return Model.Allowed() == true and ns.Security ~= nil and ns.Security.BandAllowed() == true end
+function Model.BandHour(h) return ("%02d:00"):format(h) end
+function Model.Band() return ns.Security.BAND[1], ns.Security.BAND[2] end
+
+-- Sets the band from the two choices; returns true, or false and a text for the page.
+function Model.SetBand(a, b)
+	if not Model.BandVisible() then return false, "" end
+	local ok, why = ns.Security:SetBand(a, b)
+	if ok then return true end
+	return false, why == "range" and ns.L["SEC_BAND_ERR"] or ""
+end
+
 function Model.Shape(res) return Model.SHAPES[res and res.light or "grey"] or Model.SHAPES.grey end
 
 -- The inline picture of a light, tinted like the rest of the text; `size` points high.

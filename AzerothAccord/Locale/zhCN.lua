@@ -5289,6 +5289,11 @@ L["SEC_ERR_REASON"] = "“恶意”需要理由。"
 L["SEC_ERR_NONE"] = "没有可移除的标签。"
 L["SEC_CARD_TITLE"] = "安全"
 L["SEC_CARD_OTHER"] = "同一账号的 %s：%s"
+L["SEC_BAND_FROM"] = "黄金时段（公会服务器时间）：从"
+L["SEC_BAND_TO"] = "到"
+L["SEC_BAND_TITLE"] = "黄金时段"
+L["SEC_BAND_TIP"] = "在游戏时段信号中算作黄金时段的小时。仅保存在你的电脑上，成员永远看不到。更改会重新开始本周的计数；之前的周保留各自的时段，在重新观察到足够多的会话之前，该信号显示为 N/A。"
+L["SEC_BAND_ERR"] = "开始和结束的小时必须不同。"
 
 -- What officers observe (M21.6, SPEC-26 §9, SEC-08)
 

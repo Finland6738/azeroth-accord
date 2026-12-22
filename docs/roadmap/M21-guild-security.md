@@ -198,7 +198,8 @@ Planned 2026-12-21 ([#829](https://github.com/Finland6738/azeroth-accord/issues/
 - Spec: SPEC-26 §3.9 (SEC-32)
 - Scope: one setting in the officers' settings, the start and the end hour of the band (default 20:00–24:00), saved with the officer's data and recorded in each week's header; changing it follows the rule of Q342; the Security page says which band it uses; the nine locale tables; the realm offset **[to verify]** in the game.
 - Depends on: M21.7, M21.8.
-- Done when: [ ] the band can be changed by an officer only, a member sees no trace, the signal ignores weeks recorded with another band. Tests: `test_security.lua`, `test_security_score.lua`, `test_locales.lua`.
+- *Built (2026-12-22):* `Data/Security.lua` (`Security.DEFAULT_BAND`, `ValidBand`, `LoadBand`, `BandAllowed`, `Security:SetBand`; saved as `officer.secBand`, loaded at `Start`, dropped from memory at `Stop`; the epoch is the existing check in `Security:Header`), the two hour fields under the table of the Security page (`UI/Security.lua`, `UI/SecurityModel.lua`: shown only to an officer with `securityv2` on), 5 new texts in the nine tables. The score already ignored weeks with another `pb` (M21.8); a test now proves it through the setting. The setting lives on the page, not in the general settings window, because only officers with `securityv2` see it. **Not verified in the real client** (the layout of the fields, the realm clock on Forever).
+- Done when: [x] the band can be changed by an officer only, a member sees no trace, the signal ignores weeks recorded with another band, the band survives a restart. Tests: `test_security.lua`, `test_security_score.lua`, `test_security_view.lua`, `test_locales.lua`. **Not verified in the real client.**
 - Suggested model: Sonnet, medium effort.
 
 ## M21.10 — Strings and wording review
