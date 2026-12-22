@@ -4,6 +4,7 @@
 ## Notes-itIT: La vita di gilda su WoW Forever: una scheda Accord nella finestra della gilda. Solo client, dati condivisi solo nella gilda.
 ## Notes-zhTW: WoW Forever 上的公會生活：公會視窗中的 Accord 分頁。只在客戶端執行，資料只在公會內分享。
 ## Notes-ukUA: Життя гільдії на WoW Forever: вкладка Accord у вікні гільдії. Працює лише на клієнті, дані діляться тільки всередині гільдії.
+## Notes-elGR: Η ζωή του guild στο WoW Forever: μια καρτέλα Accord στο παράθυρο του guild. Λειτουργεί μόνο στον client, τα δεδομένα μοιράζονται μόνο μέσα στο guild.
 ## Author: Finland6738
 ## Version: @project-version@
 ## SavedVariables: AzerothAccordDB, AzerothAccordPersonalDB, AzerothAccordDiagDB, AzerothAccordSyncDB, AzerothAccordVaultDB
@@ -34,6 +35,7 @@ Locale\koKR.lua
 Locale\zhCN.lua
 Locale\zhTW.lua
 Locale\ukUA.lua
+Locale\elGR.lua
 Core\Init.lua
 Core\Perf.lua
 Core\Features.lua

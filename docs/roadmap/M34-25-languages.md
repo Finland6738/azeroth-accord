@@ -109,7 +109,7 @@ Each is the brief above with its row of the table. Done when: [ ] the table is c
 
 - [x] M34.2 `zhTW` (and the Traditional Chinese font file): `Locale/zhTW.lua` (6,113 keys, Taiwan usage, `「…」`), [glossary](../translations/zhTW.md), `NotoSansTC-Regular.ttf` and the `notoHant` row, `zhTW` in `WIDTH_STRICT`; a `zhTW` client now reads it
 - [x] M34.3 `ukUA`: `Locale/ukUA.lua` (6,133 keys: the 20 `_FEW` forms of the East Slavic rule, informal *ти*, `«…»`), [glossary](../translations/ukUA.md); `ukUA` in `WIDTH_STRICT` only if its views are clean
-- [ ] M34.4 `elGR`
+- [x] M34.4 `elGR`: `Locale/elGR.lua` (6,113 keys, no `_FEW`: two plural forms, informal *εσύ*, `«…»`, Latin loanwords unchanged), [glossary](../translations/elGR.md); `elGR` in `WIDTH_STRICT`
 - [ ] M34.5 `viVN`
 - [ ] M34.6 `idID`
 - [ ] M34.7 `jaJP` (and the Japanese font file)
