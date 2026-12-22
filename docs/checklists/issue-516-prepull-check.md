@@ -1,6 +1,6 @@
 # Issue #516: the player's own line at a ready check, in the game
 
-The module *Before the pull* ([SPEC-13 §12](../specs/SPEC-13-action-center-notices.md#12-the-pre-pull-check-516), [Personal](../wiki/Personal.md#before-the-pull)). **Nothing here has been tried in the game yet.** It is in `v0.31.0`, not in a published version: install the copy of the repository first.
+The module *Before the pull* ([SPEC-13 §12](../specs/SPEC-13-action-center-notices.md#12-the-pre-pull-check-516), [Personal](../wiki/Personal.md#before-the-pull)). **Nothing here has been tried in the game yet.** It is in `v1.0.0`, not in a published version: install the copy of the repository first.
 
 **You need:** a raid group with at least 10 guild members (or half of a smaller raid), and the leader or an assistant who can start a ready check. For the ids of a flask and of food: one of each in your bags.
 

@@ -4,7 +4,7 @@
 
 **Decided by the owner on 2026-12-15** (it replaces decision 5 of 2026-12-13): one officer brings over, once, only the handbook, the guild page (profile and logo) and the blocked players, as new versions signed by them. No importer, no old data of absent authors ([SPEC-29 §11](../specs/SPEC-29-sync-engine.md#11-the-change-over-from-zero)).
 
-**Exit criterion:** the owner's guild uses `v0.31.0` for 30 days with no lost record, no deleted record back and no slow frame caused by the sync; then the code of M25 is gone.
+**Exit criterion:** the owner's guild uses the new engine with no lost record, no deleted record back and no slow frame caused by the sync. Since the owner's final run (2026-12-22) there is no `v0.31.0` and no 30 days before the code of M25 goes: both are on `main`, and the change-over is published in `v1.0.0`; the checks in the game come after it.
 
 **What is not brought over** ([SPEC-29 §11.3](../specs/SPEC-29-sync-engine.md#113-what-is-not-brought-over) has the whole list):
 
@@ -81,7 +81,7 @@ It was *Old data of absent authors*: officers confirming old records for 30 days
   - [ ] In the game, **before M31.4**: two members read the same number ([the checklist, §1](../checklists/M31-side-by-side.md#1-before-you-begin)). At a real rename, if one ever comes: the number stays.
 - Suggested: Opus, high.
 
-## M31.4 — Change-over, `v0.31.0`
+## M31.4 — Change-over, `v1.0.0`
 - Branch: `step/m31-4-changeover`
 - Depends on: M31.3 **and the owner's word, given for this step alone**
 - Scope: the new engine on for everybody; clients of M25 see the notice of a newer version that they already have; checklist, wiki, release notes: *the whole guild updates together, and starts from zero*. The checklist has what to close and what to note down before the day (above), which officers still have no confirmed key (the Guild Master's page *Officers' keys*), and the order of the first evening: officers first, then the copy of M31.1, then everybody. Written way back: the previous version finds its own file as it was on that day; what was written with the new engine is lost going back.

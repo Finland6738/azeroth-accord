@@ -1,6 +1,6 @@
 # Issue #514: free bank slots and the age of the mail, in the game
 
-Two columns of *Personal, My characters* ([SPEC-23 §2.1](../specs/SPEC-23-personal.md#21-the-my-characters-page-m192), [Personal](../wiki/Personal.md)). **Nothing on it has been tried in the game yet.** It is in `v0.31.0`, not in a published version: install the copy of the repository first.
+Two columns of *Personal, My characters* ([SPEC-23 §2.1](../specs/SPEC-23-personal.md#21-the-my-characters-page-m192), [Personal](../wiki/Personal.md)). **Nothing on it has been tried in the game yet.** It is in `v1.0.0`, not in a published version: install the copy of the repository first.
 
 **You need:** your own account with two characters; one of them has opened its bank and its mailbox at least once.
 

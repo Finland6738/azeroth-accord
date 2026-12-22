@@ -1,6 +1,6 @@
 # Issue #512: the "Accord card" entry in the right-click menu, in the game
 
-The entry *Accord card* of a guildmate's menu ([SPEC-05 §6](../specs/SPEC-05-roster-alts-contacts.md), [Guild Roster](../wiki/Guild-Roster.md)). **Nothing here has been tried in the game yet.** It is in `v0.31.0`, not in a published version: install the copy of the repository first. The dump has no `Menu` table, so the first row is the one that decides everything.
+The entry *Accord card* of a guildmate's menu ([SPEC-05 §6](../specs/SPEC-05-roster-alts-contacts.md), [Guild Roster](../wiki/Guild-Roster.md)). **Nothing here has been tried in the game yet.** It is in `v1.0.0`, not in a published version: install the copy of the repository first. The dump has no `Menu` table, so the first row is the one that decides everything.
 
 | | Do | Look at |
 |---|---|---|

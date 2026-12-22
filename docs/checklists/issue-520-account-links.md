@@ -1,6 +1,6 @@
 # Issue #520: the officers' account links to check, in the game
 
-The page *Officers → Account links* ([SPEC-05 §7](../specs/SPEC-05-roster-alts-contacts.md#7-account-links-to-check-520), [Guild security](../wiki/Guild-Security.md#account-links-to-check)). **Nothing here has been tried in the game yet.** It is in `v0.31.0`, not in a published version: install the copy of the repository first.
+The page *Officers → Account links* ([SPEC-05 §7](../specs/SPEC-05-roster-alts-contacts.md#7-account-links-to-check-520), [Guild security](../wiki/Guild-Security.md#account-links-to-check)). **Nothing here has been tried in the game yet.** It is in `v1.0.0`, not in a published version: install the copy of the repository first.
 
 **You need:** an officer (or the Guild Master) character, a guild where most members have Accord, and, for steps 3 to 5, two characters that you can make list each other, or not, with a friend or another account.
 

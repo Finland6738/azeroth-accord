@@ -2,7 +2,7 @@
 
 A switch on the **Timers** page, off until chosen, and a line *Cooldown: ready in 14 h* where an order is written and in the *who can craft* lists ([SPEC-17 §3.9](../specs/SPEC-17-guild-economy.md#39-the-crafters-cooldowns-issue-522-review-i-27-adr-0052), [ADR 0052](../adr/0052-profession-cooldowns-shared-only-when-the-crafter-chooses.md), [Personal](../wiki/Personal.md#timers)). **None of it has been tried in the game yet.**
 
-**You need:** part 1 needs your own account, alone, in a guild. Parts 2 and 3 need **a guildmate with the addon** (marked **M**), one of you a crafter with a profession that has a cooldown (alchemy: a transmutation) and a profession window opened once so that Accord has read it. It is in `v0.31.0`, not in a published version: install the copy of the repository first. It is a new set, `cdown`: a client of `v0.30.0` in the guild must not be troubled by it (**M** may run `v0.30.0` for row 2.6).
+**You need:** part 1 needs your own account, alone, in a guild. Parts 2 and 3 need **a guildmate with the addon** (marked **M**), one of you a crafter with a profession that has a cooldown (alchemy: a transmutation) and a profession window opened once so that Accord has read it. It is in `v1.0.0`, not in a published version: install the copy of the repository first. It is a new set, `cdown`: a client of `v0.30.0` in the guild must not be troubled by it (**M** may run `v0.30.0` for row 2.6).
 
 ## 1. The switch (alone)
 

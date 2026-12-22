@@ -1,6 +1,6 @@
 # Issue #506: the account's summary in the icon's tooltip, in the game
 
-The tooltip of the minimap icon, the broker display and the compartment entry, and the *Personal* line of the login summary ([SPEC-23 §2.12](../specs/SPEC-23-personal.md), [Personal](../wiki/Personal.md)). **Nothing on it has been tried in the game yet.** It is in `v0.31.0`, not in a published version: install the copy of the repository first.
+The tooltip of the minimap icon, the broker display and the compartment entry, and the *Personal* line of the login summary ([SPEC-23 §2.12](../specs/SPEC-23-personal.md), [Personal](../wiki/Personal.md)). **Nothing on it has been tried in the game yet.** It is in `v1.0.0`, not in a published version: install the copy of the repository first.
 
 **You need:** your own account with two characters that have played once with this version; one with a profession cooldown seen (transmute) or mail with items, if you can.
 

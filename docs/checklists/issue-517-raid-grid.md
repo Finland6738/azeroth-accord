@@ -1,6 +1,6 @@
 # Issue #517: the weekly raid grid, in the game
 
-The *Raids* mode of *Personal, Progress* ([SPEC-23 §2.5.1](../specs/SPEC-23-personal.md), [Personal](../wiki/Personal.md)). **Nothing on it has been tried in the game yet.** It is in `v0.31.0`, not in a published version: install the copy of the repository first.
+The *Raids* mode of *Personal, Progress* ([SPEC-23 §2.5.1](../specs/SPEC-23-personal.md), [Personal](../wiki/Personal.md)). **Nothing on it has been tried in the game yet.** It is in `v1.0.0`, not in a published version: install the copy of the repository first.
 
 **You need:** your own account with two characters that have been saved to a raid at least once, and the weekly reset passing between two sessions (or a character you have not played since the last reset).
 

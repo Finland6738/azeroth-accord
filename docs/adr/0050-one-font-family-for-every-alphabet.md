@@ -1,6 +1,6 @@
 # 0050. One font family for every alphabet: names typed by players are readable under any interface language and client
 
-- Status: Accepted (issue [#605](https://github.com/Finland6738/azeroth-accord/issues/605), the rest of it; the owner put it before the change-over `v0.31.0`). **What the real client draws is not verified**: [the checklist](../checklists/issue-605-alphabets.md) and the line `Alphabets:` of `/accord debug` tell.
+- Status: Accepted (issue [#605](https://github.com/Finland6738/azeroth-accord/issues/605), the rest of it; the owner put it before the change-over `v1.0.0`). **What the real client draws is not verified**: [the checklist](../checklists/issue-605-alphabets.md) and the line `Alphabets:` of `/accord debug` tell.
 - Date: 2026-12-20
 - Amends: [ADR 0045](0045-bundled-noto-fonts-for-cyrillic-hangul-and-han.md) ("Not covered", and its "possible later step")
 - Related: [ADR 0039](0039-nine-interface-languages-client-language-or-account-setting.md), [SPEC-27 §5.2](../specs/SPEC-27-languages.md#52-which-font)

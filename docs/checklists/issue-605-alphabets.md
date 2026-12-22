@@ -2,7 +2,7 @@
 
 Names and texts that players typed in Cyrillic, Hangul or Han are meant to be readable in Accord with any interface language and any game client ([ADR 0050](../adr/0050-one-font-family-for-every-alphabet.md), [SPEC-27 LANG-49](../specs/SPEC-27-languages.md#52-which-font)). **None of it has been tried in the game.** The offline tests only check what Accord asks the client for.
 
-**You need:** your own account, alone, an English (or other Latin) client with Accord in English. It is in `v0.31.0`, not in a published version: install the copy of the repository first. **Close the game completely and start it again** (a `/reload` does not read new font files). Nothing here needs a guildmate.
+**You need:** your own account, alone, an English (or other Latin) client with Accord in English. It is in `v1.0.0`, not in a published version: install the copy of the repository first. **Close the game completely and start it again** (a `/reload` does not read new font files). Nothing here needs a guildmate.
 
 ## 1. What the client says
 

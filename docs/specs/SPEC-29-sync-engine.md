@@ -854,7 +854,7 @@ A new version of Accord may add a data set. Who has the older one meets its **nu
 | A content of an unknown set, alone or among others | Skipped, and what comes after it is read. Nothing of it is kept: its fingerprint is made with the name of the set, which is not known here, so it could not be checked |
 | A member's record for the officers of which a content is unknown | No receipt: the member hands it to another officer, until a newer client takes it |
 
-**What the newer client does for the older ones.** `Sets.Later` says which sets they may not know: all the numbers but 1 to 49 and 60 to 64, those of `v0.31.0`. For these sets only:
+**What the newer client does for the older ones.** `Sets.Later` says which sets they may not know: all the numbers but 1 to 49 and 60 to 64, those of `v1.0.0`. For these sets only:
 
 - the entry of a content that travels with its list **is said too** (31 bytes more for each change). The others work it out from the content (§9.1); who does not know the set cannot, and would be left without the list;
 - what is missing is **asked for by name**, 60 at a time, never with *all*. Also an older client has an answer to *all*: it would claim it, give again and again what the asker has already, and keep silent who has the rest.

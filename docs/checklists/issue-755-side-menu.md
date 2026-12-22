@@ -2,7 +2,7 @@
 
 The pages of each place are in a menu at the left of the page, with a setting that keeps them at the top as icons ([SPEC-04 §10](../specs/SPEC-04-ui-guild-tab-shell.md#10-the-side-menu-of-pages-issue-755), [ui-style §9.11.1](../specs/ui-style.md#9111-the-side-menu-of-pages-issue-755), [Interface tour](../wiki/Interface-Tour.md#the-panel)). **None of it has been tried in the game yet.**
 
-**You need:** your own account, alone. Nothing here needs a guildmate. It is in `v0.31.0`, not in a published version: install the copy of the repository first. Take notes of what you see that is not what the *Look at* column says, with the size of the window if it matters (`/accord debug` writes the size and the version).
+**You need:** your own account, alone. Nothing here needs a guildmate. It is in `v1.0.0`, not in a published version: install the copy of the repository first. Take notes of what you see that is not what the *Look at* column says, with the size of the window if it matters (`/accord debug` writes the size and the version).
 
 The previews of the manual ([the menu open](../specs/mockups/previews/side-menu-personal.webp), [as icons](../specs/mockups/previews/side-menu-icons.webp), [the smallest window](../specs/mockups/previews/side-menu-smallest.webp), [the narrow list](../specs/mockups/previews/side-menu-narrow.webp), [the choice](../specs/mockups/previews/side-menu-choice.webp)) are drawings of what should be there.
 

@@ -2,7 +2,7 @@
 
 The **Log** of the Bank has a last column with an **eye** icon: how many guildmates' addons saw each entry ([SPEC-08 §8](../specs/SPEC-08-guild-bank.md#8-logs-donations-and-money-databanklua-uibanklua-m54), [Guild bank](../wiki/Guild-Bank.md#logs-donations-and-money)). **None of it has been tried in the game yet.**
 
-**You need:** part 1 needs your own account, alone. Parts 2 and 3 need **a guildmate with the addon** who opens the guild vault too (marked **M**), and the log must hold entries: both of you open the vault once. It is in `v0.31.0`, not in a published version: install the copy of the repository first. Nothing new is sent: it works with the sync of `v0.30.0` and with the new engine.
+**You need:** part 1 needs your own account, alone. Parts 2 and 3 need **a guildmate with the addon** who opens the guild vault too (marked **M**), and the log must hold entries: both of you open the vault once. It is in `v1.0.0`, not in a published version: install the copy of the repository first. Nothing new is sent: it works with the sync of `v0.30.0` and with the new engine.
 
 ## 1. Alone
 

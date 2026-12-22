@@ -187,14 +187,14 @@ ESTIMATE: 0.1 MB of saved file for 300 notes. 100 members with 10 notes each wou
 
 **Decided: after it. Nothing has to be in the format before M31.4.**
 
-- It is a **new set with a number of its own**. Since M32.1 ([SPEC-29 §9.8](SPEC-29-sync-engine.md#98-a-set-of-a-later-version-m321)) an older client keeps a list that names a set it does not know, takes everything else and asks for the notes at its own update. That rule is in `v0.31.0` itself. Nothing is converted.
+- It is a **new set with a number of its own**. Since M32.1 ([SPEC-29 §9.8](SPEC-29-sync-engine.md#98-a-set-of-a-later-version-m321)) an older client keeps a list that names a set it does not know, takes everything else and asks for the notes at its own update. That rule is in `v1.0.0` itself. Nothing is converted.
 - To add it before would save nothing: the numbers from 50 on are treated as *later* sets in any case.
 - Nobody could try it before: the new engine is off in every published version, and the notes do not exist on today's sync. It would be one more untried thing on the evening when the whole guild moves.
 - The private lists are untouched by the change-over ([SPEC-29 §11.3](SPEC-29-sync-engine.md#113-what-is-not-brought-over)).
 
 Who still has the older version simply sees no notes and no box. The first version that sends notes must know both forms of the record (§9.1): a refused one is remembered for 30 days.
 
-**Release (Q325):** the code right after M31.4, with its switch off; on in `v0.32.0`, two weeks after the change-over if it went well, before `v1.0.0`. It is small, and it would be the first real use of a new set, before the much larger guild events.
+**Release (Q325):** the code right after M31.4, with its switch off; on in `v1.0.0` (it was planned as `v0.32.0`, two weeks after the change-over; the owner's final run of 2026-12-22 has no release before `v1.0.0`). It is small, and it would be the first real use of a new set, before the much larger guild events.
 
 ## 11. The ten points of the issue
 
@@ -219,7 +219,7 @@ A test is written before the code it checks, with the number of the requirement 
 | File | What it proves |
 |---|---|
 | `test_guild_blacklist_data` | both forms and their limits; a note in another's name, an officer's form by a member, a note on a guildmate, unknown fields: refused; **after an update nothing old is shared**; stopping, removing, expiring; the backup shares nothing |
-| `test_guild_blacklist_sync` | several authors; two computers of one player; a note taken off does not come back from an old file; a former officer; the author leaves and returns; a client of `v0.31.0` gets everything else |
+| `test_guild_blacklist_sync` | several authors; two computers of one player; a note taken off does not come back from an old file; a former officer; the author leaves and returns; a client that does not know the set gets everything else |
 | `test_guild_blacklist_who` | GUID, whole name, rename, an old name taken by another, first name alone: no match; a listed player joins and leaves the guild |
 | `test_guild_blacklist_box` | once for each player and group, over a `/reload`; combat, instance, battleground; several players; own and shared notes in one box; unreadable names |
 | `test_guild_blacklist_view` | the page, the form, the icons and their tooltips, the officer's part, empty and loading, the narrow panel, the keyboard |

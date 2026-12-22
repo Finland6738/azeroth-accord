@@ -1,6 +1,6 @@
 # Issue #524: battlegrounds in the group finder and the notice of a queue, in the game
 
-A menu of the battlegrounds of the game in the *PvP* form and a notice when a queue is ready ([SPEC-22 §7.6, §8 and §12](../specs/SPEC-22-group-finder.md#76-create-group), [Groups](../wiki/Groups.md)). **None of it has been tried in the game yet.** It is in `v0.31.0`, not in a published version: install the copy of the repository first.
+A menu of the battlegrounds of the game in the *PvP* form and a notice when a queue is ready ([SPEC-22 §7.6, §8 and §12](../specs/SPEC-22-group-finder.md#76-create-group), [Groups](../wiki/Groups.md)). **None of it has been tried in the game yet.** It is in `v1.0.0`, not in a published version: install the copy of the repository first.
 
 **You need:** your own account in a guild, in the Group finder; for part 3 a battleground you can queue for (your level, the game's PvP window). Part 2 needs **a guildmate with the addon** (marked **M**).
 

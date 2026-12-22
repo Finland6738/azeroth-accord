@@ -10,8 +10,8 @@ Specification: [SPEC-31](../specs/SPEC-31-shared-blacklist.md), with four images
 
 ## When
 
-- **The code was to start after the change-over of the guild ([M31.4](M31-engine-changeover.md))**; M33.1 was built while M31.4 waited for the owner's checks, and either can land first: it is a new set of the new engine, which older clients keep without reading it (M32.1). It needs nothing in the format of `v0.31.0` ([SPEC-31 §10](../specs/SPEC-31-shared-blacklist.md#10-before-or-after-the-change-over-q325)).
-- **Released as `v0.32.0`, before `v1.0.0`**, two weeks after the change-over if it went well (Q325). The number of a milestone and that of its version differ here: M32, the guild events, comes out after `v1.0.0`.
+- **The code was to start after the change-over of the guild ([M31.4](M31-engine-changeover.md))**; M33.1 was built while M31.4 waited for the owner's checks, and either can land first: it is a new set of the new engine, which older clients keep without reading it (M32.1). It needs nothing in the format of `v1.0.0` ([SPEC-31 §10](../specs/SPEC-31-shared-blacklist.md#10-before-or-after-the-change-over-q325)).
+- **Released in `v1.0.0`** (owner, final run of 2026-12-22: no `v0.32.0`; it was planned as `v0.32.0` two weeks after the change-over, Q325). M32, the guild events, comes out in the same release.
 - It does not wait for M32 and M32 does not wait for it.
 
 ## Budget

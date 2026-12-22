@@ -1,6 +1,6 @@
 # Issue #511: the page key bindings, in the game
 
-Four keys in the game's keybindings list ([SPEC-04 §3](../specs/SPEC-04-ui-guild-tab-shell.md), [Commands](../wiki/Commands.md)). **Nothing on it has been tried in the game yet.** It is in `v0.31.0`, not in a published version: install the copy of the repository first.
+Four keys in the game's keybindings list ([SPEC-04 §3](../specs/SPEC-04-ui-guild-tab-shell.md), [Commands](../wiki/Commands.md)). **Nothing on it has been tried in the game yet.** It is in `v1.0.0`, not in a published version: install the copy of the repository first.
 
 | | Do | Look at |
 |---|---|---|

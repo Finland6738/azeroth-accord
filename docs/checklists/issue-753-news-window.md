@@ -2,7 +2,7 @@
 
 A card that opens once after an update with what is new, the addon's logo faded behind the text ([SPEC-04 §11](../specs/SPEC-04-ui-guild-tab-shell.md#11-the-news-window-issue-753), [ui-style §9.20](../specs/ui-style.md#920-the-news-window-issue-753)), and the card *What is new* of the Info page that opens it again.
 
-**You need:** your own account, alone. Nothing here needs a guildmate. It is in `v0.31.0`, not in a published version: install the copy of the repository first (it says `v0.30.0+dev`). Take notes of what you see that is not what the *Look at* column says, with the size of the window and the theme.
+**You need:** your own account, alone. Nothing here needs a guildmate. It is in `v1.0.0`, not in a published version: install the copy of the repository first (it says `v0.30.0+dev`). Take notes of what you see that is not what the *Look at* column says, with the size of the window and the theme.
 
 **How to see it without waiting for a release.** The news of `0.31.0` are not due by themselves in a copy that says `v0.30.0+dev` (it counts as `0.30.0`), but part 1 opens them by hand, with the Info page. For the part that opens by itself (part 5) the copy opens the news of `0.30.0`: put the last release you saw back with
 

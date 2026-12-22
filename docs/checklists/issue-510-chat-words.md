@@ -1,6 +1,6 @@
 # Issue #510: a notice for a chosen word in guild chat, in the game
 
-The card *Words in guild chat* of Settings and its notices ([SPEC-13 §11](../specs/SPEC-13-action-center-notices.md), [Settings](../wiki/Settings.md)). **Nothing here has been tried in the game yet.** It is in `v0.31.0`, not in a published version: install the copy of the repository first.
+The card *Words in guild chat* of Settings and its notices ([SPEC-13 §11](../specs/SPEC-13-action-center-notices.md), [Settings](../wiki/Settings.md)). **Nothing here has been tried in the game yet.** It is in `v1.0.0`, not in a published version: install the copy of the repository first.
 
 **You need:** a guildmate who can write in guild chat (an alt of yours cannot test it: your own account is never notified).
 

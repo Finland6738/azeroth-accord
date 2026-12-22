@@ -1,6 +1,6 @@
 # Issue #497: main, alts and professions in a guildmate's tooltip, and the main in guild chat
 
-The *Main*, *Alts* and *Professions* lines of the player tooltip and the *(main: Name)* of guild chat ([SPEC-05 §5](../specs/SPEC-05-roster-alts-contacts.md), [Guild Roster](../wiki/Guild-Roster.md)). **Nothing here has been tried in the game yet.** It is in `v0.31.0`, not in a published version: install the copy of the repository first.
+The *Main*, *Alts* and *Professions* lines of the player tooltip and the *(main: Name)* of guild chat ([SPEC-05 §5](../specs/SPEC-05-roster-alts-contacts.md), [Guild Roster](../wiki/Guild-Roster.md)). **Nothing here has been tried in the game yet.** It is in `v1.0.0`, not in a published version: install the copy of the repository first.
 
 **You need:** a guildmate with the addon who has an alt in the guild, and one who has two or more alts (ask them to log in once with each character so the lists are shared).
 

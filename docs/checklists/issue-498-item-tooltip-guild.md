@@ -1,6 +1,6 @@
 # Issue #498: who in the guild crafts an item and who wants it, in the game
 
-The *Guild crafters*, *Guild wants it* and *Guild needs* lines of the item tooltip ([SPEC-23 §2.3.1](../specs/SPEC-23-personal.md), [Personal](../wiki/Personal.md)). **Nothing here has been tried in the game yet.** It is in `v0.31.0`, not in a published version: install the copy of the repository first.
+The *Guild crafters*, *Guild wants it* and *Guild needs* lines of the item tooltip ([SPEC-23 §2.3.1](../specs/SPEC-23-personal.md), [Personal](../wiki/Personal.md)). **Nothing here has been tried in the game yet.** It is in `v1.0.0`, not in a published version: install the copy of the repository first.
 
 **You need:** a guild with at least one other member who has the addon and has opened a profession window, and ideally one who put an item on their wishlist.
 

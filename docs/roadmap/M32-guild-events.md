@@ -11,7 +11,7 @@ Specification: [SPEC-30](../specs/SPEC-30-guild-events.md), with six images. Dec
 ## When
 
 - **The code was to start only after the change-over of the guild to the new engine ([M31.4](M31-engine-changeover.md))**, because it adds shared data and is designed on that engine only. On 2026-12-21, with M31.4 ready and waiting for the owner's checks in the game, the owner said to start with the switch off: it does nothing until the new engine runs.
-- **Except M32.1, done before it**: the owner decided on 2026-12-20 not to wait for the end of the seven days of M31.3, so it is in `v0.31.0` itself. Without it, whoever updates later would stop receiving other data of who updated first ([SPEC-30 §6.5](../specs/SPEC-30-guild-events.md#65-a-client-that-does-not-know-a-set)).
+- **Except M32.1, done before it**: the owner decided on 2026-12-20 not to wait for the end of the seven days of M31.3, so it is in `v1.0.0` itself. Without it, whoever updates later would stop receiving other data of who updated first ([SPEC-30 §6.5](../specs/SPEC-30-guild-events.md#65-a-client-that-does-not-know-a-set)).
 - **Both releases come after `v1.0.0`** (owner, Q299): `v1.1.0` and `v1.2.0`. The steps may be written before it, with the switch off, while the new engine is watched for 30 days.
 
 ## The two releases

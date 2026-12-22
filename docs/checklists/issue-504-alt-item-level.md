@@ -1,6 +1,6 @@
 # Issue #504: the item level of every character in My characters, in the game
 
-A new *iLvl* column in *Personal, My characters* ([SPEC-23 §6.3](../specs/SPEC-23-personal.md), [Personal](../wiki/Personal.md)). **Nothing on it has been tried in the game yet.** It is in `v0.31.0`, not in a published version: install the copy of the repository first.
+A new *iLvl* column in *Personal, My characters* ([SPEC-23 §6.3](../specs/SPEC-23-personal.md), [Personal](../wiki/Personal.md)). **Nothing on it has been tried in the game yet.** It is in `v1.0.0`, not in a published version: install the copy of the repository first.
 
 **You need:** your own account with two characters, one of them outside the guild if you can.
 

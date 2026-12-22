@@ -59,4 +59,4 @@ The owner added **guild security** (an alt and spy detector for officers, [M21](
 
 ## Update (2026-12-13): `v1.0.0` after M31
 
-The new sync engine ([ADR 0048](0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md)) adds M26–M31. The owner decided that `v1.0.0` comes after its change-over and the removal of M25 (M31.6). Each of M26–M30 is released like the milestones before, with the engine off; the change-over is `v0.31.0`.
+The new sync engine ([ADR 0048](0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md)) adds M26–M31. The owner decided that `v1.0.0` comes after its change-over and the removal of M25 (M31.6). Each of M26–M30 is released like the milestones before, with the engine off; the change-over is `v1.0.0`.
