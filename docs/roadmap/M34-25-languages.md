@@ -115,7 +115,7 @@ Each is the brief above with its row of the table. Done when: [ ] the table is c
 - [x] M34.7 `jaJP` (and the Japanese font file): `Locale/jaJP.lua` (6,113 keys, no `_FEW`: one plural form, polite です・ます, `「…」`, no spaces between Japanese and Latin letters, katakana game terms), [glossary](../translations/jaJP.md), `NotoSansJP-Regular.ttf` (2.3 MB) and the `notoJapanese` row; `jaJP` in `WIDTH_STRICT` only if its views are clean
 - [x] M34.8 `plPL`: `Locale/plPL.lua` (6,113 keys and the 21 `_FEW` keys, informal *ty*, `„…”`, gaming loanwords kept), [glossary](../translations/plPL.md); `plPL` in `WIDTH_STRICT`
 - [x] M34.9 `csCZ`: `Locale/csCZ.lua` (6,113 keys and the 20 `_FEW` keys, informal *ty*, `„…“`, gaming loanwords kept), [glossary](../translations/csCZ.md); `csCZ` in `WIDTH_STRICT`
-- [ ] M34.10 `roRO`
+- [x] M34.10 `roRO`: `Locale/roRO.lua` (6,113 keys and the 20 `_FEW` keys, informal *tu*, `„…”`, comma-below ș ț, gaming loanwords kept), [glossary](../translations/roRO.md); `roRO` in `WIDTH_STRICT`
 - [ ] M34.11 `huHU`
 - [ ] M34.12 `trTR`
 - [ ] M34.13 `nlNL`
