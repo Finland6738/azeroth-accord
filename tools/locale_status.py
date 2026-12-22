@@ -15,11 +15,16 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import locale_codes  # noqa: E402  (the one list of the languages, read from Core/Locales.lua)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOCALE_DIR = os.path.join(ROOT, "AzerothAccord", "Locale")
 SAME_FILE = os.path.join(ROOT, "Tests", "fixtures", "locale_same.lua")
-# The tables besides English, in the order of SPEC-27 §2 (Core/Locales.lua LANGS).
-LOCALES = ("itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN")
+# The tables besides English, in the order of SPEC-27 §2 (Core/Locales.lua LANGS): the eight of M23, and each of the 16
+# of M34 (#665) once its file exists; the last step of M34 requires all 24 (tools/locale_codes.py).
+LOCALES = locale_codes.tables()
+THREE_FORM = locale_codes.three_form()
 STRING = re.compile(r'''^L\["([^"]+)"\]\s*=\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')''', re.M)
 FLAG = r'(ns\.Locales\.Register\("{code}",\s*\{{\s*complete\s*=\s*)(true|false)(\s*\}})'
 
@@ -47,11 +52,12 @@ def plural_form_ok(key, en):
     return key.endswith("_FEW") and key[:-4] + "_ONE" in en
 
 
-def status(en, tbl, same):
-    missing = sorted(k for k in en if k not in tbl)
+def status(en, tbl, same, few=()):
+    """`few`: the `_FEW` keys the table must also have (a language with three forms, LANG-65); they count as missing."""
+    missing = sorted([k for k in en if k not in tbl] + [k for k in few if k not in tbl])
     extra = sorted(k for k in tbl if k not in en and not plural_form_ok(k, en))
     unchanged = sorted(k for k, v in tbl.items() if k in en and v == en[k] and k not in same)
-    present = len(en) - len(missing)
+    present = len(en) - len([k for k in missing if k in en])
     return {"present": present, "missing": missing, "extra": extra, "unchanged": unchanged,
             "percent": 100.0 * present / len(en) if en else 0.0,
             "complete": not missing and not extra}
@@ -67,6 +73,10 @@ def main(argv):
     except OSError as e:
         print(f"cannot read: {e}")
         return 1
+    try:
+        ru_keys = read_table("ruRU")[0]
+    except OSError:
+        ru_keys = {}
     print(f"English (enUS): {len(en)} keys, the base")
     print(f"{'table':6} {'present':>8} {'missing':>8} {'unchanged':>10} {'extra':>6} {'done':>8}  state")
     for code in LOCALES:
@@ -75,7 +85,8 @@ def main(argv):
         except OSError as e:
             print(f"{code:6} cannot read: {e}")
             return 1
-        s = status(en, tbl, same.get(code, set()))
+        few = locale_codes.few_keys(en, ru_keys) if code in THREE_FORM else ()
+        s = status(en, tbl, same.get(code, set()), few)
         m = re.search(FLAG.format(code=code), text)
         flag = None if m is None else m.group(2) == "true"
         state = "complete" if s["complete"] else "incomplete (not offered)"

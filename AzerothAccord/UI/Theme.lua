@@ -612,11 +612,13 @@ end
 -- of the names the game gives), otherwise the Noto file of Media/Fonts.
 local function familyFiles(primary)
 	local Locales, fonts = ns.Locales, Assets.fonts
-	local own = Locales and Locales.Script(Locales.ClientTable()) or "latin"
+	local own = Locales and Locales.FontGroup(Locales.Script(Locales.ClientTable())) or "latin"
 	local game = _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
-	local han = own == "han" and game or fonts.notoHan.path
+	local han = own == "chinese" and game or fonts.notoHan.path
+	-- Traditional Chinese: the game's file on a Chinese client, else the Traditional file M34.2 bundles, else the Simplified one
+	local hant = own == "chinese" and game or (fonts.notoHant or fonts.notoHan).path
 	return { roman = primary, russian = own == "cyrillic" and game or fonts.notoCyrillic.path,
-		korean = own == "hangul" and game or fonts.notoHangul.path, simplifiedchinese = han, traditionalchinese = han }
+		korean = own == "hangul" and game or fonts.notoHangul.path, simplifiedchinese = han, traditionalchinese = hant }
 end
 
 local function familyForms()

@@ -170,7 +170,12 @@ Assets.fonts = {
 -- The faces per script of the interface language (SPEC-27 §5, ADR 0045). The six faces above have Latin letters only, so
 -- for another script every face is one of the Noto files, which also have Latin letters: "addon" is the faces above,
 -- any other value a key of Assets.fonts (Core/Locales.lua ApplyScriptFont).
-Assets.scriptFonts = { latin = "addon", cyrillic = "notoCyrillic", hangul = "notoHangul", han = "notoHan" }
+-- M34 (SPEC-27 §5.4): NotoSans-Regular.ttf also draws Greek, Vietnamese and Latin Extended-A and the Romanian comma letters
+-- (checked in Tests/test_fonts.lua), so those scripts use it too. Japanese and Traditional Chinese have no bundled file yet:
+-- their keys name the files M34.2 adds (`notoJapanese`, `notoHant`); until then Locales.ApplyScriptFont uses the game's font
+-- on a client of that script and no other client offers the language (the probe, LANG-43).
+Assets.scriptFonts = { latin = "addon", cyrillic = "notoCyrillic", hangul = "notoHangul", han = "notoHan",
+	greek = "notoCyrillic", vietnamese = "notoCyrillic", latinext = "notoCyrillic", hant = "notoHant", japanese = "notoJapanese" }
 
 -- The pieces of the guild emblem drawn by the addon (SPEC-25 §3.5, M20.3): the shield, the six border styles and the eight
 -- symbols, copied from Azeroth Guild Finder (Media/, made by its tools/make_media.py), same owner, GPL-3.0 (ADR 0018). White

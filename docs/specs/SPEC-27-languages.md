@@ -2,13 +2,15 @@
 
 Specification of milestone M23 ([roadmap](../roadmap/M23-languages.md)): the Accord interface speaks **nine languages**: English (default), Italian, French, German, Spanish, Portuguese, Russian, Korean and Chinese. Accord follows the client's language and can be set to another one. The decision is [ADR 0039](../adr/0039-nine-interface-languages-client-language-or-account-setting.md), which extends [ADR 0015](../adr/0015-interface-and-documentation-languages.md).
 
+**M34 extends it to 25 languages** (issue [#665](https://github.com/Finland6738/azeroth-accord/issues/665), [roadmap](../roadmap/M34-25-languages.md), [ADR 0054](../adr/0054-twenty-five-interface-languages-all-tables-complete.md), owner's decision of 2026-12-09, option (a)): the nine above, **Traditional Chinese** (its own table), Ukrainian, Greek, Vietnamese, Indonesian, Japanese, Polish, Czech, Romanian, Hungarian, Turkish, Dutch, Swedish, Danish, Norwegian Bokmål and Finnish. Where this document says *nine* about the tables that exist today it says so; what M34 adds is marked **(M34)**. Until the last step of M34 ships, the 16 new tables are written one by one and a table that is not complete is not offered (LANG-03), so the player sees the nine.
+
 **The owner's decisions of 2026-11-30** are in the [roadmap](../roadmap/M23-languages.md#owners-decisions-2026-11-30) and are not changed here:
 
 1. English is the default, and a key that is missing in a language shows the English text;
 2. after the applications (M22): until M23 new keys are written in English and Italian; from M23 every step writes them in the nine languages;
 3. addon only: the two READMEs stay in English and Italian, the wiki in English only, with a page about the languages and how to report a wrong translation;
 4. the game's language, plus a choice: *Settings → Language* offers *Automatic* and the nine languages; a language the client's fonts cannot draw is not offered (Russian, Korean and Chinese are the ones at risk);
-5. one variant per language: Chinese is simplified (`zhCN`, also for `zhTW`), Spanish is one table (`esES`, also for `esMX`), Portuguese is Brazilian (`ptBR`, also for `ptPT`).
+5. one variant per language: Chinese is simplified (`zhCN`, also for `zhTW`), Spanish is one table (`esES`, also for `esMX`), Portuguese is Brazilian (`ptBR`, also for `ptPT`). **(M34) amended:** `zhTW` gets a table of its own, Traditional Chinese; a `zhTW` client reads Simplified Chinese until it is complete (LANG-11). Spanish and Portuguese stay as they are.
 
 **Exit criterion** (M23.7, in the game): a client in each of the nine languages opens every view in its language, without missing letters and without texts that leave their box; on an English client *Settings → Language* switches Accord to French and back after a reload.
 
@@ -18,7 +20,7 @@ Code names, fields and interface texts are in English. APIs that do not appear i
 
 ## 1. Principles
 
-- **LANG-01 One key, nine texts.** Every visible text stays a key of `L` (ADR 0015). `Locale/enUS.lua` is the base: a new key is born there. From M23 every step that adds or changes a key writes it in the nine tables in the same PR (`CLAUDE.md` will say so from M23.7).
+- **LANG-01 One key, one text per language.** Every visible text stays a key of `L` (ADR 0015). `Locale/enUS.lua` is the base: a new key is born there. From M23 every step that adds or changes a key writes it in the nine tables in the same PR (`CLAUDE.md` says so since M23.7). **(M34)** When the last step of M34 ships the rule is for **all 25** tables (LANG-97); a new table that already exists before then is kept up to date by the same step, so that it never drops out of the menu.
 - **LANG-02 English is the fallback.** A key missing in a table shows the English text, as today. The tests do not allow this to happen in a published version (§11).
 - **LANG-03 Complete tables only.** A table under 100% of the English keys is **not offered** in the setting and is **not used** with *Automatic*: its client sees English. This way no player sees a half-mixed interface. The count is done by `tools/locale_status.py` (§10.4) and written in the file itself (§3.2).
 - **LANG-04 Only codes on the network.** Between clients travel codes, numbers and texts written by players, **never** a text translated by Accord (§9). A guild with members in different languages sees the same data, each in their own language.
@@ -26,24 +28,43 @@ Code names, fields and interface texts are in English. APIs that do not appear i
 
 ## 2. The tables per client locale
 
-`GetLocale()` (in the dump, system `Locale`) says the client's language. The table is chosen like this:
+`GetLocale()` (in the dump, system `Locale`) says the client's language. The 25 tables, in the order of the menu (LANG-30), and what chooses each:
 
-| Client locale | Accord table | Name in the list (in its language) |
-|---|---|---|
-| `enUS`, `enGB` | `enUS` | English |
-| `itIT` | `itIT` | Italiano |
-| `frFR` | `frFR` | Français |
-| `deDE` | `deDE` | Deutsch |
-| `esES`, `esMX` | `esES` | Español |
-| `ptBR`, `ptPT` | `ptBR` | Português (Brasil) |
-| `ruRU` | `ruRU` | Русский |
-| `koKR` | `koKR` | 한국어 |
-| `zhCN`, `zhTW` | `zhCN` | 简体中文 |
-| any other | `enUS` | — |
+| Table | Language | Name in the list (in its language) | Script | Client locale that uses it |
+|---|---|---|---|---|
+| `enUS` | English | English | `latin` | `enUS`, `enGB` |
+| `itIT` | Italian | Italiano | `latin` | `itIT` |
+| `frFR` | French | Français | `latin` | `frFR` |
+| `deDE` | German | Deutsch | `latin` | `deDE` |
+| `esES` | Spanish | Español | `latin` | `esES`, `esMX` |
+| `ptBR` | Portuguese | Português (Brasil) | `latin` | `ptBR`, `ptPT` |
+| `ruRU` | Russian | Русский | `cyrillic` | `ruRU` |
+| `koKR` | Korean | 한국어 | `hangul` | `koKR` |
+| `zhCN` | Simplified Chinese | 简体中文 | `han` | `zhCN`, and `zhTW` until `zhTW` is complete |
+| `zhTW` **(M34)** | Traditional Chinese | 繁體中文 | `hant` | `zhTW` |
+| `ukUA` **(M34)** | Ukrainian | Українська | `cyrillic` | none |
+| `elGR` **(M34)** | Greek | Ελληνικά | `greek` | none |
+| `viVN` **(M34)** | Vietnamese | Tiếng Việt | `vietnamese` | none |
+| `idID` **(M34)** | Indonesian | Bahasa Indonesia | `latin` | none |
+| `jaJP` **(M34)** | Japanese | 日本語 | `japanese` | none |
+| `plPL` **(M34)** | Polish | Polski | `latinext` | none |
+| `csCZ` **(M34)** | Czech | Čeština | `latinext` | none |
+| `roRO` **(M34)** | Romanian | Română | `latinext` | none |
+| `huHU` **(M34)** | Hungarian | Magyar | `latinext` | none |
+| `trTR` **(M34)** | Turkish | Türkçe | `latinext` | none |
+| `nlNL` **(M34)** | Dutch | Nederlands | `latin` | none |
+| `svSE` **(M34)** | Swedish | Svenska | `latin` | none |
+| `daDK` **(M34)** | Danish | Dansk | `latin` | none |
+| `nbNO` **(M34)** | Norwegian Bokmål | Norsk bokmål | `latin` | none |
+| `fiFI` **(M34)** | Finnish | Suomi | `latin` | none |
+| any other client locale | | | | `enUS` |
 
-- **LANG-10** The map is **one** table in code (`ns.Locales.CLIENT_MAP`), read by the setting, by loading and by the tests.
-- **LANG-11** A `zhTW` client sees **simplified** Chinese: it is decision 5. The list says it with the name `简体中文`, which the reader of traditional Chinese recognises.
+- **LANG-10** The map is **one** table in code (`ns.Locales.CLIENT_MAP`), read by the setting, by loading and by the tests. The 25 languages are **one** list (`ns.Locales.LANGS`: code, native name, script), also the source of the Python tools (`tools/locale_codes.py`). **(M34)** The map has exactly one new row, `zhTW`; no other new code is a client locale.
+- **LANG-11 (M34, revised)** A `zhTW` client reads **Traditional** Chinese (`zhTW`) once that table is complete. Until then `ns.Locales.CLIENT_FALLBACK = { zhTW = "zhCN" }` serves it Simplified Chinese, as before M34, so a table that is being written never takes a player's Chinese away; the list says `简体中文` or `繁體中文` as the table in use. `Locales.ClientPick(client)` follows the chain (own table, then the fallback, then English, only through tables that are offered); `Pick("auto", client)` uses it, an explicit choice never falls to another language but English.
 - **LANG-12** Which locales a Forever client really has is not known: `GetAvailableLocales` and `GetAvailableLocaleInfo` are in the dump (system `Locale`) and M23.2 writes them in the `/accord debug` report **[verify on Forever]**. The map holds anyway for any locale the client says.
+- **LANG-13 (M34) The 15 languages with no client locale.** The game has no client in Ukrainian, Greek, Vietnamese, Indonesian, Japanese, Polish, Czech, Romanian, Hungarian, Turkish, Dutch, Swedish, Danish, Norwegian or Finnish, so no `GetLocale()` value maps to them: they are chosen only in the *Language* setting or the globe button (LANG-30, LANG-30b). *Automatic* on any other client is English (LANG-10). A player on an English client who chooses one of them keeps the game's names in English (LANG-53).
+- **LANG-14 (M34) Native names.** Every language is listed under its own name in its own script (the table above), also when Accord is in another language (LANG-34): a reader looks for *Polski*, *日本語* or *Ελληνικά*, never for *Polish*. The name is a field of `Locales.LANGS`, not a key of `L`. Norwegian is **Bokmål** only; no Nynorsk table is planned ([SPEC-10 Q361](SPEC-10-risks-open-questions.md)).
+- **LANG-15 (M34) The codes of the new tables** are `language` + `REGION` in the style of the game's own (`ukUA`, `plPL`, `nbNO`): one pattern for the file name, the code and the setting ([SPEC-10 Q361](SPEC-10-risks-open-questions.md)). They are never read from the client.
 
 ## 3. Loading and choice of the table
 
@@ -58,17 +79,17 @@ AceLocale-3.0 (included, ADR 0011) keeps **only** the client's table: `AceLocale
 - **LANG-22** At `ADDON_LOADED` (after `Config` and before every view) `ns.Locales.Apply()` chooses the table (§4.2), runs **only** its function writing the strings into AceLocale's `L` table (with `rawset`, over the English), and **drops** all the other functions (`ns.Locales.pending = nil`), so Lua's collector frees their strings.
 - **LANG-23** Accord **never** sets `GAME_LOCALE`: it is a game global read by every addon with AceLocale, and changing it would change the language of the other addons.
 - **LANG-24 Reads of `L` at file load.** A file that reads `L["…"]` while it runs gets English, because the choice arrives only at `ADDON_LOADED`. In M23.2 there were about 150 such reads, almost all in registrations (the name of a view, a page, a mode, a destination, a command's help, a column title and, since #458, its `tip`). Instead of rewriting them all (SPEC-10 Q244): until `Apply` the `L` table answers from English and **marks every key read** (`ns.Locales.loadReads`); `Apply`, once the table is chosen, rewrites in the chosen language the fields `label`, `pageLabel`, `help` and `title` of the tables reachable from `ns` (up to five levels, breadth-first, without the saved data, the frames and the sections of the `/accord debug` report) whose text is the English of a key read, plus the key globals (`BINDING_*`). A read held in a local variable or in a closure is not seen: it must be made reachable (like the columns of `UI/BankLog.lua`) or moved into a function. The test chooses Italian on an English client, reloads, searches `ns` and every drawn view for an English text of a key read at load, and fails on each one.
-- **LANG-25 Memory.** All nine tables are read at login, but one remains. The memory peak at login and the memory after a collector cycle are measured in M23.7 with `UpdateAddOnMemoryUsage` and `GetAddOnMemoryUsage` (in the dump) [the measurement only in the game]. If the peak is too high, the languages become secondary *LoadOnDemand* addons (SPEC-10 Q238).
+- **LANG-25 Memory.** All the tables are read at login, but one remains. **(M34)** With 25 files the compiled files of the 24 others (about 6,100 strings each, 250 to 450 KB of source) are in memory until `Apply` drops them, an estimated peak of 8 to 12 MB at login above today's; M34.18 measures the offline heap with all 25 loaded and writes the number here, and the game measures the real peak after `v1.0.0`. If it is too high the languages move to secondary load-on-demand addons, one per table, loaded by `Apply` once the setting is read ([SPEC-10 Q364](SPEC-10-risks-open-questions.md)); the registration API does not change. The memory peak at login and the memory after a collector cycle are measured in M23.7 with `UpdateAddOnMemoryUsage` and `GetAddOnMemoryUsage` (in the dump) [the measurement only in the game]. If the peak is too high, the languages become secondary *LoadOnDemand* addons (SPEC-10 Q238).
 
 ### 3.3 The TOC
 
-- **LANG-26** The nine files are in the TOC after `Locale/enUS.lua`, in the order of the table in §2. The `## Notes-<locale>` lines of the TOC (the description in the game's addon list) are written for every language [verify on Forever that the client reads them].
+- **LANG-26** The files are in the TOC after `Locale/enUS.lua`, in the order of the table in §2; **(M34)** a new file is added by its own language step (no stub file is shipped: a missing file is simply not registered, `tools/locale_codes.py` and `Tests/test_locales.lua` take the files that exist, and the last step of M34 requires all of them). The `## Notes-<locale>` lines of the TOC (the description in the game's addon list) are written for every language [verify on Forever that the client reads them].
 
 ## 4. The *Language* setting
 
 ### 4.1 Where and what
 
-- **LANG-30** In *Settings → General* a *Language* row with a menu: *Automatic (the game's language)* first, then the offered languages (LANG-32), each **with its own name in its language** (§2), in the order of §2. Under the menu a row says the client's language and the one in use: `Game: Deutsch. Accord: English.`
+- **LANG-30** In *Settings → General* a *Language* row with a menu: *Automatic (the game's language)* first, then the offered languages (LANG-32), each **with its own name in its language** (§2), in the order of §2. **(M34)** With all tables the menu has 26 rows; it already scrolls (five rows show at a time), and the order of §2 is kept: the nine of M23 first, the new ones after ([SPEC-10 Q365](SPEC-10-risks-open-questions.md)). Under the menu a row says the client's language and the one in use: `Game: Deutsch. Accord: English.`
 - **LANG-30b** (M23.6b, 2026-12-02) The language can also be chosen from the **globe button** (`language`) in the title bar, to the left of *Send feedback* (and at the same point of the tab row in the Guild window): the same menu as LANG-30, the same value as LANG-31, and after the choice a chat line says a reload is needed (LANG-33).
 - **LANG-31** It is saved **per account**: `account.settings.language`, `"auto"` (default) or a table code. An unknown value (a removed language, a damaged file) counts as `"auto"`. The data schema does not change version: a new field with its default.
 - **LANG-32 Which languages are offered.** A language is offered if its table is complete (LANG-03) **and** the client can draw it (§5.3). The chosen language that cannot be used at a load (a changed client that does not draw it, or a version in which a key is missing from its table) counts as *Automatic* **for that load**, with a chat line (`LANG_KEPT`); the saved value is **not rewritten** (revision 2026-12-02, L10N-05): as soon as the language is usable again, it comes back by itself. `ns.Locales.Resolve(choice, client)` gives the table and the retained choice.
@@ -118,6 +139,28 @@ Checked on the files of `AzerothAccord/Media/Fonts` (the `cmap` table):
 - **LANG-46 The client decides the font, not only Accord's language** (revision 2026-12-02, L10N-01). The names that come from the game (players, guilds, classes, zones, items, recipes, ranks, quests: LANG-53) are in the **client's** script even when Accord is in a Latin language. On a `ruRU`, `koKR`, `zhCN` or `zhTW` client therefore **every face** of Accord uses the game's fonts (LANG-41, `UI/Theme.lua` `SetupFonts`: the script is that of Accord's language, and if it is Latin that of the client), which also have Latin. Choice: the fallback on the game's fonts (they are those of its script), **not** adding glyphs to the files of `Media/Fonts` (Outfit, JetBrains Mono, Orbitron, OFL): the Latin files stay the published ones, with their licence. On a Latin client nothing changes.
 - **LANG-47 Signs that the embedded fonts do not have** (revision 2026-12-02, L10N-02). The `cmap` of the six `.ttf` files has no `≈` (U+2248), `≤` (U+2264) and `≥` (U+2265): the texts and the code write `~`, `<=` and `>=` (for example `~12 g`, `<= 87`, the `>=` relation of the stat priority). `Tests/test_locales.lua` checks that none of the nine tables uses them. Same choice as LANG-46: the fonts are not modified.
 
+### 5.4 The fonts for the 16 new languages
+
+**(M34, [ADR 0054](../adr/0054-twenty-five-interface-languages-all-tables-complete.md); issue #665 point 2.)** Checked letter by letter on the files of `Media/Fonts` (the `cmap` table, `Tests/test_fonts.lua`, written out so that a reader sees what is covered):
+
+| Script (`Locales.LANGS`) | Languages | Letters that matter | Outfit (text) | Orbitron (title) | JetBrains Mono | **Noto Sans** (bundled) | Noto Sans KR / SC |
+|---|---|---|---|---|---|---|---|
+| `latin` | it fr de es pt nl sv da nb fi id | Latin-1: `åäöæøéèêëïüÿß`… | yes | yes, **no `ø` `Ø`** | yes | yes | yes |
+| `latinext` | pl cs ro hu tr | Latin Extended-A: `ąćęłńśźż`, `čďěňřšťůž`, `ăâîșț`, `őű`, `ğışİ` | all but `Ţţ` and **no `ȘșȚț`** (Romanian comma letters) | most missing | all but `ȘșȚț` | **yes, all** | partly |
+| `cyrillic` | ru uk | Ukrainian `ї є ґ і` | no | no | no | **yes** | no (`ї є ґ` missing) |
+| `greek` | el | `ά έ ή ί ό ύ ώ ϊ ϋ ΐ ΰ`, capitals | no | no | no | **yes** | no (SC lacks tonos) |
+| `vietnamese` | vi | stacked diacritics `ệ ở ữ ẵ ầ` and `Ơ ơ Ư ư` | no | no | no | **yes** | no |
+| `hangul`, `han` | ko, zhCN | as in §5.1 | no | no | no | no | KR, SC |
+| `hant` | zhTW | traditional-only forms `說 權 廣 檢 選 單` | no | no | no | no | **no** (SC is the 6,763 of GB 2312) |
+| `japanese` | ja | kana, jōyō kanji `説 駅 辻 検` | no | no | no | no | **no** (KR has the kana but not the kanji; SC has neither the shinjitai nor `ー`) |
+
+- **LANG-42b (M34) One game font for both Chinese forms.** The game's file on a `zhTW` or `zhCN` client draws Simplified and Traditional, so *the client is of this script* compares **font groups** (`Locales.FontGroup`: `han` and `hant` are the group `chinese`, any other script its own). A `zhTW` client with Accord in Simplified Chinese still draws every face and the family members `simplifiedchinese` and `traditionalchinese` with the game's file.
+- **LANG-42c (M34) Latin Extended, Greek, Vietnamese and Ukrainian use `NotoSans-Regular.ttf`.** One file, already bundled (ADR 0045), has all of them and the quotation marks `„ “ ” « » ‹ ›` that Outfit lacks in part. In these four scripts every face of Accord (text, title, numbers) is that file, exactly as under Russian (LANG-41): `Assets.scriptFonts` maps `latinext`, `greek` and `vietnamese` to the key `notoCyrillic`, and `Theme.SetupFonts` and the language probe take them like any non-Latin script. **The cost is the look:** Polish, Czech, Romanian, Hungarian and Turkish do not show Outfit and Orbitron. The alternative, Outfit for `pl cs hu tr` and Noto Sans only for Romanian and the title, was not chosen because three of the four faces still miss letters (Orbitron has no Latin Extended-A at all) and one rule is easier to test ([SPEC-10 Q363](SPEC-10-risks-open-questions.md)).
+- **LANG-42d (M34) Danish and Norwegian keep Accord's fonts** with one known gap: Orbitron has no `ø` or `Ø`. Orbitron draws only the name *Azeroth Accord* (LANG-54) and the watermark of a class name from the game, never a text of a table; `Tests/test_fonts.lua` says so, and a table text drawn with the title face would be a bug.
+- **LANG-42e (M34) Japanese and Traditional Chinese need their own files.** No bundled file draws them (the last two rows). `Assets.scriptFonts` already names `notoJapanese` and `notoHant`; the steps of `zhTW` (M34.2) and `jaJP` (M34.7) add `NotoSansTC-Regular.ttf` and `NotoSansJP-Regular.ttf`, subsets made by `tools/make_script_fonts.py` from the same pinned sources as the three of ADR 0045 (SIL OFL 1.1, about 2 MB each; [SPEC-10 Q362](SPEC-10-risks-open-questions.md)). Until a file exists `Locales.ApplyScriptFont` uses the game's font and the probe decides: a `zhTW` client draws its Traditional text with the game's file, an English client does not offer `jaJP`. The family member `traditionalchinese` falls back to the Simplified file until `notoHant` exists.
+- **LANG-42f (M34) The probe has a sample per script** (`Locales.SAMPLES`): `Łő` for `latinext`, `Ωλ` for `greek`, `ệở` for `vietnamese`, `體繁` for `hant`, `日本` for `japanese` (the kana are checked when M34.7 picks the file), next to the three of LANG-43. A script drawn with a bundled file is drawable without the width test, as in LANG-43. The `/accord debug` line lists all of them.
+- **What the owner's game check after `v1.0.0` settles** (nothing is measured in the real client here): that each of the files named above is picked up by the Forever client (a new file needs a restart, not a `/reload`), that a missing letter shows as a box and not as nothing, whether Noto Sans in place of Outfit looks acceptable for the five `latinext` languages, the line height of Vietnamese (taller stacks) and of Japanese and Chinese (LANG-60), and the family's behaviour letter by letter (ADR 0050).
+
 ## 6. What is not translated
 
 - **LANG-50** The `/accord debug` report stays in **English** (it is pasted into reports, ADR 0015 rule 2), with one more line: client language, chosen language, table in use, drawable scripts.
@@ -129,7 +172,7 @@ Checked on the files of `AzerothAccord/Media/Fonts` (the `cmap` table):
 
 ## 7. Longer texts, wrapping and UTF-8
 
-- **LANG-60 Longer.** German and Russian are about 30% longer than English, French and Spanish 15–20%. Every Accord box with a translated text **wraps** or **shortens with the three dots and the whole text in the tooltip**; a text never leaves its box and does not overlap another. Buttons grow with the text up to a maximum, then shorten.
+- **LANG-60 Longer.** German and Russian are about 30% longer than English, French and Spanish 15–20%. **(M34)** Typical widths against English, to be replaced by what the width check measures: Finnish, Hungarian and Greek 30–40% longer; Ukrainian as Russian (about 30%); Polish, Czech, Romanian, Turkish, Dutch and Indonesian 15–25%; Swedish, Danish and Norwegian 5–15%; Vietnamese about 10% in width but taller (stacked diacritics need about two more points of line height); Japanese and both Chinese forms 30–50% shorter in width, with a line height about 20% greater. The strict width check (LANG-61) takes each language into `WIDTH_STRICT` when its views are clean; M34.18 does the layout pass over all 25. Every Accord box with a translated text **wraps** or **shortens with the three dots and the whole text in the tooltip**; a text never leaves its box and does not overlap another. Buttons grow with the text up to a maximum, then shorten.
 - **LANG-61 The width check.** M23.2 adds a check to the tests: every view is drawn under every locale, and a one-line `FontString` whose text is wider than its box, without the whole-text tooltip, is reported by language, view and key. The mock measures the width with an estimate per character (the wide CJK letters count double) [the real measurement only in the game]. The box is the `FontString`'s own width or the space between a left and a right anchor on the same frame (the mock does no layout). In M23.2 the check **reports** (one line per locale in the test result); it fails only for the tables in the test's `WIDTH_STRICT` list, where every language enters when it is translated and clean (M23.3–M23.6). A text that the client cuts with dots **and** that says itself whole in a tooltip carries the field `tipsWhenCut` and the check skips it (the field of a dropdown, the rows of the side menu, the cells of a table); the other one-line texts wrap or shorten (M23.3).
 - **LANG-62 Wrapping without spaces.** Chinese has no spaces between words. Multi-line `FontString`s call `SetNonSpaceWrap(true)` (in the dump, `SimpleFontStringAPI`) under `zhCN`; Accord's helpers that split a text by hand (tooltip rows, previews) split by character when they find no spaces. Korean uses spaces and does not change.
   - *Done in M23.6:* `Locales.NonSpaceWrap()` (true for the Han script, table `Locales.NO_SPACES`) makes every `FontString` created by `Theme.NewText` call `SetNonSpaceWrap(true)`. In `Core/Normalize.lua`: `Cut(s, byte, tail)` cuts at a whole piece (UTF-8 character, colour code, `|T…|t` icon, `|H…|h…|h` link) and closes a colour left open; `WrapLines(text, columns)` splits at spaces, between two characters when one is Han (without starting a line with `，。：！？）”` nor ending it with `（“`) and inside a word longer than the row, and reopens the colour on the next line. The recruitment text uses them (`Recruit.CutWords`: a Chinese description is cut between two characters instead of disappearing) and so does the applications table.
@@ -138,6 +181,19 @@ Checked on the files of `AzerothAccord/Media/Fonts` (the `cmap` table):
 - **LANG-64 Placeholders.** Placeholders (`%s`, `%d`) stay in the English order (already checked by `Tests/test_locales.lua`). A language that wants another order rewrites the sentence; Accord does not use numbered placeholders (`%1$s`), which Lua 5.1 does not know.
 - **LANG-67 Joined sentences** (#485, 2026-12-04). Two fully translated sentences are joined only with `ns.Locales.Sentences(…)`, never with a space written in the code: it uses the key `SENTENCE_SEP` (a space; empty in Chinese, which puts no space after `。`; in Korean the space stays). Where the code closes with a full stop a text that does not have one, it uses `SENTENCE_STOP` (`%s.`; `%s。` in Chinese). Name and title, number and unit, notes in brackets keep their space.
 - **LANG-65 Plurals.** Today where needed a key has a form for one (`…_ONE`, 29 keys, for example `DIGEST_JOINED_ONE`) next to the one for more. Russian has three forms (1, 2–4, 5+) and Chinese and Korean one. The existing keys stay; for Russian M23.5 adds a helper `ns.Locales.Plural(n, one, few, many)` and the `_FEW` forms only in the keys that count objects, and the rule is written in the Russian glossary. The other languages use the form as always. **Done in M23.5**: `Locales.PluralForm(n)`, `Locales.Plural(n, one, few, many)` and `Locales.PluralKey(n, oneKey, manyKey)` (the `…_FEW` key is looked up only in the table in use; without it, the form for "many" applies). The `_FEW` keys are allowed by the checks (`tools/locale_status.py`, `tools/check_addon.py`, `Tests/test_locales.lua`) when English has the corresponding `…_ONE`; where the number comes after the colon (`Events: %d`) the sentence does not change with the number and no form is needed. Sixteen keys have the `_FEW` form in Russian.
+
+- **LANG-65b (M34) Plural rules of the 25 languages.** The code knows two rules: *two forms* (`one` for 1, the plain key for any other number) and *three forms* (`one`, `few`, `many`: `Locales.PLURAL_RULES`). The rule of each language (CLDR, integers; counts in Accord are whole numbers):
+
+  | Rule | Languages | `one` | `few` | `many` (the plain key) |
+  |---|---|---|---|---|
+  | East Slavic | `ruRU`, `ukUA` | 1, 21, 31… (not 11) | 2–4, 22–24… (not 12–14) | the rest, 0, 5–20, 11–14 |
+  | Polish | `plPL` | 1 only | 2–4, 22–24… (not 12–14) | the rest, 0, 5–21, 12–14 |
+  | Czech | `csCZ` | 1 only | 2–4 | the rest, 0 |
+  | Romanian | `roRO` | 1 only | 0 and 2–19, 102–119… | 20–101 and the like |
+  | two forms | `enUS itIT frFR deDE esES ptBR nlNL svSE daDK nbNO fiFI huHU trTR elGR` | 1 | – | the rest |
+  | one form | `koKR zhCN zhTW jaJP viVN idID` | the same sentence in `…_ONE` and in the plain key | – | |
+
+  The languages with one form fill both keys with the same wording (both keep the `%d` of English, as `koKR` does for `DIGEST_JOINED_ONE` and `DIGEST_JOINED`); the checks still ask for both keys. French and Portuguese treat 0 as singular in CLDR; Accord keeps *one for 1 only* for both, as their tables were written ([SPEC-10 Q366](SPEC-10-risks-open-questions.md)). A table with three forms carries a `_FEW` key for **each** `_FEW` key the Russian table has (16 today); `tools/locale_status.py`, `tools/check_addon.py` and `Tests/test_locales.lua` count it as missing otherwise, and allow a `_FEW` key only next to an English `_ONE` (LANG-65). Where the number comes after a colon (`Events: %d`) the sentence does not change and no form is needed. The helpers `Locales.PluralForm(n, code)`, `Plural` and `PluralKey` are as in M23.5 and now read the rule of the table in use.
 
 ## 8. Sorting, numbers, dates
 
@@ -156,13 +212,14 @@ Checked on the files of `AzerothAccord/Media/Fonts` (the `cmap` table):
 
 ### 10.1 The first translation
 
-- **LANG-90** Every language is born in one step (M23.3–M23.6) with **all** the keys translated, written for Accord (LANG-05), with the glossary of §10.2 alongside. The wiki says it is a **first translation** and asks speakers of the language to report errors (SPEC-10 Q241).
+- **LANG-90** Every language is born in one step (M23.3–M23.6) with **all** the keys translated, written for Accord (LANG-05), with the glossary of §10.2 alongside. The wiki says it is a **first translation** and asks speakers of the language to report errors (SPEC-10 Q241). **(M34)** The 16 new languages are the same: **a first translation, to be reviewed by native speakers**, one step each, with the same glossary and the same report. Nothing in the menu marks them (SPEC-10 Q367); the wiki page *Languages* lists them as first translations and the translation issue template asks for errors in them like in the first nine. None of the authors of M34 is a native speaker of all 16, and no table is claimed to be reviewed until a speaker says so in an issue.
 - **LANG-91** A sentence identical to English (a name, a loanword like *Raid* or *Loot*) is allowed only if it is in the short list of that language in `Tests/test_locales.lua` (today a single list for Italian).
 
 ### 10.2 The glossary per language
 
 - **LANG-92** `docs/translations/<locale>.md` (in English, like the rest of the public documentation): Accord's terms and their translation, one row per term. For game things it uses the **terms** of the game's interface in that language (as `Locale/itIT.lua` says *Banca di gilda*), taken as single names and never as copied sentences (LANG-05). For Accord's things (*Accord*, *Season roster*, *Action center*, *Handbook*) it chooses one word and keeps it.
-- **LANG-93** The glossary also says: the tone (informal or formal: informal where the game uses informal), the quotation marks (French `« … »` with spaces, German `»…«`, Spanish and Portuguese `"…"`, Russian `«…»`, Korean and Chinese those of the game), the punctuation (full-width full stops and commas in Chinese), the capitalisation of titles, the plural form (§7).
+- **LANG-92b (M34) Game terms where the game has no client.** The game's own interface exists in ten of the 25 tables (the nine of M23 and `zhTW`). For those the glossary takes the terms of that client. For the other 15 there is **no official client to follow**: the glossary uses the word players of that language say, keeps the English loanword where that is what they say (*Raid*, *Loot*, *Tank*, *Healer*, *Buff* are often kept), and records each choice in one line with its reason, so a reviewer can change one row and the table with it (LANG-95).
+- **LANG-93** The glossary also says: the tone (informal or formal: informal where the game uses informal), the quotation marks (French `« … »` with spaces, German `»…«`, Spanish and Portuguese `"…"`, Russian `«…»`, Korean and Chinese those of the game), the punctuation (full-width full stops and commas in Chinese), the capitalisation of titles, the plural form (§7). **(M34)** The quotation marks of the new languages, chosen so that the face in use draws them (§5.4): Ukrainian `«…»`, Greek `«…»`, Polish `„…”`, Czech `„…“`, Romanian `„…”`, Hungarian `„…”`, Turkish `"…"`, Dutch `“…”`, Swedish `”…”`, Danish `»…«`, Norwegian `«…»`, Finnish `”…”`, Vietnamese and Indonesian `“…”`, Japanese and Traditional Chinese `「…」`; the German low quote `„` stays out of the Latin faces (LANG-40), and the five `latinext` languages that need it draw with Noto Sans. Japanese is written in the polite form (です・ます) and without spaces between words; Chinese full-width punctuation as in Simplified; Vietnamese keeps the diacritics on every vowel and writes numbers before the unit; the other new languages use the informal *you* of the game's style unless the glossary says why not. `SENTENCE_SEP` is empty in Japanese and Traditional Chinese (LANG-67), and both break lines between characters (`Locales.NO_SPACES`: `han`, `hant`, `japanese`).
 
 ### 10.3 Reports
 
@@ -173,16 +230,23 @@ Checked on the files of `AzerothAccord/Media/Fonts` (the `cmap` table):
 
 - **LANG-96** `tools/locale_status.py` (M23.2) writes for every language: keys present, keys missing, keys equal to English outside the LANG-91 list, percentage. With `--write` it updates `complete` in the `Register` row of every file (LANG-21). `tools/check_addon.py` fails if a file says `complete = true` and it is not. It also fails if an English key is never read by the code (written in full, or composed with a literal prefix or suffix), except those kept on purpose in `KEPT_UNREAD` (#478).
 
+### 10.5 The rule of 25 tables (M34)
+
+- **LANG-97** From the last step of M34 (the layout pass, M34.18) every step that adds, changes or removes a key does it in **all 25 tables** in the same PR; `CLAUDE.md` says so as the target now and as the rule then. **Until M34 ends** new keys are written in the nine, and a new table that already exists is brought up to date by the same step (a table missing a key stops being complete and leaves the menu, LANG-03). A new key in a language the author does not read is written as a careful first translation with the glossary open, never copied from English: a string identical to English fails the test unless it is on the language's list (LANG-91).
+- **LANG-98** `tools/locale_codes.py` is the one list of the languages for the Python tools (read from `Locales.LANGS`). Until M34 ends it requires the eight tables of M23 and checks each new one once its file exists; the layout step sets `REQUIRE_ALL = True` and all 24 tables besides English are required, by `tools/check_addon.py`, by `tools/locale_status.py` and by `Tests/test_locales.lua`.
+- **LANG-99** Every language step follows the brief in the [M34 roadmap](../roadmap/M34-25-languages.md#the-brief-for-a-language-step): glossary first, chunks of about 500 keys, `complete = false` until 100%, the gate of §11, one language per session and per pull request.
+
 ## 11. Checks and tests (M23.2)
 
-`Tests/test_locales.lua` goes from two tables to **n**:
+`Tests/test_locales.lua` goes from two tables to **n** (nine since M23, up to 25 with M34: it takes each table whose file is in the TOC):
 
 - every table has **exactly** the English keys (none extra; the missing ones only while `complete` is false);
 - placeholders and colour, texture and link codes as in English (today's rules for Italian);
 - no empty string or one ending with a space;
 - the "equal to English" rule per language, with its short list (LANG-91);
 - every view and the settings page are drawn under every client locale of the table of §2 without Lua errors;
-- the choice: on a mock English client, `account.settings.language = "itIT"` gives Italian after a mock reload; `"auto"` on `esMX` gives `esES`, on `zhTW` gives `zhCN`, on `nlNL` gives English;
+- the choice: on a mock English client, `account.settings.language = "itIT"` gives Italian after a mock reload; `"auto"` on `esMX` gives `esES`, on `zhTW` gives `zhTW` once it is complete and `zhCN` before, on `nlNL`, `jaJP` or `plPL` gives English (**M34:** none of the 15 languages without a client is a client locale);
+- **(M34)** the 25 codes of §2 in order, native names unique, one font plan and one probe sample per script, the plural rules of LANG-65b on a table of examples, a `_FEW` key for each of Russian's in every three-form table, the menu offering a new table only when it is complete and its script drawable, every non-Latin letter of a table in the file its script uses (`Tests/test_fonts.lua`), and every view drawn with each new table chosen on an English client;
 - no read of `L` at file load (LANG-24);
 - the width check (LANG-61).
 
@@ -219,3 +283,4 @@ Checked on the files of `AzerothAccord/Media/Fonts` (the `cmap` table):
 | M23.5 | `ruRU` complete, the glossary, the Russian plurals, the Cyrillic font under a mock `ruRU` client |
 | M23.6 | `koKR`, `zhCN` complete, the glossaries, wrapping without spaces, sorting |
 | M23.7 | the checklist `docs/checklists/M23.md`, the wiki page *Languages*, the READMEs, `CLAUDE.md`, memory (LANG-25), `v0.23.0`, then the full release check and `v1.0.0` |
+| **M34** | **25 languages** (issue #665, [roadmap](../roadmap/M34-25-languages.md)): M34.1 this extension of the specification, ADR 0054, the framework (the list, the map and `zhTW`, plural rules, fonts per script, the Python tools, the tests); M34.2–M34.17 one language each (`zhTW`, `ukUA`, `elGR`, `viVN`, `idID`, `jaJP`, `plPL`, `csCZ`, `roRO`, `huHU`, `trTR`, `nlNL`, `svSE`, `daDK`, `nbNO`, `fiFI`), the two font files with `zhTW` and `jaJP`; M34.18 layout pass, wiki, checklist, the rule of 25 tables. No release of its own: it ends in `v1.0.0` |

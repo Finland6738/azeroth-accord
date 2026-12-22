@@ -1,4 +1,5 @@
--- Locales: the nine interface languages (SPEC-27, ADR 0039, M23.2). Lua 5.1.
+-- Locales: the interface languages (SPEC-27, ADR 0039 and 0054; nine since M23.2, 25 from M34, see Locale/ for the tables
+-- that exist). Lua 5.1.
 -- AceLocale keeps only the client's table, and the language setting cannot be read before ADDON_LOADED, so every
 -- language file but English registers its strings here, whatever the client's language (LANG-21):
 --   ns.Locales.Register("frFR", { complete = false }, function(L) L[key] = text ... end)
@@ -10,9 +11,13 @@
 -- and Apply writes the chosen text into the registries that hold them (Locales.Retranslate, SPEC-27 LANG-24 as amended
 -- by SPEC-10 Q244). Any other read at load time is a bug that Tests/test_locales.lua reports.
 --
---   Locales.LANGS            the nine languages in the order of SPEC-27 §2: { code, name (in its own language), script }
---   Locales.CLIENT_MAP       client locale -> table (zhTW -> zhCN, esMX -> esES, ptPT -> ptBR, enGB -> enUS; LANG-10)
+--   Locales.LANGS            the 25 languages in the order of SPEC-27 §2: { code, name (in its own language), script }
+--   Locales.CLIENT_MAP       client locale -> table (esMX -> esES, ptPT -> ptBR, enGB -> enUS; the 15 languages with no client
+--                            locale are not in it, they are chosen in the setting only; LANG-10)
+--   Locales.CLIENT_FALLBACK  table -> the table that serves a client until the first is complete (zhTW -> zhCN; LANG-11)
+--   Locales.PLURAL_RULES     code -> the rule of the languages with three forms (ruRU, ukUA, plPL, csCZ, roRO; LANG-65)
 --   Locales.PluralForm(n) / Plural(n, one, few, many) / PluralKey(n, oneKey, manyKey)  the plural form of a count (LANG-65)
+--   Locales.FontGroup(script)  the scripts one game font draws together (han and hant: Chinese; LANG-42b)
 --   Locales.Pick(choice, client)  the table to use: "auto" follows the client; an incomplete or undrawable one is English
 --   Locales.Offered(code)    true when the setting may offer the language (complete and drawable, LANG-32)
 --   Locales.Resolve(choice, client)  the table at load and the choice kept when it cannot be used now (LANG-32)
@@ -40,17 +45,40 @@ Locales.LANGS = {
 	{ code = "ruRU", name = "Русский", script = "cyrillic" },
 	{ code = "koKR", name = "한국어", script = "hangul" },
 	{ code = "zhCN", name = "简体中文", script = "han" },
+	-- M34 (issue #665): the 16 languages added, each a table of its own once translated. Only zhTW has a client locale.
+	{ code = "zhTW", name = "繁體中文", script = "hant" },
+	{ code = "ukUA", name = "Українська", script = "cyrillic" },
+	{ code = "elGR", name = "Ελληνικά", script = "greek" },
+	{ code = "viVN", name = "Tiếng Việt", script = "vietnamese" },
+	{ code = "idID", name = "Bahasa Indonesia", script = "latin" },
+	{ code = "jaJP", name = "日本語", script = "japanese" },
+	{ code = "plPL", name = "Polski", script = "latinext" },
+	{ code = "csCZ", name = "Čeština", script = "latinext" },
+	{ code = "roRO", name = "Română", script = "latinext" },
+	{ code = "huHU", name = "Magyar", script = "latinext" },
+	{ code = "trTR", name = "Türkçe", script = "latinext" },
+	{ code = "nlNL", name = "Nederlands", script = "latin" },
+	{ code = "svSE", name = "Svenska", script = "latin" },
+	{ code = "daDK", name = "Dansk", script = "latin" },
+	{ code = "nbNO", name = "Norsk bokmål", script = "latin" },
+	{ code = "fiFI", name = "Suomi", script = "latin" },
 }
 Locales.byCode = {}
 for _, lang in ipairs(Locales.LANGS) do Locales.byCode[lang.code] = lang end
 
 Locales.CLIENT_MAP = {
 	enUS = "enUS", enGB = "enUS", itIT = "itIT", frFR = "frFR", deDE = "deDE", esES = "esES", esMX = "esES",
-	ptBR = "ptBR", ptPT = "ptBR", ruRU = "ruRU", koKR = "koKR", zhCN = "zhCN", zhTW = "zhCN",
+	ptBR = "ptBR", ptPT = "ptBR", ruRU = "ruRU", koKR = "koKR", zhCN = "zhCN", zhTW = "zhTW",
 }
+-- A client whose own table is not complete yet is served by this one (LANG-11): a zhTW client reads Simplified Chinese
+-- until zhTW is translated, as it did before M34. The chain ends at English.
+Locales.CLIENT_FALLBACK = { zhTW = "zhCN" }
 
 -- Two letters of each non-Latin script, and as many characters of the private use area that no font has (LANG-43).
-Locales.SAMPLES = { cyrillic = "Жж", hangul = "한글", han = "中文" }
+-- latinext: Latin Extended-A and the Romanian comma letters; vietnamese: stacked diacritics; hant: traditional-only
+-- characters; japanese: two kanji (the kana are checked when M34.2 chooses the file, SPEC-27 §5.4).
+Locales.SAMPLES = { cyrillic = "Жж", hangul = "한글", han = "中文", greek = "Ωλ", vietnamese = "ệở", latinext = "Łő",
+	hant = "體繁", japanese = "日本" }
 Locales.BOXES = "\238\128\128\238\128\129"   -- U+E000 U+E001
 
 Locales.meta = { enUS = { complete = true } }   -- code -> { complete } as the file says it (tools/locale_status.py --write)
@@ -77,7 +105,7 @@ end
 
 -- LANG-62: a table whose script writes words without spaces (Chinese) breaks its lines between any two characters, so
 -- the multi-line texts of Accord call FontString:SetNonSpaceWrap(true) under it. Korean puts spaces between words.
-Locales.NO_SPACES = { han = true }
+Locales.NO_SPACES = { han = true, hant = true, japanese = true }   -- M34: Traditional Chinese and Japanese too
 function Locales.NonSpaceWrap(code)
 	return Locales.NO_SPACES[Locales.Script(code)] == true
 end
@@ -118,16 +146,21 @@ function Locales.ClientTable(client)
 	return Locales.CLIENT_MAP[client] or "enUS"
 end
 
+-- The table for a client: its own when that is offered, else the next of CLIENT_FALLBACK, else English (LANG-11).
+function Locales.ClientPick(client)
+	local code, hops = Locales.ClientTable(client), 0
+	while code and not Locales.Offered(code) and hops < 4 do
+		code, hops = Locales.CLIENT_FALLBACK[code], hops + 1
+	end
+	return code and Locales.Offered(code) and code or "enUS"
+end
+
 -- SPEC-27 §4.2, written once: Apply, the line of the setting and the tests use it.
 function Locales.Pick(choice, client)
-	local code
 	if choice == nil or choice == "auto" or not Locales.byCode[choice] then
-		code = Locales.ClientTable(client)
-	else
-		code = choice
+		return Locales.ClientPick(client)
 	end
-	if not Locales.Offered(code) then code = "enUS" end
-	return code
+	return Locales.Offered(choice) and choice or "enUS"
 end
 
 -- LANG-32 at load: the table for the saved `choice`, and that choice again when it cannot be used now (incomplete in this
@@ -141,19 +174,36 @@ function Locales.Resolve(choice, client)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
--- Plural forms (SPEC-27 LANG-65, M23.5)
+-- Plural forms (SPEC-27 LANG-65, M23.5, M34)
 ---------------------------------------------------------------------------------------------------------------------
--- The languages with three forms. Russian: 1, 21, 31, ... take the first, 2-4, 22-24, ... the second, the rest the third
--- (11-14 included). Every other table keeps the English rule: one for 1, the plain key for any other number.
-Locales.THREE_FORMS = { ruRU = true }
+-- The languages with three forms (one, few, many) and the rule of each (CLDR, integers). East Slavic (Russian, Ukrainian):
+-- 1, 21, 31, ... take the first, 2-4, 22-24, ... the second, the rest the third (11-14 included). Polish: only 1 is the
+-- first, 2-4 and 22-24, ... the second (not 12-14), the rest the third. Czech: 1; 2-4; the rest. Romanian: 1; 0 and 2-19
+-- and 102-119, ...; the rest. Every other table keeps the English rule: one for 1, the plain key for any other number (the
+-- languages with a single form, Chinese, Japanese, Korean, Vietnamese and Indonesian, write the same sentence in both).
+Locales.PLURAL_RULES = { ruRU = "slavic", ukUA = "slavic", plPL = "polish", csCZ = "czech", roRO = "romanian" }
+Locales.THREE_FORMS = {}
+for code in pairs(Locales.PLURAL_RULES) do Locales.THREE_FORMS[code] = true end
 
 function Locales.PluralForm(n, code)
 	n = abs(tonumber(n) or 0)
 	n = n - n % 1
-	if Locales.THREE_FORMS[code or Locales.current] then
+	local rule = Locales.PLURAL_RULES[code or Locales.current]
+	if rule then
 		local m10, m100 = n % 10, n % 100
-		if m10 == 1 and m100 ~= 11 then return "one" end
-		if m10 >= 2 and m10 <= 4 and (m100 < 12 or m100 > 14) then return "few" end
+		if rule == "slavic" then
+			if m10 == 1 and m100 ~= 11 then return "one" end
+			if m10 >= 2 and m10 <= 4 and (m100 < 12 or m100 > 14) then return "few" end
+		elseif rule == "polish" then
+			if n == 1 then return "one" end
+			if m10 >= 2 and m10 <= 4 and (m100 < 12 or m100 > 14) then return "few" end
+		elseif rule == "czech" then
+			if n == 1 then return "one" end
+			if n >= 2 and n <= 4 then return "few" end
+		elseif rule == "romanian" then
+			if n == 1 then return "one" end
+			if n == 0 or (m100 >= 2 and m100 <= 19) then return "few" end
+		end
 		return "many"
 	end
 	return n == 1 and "one" or "many"
@@ -183,6 +233,13 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Fonts per script (SPEC-27 §5, Q240)
 ---------------------------------------------------------------------------------------------------------------------
+-- LANG-42b: scripts that one game font draws together. A zhTW or zhCN client's own file has both Chinese forms, so the
+-- test "is the client of this script" compares groups. Any other script is its own group.
+Locales.FONT_GROUPS = { han = "chinese", hant = "chinese" }
+function Locales.FontGroup(script)
+	return Locales.FONT_GROUPS[script] or script
+end
+
 -- The game's font object closest to `size` points; it is a family with a file per alphabet [verify on Forever].
 function Locales.GameFontObject(size)
 	local names
@@ -205,7 +262,7 @@ end
 -- needs a restart of the game, not a /reload), a game font object. Returns true and "game" or "addon" when a font was set,
 -- and as a third value the file it set (nil when it was a game font object: Theme builds the font families from it).
 function Locales.ApplyScriptFont(target, script, size)
-	if Locales.Script(Locales.ClientTable()) == script then
+	if Locales.FontGroup(Locales.Script(Locales.ClientTable())) == Locales.FontGroup(script) then
 		local path = _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 		return target:SetFont(path, size or 13, "") and true or false, "game", path
 	end
@@ -363,9 +420,10 @@ function Locales.Apply()
 	Locales.current = code
 	Locales.pending, english = nil, nil
 	-- LANG-45: Automatic on a client whose own script did not draw (it should) falls back to English, said once
-	if not reset and choice == "auto" and code == "enUS" and client ~= "enUS" and Locales.Complete(client)
-		and not Locales.Drawable(client) then
-		reset = client
+	if not reset and choice == "auto" and code == "enUS" and client ~= "enUS" then
+		local own, hops = client, 0
+		while own and not Locales.Complete(own) and hops < 4 do own, hops = Locales.CLIENT_FALLBACK[own], hops + 1 end
+		if own and Locales.Complete(own) and not Locales.Drawable(own) then reset = own end
 	end
 	if reset and ns.addon and ns.addon.Print and app then
 		ns.addon:Print(app[kept and "LANG_KEPT" or "LANG_RESET"]:format(Locales.Name(reset)))
@@ -385,7 +443,11 @@ function Locales.DebugLine()
 			available = " available=" .. table.concat(parts, ",")
 		end
 	end
-	return ("language: client=%s choice=%s table=%s scripts=cyrillic:%s,hangul:%s,han:%s%s"):format(
+	local extra = {}
+	for _, script in ipairs({ "greek", "vietnamese", "latinext", "hant", "japanese" }) do   -- M34: after the first three
+		extra[#extra + 1] = ("%s:%s"):format(script, tostring(s[script] == true))
+	end
+	return ("language: client=%s choice=%s table=%s scripts=cyrillic:%s,hangul:%s,han:%s,%s%s"):format(
 		tostring(Locales.client or Locales.ClientTable()), tostring(Locales.choice or "auto"), tostring(Locales.current),
-		tostring(s.cyrillic == true), tostring(s.hangul == true), tostring(s.han == true), available)
+		tostring(s.cyrillic == true), tostring(s.hangul == true), tostring(s.han == true), table.concat(extra, ","), available)
 end

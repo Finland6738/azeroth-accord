@@ -22,6 +22,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import locale_codes  # noqa: E402  (the one list of the languages, read from Core/Locales.lua; M34)
 import make_icons  # noqa: E402  (the one list of the icons; the standard library only until it draws)
 import make_prof_tables  # noqa: E402  (the one list of the profession tables; the standard library only)
 ADDON = os.path.join(ROOT, "AzerothAccord")
@@ -316,8 +317,9 @@ def code_sources():
                 yield f.read()
 
 
-# The tables besides English, in the order of SPEC-27 §2 (Core/Locales.lua LANGS).
-LOCALES = ("itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN")
+# The tables besides English, in the order of SPEC-27 §2 (Core/Locales.lua LANGS): the eight of M23 and, once its file
+# exists, each of the 16 of M34 (#665); the last step of M34 sets locale_codes.REQUIRE_ALL and all 24 are required.
+LOCALES = locale_codes.tables()
 
 
 def locale_flag(name, code):
@@ -339,13 +341,18 @@ def check_locale(problems):
         for key in sorted(used - have):
             problems.append(f"{os.path.relpath(path, ROOT)}: L[\"{key}\"] has no string in Locale/enUS.lua")
     for key in unused_keys(have - KEPT_UNREAD, code_sources()):
-        problems.append(f"Locale/enUS.lua: L[\"{key}\"] is not used by the code (remove it from the nine tables)")
+        problems.append(f"Locale/enUS.lua: L[\"{key}\"] is not used by the code (remove it from every table)")
     toc_text = open(TOC, encoding="utf-8").read()
+    listed = set(locale_codes.all_codes()) | {"enUS"}
+    for name in sorted(os.listdir(os.path.join(ADDON, "Locale"))):
+        if name.endswith(".lua") and name[:-4] not in listed:
+            problems.append(f"AzerothAccord/Locale/{name} is not a language of Locales.LANGS (SPEC-27 §2)")
+    ru_keys = locale_keys("ruRU.lua") or set()
     for code in LOCALES:
         name = f"{code}.lua"
         keys = locale_keys(name)
         if keys is None:
-            problems.append(f"AzerothAccord/Locale/{name} is missing (ADR 0039: nine tables)")
+            problems.append(f"AzerothAccord/Locale/{name} is missing (SPEC-27 §2: a language of Locales.LANGS with a file must have it)")
             continue
         if "Locale\\" + name not in toc_text:
             problems.append("AzerothAccord.toc does not list Locale\\" + name)
@@ -359,6 +366,9 @@ def check_locale(problems):
                 continue
             problems.append(f"Locale/{name}: L[\"{key}\"] is not an English key (typo?)")
         missing = sorted(have - keys)
+        if code in locale_codes.three_form():
+            # a language with three plural forms carries every `_FEW` key the Russian table has (SPEC-27 LANG-65)
+            missing += [k for k in locale_codes.few_keys(have, ru_keys) if k not in keys]
         if complete and missing:
             for key in missing:
                 problems.append(f"Locale/{name}: L[\"{key}\"] is missing, but the file says complete = true "

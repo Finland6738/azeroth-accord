@@ -83,14 +83,20 @@ local function missing(set, first, last)
 end
 
 local FILES = { ruRU = "NotoSans-Regular.ttf", koKR = "NotoSansKR-Regular.ttf", zhCN = "NotoSansSC-Regular.ttf" }
+-- the file each script uses besides the three above (M34.1, SPEC-27 §5.4): Noto Sans draws all four of these
+local FILE_OF_SCRIPT = { cyrillic = "NotoSans-Regular.ttf", greek = "NotoSans-Regular.ttf", vietnamese = "NotoSans-Regular.ttf",
+	latinext = "NotoSans-Regular.ttf" }
 
 describe("the fonts of the non-Latin scripts (ADR 0045)", function()
 	it("are the files UI/Assets.lua names for each script", function()
 		local A = AzerothAccord.Assets
 		for _, lang in ipairs(AzerothAccord.Locales.LANGS) do
 			if lang.script ~= "latin" then
-				local face = A.fonts[A.scriptFonts[lang.script]]
-				truthy(face.path:find(FILES[lang.code], 1, true), lang.code)
+				local key = A.scriptFonts[lang.script]
+				truthy(key, lang.code .. ": a font plan for " .. lang.script)
+				local face = A.fonts[key]
+				-- Japanese and Traditional Chinese name their file before M34.2 bundles it (the game's font until then)
+				if face then truthy(face.path:find(FILES[lang.code] or FILE_OF_SCRIPT[lang.script] or "?", 1, true), lang.code) end
 			end
 		end
 	end)
@@ -147,7 +153,8 @@ describe("the fonts of the non-Latin scripts (ADR 0045)", function()
 			eq(path, A.Assets.fonts[key].path)
 			eq(floor(size), 14)
 		end
-		deepEq(Lc.ProbeScripts(), { latin = true, cyrillic = true, hangul = true, han = true })
+		deepEq(Lc.ProbeScripts(), { latin = true, cyrillic = true, hangul = true, han = true, greek = true, vietnamese = true,
+			latinext = true, hant = true, japanese = true })
 	end)
 end)
 
@@ -167,5 +174,70 @@ describe("a Russian client choosing Korean (ADR 0045)", function()
 		local _, source = A.Locales.ApplyScriptFont(fs, "cyrillic", 13)
 		eq(source, "game")
 		eq(#Mock.errors, 0)
+	end)
+end)
+
+-- M34.1 (issue #665, SPEC-27 §5.4): what the bundled files draw for the 16 new languages. The letters are written out so that a
+-- reader sees what is checked; the language steps add their own table's characters to the "every character" test above.
+local LATIN_EXT_A = "ĀāĂăĄąĆćČčĎďĐđĒēĖėĘęĚěĞğĢģĪīĮįİıĶķĹĺĻļĽľŁłŃńŅņŇňŐőŒœŔŕŘřŚśŞşŠšŢţŤťŪūŮůŰűŲųŹźŻżŽž"
+local ROMANIAN = "ĂăÂâÎîȘșȚț"
+local UKRAINIAN = "ЇїЄєҐґІі"
+local GREEK = "ΆΈΉΊΌΎΏΐΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩάέήίόύώϊϋΰαβγδεζηθικλμνξοπρςστυφχψω"
+local VIETNAMESE = "ẠạẢảẤấẦầẨẩẪẫẬậẮắẰằẲẳẴẵẶặẸẹẺẻẼẽẾếỀềỂểỄễỆệỈỉỊịỌọỎỏỐốỒồỔổỖỗỘộỚớỜờỞởỠỡỢợỤụỦủỨứỪừỬửỮữỰựỲỳỴỵỶỷỸỹƠơƯư"
+local NORDIC_DUTCH = "åäöæøÅÄÖÆØéèêëïüÿÉÈÊËÏÜß"
+local QUOTES = "„“”«»‘’‹›—–…"
+
+local function absent(set, text)
+	local bad = {}
+	for _, c in ipairs(codePoints(text)) do
+		if not set[c] then bad[#bad + 1] = ("U+%04X"):format(c) end
+	end
+	return table.concat(bad, " ")
+end
+
+describe("the fonts of the new scripts (M34.1)", function()
+	it("Noto Sans draws Latin Extended-A, the Romanian comma letters, Ukrainian, Greek, Vietnamese and the quotation marks", function()
+		local set = cmap("NotoSans-Regular.ttf")
+		eq(absent(set, LATIN_EXT_A), "", "Latin Extended-A")
+		eq(absent(set, ROMANIAN), "", "Romanian")
+		eq(absent(set, UKRAINIAN), "", "Ukrainian ї є ґ і")
+		eq(absent(set, GREEK), "", "Greek, with its tonos and dialytika")
+		eq(absent(set, VIETNAMESE), "", "Vietnamese stacked diacritics")
+		eq(absent(set, NORDIC_DUTCH), "", "Nordic and Dutch letters")
+		eq(absent(set, QUOTES), "", "quotation marks, German „ included")
+	end)
+
+	it("the text faces draw the Nordic, Dutch and Indonesian languages, which need only Latin-1 (the quotes aside)", function()
+		for _, file in ipairs({ "Outfit-Regular.ttf", "Outfit-Medium.ttf", "Outfit-SemiBold.ttf", "JetBrainsMono-Regular.ttf",
+			"JetBrainsMono-Medium.ttf" }) do
+			eq(absent(cmap(file), NORDIC_DUTCH), "", file)
+		end
+		-- Orbitron (the title face) has no ø and Ø, which Danish and Norwegian write: it draws the name "Azeroth Accord" and
+		-- nothing a language translates (LANG-54), so it stays; a text translated into the Display face would be a bug
+		eq(absent(cmap("Orbitron-Bold.ttf"), NORDIC_DUTCH), "U+00F8 U+00D8")
+	end)
+
+	it("the language names of the new scripts are in the file their script uses", function()
+		local set = cmap("NotoSans-Regular.ttf")
+		for _, code in ipairs({ "ukUA", "elGR", "viVN", "plPL", "csCZ", "roRO", "huHU", "trTR" }) do
+			eq(absent(set, AzerothAccord.Locales.Name(code)), "", code)
+		end
+	end)
+
+	it("the Japanese and Traditional Chinese files are not bundled yet: the bundled Han file lacks their letters", function()
+		local A = AzerothAccord
+		-- M34.2 adds NotoSansJP / NotoSansTC subsets; this test then checks them instead (kana, jōyō kanji, Big5 common forms)
+		local jp, tc = A.Assets.fonts.notoJapanese, A.Assets.fonts.notoHant
+		local han = cmap("NotoSansSC-Regular.ttf")
+		if not jp then truthy(absent(han, "説駅辻検査設権広戦") ~= "", "Simplified Chinese lacks Japanese forms") end
+		if not tc then truthy(absent(han, "說設權別廣戰檢選單") ~= "", "Simplified Chinese lacks Traditional forms") end
+		if jp then
+			local set = cmap((jp.path:gsub("^.*\\", "")))
+			eq(absent(set, "あいうえおかきくけこアイウエオカキクケコー、。「」説駅弁辻検査設定権限個人"), "", "Japanese")
+		end
+		if tc then
+			local set = cmap((tc.path:gsub("^.*\\", "")))
+			eq(absent(set, "說設權限個別廣戰檢查選單"), "", "Traditional Chinese")
+		end
 	end)
 end)
