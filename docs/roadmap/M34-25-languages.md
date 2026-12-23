@@ -119,7 +119,7 @@ Each is the brief above with its row of the table. Done when: [ ] the table is c
 - [x] M34.11 `huHU`: `Locale/huHU.lua` (6,113 keys, no `_FEW`: two forms, the noun stays singular after a number; informal *te*, `„…”`, ő ű, no suffix glued to a placeholder, gaming loanwords kept), [glossary](../translations/huHU.md); `huHU` in `WIDTH_STRICT` (factor 1.4)
 - [x] M34.12 `trTR`: `Locale/trTR.lua` (6,113 keys, no `_FEW`: two forms, the noun stays singular after a number; informal *sen*, `"…"`, i/İ ı/I kept apart, no suffix or apostrophe glued to a placeholder, gaming loanwords kept), [glossary](../translations/trTR.md); `trTR` in `WIDTH_STRICT` (factor 1.3)
 - [x] M34.13 `nlNL`: `Locale/nlNL.lua` (6,113 keys, no `_FEW`: two forms, `_ONE` for 1; informal *je/jij*, `“…”`, `DD-MM-YYYY`, short words on buttons, gaming loanwords kept), [glossary](../translations/nlNL.md); `nlNL` in `WIDTH_STRICT` (factor 1.3)
-- [ ] M34.14 `svSE`
+- [x] M34.14 `svSE`: `Locale/svSE.lua` (6,113 keys, no `_FEW`: two forms, `_ONE` for 1; informal *du*, `”…”`, `YYYY-MM-DD`, short words on buttons, gaming loanwords kept), [glossary](../translations/svSE.md); `svSE` in `WIDTH_STRICT` (factor 1.3)
 - [ ] M34.15 `daDK`
 - [ ] M34.16 `nbNO`
 - [ ] M34.17 `fiFI`
