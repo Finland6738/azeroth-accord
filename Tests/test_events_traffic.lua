@@ -302,6 +302,9 @@ describe("the memory of the guild events", function()
 			keeper.g, keeper.jobs = {}, {}
 			return before - KB(), all
 		end
+		-- The first guild that a process builds and drops gives back 512 KB that are not its own (CI, Linux: 833 KB for the guild without events the
+		-- first time and 321 KB each time after, in a whole part of the suite as alone; it made "full minus none" negative, -0.09 MB). One is built and thrown away.
+		weight(false)
 		local none = weight(false)
 		local full, n = weight(true)
 		engine = (full - none) / 1024
