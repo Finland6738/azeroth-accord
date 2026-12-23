@@ -360,6 +360,24 @@ function Notify:Find(module, key)
 	return nil
 end
 
+-- Puts the newest entry of this key back to unread (issue #878: a notice that stays true until the player acts). Returns
+-- the entry, or nil when there is none. Posts nothing, so no toast and no second entry.
+function Notify:Reopen(module, key)
+	local b = book(false)
+	if not (b and key) then return nil end
+	for i = #b.list, 1, -1 do
+		local e = b.list[i]
+		if e.module == module and e.key == key and mine(e) then
+			if e.read then
+				e.read = nil
+				emit("NOTICES_CHANGED")
+			end
+			return e
+		end
+	end
+	return nil
+end
+
 function Notify:MarkRead(entry)
 	if type(entry) ~= "table" or entry.read then return false end
 	entry.read = true

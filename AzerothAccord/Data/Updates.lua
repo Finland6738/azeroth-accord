@@ -5,7 +5,8 @@
 -- "v"): a checkout of the repository, a build between two releases and any other text are ignored, and a client that runs
 -- one is told nothing. A message with a newer protocol (Net/Transport.lua, PROTOCOL_NEWER) comes from a version this one
 -- cannot even read, so it is told too, once per own version, without a number.
--- Once per newer version for the whole account: account.versionTold and account.protocolTold. The notice is of the
+-- Once per newer version for the whole account (a toast; issue #878: at every login, while the running release is
+-- still lower, the notice already read goes back to unread, without a toast): account.versionTold and account.protocolTold. The notice is of the
 -- module `update` of Data/Notify.lua (switch "Notify me of new versions"), so it waits in combat, in instances and in the
 -- quiet hours like every notice. It names the site and never carries an address.
 --
@@ -23,7 +24,7 @@ local Updates = {}
 ns.Updates, ns.modules = Updates, ns.modules or {}
 ns.modules.Updates = Updates
 
-local type, pairs, tonumber = type, pairs, tonumber
+local type, pairs, ipairs, tonumber = type, pairs, ipairs, tonumber
 local floor = math.floor
 local sort = table.sort
 
@@ -31,6 +32,7 @@ Updates.MODULE = "update"
 Updates.NEEDED = 2      -- accounts of the guild that must run the newer version
 local STEP = 10000      -- one part of a version number: 0 to 9999
 
+local reopened = {}   -- keys of the notices already given or put back to unread in this session (once per login)
 local newerProtocol = false   -- a message of a newer protocol arrived from the guild in this session
 
 function Updates.Number(text)
@@ -143,12 +145,31 @@ function Updates:Check()
 	local newer = self:Newer()
 	local number = newer and Updates.Number(newer)
 	if number and number > (Updates.Number(C:Get("account.versionTold")) or 0) then
-		if post("version:" .. newer, "UPDATE_NOTE", { newer }) then C:Set("account.versionTold", newer) end
+		if post("version:" .. newer, "UPDATE_NOTE", { newer }) then
+			C:Set("account.versionTold", newer)
+			reopened["version:" .. newer] = true
+		end
 	end
 	local running = Updates.Text(mine)
 	if newerProtocol and C:Get("account.protocolTold") ~= running then
 		-- a numbered notice just given says it already
-		if posted > 0 or post("protocol", "UPDATE_NOTE_PROTOCOL") then C:Set("account.protocolTold", running) end
+		if posted > 0 or post("protocol", "UPDATE_NOTE_PROTOCOL") then
+			C:Set("account.protocolTold", running)
+			reopened.protocol = true
+		end
+	end
+	-- Issue #878: not updated yet, so at every login the notice already read goes back to unread (no toast, no second
+	-- entry), as long as the guild still runs a newer release or a newer protocol was heard, and the switch is on.
+	if N:Wanted(Updates.MODULE, "new") then
+		local keys = {}
+		if newer then keys[#keys + 1] = "version:" .. newer end
+		if newerProtocol then keys[#keys + 1] = "protocol" end
+		for _, key in ipairs(keys) do
+			if not reopened[key] then
+				reopened[key] = true
+				N:Reopen(Updates.MODULE, key)
+			end
+		end
 	end
 	return posted
 end

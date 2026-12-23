@@ -152,7 +152,7 @@ A dark box with a bright **orange border** and a glow that pulses when it arrive
 
 > **New in `v0.15.0`**. Nothing of it has been checked in the real game.
 
-An addon cannot reach the internet, so Accord learns from the guild that a newer version exists: when **two accounts of the guild** run a higher one than yours (or a guild message comes from a newer protocol), one notice tells you to **update it from CurseForge**, once per version.
+An addon cannot reach the internet, so Accord learns from the guild that a newer version exists: when **two accounts of the guild** run a higher one than yours (or a guild message comes from a newer protocol), one notice tells you to **update it from CurseForge**, once per version (the toast and chat line). If you have not updated, the notice you already read goes back to **unread** at every login, without a new toast, until you update.
 
 **A coordinated update** *(from `v0.25.0`)*: when a release changes the sync protocol, as `v0.25.0` does, the old and the new version exchange no data, so **the whole guild must update together**. The new version sends a short signal on the old channel (no data, at most every 30 minutes), and an older Accord answers it with its usual notice that a newer version is used in your guild. Officers on the new version see who is still on the old one (the line above). There are no links. Development copies do not count. Switch it off with *Notify me of new versions* in [[Settings|Settings]].
 

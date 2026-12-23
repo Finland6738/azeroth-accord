@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- **A notice to update comes back at every login** ([#878](https://github.com/Finland6738/azeroth-accord/issues/878)). While you run a lower release than the newest the guild runs (two accounts), or a newer protocol was heard, the update notice you already read goes back to unread in the Notices page and the bell, at every login, without a second entry and without a new toast. It stops as soon as you update; *Notify me of new versions* still turns it off. Not tried in the game.
+
 ## [1.0.0] - 2026-12-23
 
 ### Read first
