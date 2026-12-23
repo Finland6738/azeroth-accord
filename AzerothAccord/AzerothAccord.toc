@@ -17,6 +17,7 @@
 ## Notes-svSE: Gillesliv i WoW Forever: fliken Accord i guildfönstret. Fungerar bara i klienten, och data delas bara inom guilden.
 ## Notes-daDK: Guildliv i WoW Forever: fanen Accord i guildvinduet. Virker kun i klienten, og data deles kun inden for guilden.
 ## Notes-nbNO: Guildliv i WoW Forever: fanen Accord i guildvinduet. Virker bare i klienten, og data deles bare innenfor guilden.
+## Notes-fiFI: Kiltaelämä WoW Foreverissa: Accord-välilehti killan ikkunassa. Toimii vain asiakasohjelmassa, ja tiedot jaetaan vain killan sisällä.
 ## Author: Finland6738
 ## Version: @project-version@
 ## SavedVariables: AzerothAccordDB, AzerothAccordPersonalDB, AzerothAccordDiagDB, AzerothAccordSyncDB, AzerothAccordVaultDB
@@ -60,6 +61,7 @@ Locale\nlNL.lua
 Locale\svSE.lua
 Locale\daDK.lua
 Locale\nbNO.lua
+Locale\fiFI.lua
 Core\Init.lua
 Core\Perf.lua
 Core\Features.lua

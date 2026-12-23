@@ -122,7 +122,7 @@ Each is the brief above with its row of the table. Done when: [ ] the table is c
 - [x] M34.14 `svSE`: `Locale/svSE.lua` (6,113 keys, no `_FEW`: two forms, `_ONE` for 1; informal *du*, `”…”`, `YYYY-MM-DD`, short words on buttons, gaming loanwords kept), [glossary](../translations/svSE.md); `svSE` in `WIDTH_STRICT` (factor 1.3)
 - [x] M34.15 `daDK`: `Locale/daDK.lua` (6,113 keys, no `_FEW`: two forms, `_ONE` for 1; informal *du*, `»…«`, `DD-MM-YYYY`, æ ø å, short words on buttons, gaming loanwords kept), [glossary](../translations/daDK.md); `daDK` in `WIDTH_STRICT` (factor 1.3)
 - [x] M34.16 `nbNO`: `Locale/nbNO.lua` (6,113 keys, no `_FEW`: two forms, `_ONE` for 1; informal *du*, `«…»`, `DD.MM.YYYY`, æ ø å, Bokmål not Nynorsk, short words on buttons, gaming loanwords kept), [glossary](../translations/nbNO.md); `nbNO` in `WIDTH_STRICT` (factor 1.3)
-- [ ] M34.17 `fiFI`
+- [x] M34.17 `fiFI`: `Locale/fiFI.lua` (6,113 keys, no `_FEW`: two forms, `_ONE` for 1; informal *sinä*, `”…”`, `D.M.YYYY`, ä ö, no case suffix on a placeholder, short words on buttons and column titles, gaming loanwords kept), [glossary](../translations/fiFI.md); `fiFI` in `WIDTH_STRICT` (factor 1.4); all 25 tables are registered now
 
 ## M34.18 — Layout pass, wiki and checklist
 - Branch: `step/m34-18-layout`. Size: medium. Suggested: Sonnet, high.
