@@ -278,7 +278,9 @@ describe("the notary of the polls (POLL-03)", function()
 		eq(P():Totals(p.id), 2)
 	end)
 
-	it("main and alt through two notaries write the same id: every client keeps the higher notary's (§5.3)", function()
+	-- SPEC-18 §5.3 had the ballot of the greater GUID win. Since M30.3 the engine decides (SPEC-29 §5, the set is "append": the first stamp counts, then the
+	-- order of the leaves), the same on every computer; the test gave the greater GUID the win only by the draw of math.random (red on CI, Linux, 2026-12-23).
+	it("main and alt through two notaries write the same id: one ballot, the same one for whoever asks again (§5.3, SPEC-29 §5)", function()
 		ready()
 		local p = open()
 		local _, one = P():Notarize(BOB, p.id, 1)
@@ -291,12 +293,14 @@ describe("the notary of the polls (POLL-03)", function()
 		truthy(OFF > OFF2)
 		taken("ballots", low)
 		taken("ballots", high)
-		eq(S():Get("ballots", one.id).author, OFF)
-		S():Records("ballots")[one.id] = nil
-		taken("ballots", high)
-		local okLow, why = accept("ballots", low)
-		falsy(okLow); eq(why, "older")
-		eq(S():Get("ballots", one.id).author, OFF)
+		local shown = S():Get("ballots", one.id)
+		truthy(shown.author == OFF or shown.author == OFF2, "the ballot of one of the two notaries: " .. tostring(shown.author))
+		eq(shown.o, shown.author == OFF and 2 or 1, "and whole: its own choice")
+		eq(P():Totals(p.id), 1)
+		-- the same two again: nothing changes, nothing is counted twice
+		local okLow, whyLow = accept("ballots", low)
+		falsy(okLow); eq(whyLow, "older")
+		eq(S():Get("ballots", one.id).author, shown.author)
 		eq(P():Totals(p.id), 1)
 	end)
 
