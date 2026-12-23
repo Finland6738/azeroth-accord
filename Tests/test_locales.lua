@@ -19,7 +19,7 @@ local function tablesPresent()
 end
 -- The tables whose width check fails the test instead of only reporting (LANG-61): a language joins when it is translated
 -- and its views are clean (M23.3-M23.6).
-local WIDTH_STRICT = { frFR = true, deDE = true, esES = true, ptBR = true, ruRU = true, koKR = true, zhCN = true, zhTW = true, ukUA = true, elGR = true, viVN = true, idID = true, jaJP = true, plPL = true, csCZ = true, roRO = true, huHU = true, trTR = true, nlNL = true, svSE = true, daDK = true, nbNO = true, fiFI = true }
+local WIDTH_STRICT = { itIT = true, frFR = true, deDE = true, esES = true, ptBR = true, ruRU = true, koKR = true, zhCN = true, zhTW = true, ukUA = true, elGR = true, viVN = true, idID = true, jaJP = true, plPL = true, csCZ = true, roRO = true, huHU = true, trTR = true, nlNL = true, svSE = true, daDK = true, nbNO = true, fiFI = true }
 
 local function readSource(name)
 	local text = Mock.ReadSource("AzerothAccord/Locale/" .. name)
@@ -808,12 +808,27 @@ for _, client in ipairs({ "enUS", "enGB", "itIT", "frFR", "deDE", "esES", "esMX"
 	end)
 end
 
+-- The 25 languages for the pages that only a switch or a state shows (the shared blacklist, the guild events, the attendance, the warnings, the line-up):
+-- the ten with a game client (M23, zhTW) are chosen by the client's locale, the 15 without one by the setting on an English client (M34.18, LANG-61).
+local PAGE_LANGS = { "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN", "zhTW", "ukUA", "elGR", "viVN", "idID", "jaJP",
+	"plPL", "csCZ", "roRO", "huHU", "trTR", "nlNL", "svSE", "daDK", "nbNO", "fiFI" }
+local CLIENT_OF = {}
+for i = 11, #PAGE_LANGS do CLIENT_OF[PAGE_LANGS[i]] = "enUS" end
+-- Chooses the language of a test that has no client of its own: the setting, then the reload that reads it.
+local function chooseLanguage(code)
+	if CLIENT_OF[code] then
+		AzerothAccordDB.settings.language = code
+		Mock.Reload()
+		eq(AzerothAccord.Locales.current, code, code .. ": offered once complete and drawable")
+	end
+end
+
 -- The pages of the shared blacklist (M33.2) are there only while their switch is on: the same check with it on, with the form open, the
 -- guild's page with a player open, and What I share (the notes of the guild are put in the store as a member's client would take them).
-for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }) do
+for _, client in ipairs(PAGE_LANGS) do
 	describe("a " .. client .. " client with the shared blacklist on (M33.2)", function()
 		before_boot(function(M)
-			M.player.locale = client
+			M.player.locale = CLIENT_OF[client] or client
 			M.useEngine, M.features = true, { personal = true, guildblacklist = true, actions = true }
 			M.guild.Set{ name = "Accord", myRank = 3, members = {
 				{ name = "Bob", level = 60, class = "MAGE", rank = 3, guid = "Player-1-00000B0B" },
@@ -821,6 +836,7 @@ for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU"
 		end)
 
 		it("draws the form, the guild's page, the open player and What I share, and reports the texts wider than their box", function()
+			chooseLanguage(client)
 			local A = AzerothAccord
 			local Lc = A.Locales
 			local ZED = "Player-1-000002ED"
@@ -883,10 +899,10 @@ end
 
 -- The page Schedule (M32.4) is there only while its switch is on: the list, the card of an event with every list of people, the form with its
 -- hints, and the narrow page.
-for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }) do
+for _, client in ipairs(PAGE_LANGS) do
 	describe("a " .. client .. " client with the guild events on (M32.4)", function()
 		before_boot(function(M)
-			M.player.locale = client
+			M.player.locale = CLIENT_OF[client] or client
 			M.useEngine, M.features = true, { season = true, raid = true, schedule = true }
 			M.guild.Set{ name = "Accord", myRank = 3, members = {
 				{ name = "Officer", level = 60, class = "PRIEST", rank = 1, guid = "Player-1-000000FF" },
@@ -896,6 +912,7 @@ for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU"
 		end)
 
 		it("draws the list, the card and the form, and reports the texts wider than their box", function()
+			chooseLanguage(client)
 			local A = AzerothAccord
 			local Lc, View, Card = A.Locales, A.ScheduleView, A.ScheduleCard
 			local OFF, BOB, EVE = "Player-1-000000FF", "Player-1-00000B0B", "Player-1-00000E0E"
@@ -941,10 +958,10 @@ for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU"
 end
 
 -- The form of a guild event, its reasons, the icons of the card and the questions (M32.5), in every language, wide and narrow.
-for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }) do
+for _, client in ipairs(PAGE_LANGS) do
 	describe("a " .. client .. " client with the form of a guild event (M32.5)", function()
 		before_boot(function(M)
-			M.player.locale = client
+			M.player.locale = CLIENT_OF[client] or client
 			M.useEngine, M.features = true, { season = true, raid = true, schedule = true, groups = true, groupfinder = false }
 			M.guild.Set{ name = "Accord", myRank = 1, ranks = { [0] = "Guild Master", "Officer", "Raid lead", "Member" }, members = {
 				{ name = "Bob", level = 40, class = "MAGE", rank = 3, guid = "Player-1-00000B0B" },
@@ -952,6 +969,7 @@ for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU"
 		end)
 
 		it("draws the form, its reasons, the icons of the card, the questions and the ranks, and reports the texts wider than their box", function()
+			chooseLanguage(client)
 			local A = AzerothAccord
 			local Lc, View, Card, Form, D = A.Locales, A.ScheduleView, A.ScheduleCard, A.ScheduleForm, A.ScheduleDialogs
 			local wide, seen = {}, {}
@@ -992,10 +1010,10 @@ for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU"
 end
 
 -- The officers' attendance of a guild event (M32.8), in every language, wide and narrow: the evening, what it says at each step, the table for each player.
-for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }) do
+for _, client in ipairs(PAGE_LANGS) do
 	describe("a " .. client .. " client with the attendance of a guild event (M32.8)", function()
 		before_boot(function(M)
-			M.player.locale = client
+			M.player.locale = CLIENT_OF[client] or client
 			M.useEngine, M.features = true, { season = true, raid = true, schedule = true }
 			M.guild.Set{ name = "Accord", myRank = 1, members = {
 				{ name = "Officer", level = 60, class = "PRIEST", rank = 1, guid = "Player-1-000000FF" },
@@ -1005,6 +1023,7 @@ for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU"
 		end)
 
 		it("draws the page with what it says at each step, and reports the texts wider than their box", function()
+			chooseLanguage(client)
 			local A = AzerothAccord
 			local Lc, View, SV, D = A.Locales, A.AttendanceView, A.ScheduleView, A.ScheduleDialogs
 			local OFF, BOB, EVE = "Player-1-000000FF", "Player-1-00000B0B", "Player-1-00000E0E"
@@ -1056,10 +1075,10 @@ end
 
 -- The officers' warnings of the guild events (M32.9), in every language, wide and narrow: the register, a warning opened and taken back, the form,
 -- the foot when the number and the register do not agree, and the line of the member card.
-for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }) do
+for _, client in ipairs(PAGE_LANGS) do
 	describe("a " .. client .. " client with the warnings of the guild events (M32.9)", function()
 		before_boot(function(M)
-			M.player.locale = client
+			M.player.locale = CLIENT_OF[client] or client
 			M.useEngine, M.features = true, { season = true, raid = true, schedule = true }
 			M.guild.Set{ name = "Accord", myRank = 1, members = {
 				{ name = "Officer", level = 60, class = "PRIEST", rank = 1, guid = "Player-1-000000FF" },
@@ -1069,6 +1088,7 @@ for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU"
 		end)
 
 		it("draws the page with what it says at each step, and reports the texts wider than their box", function()
+			chooseLanguage(client)
 			local A = AzerothAccord
 			local Lc, View, W = A.Locales, A.WarningsView, A.GuildWarnings
 			local BOB, EVE = "Player-1-00000B0B", "Player-1-00000E0E"
@@ -1118,10 +1138,10 @@ for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU"
 end
 
 -- The line-up of a guild event (M32.6), in every language, wide and narrow: who makes it, who reads it, and FDCP as the source.
-for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }) do
+for _, client in ipairs(PAGE_LANGS) do
 	describe("a " .. client .. " client with the line-up of a guild event (M32.6)", function()
 		before_boot(function(M)
-			M.player.locale = client
+			M.player.locale = CLIENT_OF[client] or client
 			M.useEngine, M.features = true, { season = true, raid = true, schedule = true }
 			M.guild.Set{ name = "Accord", myRank = 1, members = {
 				{ name = "Officer", level = 60, class = "PRIEST", rank = 1, guid = "Player-1-000000FF" },
@@ -1131,6 +1151,7 @@ for _, client in ipairs({ "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU"
 		end)
 
 		it("draws the page with what it says at each step, and reports the texts wider than their box", function()
+			chooseLanguage(client)
 			local A = AzerothAccord
 			local Lc, View, Page, LM = A.Locales, A.ScheduleView, A.ScheduleLineup, A.ScheduleLineupModel
 			local OFF, BOB, EVE = "Player-1-000000FF", "Player-1-00000B0B", "Player-1-00000E0E"

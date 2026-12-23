@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for helping Accord speak your language. The translations are written for Accord, so a native speaker's eye is the best check.
+        Thank you for helping Accord speak your language. The translations are written for Accord, so a native speaker's eye is the best check. The 16 languages from Traditional Chinese down are first translations that no native speaker has read yet, so every correction there is valuable.
         **Privacy:** do not paste other players' names, whispers, chat logs, account names or folder paths from your PC.
         Names that the game gives (classes, zones, items, recipes, ranks) come from your game client, not from Accord; texts that players type are never translated.
   - type: dropdown
@@ -21,7 +21,23 @@ body:
         - Português (ptBR, also ptPT)
         - Русский (ruRU)
         - 한국어 (koKR)
-        - 简体中文 (zhCN, also zhTW)
+        - 简体中文 (zhCN)
+        - 繁體中文 (zhTW)
+        - Українська (ukUA)
+        - Ελληνικά (elGR)
+        - Tiếng Việt (viVN)
+        - Bahasa Indonesia (idID)
+        - 日本語 (jaJP)
+        - Polski (plPL)
+        - Čeština (csCZ)
+        - Română (roRO)
+        - Magyar (huHU)
+        - Türkçe (trTR)
+        - Nederlands (nlNL)
+        - Svenska (svSE)
+        - Dansk (daDK)
+        - Norsk bokmål (nbNO)
+        - Suomi (fiFI)
     validations:
       required: true
   - type: input

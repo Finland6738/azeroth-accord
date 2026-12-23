@@ -318,7 +318,7 @@ def code_sources():
 
 
 # The tables besides English, in the order of SPEC-27 §2 (Core/Locales.lua LANGS): the eight of M23 and, once its file
-# exists, each of the 16 of M34 (#665); the last step of M34 sets locale_codes.REQUIRE_ALL and all 24 are required.
+# exists, each of the 16 of M34 (#665); M34.18 set locale_codes.REQUIRE_ALL and all 24 are required.
 LOCALES = locale_codes.tables()
 
 

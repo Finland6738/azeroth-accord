@@ -2,8 +2,8 @@
 AzerothAccord/Core/Locales.lua, so the tools and the addon cannot disagree.
 
   all_codes()      every table besides English, in the menu's order (24)
-  REQUIRED_NOW     the eight tables that must exist today; the other sixteen are checked once their file exists
-  REQUIRE_ALL      set to True by the last step of M34 (SPEC-27 LANG-97): from then every one of the 25 tables is required
+  REQUIRED_NOW     the eight tables that were required before M34; kept for the tools that name them
+  REQUIRE_ALL      True since M34.18 (SPEC-27 LANG-97): every one of the 25 tables is required, and a missing file is a problem
   tables()         the codes the tools check: the required ones, plus any other whose file exists
   three_form()     the codes with three plural forms (`Locales.PLURAL_RULES`), whose tables carry the `_FEW` keys
   few_keys(en, ru) the `_FEW` keys such a table must have: those the Russian table has next to an English `_ONE`
@@ -16,7 +16,7 @@ LOCALES_LUA = os.path.join(ROOT, "AzerothAccord", "Core", "Locales.lua")
 LOCALE_DIR = os.path.join(ROOT, "AzerothAccord", "Locale")
 
 REQUIRED_NOW = ("itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN")
-REQUIRE_ALL = False
+REQUIRE_ALL = True
 
 
 def _source():
