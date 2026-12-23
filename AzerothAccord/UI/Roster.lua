@@ -303,7 +303,10 @@ local function rowTip(row)
 			roleColor(d.entry.classFile))
 		lines[#lines + 1] = picture .. " " .. roleLine
 	end
-	if d.kind == "group" then lines[#lines + 1] = L["ROW_TIP_GROUP"]:format(d.count) end
+	if d.kind == "group" then
+		if d.main and d.main ~= d.entry then lines[#lines + 1] = L["ROW_TIP_GROUP_MAIN"]:format(d.main.name or "?") end
+		lines[#lines + 1] = L["ROW_TIP_GROUP"]:format(d.count)
+	end
 	local like = likeLine(d.entry)
 	if like then lines[#lines + 1] = L[like] end
 	if d.entry.notInGuild and d.entry.altGuild then   -- the cell is narrow: the whole line, and where it comes from (M7.3)

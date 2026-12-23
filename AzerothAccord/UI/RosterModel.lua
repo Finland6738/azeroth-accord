@@ -692,7 +692,27 @@ local function groupedRows(self, members)
 		end
 		if any then
 			if not u.group then alts = {} end
-			shown[#shown + 1] = { head = head, alts = alts, group = u.group, altHit = altHit and filtering }
+			-- the row shows the character of the account that is online now (an account has one at a time; if the data
+			-- ever shows two, the most recently seen), else the main (#881). It must pass the search and the filters.
+			local face = head
+			if u.group then
+				local best
+				for _, x in ipairs(u.entries) do
+					local e = x.entry
+					if e.online and not e.notInGuild and matches(self, e) then
+						if not best or (e.lastOnlineHours or 0) < (best.lastOnlineHours or 0) then best = e end
+					end
+				end
+				if best and best ~= head then
+					face = best
+					-- the shown character leaves the list under the row, the main joins it
+					local rest = {}
+					for _, e in ipairs(alts) do if e ~= face then rest[#rest + 1] = e end end
+					if matches(self, head) then rest[#rest + 1] = head end
+					alts = rest
+				end
+			end
+			shown[#shown + 1] = { head = head, face = face, alts = alts, group = u.group, altHit = altHit and filtering }
 		end
 	end
 	-- order the accounts by their main's value (the most recent last-online of the account for that column)
@@ -706,15 +726,15 @@ local function groupedRows(self, members)
 			end
 			if best ~= nil then return best end
 		end
-		return sortValue(col, u.head, season, addon)
+		return sortValue(col, u.face, season, addon)
 	end
 	valueOf = memo(valueOf)
 	table.sort(shown, function(a, b)
 		local r = compare(self, a, b, valueOf)
 		if r ~= nil then return r end
-		local na, nb = nameOf(a.head), nameOf(b.head)
+		local na, nb = nameOf(a.face), nameOf(b.face)
 		if na ~= nb then return na < nb end
-		return tostring(a.head.guid) < tostring(b.head.guid)
+		return tostring(a.face.guid) < tostring(b.face.guid)
 	end)
 
 	local rows = {}
@@ -723,7 +743,7 @@ local function groupedRows(self, members)
 			-- open: the player opened it, or a search or a filter matched one of its alts (unless the player closed it)
 			local mark = self.expanded[u.group.id]
 			local open = mark == true or (mark == nil and u.altHit == true)
-			rows[#rows + 1] = { kind = "group", entry = u.head, group = u.group, depth = 0, expanded = open, count = #u.alts,
+			rows[#rows + 1] = { kind = "group", entry = u.face, main = u.head, group = u.group, depth = 0, expanded = open, count = #u.alts,
 				id = "g:" .. u.group.id }
 			if open then
 				sortEntries(self, u.alts, function(e) return sortValue(col, e, season, addon) end)
@@ -732,7 +752,7 @@ local function groupedRows(self, members)
 				end
 			end
 		else
-			rows[#rows + 1] = { kind = "member", entry = u.head, depth = 0, id = u.head.guid or u.head.name }
+			rows[#rows + 1] = { kind = "member", entry = u.face, depth = 0, id = u.face.guid or u.face.name }
 		end
 	end
 	return rows

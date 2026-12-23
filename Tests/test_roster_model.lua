@@ -460,6 +460,55 @@ describe("ROS-02: grouped by account", function()
 		truthy(asked > 0 and asked <= #m:Members(), "the class asked once per member, not per comparison: " .. asked)
 	end)
 
+	local function member(m, name)
+		for _, e in ipairs(m:Members()) do if e.name == name then return e end end
+	end
+
+	it("a group row shows the character that is online, even an alt, else the main (#881)", function()
+		local m = grouped()
+		eq(m:Rows()[2].entry.name, "Bob")   -- everyone of the account offline: the main
+		member(m, "Bobalt").online = true
+		m:Invalidate()
+		local row = m:Rows()[2]
+		eq(row.kind, "group"); eq(row.entry.name, "Bobalt"); eq(row.main.name, "Bob")
+		eq(row.count, 2, "the same number of other characters")
+		eq(row.id, "g:" .. A().Accounts:GroupOf(BOB).id, "the row is the account's, not the shown character's")
+		member(m, "Bobalt").online = false
+		m:Invalidate()
+		eq(m:Rows()[2].entry.name, "Bob")
+	end)
+
+	it("the expanded list holds the other characters, the main included, and the state stays with the account (#881)", function()
+		local m = grouped()
+		local id = A().Accounts:GroupOf(BOB).id
+		m:ToggleExpand(id)
+		member(m, "Bobalt").online = true
+		m:Invalidate()
+		deepEq(names(m), { "Ann", "Bobalt", "  Bob", "  Elsewhere", "Cid", "Dee", "Testchar" })
+		truthy(m:Rows()[2].expanded, "another character logging in does not close it")
+		member(m, "Bobalt").online = false; member(m, "Bob").online = true
+		m:Invalidate()
+		deepEq(names(m), { "Ann", "Bob", "  Bobalt", "  Elsewhere", "Cid", "Dee", "Testchar" })
+	end)
+
+	it("sorts and filters a group row by the shown character (#881)", function()
+		local m = grouped()
+		member(m, "Bobalt").online = true   -- level 30, a warrior; Bob is level 50
+		m:Invalidate()
+		m:SetSort("level", false)
+		deepEq(names(m), { "Cid", "Bobalt", "Ann", "Dee", "Testchar" })
+		m:SetFilter("class", "MAGE")   -- the online warrior does not pass: the account is listed by its main
+		deepEq(names(m), { "Bob", "Dee" })
+	end)
+
+	it("two characters online at once do not crash: the most recently seen is shown (#881)", function()
+		local m = grouped()
+		member(m, "Bob").online = true; member(m, "Bob").lastOnlineHours = 5
+		member(m, "Bobalt").online = true; member(m, "Bobalt").lastOnlineHours = 1
+		m:Invalidate()
+		eq(m:Rows()[2].entry.name, "Bobalt")
+	end)
+
 	it("without accounts every member is a row of its own", function()
 		A().Store:Records("accounts")[BOB] = nil
 		A().Store:Records("accounts")[BOBALT] = nil
