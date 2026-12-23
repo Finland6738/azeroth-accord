@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-23
+
+### Read first
+
+- **The whole guild must update together, and the guild's shared data start from zero.** This version runs the new sync engine ([M26 to M31](docs/roadmap/README.md)) in every copy and today's sync (M25) is gone: the new engine talks on a new addon prefix (`AzAccord3`), so `v0.30.0` and older exchange nothing with it. A member who has not updated keeps their own data, sees nothing new from the guild and is told that a newer version is used in the guild; officers see who is still on the old version. Update on the same day, when the officers say, and **restart the game** (new files; a `/reload` is not enough). The day, step by step: [the change-over checklist](docs/checklists/M31.md), [Bringing the old data over](docs/wiki/Bringing-Over.md). Most of the guild's data comes back by itself while people play; one officer brings over the handbook, the guild page and the blocked players. Nothing old is deleted: going back to `v0.30.0` finds its saved files as they were.
+- **Nothing of this release was checked in the real client before the tag.** The in-game checks ([the release check](docs/checklists/release.md), [the change-over](docs/checklists/M31.md), [the guild events](docs/checklists/M32-guild-events.md), [the languages](docs/checklists/M34.md) and the checklists of the earlier milestones) are the owner's, **after `v1.0.0`**; what they find is fixed in `v1.0.<F>` releases. Download it and expect problems: nobody has verified it on WoW Forever yet.
+- **The 16 new interface languages are first translations.** Traditional Chinese, Ukrainian, Greek, Vietnamese, Indonesian, Japanese, Polish, Czech, Romanian, Hungarian, Turkish, Dutch, Swedish, Danish, Norwegian Bokmål and Finnish were written for this release and read once, not by native speakers; whether every letter draws and the wording sounds natural is still to be seen in the game (the nine earlier languages are as before). Each table is complete, so an English text never shows through; the memory at login with 25 tables is an open question with a default ([SPEC-10 Q398](docs/specs/SPEC-10-risks-open-questions.md)).
+- **What is on in this release:** the new sync engine, the guild events (*Schedule*, rallies, attendance, warnings), the shared guild blacklist, the account's collections in *Personal*, the guild security score v2, the menu at the side (a setting; tabs stay available) and the 25 interface languages. The *Raid* tab is hidden for the moment (owner's choice); its data and commands are unchanged. The new engine's measures that are over their planned limits were accepted by the owner one by one ([the M30 report, §5](docs/specs/SPEC-29-m30-report.md)); the only switch that is off is `memberRecipes` (owner, 2026-11-27).
+- **Tests.** Through the last milestones only the test files of each step were run (owner's decision, [ADR 0012](docs/adr/0012-git-flow-and-automated-shipping.md)); the full offline suite runs in CI on the release commit and is read before the tag is set.
+
 ### Added
 
 - **The 25 languages are all in: layout pass, wiki, checklist and the rule of 25 tables** (M34.18, [#665](https://github.com/Finland6738/azeroth-accord/issues/665), [M34](docs/roadmap/M34-25-languages.md), [SPEC-27](docs/specs/SPEC-27-languages.md), [ADR 0054](docs/adr/0054-twenty-five-interface-languages-all-tables-complete.md)). The 16 new languages are first translations, **not reviewed by native speakers and not tried in the game**.
@@ -115,6 +125,8 @@ All notable changes to this project are documented here. The format follows [Kee
   - The sync is 11,999 lines of the 12,000 allowed, counted as SPEC-29 §7.2 says (what is outside the count, and why, is written there and in [SPEC-10 Q353](docs/specs/SPEC-10-risks-open-questions.md)). Every offline test now runs on the new engine; the tests of the old sync went with it.
 
 ### Fixed
+
+- **The news of `1.0.0` no longer says that *Raid* keeps *Events*** (M31.6). The piece *Availability has moved* ended with *Raid keeps Season, Events and Raid*, which is no longer true: the page *Events* of *Raid* is gone with the guild events (M32.7b) and the *Raid* tab is hidden. The sentence is removed from the 25 tables; the piece says only that *Availability* is the last page of *Events* now.
 
 - **The new engine no longer switches off the signal to the clients of the old sync when it starts** (M31.5, [SPEC-29 §11.5](docs/specs/SPEC-29-sync-engine.md#115-the-change-over-and-the-way-back)). A leftover of M30.1 turned `Net/Upgrade.lua` off as soon as the engine started, so the header `3|UPGRADE|` of the change-over never went out in the game: a guildmate still on `v0.30.0` would not have been told that a newer version is used in the guild. A test now starts the engine and waits for the header.
 
