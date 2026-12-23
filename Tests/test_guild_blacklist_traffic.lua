@@ -158,6 +158,9 @@ describe("the memory of a full list", function()
 		return before - KB()
 	end
 	it("300 notes: under 1 MB (the rule of stop)", function()
+		local r = {}
+		for i = 1, 3 do r[#r + 1] = weight(0) r[#r + 1] = weight(GB().MAX) end
+		log(("DIAG blacklist weights none/full x3: %.1f %.1f %.1f %.1f %.1f %.1f KB"):format(r[1], r[2], r[3], r[4], r[5], r[6]))
 		local none, full = weight(0), weight(GB().MAX)
 		log(("the engine's data of one client: %.0f KB with 300 notes, %.0f KB with none: %.2f MB for the notes"):format(full, none, (full - none) / 1024))
 		truthy(full - none > 50, "it is measured") truthy(full - none <= 1024)

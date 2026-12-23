@@ -302,6 +302,9 @@ describe("the memory of the guild events", function()
 			keeper.g, keeper.jobs = {}, {}
 			return before - KB(), all
 		end
+		local r = {}
+		for i = 1, 3 do r[#r + 1] = weight(false) r[#r + 1] = weight(true) end
+		log(("DIAG events weights none/full x3: %.1f %.1f %.1f %.1f %.1f %.1f KB"):format(r[1], r[2], r[3], r[4], r[5], r[6]))
 		local none = weight(false)
 		local full, n = weight(true)
 		engine = (full - none) / 1024
