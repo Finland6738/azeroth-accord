@@ -206,7 +206,8 @@ describe("To review, the officers' page", function()
 		for set, def in pairs(Sets.LIST) do
 			local review = def.policy == "review"
 			for _, kind in ipairs(def.kinds or {}) do review = review or kind[2] == "review" end
-			if review then
+			-- raidev has left the store (M32.7b: only its code stays in Engine/Sets.lua, so the wire numbers never move): no page, no records
+			if review and S().SETS[set] ~= nil then
 				local key, name = R.PageOf(set)
 				truthy(key, set) ne(name, set, set)
 				truthy(#R.Title(set, { id = "x", title = "T|x" }, "x") > 0)
@@ -291,8 +292,8 @@ describe("the guild events in the states (M32.2)", function()
 		A().ReviewView:Changed()
 		eq(#A().ReviewView.Items(), 0) eq(#A().ReviewView.ActionRows(), 0) eq(A().Shell.views.officers.badge(), 0)
 		isNil(A().RecordState.Page({ "events" })) isNil(A().RecordState.Of("events", event.id)) eq(A().RecordState.Mark("events", event.id), "")
-		truthy(A().Shell:OpenView("events"))
-		local strip = A().Shell.content.states
+		falsy(A().Shell:OpenView("events"), "the page Schedule is not offered with the switch off, and the old Events page is gone (M32.7b)")
+		local strip = A().Shell.content and A().Shell.content.states
 		falsy(strip and strip:IsShown())
 		eq(#Mock.errors, 0)
 	end)
