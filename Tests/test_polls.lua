@@ -296,8 +296,15 @@ describe("the notary of the polls (POLL-03)", function()
 		log("DIAG lt: " .. tostring(OFF > OFF2) .. " " .. tostring(("Player-1-000000FF") > ("Player-1-000000F2")))
 		taken("ballots", low)
 		dump("after low", S():Get("ballots", one.id))
-		taken("ballots", high)
+		local before = S():Records("ballots")
+		local stats0 = S():Stats and S():Stats() or nil
+		local okH, whyH = accept("ballots", high)
+		log("DIAG accept(high) = " .. tostring(okH) .. " " .. tostring(whyH))
+		local after = S():Records("ballots")
+		log("DIAG same table: " .. tostring(before == after) .. " OnEngine=" .. tostring(S():OnEngine()) .. " guild=" .. tostring(A().GuildKey:Current()))
+		dump("records[id]", after[one.id])
 		dump("after high", S():Get("ballots", one.id))
+		local n = 0 for k, v in pairs(after) do n = n + 1 log("DIAG   key " .. tostring(k) .. " -> " .. tostring(v.author)) end
 		eq(S():Get("ballots", one.id).author, OFF)
 		S():Records("ballots")[one.id] = nil
 		taken("ballots", high)
