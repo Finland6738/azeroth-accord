@@ -631,6 +631,11 @@ Store.SETS = {
 		rate = function(rec) return ns.GuildBlacklist ~= nil and ns.GuildBlacklist.Within(rec) end,            -- 10 an hour
 		expires = function(rec, t) return ns.GuildBlacklist ~= nil and ns.GuildBlacklist.Expired(rec, t) end,  -- 180 days
 	},
+	ahscan = {     -- who scanned which auction house and when (Data/AuctionHouse/Share.lua, M35.4, SPEC-32 §7.2): id = "<GUID>:<house>", { c } or { del }
+		feature = "auctionhouse", active = function() return Store:OnEngine() end, maxBytes = 160,   -- off: neither written, accepted nor sent
+		owner = function(rec, s) return ns.AH ~= nil and ns.AH.Share.ValidRecord(rec, s) end,
+		rate = function(rec) return ns.AH ~= nil and ns.AH.Share.Within(rec) end,                    -- one of each house every 10 minutes
+		expires = function(rec, t) return ns.AH ~= nil and ns.AH.Share.Expired(rec, t) end },        -- 14 days after the scan
 	gstats = {     -- the activity numbers of the public profile (Data/GuildActivity.lua, #400, SPEC-25 §3.7): id = character
 	               -- GUID, { s, d, t = 5 totals, w = 7 days x 5 }, written only by that character
 		feature = "discovery",                     -- Core/Features.lua: with the switch off, neither written, accepted nor sent
@@ -700,7 +705,7 @@ Store.SETS = {
 		owner = function(rec) return ns.Inactivity ~= nil and ns.Inactivity.ValidConfig(rec) end,
 	},
 }
-Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "glogo", "gcat", "gstats", "cdown", "events", "eventlog", "bnotes", "secwatch", "seclabel", "gapp", "gblock" }
+Store.SET_ORDER = { "accounts", "contacts", "recipes", "recipecat", "coplay", "likes", "bank", "bankreq", "guildcfg", "timeline", "absence", "onotes", "ocfg", "groups", "addons", "addonpins", "season", "avail", "rally", "handbook", "trials", "mentor", "orders", "wish", "board", "auction", "goals", "news", "motd", "polls", "ballots", "community", "legacy", "bingo", "quiz", "santa", "builds", "quests", "buildkit", "gprofile", "glogo", "gcat", "gstats", "cdown", "events", "eventlog", "bnotes", "ahscan", "secwatch", "seclabel", "gapp", "gblock" }
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Storage: the door of the facade (SPEC-29 §7.2 counts it), and the tables of the short-lived sets and the demo

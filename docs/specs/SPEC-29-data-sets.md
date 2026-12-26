@@ -69,6 +69,7 @@ The end dates come from what the modules do today. **Where a set has no end toda
 | `eventlog` | `officer` | officers: the attendance of an official event; a warning, from M32.9 (M32.8, [SPEC-30 §6.1](SPEC-30-guild-events.md#61-two-new-sets)) | review | attendance: 180 days after the first day of the event (in its name); warning: 180 days after it was given | endorsement | 2048 |  |
 | `bnotes` | `now` | the member's account; officers take off (M33.1, [SPEC-31 §9.1](SPEC-31-shared-blacklist.md#91-one-new-set)) | own; taking off is an officer's version, not a mark | 180 days | goes at the leaving; a taking off by a former officer: endorsement | 512 |  |
 | `cdown` | `page` | the character's account, only a crafter who chose it (#522) | own | 14 days | goes at the leaving | 512 |  |
+| `ahscan` | `now` | the character that scanned an auction house; another character of its player may only take it back (M35.4, [SPEC-32 §7.2](SPEC-32-auction-house.md#72-where-it-travels-the-engine-carries-the-claim-a-lane-carries-the-payload-q404)) | own | 14 days after the scan | goes at the leaving | 160 |  |
 
 In all 908 records, about 0.6 MB of text, no deletion mark. The lists of the engine would weigh about 27 KB.
 

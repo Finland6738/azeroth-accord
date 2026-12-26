@@ -21,7 +21,8 @@
 --   AH.Encode(items) -> blob, { n, left, bad }   items = { { id =, p =, q =, l =, ql = }, ... } in any order
 --   AH.EncodeMap(map [, yield]) -> blob, { n, left }   map = { [id] = { p, q, l, ql } }, every field in its range already;
 --                                             yield (of an Executor job) is called every SLICE entries
---   AH.Decode(blob) -> ids, prices, qtys, lqs, n | nil, why      four parallel arrays; the strict reader of a blob
+--   AH.Decode(blob [, yield]) -> ids, prices, qtys, lqs, n | nil, why      four parallel arrays; the strict reader of a blob
+--   AH.B36(n) -> text, AH.From36(text) -> n     a whole number from 0 up in base 36, at most 9 characters
 --   AH.Put(realm, house, src, meta, items) -> true, scan | false, why       a scan read on this computer ("mine")
 --   AH.PutMap(realm, house, src, meta, map [, yield]) -> the same           the same, from the map of AH.Scan (M35.3)
 --   AH.PutBlob(realm, house, src, meta, blob) -> true, scan | false, why    a blob received from the guild ("guild")
@@ -104,6 +105,7 @@ local function from36(s)
 	if len <= LOW then return tonumber(s, 36) end
 	return tonumber(ssub(s, 1, len - LOW), 36) * LOWN + tonumber(ssub(s, len - LOW + 1), 36)
 end
+AH.B36, AH.From36 = b36, from36
 
 ---------------------------------------------------------------------------------------------------------------------
 -- Encode
@@ -197,14 +199,15 @@ local MAXLEN = 9
 
 -- The strict reader: any text that is not exactly what Encode writes is refused whole, with the reason ("type", "format",
 -- "length", "order", "range", "size"). Four parallel arrays and the count; the arrays are the cost of the open page only.
-function AH.Decode(blob)
+-- `yield` (of an Executor job) is called every SLICE entries.
+function AH.Decode(blob, yield)
 	if type(blob) ~= "string" then return nil, "type" end
 	local len = #blob
 	local ids, prices, qtys, lqs, n = {}, {}, {}, {}, 0
 	if len == 0 then return ids, prices, qtys, lqs, 0 end
 	local max_items, max_id, max_price, max_qty, max_lq = AH.MAX_ITEMS, AH.MAX_ID, AH.MAX_PRICE, AH.MAX_QTY,
 		AH.MAX_LEVEL * 10 + AH.MAX_QUALITY
-	local pos, id = 1, 0
+	local pos, id, slice = 1, 0, AH.SLICE
 	while true do
 		local from, _, g, p, q, lq, nextpos = sfind(blob, ENTRY, pos)
 		if not from then return nil, "format" end
@@ -218,6 +221,7 @@ function AH.Decode(blob)
 		n = n + 1
 		if n > max_items then return nil, "size" end
 		ids[n], prices[n], qtys[n], lqs[n] = id, price, qty, l
+		if yield and n % slice == 0 then yield() end
 		if nextpos > len then break end
 		if sfind(blob, "^;", nextpos) == nil then return nil, "format" end
 		pos = nextpos + 1

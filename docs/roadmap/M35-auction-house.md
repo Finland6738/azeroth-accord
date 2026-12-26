@@ -17,13 +17,13 @@ Specification: [SPEC-32](../specs/SPEC-32-auction-house.md). Decision: [ADR 0055
 
 | | Planned (arithmetic, SPEC-32) | Limit |
 |---|---:|---|
-| Lines that count for the sync | 8 at most (one set) | about 10 left of 12,000 |
+| Lines that count for the sync | 8 at most (one set); **6 used by M35.4** | 4 left of 12,000 (11,996) |
 | Lines of `Data/AuctionHouse/` and `UI/` | about 2,300 | none |
 | Texts, in all 25 tables (M34 is done) | about 50 | – |
 | Saved file, a normal player | 0.15 to 0.45 MB | 1.8 MB at the ceiling (`AH.MAX_BYTES`) |
 | Memory with the page open, at the cap | 1.3 MB more | – |
 | The claim, for the guild | about 240 B a scan of one house | inside ENG-N3 |
-| A login after days away, five scanners | +2.5 KB | 60 KB (ENG-N4a) |
+| A login after days away, five scanners | +2.5 KB; **measured offline: +1.62 KB as the module leaves the claims, +2.61 KB if nobody takes an older one back** (Q423) | 60 KB (ENG-N4a) |
 | The lane, one board | 35 KB: 73 s by whisper, about 2 min 20 s on `GUILD` | ENG-N12 (Q405, approved) |
 
 **Rule of stop:** if M35.3 finds that a house is far from 9,000 items (twice as many or less than a third), the numbers of SPEC-32 §6 and §7 are redone and the owner is told before M35.4; if M35.5 measures a login over 60 KB, the lane over its own limit or the memory over 2 MB, the work stops before any page of the sharing and the owner is asked.
@@ -51,10 +51,10 @@ All steps: the switch `auctionhouse` (it needs `econ`) is off until M35.9.
 - From the game: the first thing the owner checks: **which house key** the open house gives and the real number of items (SPEC-32 §14); everything else is offline.
 
 ### M35.4 — Sharing 1: the claim in the engine
-- Branch: `step/m35-4-ah-claim`. Size: medium. Suggested: Opus, high (engine).
+- Branch: `step/m35-4-ah-claim`. Size: medium. Suggested: Opus, high (engine). **Done**, offline only. Module `AH.Share`, set `ahscan` (54), **6 lines**, 4 left; what the code decided and the measured traffic are in [SPEC-32 §7.2](../specs/SPEC-32-auction-house.md#72-where-it-travels-the-engine-carries-the-claim-a-lane-carries-the-payload-q404), questions Q421 to Q423. The board does not travel yet.
 - Depends on: M35.3.
 - Scope: the set `ahscan` (the next free number, SPEC-29 §9.8) in `Engine/Sets.lua` and `Store.SETS`, **at most 8 lines in all** (SPEC-32 §10.1; if it does not fit, stop and ask the owner), records `<GUID>:<house>`, its row in [annex A](../specs/SPEC-29-data-sets.md); `Data/AuctionHouse/Share.lua`: write the claim after the player's own scan on the guild's realm (AH-07), newest wins by stamp, the 30-minute rule on `at`, at most one accepted per house per writer every 10 minutes, retiring the own older claim; the line count in SPEC-29 §7.2.
-- Done when: [ ] `test_ah_claim_data`, `test_ah_claim_sync` and `test_ah_claim_traffic` are green: the engine's tests of data sets still pass, a forged author is refused, a scan of another realm is never announced, a login after days with five scanners costs 2.5 KB or less more; [ ] **the lines left are written in SPEC-29**.
+- Done when: [x] `test_ah_claim_data`, `test_ah_claim_sync` and `test_ah_claim_traffic` are green: the engine's tests of data sets still pass, a forged author is refused, a scan of another realm is never announced, a login after days with five scanners costs 2.5 KB or less more (+1.62 KB; the worst case, no older claim taken back, is +2.61 KB, **over by 0.11**, Q423); [x] **the lines left are written in SPEC-29**.
 - From the game: nothing.
 
 ### M35.5 — Sharing 2: the board and the lane

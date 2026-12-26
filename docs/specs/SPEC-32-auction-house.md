@@ -1,6 +1,6 @@
 # SPEC-32: The Auction house page (a copy of the game's Browse window, shared with the guild)
 
-**Status: the sharing approved by the owner on 2026-12-26 (Q402, Q405, Q406, with the recommended answers); the other questions keep a recommended answer that the owner can change. **M35.2 built on 2026-12-26: the storage of §6 only (`Data/AuctionHouse/Store.lua`, switch `auctionhouse` off), with the sizes and the load time of §6.2 and §6.3 measured offline on invented houses. M35.3 built the same day: the scan of §4 and §5 (`Data/AuctionHouse/Scan.lua`, switch off), read offline from an invented house of 31,200 rows; nothing else is built.** Step [M35.1](../roadmap/M35-auction-house.md), issue [#880](https://github.com/Finland6738/azeroth-accord/issues/880).** The owner's decisions of the issue (comments of 2026-12-26) are written as they are; every question they left open has a recommended answer in [SPEC-10 Q401 to Q416](SPEC-10-risks-open-questions.md), which the owner can change. **Nothing in this document was tried in the game**: the Forever behaviour of the auction events is still unverified ([SPEC-10 R24](SPEC-10-risks-open-questions.md)), and every size and time below is **arithmetic**, not a measure, and says so. No step waits for an answer any more: the code starts with M35.2. **Corrected on 2026-12-26 in a second check against the code**: the engine lines left (about 10, not 58), the cost of the hash in the game, the pace of `GUILD`, the ids of the claims, the quality of an item, and how the rows are read.
+**Status: the sharing approved by the owner on 2026-12-26 (Q402, Q405, Q406, with the recommended answers); the other questions keep a recommended answer that the owner can change. **M35.2 built on 2026-12-26: the storage of §6 only (`Data/AuctionHouse/Store.lua`, switch `auctionhouse` off), with the sizes and the load time of §6.2 and §6.3 measured offline on invented houses. M35.3 built the same day: the scan of §4 and §5 (`Data/AuctionHouse/Scan.lua`, switch off), read offline from an invented house of 31,200 rows. M35.4 built the same day: the claim of a scan in the engine (§7.2, §8, §9; `Data/AuctionHouse/Share.lua` and the set `ahscan`, switch off), its traffic measured offline; the board does not travel yet and nothing else is built.** Step [M35.1](../roadmap/M35-auction-house.md), issue [#880](https://github.com/Finland6738/azeroth-accord/issues/880).** The owner's decisions of the issue (comments of 2026-12-26) are written as they are; every question they left open has a recommended answer in [SPEC-10 Q401 to Q416](SPEC-10-risks-open-questions.md), which the owner can change. **Nothing in this document was tried in the game**: the Forever behaviour of the auction events is still unverified ([SPEC-10 R24](SPEC-10-risks-open-questions.md)), and every size and time below is **arithmetic**, not a measure, and says so. No step waits for an answer any more: the code starts with M35.2. **Corrected on 2026-12-26 in a second check against the code**: the engine lines left (about 10, not 58), the cost of the hash in the game, the pace of `GUILD`, the ids of the claims, the quality of an item, and how the rows are read.
 
 It **amends [SPEC-17 §5.7](SPEC-17-guild-economy.md#57-accords-own-prices)** (the prices of the shopping list stay as they are, on this computer only) and **reverses [ECO-06](SPEC-17-guild-economy.md) and [Q76](SPEC-10-risks-open-questions.md) for the new page only**: [ADR 0055](../adr/0055-auction-house-data-shared-with-the-guild-reverses-eco-06.md). The game's own peer-to-peer auctions between members ([SPEC-17 §9](SPEC-17-guild-economy.md), `Data/Auction.lua`) are a different thing: **the new page is called *Auction house*, never *Auctions*.**
 
@@ -146,6 +146,18 @@ The question was: every row, only what changed, or a summary per item. The limit
 
 Option (M) is a data set, `ahscan` (number from 50–59 or 65 up, the next free at M35.4, [SPEC-29 §9.8](SPEC-29-sync-engine.md#98-a-set-of-a-later-version-m321)), shelf `now`, policy **own**: the record `<GUID of the scanner>:<house>` says what that character last scanned (the GUID is in the id, as in `bnotes`: with the house alone, two scanners would write the same record). Body (text, about 70 B): `at` (scan time), `n` (items in the board), `rows` (rows read), `bytes` and `hash` (the first 9 bytes of SHA-256 of the payload, as 12 base-64 characters, the engine's own fingerprint form). Annex A of SPEC-29 gets the row: max record 160 B, end 14 days after `at`, author left: *goes*. By the weights of [SPEC-29 §9.5 and §9.8](SPEC-29-sync-engine.md#95-traffic), a changed line is about 110 B and each record 30 B of heading, 31 B of entry (a set that older clients do not know) and its 70 B: **240 B** for one house, **about 500 B** for a scanner of all three, **2.5 KB** for five such scanners at a login after days away, 4% of the 60 KB.
 
+**As built (M35.4).** The number is **54**. The body is **one text**, `c = "at,n,rows,bytes,hash"`, the four numbers in base 36 in their one possible spelling: five named fields would make the record about 200 B by the engine's estimate, over the 160 (Q422). The largest record is **153 B**, its content 42 to 44 B. Another field, another spelling, a number out of range, a house that is not one of the three, or an author who is not the GUID of the id: refused. A client writes a claim after the player's own scan ends, or at the next login when the logout came first; never with no guild, in the demo, for a scan of another character of the account, of another realm (AH-07, Q421), older than 30 minutes, already claimed, or followed by somebody's newer one.
+
+**Measured offline** (`test_ah_claim_traffic`: 40 clients, 1% of the packets lost, five seeds, each the average of ten players who come back one after the other after a week; bytes of the whole guild):
+
+| One login after a week in which five members scanned | More than without claims (1.5 to 2.4 KB) |
+|---|---|
+| one house each, all five claims left | **+1.66 KB** (1.28 to 1.98) |
+| all three houses each, the older claims taken back (§9): what the module leaves | **+1.62 KB** (1.38 to 1.96) |
+| all three houses each, all fifteen claims left: every scanner logged out before taking the own one back | **+2.61 KB** (2.33 to 2.85): **0.11 KB over the 2.5 planned** (Q423) |
+
+**The whole login in that worst case weighs 4.60 KB for the whole guild on average** (4.19 to 5.07 by seed; 1.99 KB without claims), and the dearest single one of fifty 8.4 KB: far from the 60 KB of ENG-N4a. A new claim costs the whole guild about 0.4 KB.
+
 The payload is **not in the store**: it is a text of §6.1, in the saved file of whoever holds it, moved by the lane of §10.2.
 
 ### 7.3 Which 2,500 items (Q403)
@@ -155,6 +167,8 @@ The scanner chooses; a receiver never recomputes it, so two clients cannot disag
 1. Every item that the **guild's recipe catalogue** knows as a reagent or a product (`recipecat`, as far as the scanner's computer has it; without it the rule is skipped): the guild's crafting needs, about 1,000 to 1,500 items **[assumed, to be counted on the owner's real catalogue in M35.5]**.
 2. Then the scanner's own favourites (a few) and the items of the *consumable*, *gem*, *enchant* and *trade goods* classes, by **value of the market** (`p × q`), descending.
 3. Then the rest by value of the market. Ties: the lower `itemID`.
+
+**As built (M35.4): rule 3 only**, over the items that have a buyout (Q417, Q422): the claim needs a board to give the fingerprint of. Rules 1 and 2, `cut` and the board kept to be served come with M35.5, still before the switch is on, so no claim with the short rule ever reaches a guild.
 
 The board says `n` items and which of the three rules cut it (`cut` = 1, 2 or 3), so a reader knows whether an item that is missing was not on the market or was left out.
 
@@ -183,6 +197,7 @@ In order, and **any failure drops the whole payload**, counted in `/accord debug
 - The author's `at` must lie within 30 minutes **before** the stamp of the revision, otherwise the announcement is ignored (a clock set wrong cannot win the newest).
 - A writer who **sees a newer scan of a house than its own** retires its own older record for that house at the next quiet moment (a deletion of its own record, one more small change for the guild), so a house settles at about one live record.
 - The payload is kept by whoever fetched it, **replaced** by the next newer one of the house, dropped at 14 days.
+- **As built (M35.4)**: two claims of the same second are ordered by the id of the record, not by the leaf, which the modules do not see: also the same on every client (Q422). A claim of an author hidden on this computer, or of one who left the guild, does not count. The own older claim is taken back 1 to 5 minutes after the newer one is here, never in a fight or an instance. A second claim of a house within 10 minutes of the last one accepted **waits** (it is asked for again later), it is not refused for good. An honest client never sends one: its own next claim waits for the ten minutes.
 - **Two scans are never merged** (AH-06). The page shows one source of a house at a time: the newest by `at` by default (the player's `mine` if it is as new), and a menu says what else exists, with age and author.
 
 ## 10. The engine
@@ -190,6 +205,8 @@ In order, and **any failure drops the whole payload**, counted in `/accord debug
 ### 10.1 Lines
 
 **About 10 lines are left of 12,000** ([SPEC-29 §7.2](SPEC-29-sync-engine.md#72-simpler-measured), M33.4: 11,990; counted again on 2026-12-26: 11,991). The first version of this page said 58, an older number. So the set must be **at most 8 lines**: 1 in `Engine/Sets.lua` and at most 7 in `Store.SETS`. It is possible: `eventlog` took 6 in all, `cdown` 8, `bnotes` 12 with its two rules more. The rate of a writer (§8) and every other rule therefore live in the module, not in the table. **After it 1 or 2 lines are left**, so the next set of any milestone needs the owner to raise the limit, and a mute for officers (§8) would too. `Data/AuctionHouse/` and the lane are **outside the count**, like `Data/GuildBlacklist.lua`. Nothing else of the engine or of `Net/Transport.lua` changes: no shelf, no message type, no change of protocol.
+
+**As built (M35.4): 6 lines**, 1 in `Engine/Sets.lua` and 5 in `Store.SETS`: 11,996, so **4 are left** ([SPEC-29 §7.2](SPEC-29-sync-engine.md#72-simpler-measured)).
 
 ### 10.2 The lane (M35.5)
 
@@ -276,4 +293,4 @@ The tests of each step are named in the [roadmap](../roadmap/M35-auction-house.m
 
 ## 15. Open questions
 
-[SPEC-10 Q401 to Q419](SPEC-10-risks-open-questions.md), each with an answer. **Decided by the owner on 2026-12-26:** Q401, Q402 (what is shared), Q405 (the limit of the lane) and Q406 (who is trusted). The others keep the recommended answer unless the owner changes it; none blocks a step.
+[SPEC-10 Q401 to Q423](SPEC-10-risks-open-questions.md), each with an answer. **Decided by the owner on 2026-12-26:** Q401, Q402 (what is shared), Q405 (the limit of the lane) and Q406 (who is trusted). The others keep the recommended answer unless the owner changes it; none blocks a step.

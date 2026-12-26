@@ -190,6 +190,7 @@ Data\Inventory.lua
 Data\Prices.lua
 Data\AuctionHouse\Store.lua
 Data\AuctionHouse\Scan.lua
+Data\AuctionHouse\Share.lua
 Data\Orders.lua
 Data\Wishlist.lua
 Data\Shopping.lua

@@ -24,7 +24,7 @@ The owner decided that the tests are no longer run by GitHub workflows. This rep
 - What `Tests` checked besides the addon tests is not lost: `tools/check_docs.py` runs the documentation, TOC and package checks, and `tools/ship_step.py` runs it before every push. The release workflow still checks the package.
 - The tests stay in `Tests/` and are run by hand: each step runs the files it touches. `--shard K/N` and `--long` still work on a computer.
 - `Docs rule`, the DCO warning, `Wiki sync`, `Pages` and `Release` stay: none of them runs a test.
-- The rule of the repository that protects `main` may still name `Tests` as a required check. That check never reports any more; administrators pass over it, and only the owner changes the rule in the repository settings.
+- The rule of the repository that protects `main` no longer names `Tests` as a required check: the owner had that requirement removed on 2026-12-26. Deleting `main` and pushing to it by force stay forbidden.
 - Negative: a failure in a file that a step did not run is not seen by anybody until somebody runs that file, and a difference between Windows and Linux is not seen at all.
 
 ## Consequences

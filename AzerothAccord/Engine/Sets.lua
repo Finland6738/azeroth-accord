@@ -80,6 +80,7 @@ Sets.LIST = {
 	eventlog = { code = 51, max = 2048, shelf = "officer", policy = "review", who = "officers" },
 	bnotes = { code = 52, max = 512, shelf = "now", policy = "own", days = 180, who = "member", leaves = 0 },
 	cdown = { code = 53, max = 512, shelf = "page", policy = "own", days = 14, who = "account", leaves = 0 },
+	ahscan = { code = 54, max = 160, shelf = "now", policy = "own", who = "account", leaves = 0 },
 	-- the engine's own (SPEC-29 §10.3, §10.4, §8.7)
 	_bind = { code = 60, max = 512, shelf = "now", policy = "own", who = "officers" },        -- this key speaks for this character
 	_revoke = { code = 61, max = 512, shelf = "now", policy = "append", who = "officers" },   -- this key is worth nothing from this list on
