@@ -187,6 +187,7 @@ Data\Mentors.lua
 Data\Reagents.lua
 Data\Inventory.lua
 Data\Prices.lua
+Data\AuctionHouse\Store.lua
 Data\Orders.lua
 Data\Wishlist.lua
 Data\Shopping.lua

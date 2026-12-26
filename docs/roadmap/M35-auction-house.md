@@ -37,10 +37,10 @@ All steps: the switch `auctionhouse` (it needs `econ`) is off until M35.9.
 - From the game: nothing.
 
 ### M35.2 — The data model and the storage
-- Branch: `step/m35-2-ah-store`. Size: medium. Suggested: Sonnet, high.
+- Branch: `step/m35-2-ah-store`. Size: medium. Suggested: Sonnet, high. **Done.** Module `ns.AH` (`AzerothAccord.AH`), saved table `ahouse` in `Config.db.account`; measured sizes and times in [SPEC-32 §6.2 and §6.3](../specs/SPEC-32-auction-house.md#62-what-it-weighs-arithmetic-and-measured-offline-by-test_ah_store); the decoded page holds 2.0 MB at the cap, over the 2 MB of the rule of stop: M35.5 and M35.6 decide.
 - Depends on: nothing (it can start now).
 - Scope: `Data/AuctionHouse/Store.lua`: the saved table `ahouse` (SPEC-32 §6.1), the text format (`gap,price,qty,lq` in base 36, `lq` = level × 10 + quality), encode and decode, `MAX_ITEMS`, `MAX_BYTES`, ageing at 14 days, keeping the highest `p × q` over the cap, the favourites (500), the local hidden authors (50), *Delete my auction scans*; the switch `auctionhouse` in `Core/Features.lua` (off); the public interface of the module.
-- Done when: [ ] `test_ah_store` is green: the round trip of random houses, an entry order never changes a blob, a blob of 20,000 items is 280 KB or less, the ceiling drops whole oldest scans, a damaged blob is dropped and counted, nothing in the text needs an escape; [ ] a 1.8 MB saved file is loaded and its time is written in the PR (offline).
+- Done when: [x] `test_ah_store` is green: the round trip of random houses, an entry order never changes a blob, a blob of 20,000 items is 280 KB or less, the ceiling drops whole oldest scans, a damaged blob is dropped and counted, nothing in the text needs an escape; [x] a 1.8 MB saved file is loaded and its time is written in the PR (offline).
 - From the game: nothing.
 
 ### M35.3 — The scan read

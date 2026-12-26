@@ -121,6 +121,10 @@
 --          steps that follow (the two pages, the box, the officers' part). It needs `personal` (Features.REQUIRES) and the
 --          new sync engine (Store:OnEngine). Off: the blacklist is private in everything, and `bnotes` is neither written,
 --          shown nor sent. On since M33.4.
+--   auctionhouse the M35 Auction house page (docs/roadmap/M35-auction-house.md, SPEC-32, ADR 0055): the saved scans of the houses
+--          (M35.2, Data/AuctionHouse/Store.lua) and the steps that follow (the read of a scan, the claim in the engine, the lane,
+--          the page, the popup). It needs `econ` (Features.REQUIRES). Off until M35.9, and then only with the owner's word, after
+--          v1.0.0: nothing of it is read, kept, announced, served or shown, and no page exists.
 --   schedule  the M32 guild events (docs/roadmap/M32-guild-events.md, SPEC-30, ADR 0049): events, sign-ups and line-ups inside Accord
 --          (M32.2: the data set `events`, Data/GuildEvents.lua; M32.4: the page Schedule and `/accord schedule`) and the steps that follow. It needs `season` (Features.REQUIRES) and the
 --          new sync engine (Store:OnEngine): on the old engine there are no guild events at all. Off: nothing of them is shown, and `events`
@@ -143,7 +147,7 @@ ns = ns or {}
 local Features = { season = true, raid = true, actions = true, groups = true, census = true, recruit = true, econ = true,
 	bulletin = true, auctions = true, community = true, quests = true, professions = true,
 	groupfinder = true, buildkit = true, personal = true, discovery = true, security = true, applications = true, catalog = true,
-	guildblacklist = true, schedule = true, securityv2 = true, memberRecipes = false }
+	guildblacklist = true, schedule = true, securityv2 = true, auctionhouse = false, memberRecipes = false }
 ns.Features, ns.modules = Features, ns.modules or {}
 ns.modules.Features = Features
 
@@ -156,7 +160,7 @@ Features.IMPLIES = IMPLIES
 -- Builds destination holds the guild builds of M15.
 local REQUIRES = { auctions = { "econ" }, professions = { "econ" }, groupfinder = { "groups" },
 	buildkit = { "community" }, applications = { "discovery" }, catalog = { "discovery" },
-	guildblacklist = { "personal" }, schedule = { "season" }, securityv2 = { "security" } }
+	guildblacklist = { "personal" }, schedule = { "season" }, securityv2 = { "security" }, auctionhouse = { "econ" } }
 Features.REQUIRES = REQUIRES
 
 -- True while the switch `name` is on (or a switch that implies it) and the switches it requires are; false for a name
