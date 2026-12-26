@@ -6,7 +6,7 @@
 -- Options saved per ACCOUNT (AzerothAccordDB.settings), so every character of the player behaves the same:
 --   notifyOfficer   a chat line when a bank request arrives that an officer has not seen (officers only)
 --   notifyDecision  a chat line when a bank request of the player was approved, rejected or fulfilled
---   floatIcon       the floating notification icon on screen (officers: applications; without a guild: Guild Finder)
+--   floatIcon       the floating notification icon on screen (officers: applications; without a guild: Guild Finder; the others: the bell, #846)
 --   floatPending    the officers' icon only while an application waits for an answer
 -- Nothing the addon shares has an option: it is always on (owner, 2026-11-30, ADR 0031). The pause in instances only
 -- delays it: what waited goes out after the instance.
@@ -32,7 +32,7 @@ Model.OPTIONS = {
 		group = "notifications" },
 	-- the floating icon (issue #529): the officers' (applications) and the guild-less player's (Guild Finder)
 	{ key = "floatIcon", path = "account.settings.floatIcon", label = "SET_FLOAT_ICON", tip = "SET_FLOAT_ICON_TIP",
-		group = "notifications", visible = function() return ns.FloatIconModel ~= nil and ns.FloatIconModel.Mode() ~= nil end },
+		group = "notifications", visible = function() return ns.FloatIconModel ~= nil and ns.FloatIconModel.Face() ~= nil end },
 	{ key = "floatPending", path = "account.settings.floatPending", label = "SET_FLOAT_PENDING", tip = "SET_FLOAT_PENDING_TIP",
 		group = "notifications", visible = function() return ns.FloatIconModel ~= nil and ns.FloatIconModel.Mode() == "officer" end },
 }

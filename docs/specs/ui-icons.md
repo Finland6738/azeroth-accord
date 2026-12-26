@@ -162,7 +162,7 @@ that it is in the atlas without use.
 | `mouse` | A member who plays with mouse and keyboard, in the Roster's *Addon* column in place of the dot ([SPEC-05 §1.1](SPEC-05-roster-alts-contacts.md)) | — |
 | `military_tech` | Progress reputations and Exalted in the *Diary*; badge | `diary.exalted`, `progress.reps` |
 | `money_bag` | Bank rank: bag of coins (BANK-28) | — |
-| `notifications` | Notices; the *To-do* reminders (M19.14) | `action.SET_TOAST_SAMPLE`, `notice.other`, `page.actions:notices`, `todo.reminders` |
+| `notifications` | Notices; the *To-do* reminders (M19.14); the bell face of the floating icon and its chip on the other faces (#846) | `action.SET_TOAST_SAMPLE`, `notice.other`, `page.actions:notices`, `todo.reminders` |
 | `notifications_off` | Mute the notices | — |
 | `open_in_new` | Open elsewhere, Detach; the piece of news that opens the page it talks about (#753) | `action.FDCP_OPEN`, `action.OPS_OPEN_GUILD`, `action.POP_OUT`, `action.REV_OPEN`, `action.RN_OPEN`, `action.TRK_OPEN` |
 | `paid` | Coins, currencies, FDCP points | `bankmode.money`, `card.fdcp`, `overtime.gold`, `progress.currencies` |

@@ -3,6 +3,7 @@
 -- unchanged. One block per table, KEY = true, in the order of SPEC-27 §2.
 return {
 itIT = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	COLL_CHIP = true,   -- #526: "%s (%d)" (a name and a count)
 	EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
 	EVTF_MIN = true, EVTF_H = true, EVTF_HMIN = true,   -- M32.5: the same word or unit in this language
@@ -81,6 +82,7 @@ itIT = {
 	GOLDT_DATE = true, GOLDT_TIP_LINE = true, GOLDT_TIP_CHANGE = true,   -- M19.11: "1 dic", "name: gold": placeholders only
 },
 frFR = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	COLL_CHIP = true, VIEW_COLLECTIONS = true,   -- #526: "%s (%d)" (a name and a count); the same word in this language
 	SEC_SIG_ZONES = true,   -- M21.8: "Zones" in French too
 	RPT_COL_ACTIONS = true,   -- M32.10: "Actions" in French too
@@ -156,6 +158,7 @@ frFR = {
 	VIEW_KUDOS = true, VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 deDE = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	COLL_CHIP = true, COLL_COL_NAME = true,   -- #526: "%s (%d)" (a name and a count); the same word in this language
 	WRN_COL_EVENT = true,   -- M32.9: "Event" is the German word of the events too
 	EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
@@ -233,6 +236,7 @@ deDE = {
 	VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 esES = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	COLL_CHIP = true,   -- #526: "%s (%d)" (a name and a count)
 	EVL_ROLES = true,   -- M32.6: "Roles" in Spanish too
 	EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
@@ -281,6 +285,7 @@ esES = {
 	VIEW_BINGO = true, VIEW_BK_BUILDS = true, VIEW_BUILDS = true, VIEW_KUDOS = true, WINDOW_TITLE = true,
 },
 ptBR = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	COLL_CHIP = true,   -- #526: "%s (%d)" (a name and a count)
 	EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
 	EVTF_MIN = true, EVTF_H = true, EVTF_HMIN = true,   -- M32.5: the same word or unit in this language
@@ -332,6 +337,7 @@ ptBR = {
 	VIEW_BINGO = true, VIEW_BK_BUILDS = true, VIEW_BUILDS = true, VIEW_KUDOS = true, VIEW_QUIZ = true, WINDOW_TITLE = true,
 },
 ruRU = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	COLL_CHIP = true,   -- #526: "%s (%d)" (a name and a count)
 	MYCH_COL_IL = true,   -- #504: "iLvl" in this language too
 	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
@@ -367,6 +373,7 @@ ruRU = {
 	THEME_NEBULA = true, TL_LINE = true, TRI_NOTE_LINE = true, WINDOW_TITLE = true,
 },
 koKR = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	COLL_CHIP = true,   -- #526: "%s (%d)" (a name and a count)
 	EVTF_DAY_FORMAT = true, EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
 	STATE_COUNT = true, REV_TITLE = true, REV_FIELD = true,   -- the new sync engine (M30.4): "%s: %s" and words that are the same
@@ -404,6 +411,7 @@ koKR = {
 	THEME_AURORA = true, THEME_NEBULA = true, TL_LINE = true, TRI_NOTE_LINE = true, WINDOW_TITLE = true,
 },
 zhCN = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	COLL_CHIP = true,   -- #526: "%s (%d)" (a name and a count)
 	EVTF_DAY_FORMAT = true, EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
 	DATE_FORMAT = true,   -- #489: year-month-day, the order of the language too
@@ -431,6 +439,7 @@ zhCN = {
 	THEME_AURORA = true, THEME_NEBULA = true, TL_LINE = true, WINDOW_TITLE = true,
 },
 zhTW = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	COLL_CHIP = true,   -- #526: "%s (%d)" (a name and a count)
 	EVTF_DAY_FORMAT = true, EVTF_TIME_FORMAT = true,   -- M32.5: the format of a date or a time, as in English
 	DATE_FORMAT = true,   -- #489: year-month-day, the order of the language too
@@ -458,6 +467,7 @@ zhTW = {
 	THEME_AURORA = true, THEME_NEBULA = true, TL_LINE = true, WINDOW_TITLE = true,
 },
 ukUA = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.3: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, WTB, WTS, Flex), codes (MS1, OS, the language
 	-- codes of GPROF_LANG_SHORT_*) and strings of placeholders, numbers and punctuation only, the same as English
 	ABS_DATE_HINT = true, ADDON_TITLE = true, AUC_BAG_LINE = true, AUC_BAR_INFO = true, AUC_HOURS_HINT = true,
@@ -499,6 +509,7 @@ ukUA = {
 	THEME_AURORA = true, THEME_NEBULA = true, TL_LINE = true, TRI_NOTE_LINE = true, WINDOW_TITLE = true,
 },
 elGR = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.4: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, WTB, WTS, Flex), codes (MS1, OS, the language
 	-- codes of GPROF_LANG_SHORT_*), strings of placeholders, numbers and punctuation only, and the gaming loanwords that Greek
 	-- players say in Latin letters and the glossary keeps unchanged (Q375: Raid, Loot, Tank, Healer, DPS, Build, Spec, Online,
@@ -552,6 +563,7 @@ elGR = {
 	BUILDS_CTX_RAID = true, GPED_ROLE_DAMAGE = true, GRPC_FLEX = true, LVL_CRAFTS = true, RULES_COST = true, SHOP_GUILD_ITEM = true,
 },
 viVN = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.5: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, WTB, WTS, Flex), codes (MS1, OS, the language
 	-- codes of GPROF_LANG_SHORT_*), strings of placeholders, numbers and punctuation only, the names of the specs and of the
 	-- item and creature classes that the game gives (Q377: Affliction, Arms, Elite, Rare, Trinket, Tabard, Trainer, Haste), and
@@ -623,6 +635,7 @@ viVN = {
 	WINDOW_TITLE = true, WRN_COL_OFFICER = true,
 },
 idID = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.6: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, WTB, WTS, Flex), codes (MS1, OS, the language
 	-- codes of GPROF_LANG_SHORT_*), strings of placeholders, numbers and punctuation only, the names of the specs and of the
 	-- item and creature classes that the game gives (Q379: Arms, Elite, Rare, Trinket, Tabard, Trainer, Haste), and the gaming
@@ -721,6 +734,7 @@ idID = {
 	VIEW_RAID = true, VIEW_SANTA = true, VIEW_TODO = true, WINDOW_TITLE = true, WRN_COL_OFFICER = true,
 },
 jaJP = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.7: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, PvE, DKP, CSV, FAQ, WTB, WTS, Guild Finder, Patto, the
 	-- spec names Smiter and Shockadin), codes and formats (MS1, MS2, OS, iLvl, the language codes of GPROF_LANG_SHORT_*,
 	-- YYYY-MM-DD, HH:MM), and strings of placeholders, numbers and punctuation only; the gaming terms are katakana, so none
@@ -754,6 +768,7 @@ jaJP = {
 	THEME_NEBULA = true, TL_LINE = true, WINDOW_TITLE = true,
 },
 plPL = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.8: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, MS1, OS, the language codes of GPROF_LANG_SHORT_*),
 	-- strings of placeholders, numbers and punctuation only, the names of the specs and item classes that the game gives, and
 	-- the gaming loanwords that Polish-speaking players say unchanged and the glossary keeps (Q383: Raid terms Loot, Tank,
@@ -813,6 +828,7 @@ plPL = {
 	VIEW_BANK = true, VIEW_BINGO = true, VIEW_QUIZ = true, WINDOW_TITLE = true,
 },
 csCZ = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.9: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, MS1, OS, the language codes of GPROF_LANG_SHORT_*),
 	-- strings of placeholders, numbers and punctuation only, the names of the specs and item classes that the game gives, and
 	-- the gaming loanwords that Czech-speaking players say unchanged and the glossary keeps (Q384: Raid, Loot, Tank, Healer,
@@ -869,6 +885,7 @@ csCZ = {
 	TMR_MINUTES = true, TRI_NOTE_LINE = true, VIEW_BINGO = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 roRO = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.10: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, MS1, OS, the language codes of GPROF_LANG_SHORT_*),
 	-- strings of placeholders, numbers and punctuation only, the names of the specs that the game gives, the words that are the
 	-- same in Romanian (Total, General, Social, Normal, Contact, Cost, Expert, Personal, Text, Start, Context) and the gaming
@@ -946,6 +963,7 @@ roRO = {
 	EVTF_TIME_FORMAT = true, EVI_N_AWAY = true, COLL_CHIP = true,
 },
 huHU = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.11: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, MS1, MS2, OS, WTB, WTS, Flex, the language codes of
 	-- GPROF_LANG_SHORT_*), strings of placeholders, numbers and punctuation only, the YYYY-MM-DD and HH:MM hints of the typed forms
 	-- (the typed form is the ISO one), the names of the specs that the game gives, and the gaming loanwords that Hungarian-speaking
@@ -1008,6 +1026,7 @@ huHU = {
 	VIEW_RAID = true, WINDOW_TITLE = true,
 },
 trTR = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.12: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, MS1, MS2, OS, WTB, WTS, the language codes),
 	-- strings of placeholders, numbers and punctuation only, the typed ISO hints, the names of the specs that the game gives, and
 	-- the gaming loanwords that Turkish-speaking players say unchanged and the glossary keeps (Raid, Loot, Tank, DPS, Build,
@@ -1061,6 +1080,7 @@ trTR = {
 	WINDOW_TITLE = true,
 },
 nlNL = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.13: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, MS1, MS2, OS, WTB, WTS, the language codes),
 	-- strings of placeholders, numbers and punctuation only, the typed ISO hints, the names of the specs that the game gives, and
 	-- the words that Dutch spells as English (Status, Level, Zone, Item, Details, Open, Bank, Quest, Raid, Loot, Tank, Healer,
@@ -1161,6 +1181,7 @@ nlNL = {
 	WINDOW_TITLE = true, WRN_LETTERS = true,
 },
 svSE = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.14: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, MS1, MS2, OS, WTB, WTS, the language codes),
 	-- strings of placeholders, numbers and punctuation only, the typed ISO hints, the names of the specs that the game gives, and
 	-- the words that Swedish spells as English (Status, Level, Zone, Item, Details, Open, Bank, Raid, Loot, Tank, Healer,
@@ -1244,6 +1265,7 @@ svSE = {
 	VIEW_QUIZ = true, VIEW_RAID = true, VIEW_TMR = true, WINDOW_TITLE = true, WRN_COL_OFFICER = true,
 },
 daDK = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.15: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, MS1, MS2, OS, WTB, WTS, the language codes),
 	-- strings of placeholders, numbers and punctuation only, the typed ISO hints, the names of the specs that the game gives, and
 	-- the words that Danish spells as English (Status, Zone, Note, Type, Start, Total, Bank, Guild, Quest, Raid, Tank, Healer,
@@ -1368,6 +1390,7 @@ daDK = {
 	WRN_COL_OFFICER = true,
 },
 nbNO = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.16: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, MS1, MS2, OS, WTB, WTS, the language codes),
 	-- strings of placeholders, numbers and punctuation only, the typed ISO hints, the names of the specs that the game gives, and
 	-- the words that Norwegian spells as English (Status, Zone, Note, Type, Start, Total, Bank, Guild, Quest, Raid, Tank, Healer,
@@ -1472,6 +1495,7 @@ nbNO = {
 	VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 fiFI = {
+	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.17: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, MS1, MS2, OS, WTB, WTS, the language codes),
 	-- strings of placeholders, numbers and punctuation only, the names of the specs that the game gives, and the words that
 	-- Finnish players keep in English (Raid, Loot, Tank, Healer, Damage, Build, Elite, Main, alt, Online, Offline, Cooldown,

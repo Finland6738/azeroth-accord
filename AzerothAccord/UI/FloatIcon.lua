@@ -10,6 +10,9 @@
 -- Shift-drag moves it; the place is saved per character (char.ui.floatPos). It is hidden in combat. The tooltip says the
 -- actions and the count. Invite goes through Data/Reach.lua (AppDesk:Invite, issue #455) and Decline asks first, with the
 -- dialog of the Applications page (AppDeskView:AskDecline): nothing acts without the officer's click (ADR 0023).
+-- Issue #846: every other player in a guild gets a third face, the bell (icon `notifications`): the badge counts the notices
+-- not seen yet (the unread of the Notices page), the icon is there only while one waits, a click opens Action Center >
+-- Notices. The officers' and the guild-less face keep their own and show the same count on a small bell chip.
 -- Settings -> Notices: "Notification icon on screen" (account.settings.floatIcon) and, for the officers, "Only when
 -- something is pending" (account.settings.floatPending). The sound of a new application is the module's own output
 -- (account.settings.notify.apps.sound, Data/Notify.lua).
@@ -41,7 +44,8 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- State
 ---------------------------------------------------------------------------------------------------------------------
-function Float:Mode() return Model().Mode() end
+-- The face: "officer", "guildless" or "bell" (issue #846); Model.Mode() is only the first two.
+function Float:Mode() return Model().Face() end
 function Float:Count() return Model().Count(self:Mode()) end
 
 function Float:ShouldShow()
@@ -86,6 +90,26 @@ function Float:Create()
 	f.art:SetTexture(Assets.logos.guild_finder_128.path)
 	f.art:SetAllPoints(f)
 	f.art:Hide()
+	-- the bell face (issue #846): the `notifications` icon of the atlas on the disc
+	f.bell = Widgets.Icon(f, "notifications", 26, "text-1", "ARTWORK")
+	f.bell:SetPoint("CENTER", f, "CENTER", 0, 0)
+	f.bell:Hide()
+	-- the officers' and the guild-less face carry the notices not seen yet on a small bell chip at the lower right
+	f.chip = CreateFrame("Frame", nil, f)
+	f.chip:SetSize(18, 18)
+	f.chip:SetFrameLevel((f:GetFrameLevel() or 1) + 5)
+	f.chip:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 5, -4)
+	f.chip.disc = f.chip:CreateTexture(nil, "BACKGROUND")
+	f.chip.disc:SetTexture(Assets.textures.circle.path)
+	f.chip.disc:SetAllPoints(f.chip)
+	Theme.Tint(f.chip.disc, "surface-3")
+	f.chip.bell = Widgets.Icon(f.chip, "notifications", 12, "warn", "ARTWORK")
+	f.chip.bell:SetPoint("CENTER", f.chip, "CENTER", 0, 0)
+	f.chip.badge = Widgets.Badge(f.chip, "")
+	f.chip.badge:SetFrameLevel((f:GetFrameLevel() or 1) + 6)
+	f.chip.badge:SetPoint("BOTTOMLEFT", f.chip, "BOTTOMRIGHT", -6, -3)
+	f.chip.badge:Hide()
+	f.chip:Hide()
 	f.emblem = ns.Emblem.Create(f, Float.EMBLEM, { framed = true })
 	f.emblem:SetPoint("CENTER", f, "CENTER", 0, 0)
 	f.emblem:Hide()
@@ -140,10 +164,14 @@ end
 -- Draws the face of `mode` and the badge.
 function Float:Paint(mode, count)
 	local f = self.frame
-	local officer = mode == "officer"
-	f.art:SetShown(not officer)
+	local officer, bell = mode == "officer", mode == "bell"
+	f.art:SetShown(mode == "guildless")
 	f.emblem:SetShown(officer)
+	f.bell:SetShown(bell)
 	if officer then f.emblem:SetEmblem(Model().Emblem()) end
+	local notices = bell and 0 or Model().Notices()
+	f.chip:SetShown(notices > 0)
+	if notices > 0 then f.chip.badge:SetBadge(Model().Badge(notices)); f.chip.badge:Show() end
 	local text = Model().Badge(count)
 	f.badge:SetShown(text ~= "")
 	if text ~= "" then f.badge:SetBadge(text) end
@@ -175,6 +203,9 @@ function Float:Click(button)
 	if action == "toggle" then
 		self:CloseList()
 		if ns.addon then ns.addon:Toggle() end
+	elseif action == "notices" then
+		self:CloseList()
+		if ns.Shell then ns.Shell:OpenView("actions:notices") end
 	elseif action == "discover" then
 		self:CloseList()
 		if ns.Shell then ns.Shell:OpenView("discover") end
@@ -384,7 +415,7 @@ if ns.addon then
 	if ns.Bus then
 		local function refresh() Float:Refresh() end
 		for _, event in ipairs({ "APPINBOX_CHANGED", "APPINBOX_DECIDED", "APPLICATION_CHANGED", "GUILD_CHANGED", "ROLE_CHANGED",
-			"FEATURE_CHANGED", "DEMO_CHANGED", "GLOGO_CHANGED" }) do
+			"FEATURE_CHANGED", "DEMO_CHANGED", "GLOGO_CHANGED", "NOTICES_CHANGED" }) do
 			ns.Bus:On(event, refresh)
 		end
 		ns.Bus:On("STORE_CHANGED", function(set)

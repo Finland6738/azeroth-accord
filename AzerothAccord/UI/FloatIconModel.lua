@@ -6,11 +6,18 @@
 --   * "guildless" a player without a guild, with the switch `discovery` on: the Guild Finder artwork, the badge counts the
 --                 answers to the player's applications not seen yet; left click opens Guilds > Discover, right click a
 --                 short list of the player's applications (Open my applications, Open Accord).
--- A member's client never has a mode. UI/FloatIcon.lua draws what this file says; the tests run it without a client.
+--   * "bell"      (issue #846) every other player in a guild: a bell (icon `notifications`), the badge counts the notices
+--                 not seen yet (Notify:Unread, the number of the Notices page); only while one waits; left click opens
+--                 Action Center > Notices, right click does the same. Officers and guild-less players keep their face and
+--                 get the same count on a small bell chip at its lower right (Model.Notices) and a line in the tooltip.
+-- Model.Mode() is only the two faces with a list; Model.Face() adds the bell. UI/FloatIcon.lua draws what this file says;
+-- the tests run it without a client.
 --
 --   Model.Mode()                    -> "officer" | "guildless" | nil
 --   Model.Visible(mode, ctx)        -> shown, why  ctx = { enabled, onlyPending, count, combat }; why = "role" | "off" |
 --                                      "combat" | "idle" | nil
+--   Model.Face()                    -> "officer" | "guildless" | "bell" | nil (what the icon draws; no guild-less/guild: nil)
+--   Model.Notices()                 -> n, { { module, label, count } } the notices not seen yet, by module
 --   Model.Count(mode)               -> the number on the badge     Model.Badge(count) -> "" | "7" | "99+"
 --   Model.Click(mode, button)       -> "toggle" | "discover" | "list" | nil (what a click does)
 --   Model.Quick(now)                -> { rows = { id, who, line, canInvite }, total, more } the officers' quick list
@@ -51,7 +58,36 @@ function Model.Mode()
 	return nil
 end
 
+-- The face: the officers' or the guild-less one, else the bell for a player in a guild.
+function Model.Face()
+	local mode = Model.Mode()
+	if mode then return mode end
+	if inGuild() and ns.Notify ~= nil then return "bell" end
+	return nil
+end
+
+-- The notices not seen yet (the Notices page's unread), counted by module; the order of the modules is their own.
+function Model.Notices()
+	local N = ns.Notify
+	if not (N and N.Entries) then return 0, {} end
+	local by, order, total = {}, {}, 0
+	for _, e in ipairs(N:Entries(true)) do
+		total = total + 1
+		local g = by[e.module]
+		if not g then
+			local def = N:Module(e.module)
+			g = { module = e.module, label = def and def.label or nil, count = 0, order = def and def.order or 99 }
+			by[e.module] = g
+			order[#order + 1] = g
+		end
+		g.count = g.count + 1
+	end
+	sort(order, function(a, b) if a.order ~= b.order then return a.order < b.order end return a.module < b.module end)
+	return total, order
+end
+
 function Model.Count(mode)
+	if mode == "bell" then return (Model.Notices()) end
 	if mode == "officer" then return Desk() and Desk().OpenCount() or 0 end
 	if mode == "guildless" then return Apply() and Apply().Unseen() or 0 end
 	return 0
@@ -59,9 +95,11 @@ end
 
 function Model.Visible(mode, ctx)
 	ctx = ctx or {}
-	if mode ~= "officer" and mode ~= "guildless" then return false, "role" end
+	if mode ~= "officer" and mode ~= "guildless" and mode ~= "bell" then return false, "role" end
 	if ctx.enabled == false then return false, "off" end
 	if ctx.combat then return false, "combat" end
+	-- the bell is there while a notice waits (the officers' "only when pending" is theirs alone)
+	if mode == "bell" and (tonumber(ctx.count) or 0) < 1 then return false, "idle" end
 	-- "Only when something is pending" is the officers' switch: the guild-less icon is the way into Guild Finder
 	if mode == "officer" and ctx.onlyPending ~= false and (tonumber(ctx.count) or 0) < 1 then return false, "idle" end
 	return true
@@ -74,6 +112,10 @@ function Model.Badge(count)
 end
 
 function Model.Click(mode, button)
+	if mode == "bell" then
+		if button == "LeftButton" or button == "RightButton" or button == nil then return "notices" end
+		return nil
+	end
 	if mode ~= "officer" and mode ~= "guildless" then return nil end
 	if button == "RightButton" then return "list" end
 	if button == "LeftButton" or button == nil then return mode == "officer" and "toggle" or "discover" end
@@ -117,20 +159,37 @@ function Model.Answers(now)
 	return out
 end
 
+-- The lines "Module: n" of the notices not seen yet, for the tooltip.
+local function noticeLines(lines)
+	local total, groups = Model.Notices()
+	if total < 1 then return lines end
+	lines[#lines + 1] = { text = L("FLOAT_TIP_NOTICES"):format(total), token = "warn" }
+	for _, g in ipairs(groups) do
+		lines[#lines + 1] = { text = L("FLOAT_TIP_NOTICE_KIND"):format(g.label and L(g.label) or g.module, g.count), token = "text-2" }
+	end
+	return lines
+end
+
 function Model.Tooltip(mode, count)
 	count = tonumber(count) or 0
+	if mode == "bell" then
+		local lines = noticeLines({ L("FLOAT_TIP_TITLE_BELL") })
+		lines[#lines + 1] = { text = L("FLOAT_TIP_LEFT_NOTICES"), token = "text-2" }
+		lines[#lines + 1] = { text = L("FLOAT_TIP_MOVE"), token = "text-3" }
+		return lines
+	end
 	if mode == "officer" then
-		return { L("FLOAT_TIP_TITLE_OFFICER"),
+		return noticeLines({ L("FLOAT_TIP_TITLE_OFFICER"),
 			{ text = count > 0 and L("FLOAT_TIP_PENDING"):format(count) or L("FLOAT_TIP_NONE"), token = count > 0 and "warn" or "text-2" },
 			{ text = L("FLOAT_TIP_LEFT_TOGGLE"), token = "text-2" },
 			{ text = L("FLOAT_TIP_RIGHT_APPS"), token = "text-2" },
-			{ text = L("FLOAT_TIP_MOVE"), token = "text-3" } }
+			{ text = L("FLOAT_TIP_MOVE"), token = "text-3" } })
 	elseif mode == "guildless" then
-		return { L("FLOAT_TIP_TITLE_GUILDLESS"),
+		return noticeLines({ L("FLOAT_TIP_TITLE_GUILDLESS"),
 			{ text = count > 0 and L("FLOAT_TIP_ANSWERS"):format(count) or L("FLOAT_TIP_NO_ANSWERS"), token = count > 0 and "warn" or "text-2" },
 			{ text = L("FLOAT_TIP_LEFT_DISCOVER"), token = "text-2" },
 			{ text = L("FLOAT_TIP_RIGHT_ANSWERS"), token = "text-2" },
-			{ text = L("FLOAT_TIP_MOVE"), token = "text-3" } }
+			{ text = L("FLOAT_TIP_MOVE"), token = "text-3" } })
 	end
 	return nil
 end

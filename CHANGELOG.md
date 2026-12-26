@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **A bell with the notices you have not seen yet** (issue #846). The floating icon now exists for every player in a guild: a bell with the number of notices not seen yet in *Action Center > Notices*, shown only while one waits; a click opens the Notices page and the tooltip lists the counts by module. Officers and players without a guild keep their own icon and see the same count on a small bell at its lower right. Same *Notification icon on screen* setting (on), same place, hidden in combat; no count on the minimap button, no new traffic. In all 25 languages.
+
 ### Changed
 
 - **The Roster's Addon column: a clearer red for "up to date, not running now"** ([#882](https://github.com/Finland6738/azeroth-accord/issues/882)). The empty green ring is now a **red power symbol**, in the same red as the dot of an old release that is not running; the two reds differ by shape, the dot of the old release stays a filled dot. In the colour-blind modes the power symbol has a minus where the old release has a cross. Display only: no data and no traffic change; the icon sheet got one new glyph. Not tried in the game.
