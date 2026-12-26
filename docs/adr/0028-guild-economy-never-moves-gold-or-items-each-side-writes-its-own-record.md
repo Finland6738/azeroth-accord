@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-27 ([M13.1](../roadmap/M13-economy.md), [SPEC-17](../specs/SPEC-17-guild-economy.md))
+- Note (2026-12-26): point 6 (auction prices only on this computer) stays true for the shopping list; the new *Auction house* page shares its scans with the guild, [ADR 0055](0055-auction-house-data-shared-with-the-guild-reverses-eco-06.md) (proposed, not in force until its switch is on)
 - Updated: 2026-11-28 (owner: point 6, Accord's own auction prices instead of a price addon, [SPEC-10 Q76](../specs/SPEC-10-risks-open-questions.md))
 
 ## Context

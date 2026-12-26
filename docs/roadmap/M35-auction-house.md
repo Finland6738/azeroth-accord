@@ -1,0 +1,93 @@
+# M35 — The Auction house page
+
+> **Proposed on 2026-12-26** (issue [#880](https://github.com/Finland6738/azeroth-accord/issues/880)); the owner's decisions of that day are in [SPEC-32 §1](../specs/SPEC-32-auction-house.md#1-what-the-owner-decided-issue-880-2026-12-26) and the questions with a recommended answer are [SPEC-10 Q401 to Q416](../specs/SPEC-10-risks-open-questions.md). **M35.2 and M35.3 may start now on the recommended answers; M35.4 and M35.5 (the sharing) wait for the owner's answers to Q402, Q405 and Q406.**
+
+**Goal:** a page *Auction house* in the Economy tab that copies the game's Browse Auctions window from what the player reads at the open auction house, shares it with the guild, and shows a progress popup.
+
+Specification: [SPEC-32](../specs/SPEC-32-auction-house.md). Decision: [ADR 0055](../adr/0055-auction-house-data-shared-with-the-guild-reverses-eco-06.md), which reverses ECO-06 and Q76 for this page.
+
+**Exit criterion:** the checks of [SPEC-32 §14](../specs/SPEC-32-auction-house.md#14-tests-and-acceptance) pass in the game with a guildmate, nothing is bought, bid, posted or put in the game's favourites, and the size, memory and traffic are inside the numbers of SPEC-32 §6 and §10.
+
+## When
+
+- **After `v1.0.0`** (owner, 2026-12-26), **but built now, in steps, with the switch `auctionhouse` off**, like M32 and M33: it is a new set and a new module, which older clients keep without reading it ([SPEC-29 §9.8](../specs/SPEC-29-sync-engine.md#98-a-set-of-a-later-version-m321)). It must not touch what the release of `v1.0.0` does: **every step of M35 changes documents, `Data/AuctionHouse/`, `UI/AuctionHouse*.lua`, the locale tables and, in M35.3 and M35.4 only, the one hook in `Data/Prices.lua` and the one row of `Engine/Sets.lua` and `Store.SETS`.**
+- The release: with the owner's checks in the game, `v1.1.0` (Q416).
+
+## Budget
+
+| | Planned (arithmetic, SPEC-32) | Limit |
+|---|---:|---|
+| Lines that count for the sync | 12 (one set row) | 58 left of 12,000 |
+| Lines of `Data/AuctionHouse/` and `UI/` | about 2,300 | none |
+| Texts, in nine languages (25 from the end of M34: every table) | about 50 | – |
+| Saved file, a normal player | 0.15 to 0.45 MB | 1.8 MB at the ceiling (`AH.MAX_BYTES`) |
+| Memory with the page open, at the cap | 1.3 MB more | – |
+| The claim, for the guild | about 450 B a scan | inside ENG-N3 |
+| A login after days away, five scanners | +1.9 KB | 60 KB (ENG-N4a) |
+| The lane, one board | 35 KB, 73 s at the lane's limit | ENG-N12, proposed (Q405) |
+
+**Rule of stop:** if M35.3 finds that a house is far from 9,000 items (twice as many or less than a third), the numbers of SPEC-32 §6 and §7 are redone and the owner is told before M35.4; if M35.5 measures a login over 60 KB, the lane over its own limit or the memory over 2 MB, the work stops before any page of the sharing and the owner is asked.
+
+All steps: the switch `auctionhouse` (it needs `econ`) is off until M35.9.
+
+### M35.1 — Specification and decision
+- Branch: `docs/880-auction-house-spec`. Size: medium. Suggested: Opus, high (done).
+- Scope: SPEC-32, ADR 0055, this file, Q401–Q416 and R63–R65 in SPEC-10, the notes in SPEC-17.
+- Done when: [x] `tools/check_docs.py` passes; [ ] the owner answers Q402, Q405, Q406 (and may change any other recommendation).
+- From the game: nothing.
+
+### M35.2 — The data model and the storage
+- Branch: `step/m35-2-ah-store`. Size: medium. Suggested: Sonnet, high.
+- Depends on: nothing (it can start now).
+- Scope: `Data/AuctionHouse/Store.lua`: the saved table `ahouse` (SPEC-32 §6.1), the text format (`gap,price,qty,level` in base 36), encode and decode, `MAX_ITEMS`, `MAX_BYTES`, ageing at 14 days, keeping the highest `p × q` over the cap, the favourites (500), the local hidden authors (50), *Delete my auction scans*; the switch `auctionhouse` in `Core/Features.lua` (off); the public interface of the module.
+- Done when: [ ] `test_ah_store` is green: the round trip of random houses, an entry order never changes a blob, a blob of 20,000 items is 280 KB or less, the ceiling drops whole oldest scans, a damaged blob is dropped and counted, nothing in the text needs an escape; [ ] a 1.8 MB saved file is loaded and its time is written in the PR (offline).
+- From the game: nothing.
+
+### M35.3 — The scan read
+- Branch: `step/m35-3-ah-scan`. Size: medium. Suggested: Opus, high (it touches `Prices.lua`).
+- Depends on: M35.2.
+- Scope: `Data/AuctionHouse/Scan.lua`; `Prices:Subscribe(fn)` in `Data/Prices.lua` (about eight lines, the rest of `Prices` and its tests untouched); the house key from the open house (`UnitFactionGroup("npc")` at `AUCTION_HOUSE_SHOW`, unknown refused, SPEC-32 §4); the aggregation per item (price per unit, quantity, level) with no seller or bidder name kept (AH-08); battle pets and rows without an item skipped and counted; the progress state for the popup; `Compat.AuctionHouse` gets the two or three reads it lacks; `/accord debug` prints items, rows, bytes of the last scan.
+- Done when: [ ] `test_ah_scan` is green with a mock client of 31,200 rows: 500 a frame, the totals right, the owner names never in the saved text, the unknown house refused, a close before the end keeps nothing; [ ] `test_prices` is unchanged and green; [ ] a test replaces `PlaceBid`, `PostItem`, `PostCommodity`, `StartCommoditiesPurchase`, `CancelAuction` and `SetFavoriteItem` with functions that fail if called (AH-01).
+- From the game: the first thing the owner checks: **which house key** the open house gives and the real number of items (SPEC-32 §14); everything else is offline.
+
+### M35.4 — Sharing 1: the claim in the engine
+- Branch: `step/m35-4-ah-claim`. Size: medium. Suggested: Opus, high (engine).
+- Depends on: M35.3 and the owner's answers to Q402, Q406.
+- Scope: the set `ahscan` (the next free number, SPEC-29 §9.8) in `Engine/Sets.lua` and `Store.SETS`, its row in [annex A](../specs/SPEC-29-data-sets.md); `Data/AuctionHouse/Share.lua`: write the claim after the player's own scan on the guild's realm (AH-07), newest wins by stamp, the 30-minute rule on `at`, at most one accepted per house per writer every 10 minutes, retiring the own older claim; the line count in SPEC-29 §7.2.
+- Done when: [ ] `test_ah_claim_data`, `test_ah_claim_sync` and `test_ah_claim_traffic` are green: the engine's tests of data sets still pass, a forged author is refused, a scan of another realm is never announced, a login after days with five scanners costs 1.9 KB or less more; [ ] **the lines left are written in SPEC-29**.
+- From the game: nothing.
+
+### M35.5 — Sharing 2: the board and the lane
+- Branch: `step/m35-5-ah-lane`. Size: large. Suggested: Opus, high.
+- Depends on: M35.4 and the owner's answer to Q405.
+- Scope: `Data/AuctionHouse/Lane.lua`: the board from the full list (the three rules of SPEC-32 §7.3, `Board.MAX` = 2,500), the verification of §7.5, request on `GUILD`, claim, whisper, one broadcast for three askers within 30 seconds, receive in parts of 240 bytes with a 10-minute window, three re-asks, hold and serve, the limits of ENG-N12, nothing in an instance, a battleground or a fight; ENG-N12 in SPEC-29 §5.3 when the owner agrees.
+- Done when: [ ] `test_ah_lane` and `test_ah_lane_traffic` are green: a damaged payload is dropped whole, a missing part is asked again, 40 and 80 online with five seeds each stay inside the lane's limit and the login inside 60 KB, no part is sent in an instance, the author may be offline; [ ] **the measures of SPEC-32 §10.3 are replaced by what was measured** and the rule of stop is read.
+- From the game: nothing (offline simulator); the owner's first transfer between two accounts is in M35.9.
+
+### M35.6 — The page
+- Branch: `step/m35-6-ah-page`. Size: large. Suggested: Opus, high.
+- Depends on: M35.2 (it can run in parallel with M35.4 and M35.5 on the player's own scans).
+- Scope: `UI/AuctionHouse.lua`: the page of Economy with its icon (one name, one icon, [ui-icons](../specs/ui-icons.md)), the three-way house chip with the age of each, the choice of the house on opening (SPEC-32 §11.1), the source line and menu, the table on `Widgets.DataTable` with **Price** (coins), **Name** (icon and quality colour), **Level**, **Available**, sortable, a virtual list of about 16 row frames, the sorts in slices of the executor and cached, the names loaded in slices, the item tooltip, the empty states; every text in all the tables.
+- Done when: [ ] `test_ah_page` is green with 20,000 items: no slice over the frame budget, the sort by price under 5 s of slices, a house with no scan says so; [ ] the page in the three themes, drawn in the PR.
+- From the game: nothing.
+
+### M35.7 — Categories, search, Filter, favourites
+- Branch: `step/m35-7-ah-filters`. Size: medium. Suggested: Sonnet, high.
+- Depends on: M35.6.
+- Scope: `Data/AuctionHouse/Tree.lua`: the category tree from the game's own classes and sub-classes with the count of each node, the placement of an item by `GetItemInfoInstant`; the search box; the *Filter* menu (quality, level range, only favourites) and its chips; the star and the favourites list.
+- Done when: [ ] `test_ah_tree` is green: every item goes to one node, the counts add up, a filter changes the rows and the counts, a favourite survives a new scan and is never sent; [ ] the page uses no function that writes the game's favourites (AH-01).
+- From the game: nothing.
+
+### M35.8 — The progress popup
+- Branch: `step/m35-8-ah-popup`. Size: small. Suggested: Sonnet, high.
+- Depends on: M35.3, and for its second part M35.5.
+- Scope: `UI/AuctionPopup.lua`: the two parts of [SPEC-32 §12](../specs/SPEC-32-auction-house.md#12-the-popup-decision-6) with their states and texts, *Cancel*, the side of the auction house window, the same line about reading and sharing in the tooltips of the three scan buttons (AH-12), **Get it** on the page; the texts in all the tables.
+- Done when: [ ] `test_ah_popup` is green: every state of the table of §12 is reached, a request served to another never opens it, *Cancel* keeps nothing of a half read; [ ] `test_locales` is green.
+- From the game: nothing.
+
+### M35.9 — Checklist, wiki, release preparation
+- Branch: `step/m35-9-ah-check`. Size: medium. Suggested: Sonnet, high.
+- Depends on: M35.2 to M35.8.
+- Scope: `docs/checklists/M35.md` (the house key, a scan of each of the three houses, two members, **Get it**, the popup in step, the page against the game's window, `/accord debug` size and memory, no call that trades); the wiki page; *What I share* row of SPEC-17 §10 and in the privacy panel; README; SPEC-17 ECO-06 and §5.7 and ADR 0028 get their final note; the switch is turned **on** only with the owner's word, after `v1.0.0`.
+- Done when: [ ] `tools/check_docs.py` is green; [ ] the owner runs the checklist with a guildmate and releases it (Q416), closing #880.
+- From the game: the whole checklist.

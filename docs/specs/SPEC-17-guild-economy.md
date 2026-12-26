@@ -15,7 +15,7 @@ The owner's integration rules apply ([SPEC-14 §1](SPEC-14-calendar-raids-season
 | ECO-03 | **Closed only by both** | an order is *delivered* and a deal is *concluded* only when **both** have confirmed it by hand; a confirmation from one side only stays open, and says so |
 | ECO-04 | **Prices as text** | the price of an order or of an ad is a text written by the player (`"5g"`, `"materials + tip"`), never a number the addon collects; no accounts, no balances, no fees |
 | ECO-05 | **What one owns stays on the computer** | the counts of bags, bank, alts and mail (§5) stay only on this computer and never travel; the shopping list is private until the player presses *Ask the guild* or *Ask the bank*, and even then only what is **missing** goes out |
-| ECO-06 | **Own prices, no other addon** | auction prices are Accord's own: read from the game's auction house (the full scan the player starts, and the results they are already browsing), kept only on this computer per realm and faction, never sent (§5.7); no other addon is read or required ([SPEC-19 COM-09](SPEC-19-community.md), [ADR 0022](../adr/0022-integrations-with-raid-and-loot-addons.md) point 4) |
+| ECO-06 | **Own prices, no other addon** | auction prices are Accord's own: read from the game's auction house (the full scan the player starts, and the results they are already browsing), kept only on this computer per realm and faction, never sent (§5.7); no other addon is read or required. **Since 2026-12-26 (proposed): this holds for the shopping list's prices, but not for the new *Auction house* page, whose scans are shared with the guild: [SPEC-32](SPEC-32-auction-house.md), [ADR 0055](../adr/0055-auction-house-data-shared-with-the-guild-reverses-eco-06.md); it applies from the day its switch is turned on** ([SPEC-19 COM-09](SPEC-19-community.md), [ADR 0022](../adr/0022-integrations-with-raid-and-loot-addons.md) point 4) |
 | ECO-07 | **Shared traffic does not grow** | M13 adds four small sets, written on click (§10); the limit of [SPEC-09 §7](SPEC-09-quality-release.md#7-shared-traffic-budget-m10) stays what it is today |
 
 ## 2. Modules, switch, local data
@@ -243,6 +243,8 @@ The list **updates while the player gathers and buys** (owner's decision): `BAG_
 - The buttons *Scan auction house* (tonal, active only with the auction house open, §5.7), *Ask the bank* (tonal) and *Ask the guild* (tonal); the page has no filled button (it concludes nothing, ui-style §9.6).
 
 ### 5.7 Accord's own prices
+
+> **Note (2026-12-26, issue #880):** the *Auction house* page of Economy reads the same full scan, keeps its own data and **shares it with the guild** ([SPEC-32](SPEC-32-auction-house.md)). Nothing below changes: the prices of this section stay on this computer, `Prices.Scan` stays the only caller of `ReplicateItems`, and it gets one subscriber hook (SPEC-32 §5).
 
 The first version (M13.4, `v0.13`) read the prices from the public API of an external price addon. On 2026-11-28 the owner decided that Accord **never goes through other addons** ([SPEC-19 COM-09](SPEC-19-community.md), [ADR 0022](../adr/0022-integrations-with-raid-and-loot-addons.md) point 4) and asked to keep the prices with a version **of Accord's own** (SPEC-10 Q76): no price addon is read or required, and Accord copies neither code nor data from any. All the calls are `C_AuctionHouse` from the Forever dump (*AuctionHouse* system), behind `Compat.AuctionHouse` in `Core/Compat.lua`.
 

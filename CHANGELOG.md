@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- **Specification of the Auction house page** (issue #880, documents only, nothing built): [SPEC-32](docs/specs/SPEC-32-auction-house.md), [ADR 0055](docs/adr/0055-auction-house-data-shared-with-the-guild-reverses-eco-06.md), the milestone [M35](docs/roadmap/M35-auction-house.md) and the open questions Q401 to Q416 with recommended answers. A page of Economy that copies the game's Browse Auctions window from what the player reads at the open auction house (Alliance, Neutral, Horde per realm), shared with the guild and shown with a progress popup. It **reverses ECO-06 and Q76 for this page** (the shopping list's prices stay on this computer); Accord still never buys, bids or posts, and scans only on a click. Sizes and times are arithmetic, not measured, and nothing was tried in the game.
+
 - **A bell with the notices you have not seen yet** (issue #846). The floating icon now exists for every player in a guild: a bell with the number of notices not seen yet in *Action Center > Notices*, shown only while one waits; a click opens the Notices page and the tooltip lists the counts by module. Officers and players without a guild keep their own icon and see the same count on a small bell at its lower right. Same *Notification icon on screen* setting (on), same place, hidden in combat; no count on the minimap button, no new traffic. In all 25 languages.
 
 ### Changed
