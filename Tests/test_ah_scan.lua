@@ -180,6 +180,48 @@ describe("a scan of 31,200 rows", function()
 	end)
 end)
 
+describe("a fight, an instance and a change of guild", function()
+	before_boot(setup())
+
+	-- A scan of 6,000 rows, with `what` in the middle of the reading.
+	local function reading(what)
+		local rows = bigHouse()
+		for i = 6001, #rows do rows[i] = nil end
+		Mock.auction.rows, Mock.auction.throttle = rows, 0
+		P():Reset() A().Config.db.account.prices = nil S():Reset()
+		open("Alliance")
+		truthy(P():Scan())
+		Mock.Advance(1.2, 0.05)
+		eq(S():State().phase, "reading")
+		what()
+		Mock.Advance(20)
+		return S():State()
+	end
+
+	it("an instance and a change of guild end the reading; a fight does not", function()
+		local st = reading(function() Mock.world.inInstance = true Mock.Fire("PLAYER_ENTERING_WORLD") end)
+		eq(st.phase, "cancelled") eq(st.why, "instance")
+		Mock.world.inInstance = false
+		st = reading(function() A().Bus:Emit("GUILD_CHANGED") end)
+		eq(st.phase, "cancelled") eq(st.why, "guild")
+		isNil(AH().Get(REALM, "alliance", "mine"))
+		st = reading(function() Mock.world.inCombat = true Mock.Fire("PLAYER_REGEN_DISABLED") end)
+		truthy(st.phase == "building" or st.phase == "done", st.phase)
+		Mock.world.inCombat = false
+		Mock.Advance(5)
+		A().Executor:Flush()
+		eq(S():State().phase, "done")
+		truthy(AH().Get(REALM, "alliance", "mine"))
+		eq(#Mock.errors, 0)
+	end)
+
+	it("a loading screen outside an instance changes nothing", function()
+		local st = reading(function() Mock.Fire("PLAYER_ENTERING_WORLD") end)
+		eq(st.phase, "done")
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
 describe("the entries", function()
 	before_boot(setup())
 

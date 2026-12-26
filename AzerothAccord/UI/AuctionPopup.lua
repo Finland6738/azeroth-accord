@@ -4,13 +4,15 @@
 -- A small card, not modal, at the right edge of the game's auction house window when it is open, over the page otherwise. Two parts,
 -- each with its bar and its Cancel: reading the house (AH.Scan), then sharing the scan or receiving another one (AH.Share, AH.Lane).
 -- It opens only when the player presses a scan button or "Get it": a board that somebody else asks for never opens it. Closing it
--- stops nothing. A fight, an instance or a change of guild ends what the card shows, and the card says why. A timer runs only while
--- the card is shown and something counts down.
+-- stops nothing. The card shows the work and does not decide it: a fight, an instance or a change of guild act on the scan and the
+-- lane whether or not it is open, and it says what they did (paused by a fight, stopped by the others). A timer runs only while the
+-- card is shown and something counts down.
 --
 --   Popup:OnScanPress()                        a scan button was pressed and the game was asked (or refused at once)
 --   Popup:OnGet(house, ok, why, seconds)       "Get it": what AH.Lane:Get answered
 --   Popup:Close()                              the card goes; the work goes on
---   Popup:Interrupt("fight"|"instance"|"guild")
+--   Popup:Fight(on)                            a fight starts or ends
+--   Popup:Interrupt("instance"|"guild")        what the card says of them
 --   Popup:CancelRead(), Popup:CancelShare()    the two Cancel buttons
 --   Popup:Place()                              the auction house window or the page opened or closed
 --   Popup.Parts() -> { read = part | nil, share = part | nil }     part = { title, text, fraction, cancel }; plain, tested offline
@@ -33,7 +35,7 @@ Popup.TICK = 1             -- seconds between two drawings while something count
 local HOUSE_KEY = { alliance = "RECRUIT_ALLIANCE", neutral = "AHP_NEUTRAL", horde = "RECRUIT_HORDE" }
 local READING = { waiting = true, reading = true }
 local FETCHING = { asking = true, receiving = true, checking = true }
-local ENDED = { instance = "AHP_STOP_INSTANCE", fight = "AHP_STOP_FIGHT", guild = "AHP_STOP_GUILD" }
+local ENDED = { instance = "AHP_STOP_INSTANCE", guild = "AHP_STOP_GUILD" }
 local READ_END = { refused = "AHP_REFUSED", closed = "AHP_CLOSED", cancelled = "AHP_CANCELLED", unknown = "AHP_UNKNOWN",
 	failed = "AHP_FAILED" }
 local GET_END = { damaged = "AHP_DAMAGED", nobody = "AHP_NOBODY", incomplete = "AHP_INCOMPLETE", old = "AHP_OLDER",
@@ -45,6 +47,7 @@ local UNSHARED = { recent = "AHP_ANNOUNCE_LATER", busy = "AHP_ANNOUNCING", newer
 
 local run                  -- what the card shows: { read, share, get, refused, served, ... }; nil when the card is closed
 local ticking = 0
+local fighting = false     -- from the events: the client's lock of combat comes a moment after the first one
 
 local function AH() return ns.AH end
 local function enabled() return AH() ~= nil and AH().Enabled() end
@@ -55,6 +58,8 @@ local function who(name)
 	return short and escape(short) or L["AHP_SOMEONE"]
 end
 
+local function inFight() return fighting or ns.Compat.InCombat() end
+
 local function houseName(house) return HOUSE_KEY[house] and L[HOUSE_KEY[house]] or "?" end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -64,12 +69,14 @@ local function part(title, text, fraction, cancel)
 	return { title = L[title], text = text, fraction = fraction, cancel = cancel or false }
 end
 
+-- What waits for the end of a fight says so, in place of what it was doing.
+local function paused(title, fraction, cancel) return part(title, L["AHP_PAUSE_FIGHT"], fraction, cancel) end
+
 local function readPart()
 	if not run.read then return nil end
 	local s = AH().Scan:State()
 	local phase = s.phase
 	if not phase then return nil end
-	if run.readEnded then return part("AHP_READ_TITLE", L[ENDED[run.readEnded]], 0) end
 	if phase == "waiting" then
 		local passed = max(0, ns.Compat.Now() - s.since)
 		return part("AHP_READ_TITLE", L["AHP_WAITING"]:format(max(0, ceil(s.timeout - passed))), min(1, passed / s.timeout), true)
@@ -77,11 +84,13 @@ local function readPart()
 		local total = s.total or 0
 		return part("AHP_READ_TITLE", L["AHP_ROWS"]:format(s.read or 0, total), total > 0 and (s.read or 0) / total or 0, true)
 	elseif phase == "building" then
+		if inFight() then return paused("AHP_READ_TITLE", 1) end
 		return part("AHP_READ_TITLE", L["AHP_BUILDING"]:format(s.items or 0), 1)
 	elseif phase == "done" then
 		return part("AHP_READ_TITLE", L["AHP_READ_DONE"]:format(houseName(s.house), s.items or 0, s.rows or 0, s.seconds or 0), 1)
 	end
-	return part("AHP_READ_TITLE", L[READ_END[phase] or "AHP_FAILED"], 0)
+	local ended = phase == "cancelled" and ENDED[s.why]      -- an instance or a change of guild, not the button
+	return part("AHP_READ_TITLE", L[ended or READ_END[phase] or "AHP_FAILED"], 0)
 end
 
 function Popup.SendingText(serving)
@@ -105,7 +114,9 @@ local function sharing()
 	local serving = AH().Lane:Serving()
 	if serving then
 		local total = serving.total or 0
-		return part(title, Popup.SendingText(serving), total > 0 and (serving.done or 0) / total or 0, true)
+		local fraction = total > 0 and (serving.done or 0) / total or 0
+		if inFight() then return paused(title, fraction, true) end
+		return part(title, Popup.SendingText(serving), fraction, true)
 	end
 	local served = AH().Lane:Served() - run.served
 	if served > 0 then return part(title, L["AHP_SENT"]:format(served), 1) end
@@ -116,6 +127,7 @@ local function sharing()
 	local why = AH().Share:Refused(s.house)
 	if not AH().Share.Here() then return part(title, L["AHP_NOT_SHARED"], 0) end
 	if why and why ~= "same" then return part(title, L[UNSHARED[why] or "AHP_NOT_SHARED"], 0) end
+	if inFight() then return paused(title, 0) end
 	return part(title, L["AHP_ANNOUNCING"], 0)
 end
 
@@ -134,6 +146,8 @@ local function receiving()
 	local phase = f.phase
 	if not phase or f.house ~= run.get then return nil end
 	local fraction = (f.total or 0) > 0 and (f.got or 0) / f.total or 0
+	-- the lane asks nothing and checks nothing in a fight; parts that are on their way still come
+	if (phase == "asking" or phase == "checking") and inFight() then return paused(title, fraction, true) end
 	if phase == "asking" then
 		return part(title, L["AHP_ASKING"], 0, true)
 	elseif phase == "receiving" then
@@ -163,7 +177,7 @@ end
 
 local function shareKind()
 	if run.get then return "get" end
-	if run.read and AH().Scan:State().phase == "done" and not run.readEnded then return "share" end
+	if run.read and AH().Scan:State().phase == "done" then return "share" end
 	return nil
 end
 
@@ -178,7 +192,7 @@ end
 
 -- Something on the card changes with time alone.
 local function counting()
-	if run.read and not run.readEnded and AH().Scan:State().phase == "waiting" then return true end
+	if run.read and AH().Scan:State().phase == "waiting" then return true end
 	if run.refused and run.refused.why == "wait" then
 		return ns.Compat.Now() - run.refused.at < (run.refused.seconds or 0)
 	end
@@ -325,7 +339,7 @@ end
 function Popup:OnGet(house, ok, why, seconds)
 	if not enabled() then return end
 	local new = { get = house, served = AH().Lane:Served() }
-	if shown() then new.read, new.readEnded = run.read, run.readEnded end
+	if shown() then new.read = run.read end
 	if not ok then
 		local f = AH().Lane:State()
 		if why == "busy" and FETCHING[f.phase] then
@@ -364,22 +378,22 @@ function Popup:CancelShare()
 	return ok
 end
 
--- A fight ends what the player started (the reading and the fetch); what is sent to others follows the lane's own rule, which
--- holds it for a minute. An instance and a change of guild end all of it.
+function Popup:Fight(on)
+	fighting = on and true or false
+	self:Refresh()
+end
+
+-- The scan and the lane end their own work (Scan.lua, Lane.lua), with the card open or closed: here only what the card says.
 function Popup:Interrupt(why)
 	if not shown() or not ENDED[why] then return end
-	if run.read and READING[AH().Scan:State().phase] then
-		run.readEnded = why
-		AH().Scan:Cancel()
+	if why == "guild" then
+		-- the lane has forgotten the fetch, or is about to
+		if run.get and not run.refused and (fetching() or not AH().Lane:State().phase) then run.getEnded = why end
+		local phase = run.read and AH().Scan:State().phase
+		if phase == "done" or phase == "building" then run.shareEnded = why end
+	elseif shareKind() == "share" and AH().Lane:Serving() then
+		run.shareEnded = why             -- the lane ends what is being sent; an announced scan stays
 	end
-	if fetching() then
-		run.getEnded = why
-		AH().Lane:Cancel()
-	elseif why == "guild" and run.get and not run.refused then
-		-- the lane has forgotten the fetch already
-		if not AH().Lane:State().phase then run.getEnded = why end
-	end
-	if why ~= "fight" and shareKind() == "share" then run.shareEnded = why end
 	self:Refresh()
 end
 
@@ -393,7 +407,8 @@ if ns.addon and ns.OnEnable then
 		local function register(event, fn) pcall(Popup.RegisterEvent, Popup, event, fn) end
 		register("AUCTION_HOUSE_SHOW", function() Popup:Place() end)
 		register("AUCTION_HOUSE_CLOSED", function() Popup:Place() Popup:Refresh() end)
-		register("PLAYER_REGEN_DISABLED", function() Popup:Interrupt("fight") end)
+		register("PLAYER_REGEN_DISABLED", function() Popup:Fight(true) end)
+		register("PLAYER_REGEN_ENABLED", function() Popup:Fight(false) end)
 		register("PLAYER_ENTERING_WORLD", function()
 			if (ns.Compat.InInstance()) then Popup:Interrupt("instance") end
 		end)

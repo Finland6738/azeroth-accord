@@ -4,9 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- **A fight no longer cancels a scan or a fetch of the auction house** (switch `auctionhouse` off, nothing visible): the progress card did it only while it was open. Now a fight pauses what waits and the card says so; an instance and a change of guild end the reading and the fetch with the card open or closed. **Offline only, nothing tried in the game.**
+
 ### Added
 
-- **The progress card of the Auction house** (M35.8, issue #880; switch `auctionhouse` off, nothing visible): a small card at the side of the game's auction house window, or over the page, that opens when the player presses a scan button or *Get it* and never for a board that somebody else asks for. It shows the reading of the house and then the sharing or the receiving, each with a bar and *Cancel*; a fight, an instance or a change of guild ends it and says why. The Auction house page has its own scan button now, and all three say in the tooltip that a scan is read and shared. The page's footer says when a board is being sent. **Offline only, nothing tried in the game.** Its 41 new texts are in the 25 languages. New questions Q438 to Q443.
+- **The progress card of the Auction house** (M35.8, issue #880; switch `auctionhouse` off, nothing visible): a small card at the side of the game's auction house window, or over the page, that opens when the player presses a scan button or *Get it* and never for a board that somebody else asks for. It shows the reading of the house and then the sharing or the receiving, each with a bar and *Cancel*; it says when a fight pauses the work, and why an instance or a change of guild stopped it. The Auction house page has its own scan button now, and all three say in the tooltip that a scan is read and shared. The page's footer says when a board is being sent. **Offline only, nothing tried in the game.** Its 41 new texts are in the 25 languages. New questions Q438 to Q443.
 
 - **Categories, search, filter and favourites on the Auction house page** (M35.7, issue #880; switch `auctionhouse` off, nothing visible): on the left the game's own categories and sub-categories with how many items each holds, on top a search by name and a *Filter* menu (quality, level range, only favourites) with a chip for each active filter and *Clear*, and on each row a star for Accord's own favourites, which stay on this computer and are never sent. The page says when a search covers only the names loaded so far. It never writes the game's favourites. **Measured offline only**, 20,000 items with the tree, the filters and eight sorts: 605 KB of memory held, 691 KB at the most, no piece of work over 4 ms ([SPEC-32 §6.3](docs/specs/SPEC-32-auction-house.md#63-memory-and-load-time-ah-14)). Its 11 new texts are in the 25 languages. New questions Q434 to Q437.
 

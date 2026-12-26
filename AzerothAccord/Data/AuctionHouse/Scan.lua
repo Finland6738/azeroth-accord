@@ -27,7 +27,9 @@
 --         "cancelled"  Scan:Cancel: nothing was kept
 --         "unknown"    the house could not be told: nothing was kept
 --         "failed"     nothing was kept, `why` says what went wrong
---   Scan:Cancel() -> true | false      stops keeping the rows of a scan that is waiting or reading (Prices goes on by itself)
+--   Scan:Cancel([why]) -> true | false  stops keeping the rows of a scan that is waiting or reading (Prices goes on by itself)
+-- An instance and a change of guild do the same, with `why` = "instance" or "guild". A fight does not: the rows are read on, and
+-- the list is built when the Executor runs again.
 -- Bus: AH_SCAN() when the state changed (once a batch while the rows are read).
 -- Switch `auctionhouse` (Core/Features.lua): off, nothing is subscribed or registered and the shopping list's scan is as before.
 local ADDON_NAME, ns = ...
@@ -67,9 +69,9 @@ local function stop(phase, why)
 	changed()
 end
 
-function Scan:Cancel()
+function Scan:Cancel(why)
 	if not run or (state.phase ~= "waiting" and state.phase ~= "reading") then return false end
-	stop("cancelled")
+	stop("cancelled", why)
 	return true
 end
 
@@ -157,7 +159,13 @@ function Scan.On(...)
 end
 
 function Scan:OnEvent(event)
-	if event == "AUCTION_HOUSE_SHOW" then askHouse() else house = nil end
+	if event == "AUCTION_HOUSE_SHOW" then
+		askHouse()
+	elseif event == "AUCTION_HOUSE_CLOSED" then
+		house = nil
+	elseif (compat().InInstance()) then      -- PLAYER_ENTERING_WORLD
+		self:Cancel("instance")
+	end
 end
 
 function Scan:Reset() reset() end
@@ -188,9 +196,10 @@ if ns.addon and ns.OnEnable then
 		if not AH.Enabled() or not ns.Prices then return end
 		ns.Prices:Subscribe(Scan.On)
 		ns.EmbedEvents(Scan)
-		for _, event in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }) do
+		for _, event in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "PLAYER_ENTERING_WORLD" }) do
 			pcall(Scan.RegisterEvent, Scan, event, function(ev) Scan:OnEvent(ev) end)
 		end
+		if ns.Bus then ns.Bus:On("GUILD_CHANGED", function() Scan:Cancel("guild") end) end
 		if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Auction house scan", function() return Scan:DebugLines() end) end
 	end)
 end

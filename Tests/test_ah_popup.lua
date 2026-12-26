@@ -181,24 +181,100 @@ describe("reading the house", function()
 		falsy(isShown())
 	end)
 
-	it("a fight, an instance and a change of guild end it, and the card says which", function()
-		local cases = {
-			{ "AHP_STOP_FIGHT", function() Mock.world.inCombat = true Mock.Fire("PLAYER_REGEN_DISABLED") end },
-			{ "AHP_STOP_INSTANCE", function() Mock.world.inInstance = true Mock.Fire("PLAYER_ENTERING_WORLD") end },
-			{ "AHP_STOP_GUILD", function() A().Bus:Emit("GUILD_CHANGED") end },
-		}
-		Mock.auction.throttle = 0
-		for _, case in ipairs(cases) do
-			Mock.world.inCombat, Mock.world.inInstance = false, false
-			A().Prices:Reset() A().Config.db.account.prices = nil AH().Scan:Reset()
-			openHouse(6000)
-			SV():Scan()
-			Mock.Advance(1.2, 0.05)
-			case[2]()
-			eq(read().text, L()[case[1]]) falsy(read().cancel) isNil(share())
-			eq(AH().Scan:State().phase, "cancelled")
-		end
+	-- The same action must end the same way with the card open and closed: the card shows the work, it does not decide it.
+	local EVENTS = {
+		fight = function() Mock.world.inCombat = true Mock.Fire("PLAYER_REGEN_DISABLED") end,
+		instance = function() Mock.world.inInstance = true Mock.Fire("PLAYER_ENTERING_WORLD") end,
+		guild = function() A().Bus:Emit("GUILD_CHANGED") end,
+	}
+
+	local function quiet()
 		Mock.world.inCombat, Mock.world.inInstance = false, false
+		Mock.Fire("PLAYER_REGEN_ENABLED")
+		Mock.Advance(30)      -- the pause after a fight, in which the lane still asks nothing
+	end
+
+	-- A scan of 6,000 rows with `kind` in the middle of the reading: what the card said, and what became of the scan.
+	local function during(kind, closed)
+		quiet()
+		Mock.auction.throttle = 0
+		A().Prices:Reset() A().Config.db.account.prices = nil AH().Scan:Reset()
+		A().Config.db.account.ahouse = nil
+		openHouse(6000)
+		SV():Scan()
+		Mock.Advance(1.2, 0.05)
+		eq(AH().Scan:State().phase, "reading")
+		if closed then card().close:Click() end
+		EVENTS[kind]()
+		local said = not closed and read() or nil
+		Mock.Advance(20)
+		quiet()
+		Mock.Advance(5)
+		A().Executor:Flush()
+		local st = AH().Scan:State()
+		local kept = AH().Get(A().Compat.Player.RealmKey(), "neutral", "mine") ~= nil
+		return { st.phase, st.why or "", kept }, said
+	end
+
+	it("a fight cancels nothing: the rows are read on, with the card open or closed", function()
+		local open, said = during("fight")
+		local closed = during("fight", true)
+		deepEq(open, { "done", "", true }) deepEq(closed, open)
+		contains(said.text, "Reading rows") truthy(said.cancel)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("an instance and a change of guild end the reading the same way with the card open or closed", function()
+		for kind, key in pairs({ instance = "AHP_STOP_INSTANCE", guild = "AHP_STOP_GUILD" }) do
+			local open, said = during(kind)
+			local closed = during(kind, true)
+			deepEq(open, { "cancelled", kind, false }) deepEq(closed, open)
+			eq(said.text, L()[key]) falsy(said.cancel)
+		end
+		eq(#Mock.errors, 0)
+	end)
+
+	it("says that a fight pauses the building of the list, and goes on after it", function()
+		quiet()
+		openHouse()
+		SV():Scan()
+		AH().Scan.State = function() return { phase = "building", items = 40, house = "neutral" } end
+		-- the client's lock of combat is not on yet when the first event comes
+		Mock.Fire("PLAYER_REGEN_DISABLED")
+		eq(drawn("read").text, L()["AHP_PAUSE_FIGHT"])
+		Mock.Fire("PLAYER_REGEN_ENABLED")
+		Mock.Advance(30)      -- the pause after a fight, in which the lane still asks nothing
+		eq(drawn("read").text, L()["AHP_BUILDING"]:format(40))
+	end)
+
+	it("a real fetch: the same end with the card open or closed", function()
+		AH().Share.Enabled = function() return true end
+		AH().Share.Here = function() return true end
+		AH().Share.Newest = function(_, house)
+			return { id = "x", by = BOB, name = "Bob-TestRealm", own = false, house = house, at = GetServerTime() - 60, n = 100,
+				rows = 100, bytes = 2000, hash = "000000000099", time = GetServerTime() }
+		end
+		AH().Lane.wire = function() return true end
+		local function fetch(kind, closed)
+			quiet()
+			AH().Lane:Reset()
+			local ok, why = AH().Lane:Get("neutral")
+			truthy(ok, tostring(why))
+			P():OnGet("neutral", ok)
+			if closed then card().close:Click() end
+			EVENTS[kind]()
+			Mock.Advance(3, 0.1)
+			local phase = AH().Lane:State().phase or "forgotten"
+			local said = not closed and share().text or nil
+			return phase, said
+		end
+		for kind, want in pairs({ fight = { "asking", "AHP_PAUSE_FIGHT" }, instance = { "stopped", "AHP_STOP_INSTANCE" },
+			guild = { "forgotten", "AHP_STOP_GUILD" } }) do
+			local open, said = fetch(kind)
+			local closed = fetch(kind, true)
+			eq(open, want[1], kind) eq(closed, open, kind)
+			eq(said, L()[want[2]], kind)
+		end
 		eq(#Mock.errors, 0)
 	end)
 
@@ -271,18 +347,31 @@ describe("sharing and receiving", function()
 		falsy(drawn("share").cancel)
 	end)
 
-	it("Cancel while it is being sent, and an instance or a change of guild while it waits", function()
+	it("Cancel while it is being sent; a fight pauses the sending, an instance and a change of guild end it", function()
 		scanned()
-		AH().Lane.Serving = function() return { to = 1, names = { "Bob" }, done = 1, total = 10 } end
-		local stopped = 0
+		local stopped, serving = 0, { to = 1, names = { "Bob" }, done = 1, total = 10 }
+		AH().Lane.Serving = function() return serving end
 		AH().Lane.StopServing = function() stopped = stopped + 1 return true end
-		P():Refresh()
-		card().share.cancel:Click()
-		eq(stopped, 1) eq(share().text, L()["AHP_SEND_STOPPED"]) falsy(share().cancel)
+		P():Fight(true)
+		eq(share().text, L()["AHP_PAUSE_FIGHT"]) truthy(share().cancel)
+		P():Fight(false)
+		eq(share().text, L()["AHP_SENDING"]:format("Bob", 1, 10))
 		P():Interrupt("instance")
 		eq(share().text, L()["AHP_STOP_INSTANCE"])
 		P():Interrupt("guild")
 		eq(share().text, L()["AHP_STOP_GUILD"])
+		eq(stopped, 0, "the card stops nothing by itself")
+		P():OnScanPress()
+		card().share.cancel:Click()
+		eq(stopped, 1) eq(share().text, L()["AHP_SEND_STOPPED"]) falsy(share().cancel)
+	end)
+
+	it("an instance does not end an announced scan that waits for requests", function()
+		scanned()
+		AH().Lane.Serving = function() return nil end
+		local before = share().text
+		P():Interrupt("instance")
+		eq(share().text, before)
 	end)
 
 	it("every state and end of a fetch after Get it", function()
@@ -341,20 +430,26 @@ describe("sharing and receiving", function()
 		eq(share().text, L()["AHP_NO_SHARE"])
 	end)
 
-	it("Cancel stops the fetch; a fight, an instance and a change of guild end it", function()
+	it("only Cancel stops the fetch: a fight, an instance and a change of guild do not make the card do it", function()
 		local state, cancelled = { phase = "receiving", house = "neutral", got = 3, total = 9 }, 0
 		AH().Lane.State = function() return state end
 		AH().Lane.Cancel = function() cancelled = cancelled + 1 state = { phase = "cancelled", house = "neutral" } return true end
 		P():OnGet("neutral", true)
+		P():Fight(true)
+		eq(share().text, L()["AHP_GETTING"]:format(3, 9), "parts that are on their way still come")
+		state.phase = "checking"
+		P():Refresh()
+		eq(share().text, L()["AHP_PAUSE_FIGHT"])
+		P():Fight(false)
+		eq(share().text, L()["AHP_CHECKING"])
+		state.phase = "receiving"
+		P():Interrupt("instance")
+		eq(cancelled, 0)
+		P():Interrupt("guild")
+		eq(share().text, L()["AHP_STOP_GUILD"]) eq(cancelled, 0)
+		P():OnGet("neutral", true)
 		card().share.cancel:Click()
 		eq(cancelled, 1) eq(share().text, L()["AHP_GET_CANCELLED"])
-		for why, key in pairs({ fight = "AHP_STOP_FIGHT", instance = "AHP_STOP_INSTANCE", guild = "AHP_STOP_GUILD" }) do
-			state = { phase = "receiving", house = "neutral", got = 3, total = 9 }
-			P():OnGet("neutral", true)
-			P():Interrupt(why)
-			eq(share().text, L()[key]) falsy(share().cancel)
-		end
-		eq(cancelled, 4)
 		eq(#Mock.errors, 0)
 	end)
 
