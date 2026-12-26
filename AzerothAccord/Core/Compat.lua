@@ -2316,14 +2316,30 @@ function AuctionHouse.NumReplicate()
 	return num((first("C_AuctionHouse.GetNumReplicateItems"))) or 0
 end
 
--- itemID, count, buyout (copper of the whole auction, 0 for a bid-only one) of the replicate row `index` (0-based, as
--- the game counts them [verify]), or nil.
+-- itemID, count, buyout (copper of the whole auction, 0 for a bid-only one), level and quality (nil when the client hides
+-- them) of the replicate row `index` (0-based, as the game counts them [verify]), or nil. The row also carries the names
+-- of the seller and of the highest bidder: they never leave this function (AH-08).
 function AuctionHouse.ReplicateRow(index)
 	local v = readable("C_AuctionHouse.GetReplicateItemInfo", index)
 	if not v then return nil end
 	local id, count, buyout = num(v[17]), num(v[3]), num(v[10])
 	if not id or not count or not buyout then return nil end
-	return id, count, buyout
+	return id, count, buyout, num(v[6]), num(v[4])
+end
+
+-- Which house is open, asked at AUCTION_HOUSE_SHOW: "alliance", "horde", "neutral", or nil when it cannot be told, plus
+-- what was read (for /accord debug). No call of the dump says it: the auctioneer is the unit "npc" of the interaction and
+-- its faction is the house's; one that is there and has no faction is a goblin [verify, SPEC-32 §4, SPEC-10 R64].
+function AuctionHouse.House()
+	local there, state = first("UnitExists", "npc")
+	if state ~= AVAILABLE then return nil, "UnitExists " .. tostring(state) end
+	if not there then return nil, "no npc" end
+	local tag, how = first("UnitFactionGroup", "npc")
+	if how ~= AVAILABLE then return nil, "UnitFactionGroup " .. tostring(how) end
+	if tag == "Alliance" then return "alliance", tag end
+	if tag == "Horde" then return "horde", tag end
+	if tag == nil or tag == "" or tag == "Neutral" then return "neutral", tag == "Neutral" and tag or "no faction" end
+	return nil, "faction " .. tostring(tag)
 end
 
 -- The browse results: { { itemID, minPrice } } (minPrice in copper per unit [verify for items that are not

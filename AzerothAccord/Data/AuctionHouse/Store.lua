@@ -19,8 +19,11 @@
 --
 --   AH.Enabled()                              the switch `auctionhouse` (Core/Features.lua, needs `econ`) is on
 --   AH.Encode(items) -> blob, { n, left, bad }   items = { { id =, p =, q =, l =, ql = }, ... } in any order
+--   AH.EncodeMap(map [, yield]) -> blob, { n, left }   map = { [id] = { p, q, l, ql } }, every field in its range already;
+--                                             yield (of an Executor job) is called every SLICE entries
 --   AH.Decode(blob) -> ids, prices, qtys, lqs, n | nil, why      four parallel arrays; the strict reader of a blob
 --   AH.Put(realm, house, src, meta, items) -> true, scan | false, why       a scan read on this computer ("mine")
+--   AH.PutMap(realm, house, src, meta, map [, yield]) -> the same           the same, from the map of AH.Scan (M35.3)
 --   AH.PutBlob(realm, house, src, meta, blob) -> true, scan | false, why    a blob received from the guild ("guild")
 --   AH.Get(realm, house, src) -> Scan | nil     the saved table itself: read it, never change it
 --   AH.Newest(realm, house) -> Scan, src | nil  the newer of the two sources ("mine" when equal)
@@ -50,6 +53,7 @@ AH.KEEP = 14                -- days: an older scan is dropped at login
 AH.STALE = 2                -- days: rows are dimmed after this (the page, M35.6)
 AH.MAX_ITEMS = 20000        -- items kept of one scan; over it the highest price x quantity stay
 AH.MAX_BYTES = 1800000      -- the blobs of the whole account; over it the oldest scan goes, whole
+AH.SLICE = 100             -- entries encoded between two looks at the frame's time (M35.3)
 AH.MAX_FAV = 500
 AH.MAX_HIDDEN = 50
 AH.MAX_ID = 2000000         -- the limits of a field (SPEC-32 §7.5)
@@ -134,28 +138,55 @@ function AH.Encode(items)
 			end
 		end
 	end
+	local blob, info = AH.EncodeMap(m)
+	info.bad = bad
+	return blob, info
+end
+
+-- The same from { [id] = { p, q, l, ql } }: what a scan has gathered is written without a second copy of it.
+function AH.EncodeMap(m, yield)
+	local slice = AH.SLICE
 	local ids, n = {}, 0
 	for id in pairs(m) do n = n + 1 ids[n] = id end
+	sort(ids)
 	local left = 0
 	if n > AH.MAX_ITEMS then
-		sort(ids, function(a, b)
-			local va, vb = m[a][1] * m[a][2], m[b][1] * m[b][2]
-			if va ~= vb then return va > vb end
-			return a < b
-		end)
+		-- the numbers alone are sorted (a comparison function over a whole house is too long for a frame): `cut` is the lowest
+		-- value that stays, `room` how many entries of exactly that value do, the lower ids first
+		local values = {}
+		for i = 1, n do
+			if yield and i % slice == 0 then yield() end
+			values[i] = m[ids[i]][1] * m[ids[i]][2]
+		end
+		sort(values)
 		left = n - AH.MAX_ITEMS
-		for i = n, AH.MAX_ITEMS + 1, -1 do ids[i] = nil end
-		n = AH.MAX_ITEMS
+		local cut, room = values[left + 1], 0
+		for i = left + 1, n do
+			if values[i] ~= cut then break end
+			room = room + 1
+		end
+		local kept, k = {}, 0
+		for i = 1, n do
+			if yield and i % slice == 0 then yield() end
+			local value = m[ids[i]][1] * m[ids[i]][2]
+			if value > cut or (value == cut and room > 0) then
+				if value == cut then room = room - 1 end
+				k = k + 1
+				kept[k] = ids[i]
+			end
+		end
+		ids, n = kept, k
 	end
-	sort(ids)
 	local parts, prev = {}, 0
 	for i = 1, n do
+		if yield and i % slice == 0 then yield() end
 		local id = ids[i]
 		local e = m[id]
 		parts[i] = b36(id - prev) .. "," .. b36(e[1]) .. "," .. b36(e[2]) .. "," .. b36(e[3] * 10 + e[4])
 		prev = id
 	end
-	return concat(parts, ";"), { n = n, left = left, bad = bad }
+	if yield then yield() end
+	return concat(parts, ";"), { n = n, left = left }
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -335,6 +366,13 @@ end
 function AH.Put(realm, house, src, meta, items)
 	if not AH.Enabled() then return false, "off" end
 	local blob, info = AH.Encode(items)
+	return put(realm, house, src, meta, blob, info.n, info.left)
+end
+
+-- The same from the map that AH.Scan gathers, in slices of the Executor.
+function AH.PutMap(realm, house, src, meta, map, yield)
+	if not AH.Enabled() then return false, "off" end
+	local blob, info = AH.EncodeMap(map, yield)
 	return put(realm, house, src, meta, blob, info.n, info.left)
 end
 

@@ -28,6 +28,8 @@
 --   Prices:Scan() -> true | false, why                      the button calls it (the tests too)
 --   Prices:ScanState() -> { open, scanning, result, wait, scan, count }   result: nil, "done", "refused", "closed"
 --   Prices.STALE = 7                 a price older than this many days is shown dimmed
+--   Prices:Subscribe(fn)             the one reader's second user (M35.3, SPEC-32 §5): fn("start"), fn("row", item, count,
+--                                    buyout, level, quality) for each row, fn("batch", read, total), then fn(result)
 -- Switch: Core/Features.lua "econ" (off: nothing is read, nothing is asked). Bus: PRICES_CHANGED() when prices were
 -- written; PRICES_SCAN() when the auction house opened or closed or a full scan started or ended.
 local ADDON_NAME, ns = ...
@@ -188,10 +190,18 @@ function Prices:ScanState()
 		scan = scan, count = count }
 end
 
+local subscribers = {}
+function Prices:Subscribe(fn) subscribers[#subscribers + 1] = fn end
+-- In a pcall: a subscriber that fails never stops the shopping list's scan.
+local function tell(...)
+	for i = 1, #subscribers do pcall(subscribers[i], ...) end
+end
+
 local function finish(result)
 	state.scanning, state.result = nil, result
 	state.epoch = state.epoch + 1          -- the timeout and the batches of this scan stop
 	if result == "refused" then state.refused = state.refused + 1 end
+	tell(result)
 	emit("PRICES_SCAN")
 end
 
@@ -205,6 +215,7 @@ function Prices:Scan()
 	state.scanning, state.result = "waiting", nil
 	state.epoch = state.epoch + 1
 	local epoch = state.epoch
+	tell("start")
 	local call = AH().Replicate()
 	if call ~= compat().AVAILABLE then
 		finish("refused")
@@ -228,13 +239,15 @@ local function read()
 		if epoch ~= state.epoch or state.scanning ~= "reading" then return end
 		local last = math.min(index + Prices.BATCH, total) - 1
 		for i = index, last do
-			local item, count, buyout = AH().ReplicateRow(i)
+			local item, count, buyout, level, quality = AH().ReplicateRow(i)
+			tell("row", item, count, buyout, level, quality)
 			if item and count and count > 0 and buyout and buyout > 0 then
 				local unit = floor(buyout / count)
 				if unit > 0 and (low[item] == nil or unit < low[item]) then low[item] = unit end
 			end
 		end
 		index = last + 1
+		tell("batch", index, total)
 		if index < total then
 			if not compat().After(0, step) then return step() end
 			return

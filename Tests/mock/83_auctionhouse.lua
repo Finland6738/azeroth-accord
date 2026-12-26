@@ -12,7 +12,8 @@
 -- calls one (ECO-01).
 --
 -- Configure (kept across Mock.Reload):
---   Mock.auction.rows = { { itemID, count, buyout } }      the whole auction house (buyout 0: bid only)
+--   Mock.auction.rows = { { itemID, count, buyout, level, quality, owner = name, bidder = name } }      the whole auction
+--       house (buyout 0: bid only; level and quality 1, owner "Seller" and no bidder when a row does not say)
 --   Mock.auction.browse = { { itemID, minPrice } }         what the player browses
 --   Mock.auction.commodities = { [itemID] = { { unitPrice, quantity } } }
 --   Mock.auction.throttle (900), Mock.auction.delay (1), Mock.auction.answer (true: the server sends the list)
@@ -53,7 +54,8 @@ function C_AuctionHouse.GetReplicateItemInfo(index)
 	local r = replicated[index + 1]
 	if not r then return nil, nil, 0, 0, nil, 0, nil, 0, 0, 0, 0, nil, nil, nil, nil, 0, 0, nil end
 	local bid = math.max(1, math.floor((r[3] > 0 and r[3] or 100) / 2))
-	return "Item " .. r[1], 134400, r[2], 1, true, 1, nil, bid, 1, r[3], 0, nil, nil, "Seller", "Seller", 0, r[1], true
+	return "Item " .. r[1], 134400, r[2], r[5] or 1, true, r[4] or 1, nil, bid, 1, r[3], 0, r.bidder, r.bidder,
+		r.owner or "Seller", r.owner or "Seller", 0, r[1], true
 end
 
 function C_AuctionHouse.GetBrowseResults()

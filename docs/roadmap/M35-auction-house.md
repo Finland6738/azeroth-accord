@@ -44,10 +44,10 @@ All steps: the switch `auctionhouse` (it needs `econ`) is off until M35.9.
 - From the game: nothing.
 
 ### M35.3 — The scan read
-- Branch: `step/m35-3-ah-scan`. Size: medium. Suggested: Opus, high (it touches `Prices.lua`).
+- Branch: `step/m35-3-ah-scan`. Size: medium. Suggested: Opus, high (it touches `Prices.lua`). **Done**, offline only. Module `AH.Scan`; what the code decided and the measures are in [SPEC-32 §5](../specs/SPEC-32-auction-house.md#5-the-scan-one-reader-two-users-ah-02), questions Q418 and Q419. **The rule of stop is not read yet**: the real number of items needs the owner's first scan.
 - Depends on: M35.2.
 - Scope: `Data/AuctionHouse/Scan.lua`; `Prices:Subscribe(fn)` in `Data/Prices.lua` (about eight lines, the rest of `Prices` and its tests untouched; each row is asked of the game once, `Compat.AuctionHouse.ReplicateRow` gives the level and the quality too); the house key from the open house (`UnitExists` and `UnitFactionGroup("npc")` at `AUCTION_HOUSE_SHOW`, unknown refused, SPEC-32 §4); the aggregation per item (price per unit, quantity, level, quality) with no seller or bidder name kept (AH-08); battle pets and rows without an item skipped and counted; the progress state for the popup; `Compat.AuctionHouse` gets the two or three reads it lacks; `/accord debug` prints items, rows, bytes of the last scan.
-- Done when: [ ] `test_ah_scan` is green with a mock client of 31,200 rows: 500 a frame, the totals right, the owner names never in the saved text, the unknown house refused, a close before the end keeps nothing; [ ] `test_prices` is unchanged and green; [ ] a test replaces `PlaceBid`, `PostItem`, `PostCommodity`, `StartCommoditiesPurchase`, `CancelAuction` and `SetFavoriteItem` with functions that fail if called (AH-01).
+- Done when: [x] `test_ah_scan` is green with a mock client of 31,200 rows: 500 a frame, the totals right, the owner names never in the saved text, the unknown house refused, a close before the end keeps nothing; [x] the tests of `Prices` (in `test_shopping`; there is no `test_prices` file) are unchanged and green; [x] a test replaces `PlaceBid`, `PostItem`, `PostCommodity`, `StartCommoditiesPurchase`, `CancelAuction` and `SetFavoriteItem` with functions that fail if called (AH-01).
 - From the game: the first thing the owner checks: **which house key** the open house gives and the real number of items (SPEC-32 §14); everything else is offline.
 
 ### M35.4 — Sharing 1: the claim in the engine
