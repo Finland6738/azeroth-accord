@@ -151,6 +151,7 @@ The traffic and time limits that the tests enforce today stay. None is raised fo
 | **ENG-N9** | Queues, caches, waiting areas, peers | each has a number (§6.4) and a test that fills it | owner | T13, T14, T24 |
 | **ENG-N10** | Guild size: full comfort / still correct | 100 / 1,000 members | owner / today | T12, T35 |
 | **ENG-N11** | Calls over 16 ms caused by the engine in a 4-hour evening | 0 planned; native calls counted apart | PROPOSAL | T36 |
+| **ENG-N12** | The auction lane, beside the engine and only when a member presses *Get it* ([SPEC-32 §10.3](SPEC-32-auction-house.md#103-the-limit-of-the-lane-eng-n12-q405-approved)) | one request at a time for each holder; 2 packets a second by whisper, 1 on `GUILD`; 150 KB an hour; nothing in an instance, a battleground or a fight. It does not raise ENG-N2 to ENG-N4a, which leave it out | owner, 2026-12-26 (SPEC-10 Q405); not built, not measured | `ah_lane_traffic` (M35.5) |
 
 ### 5.4 The defects of M25 as requirements
 
