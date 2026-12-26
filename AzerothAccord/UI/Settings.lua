@@ -14,7 +14,7 @@
 --                                 pages are tabs of the shell's row, M13.7) and the pages; the Settings page's
 --                                 controls are fields of the frame: .theme, .effects, .animations, .font (Appearance),
 --                                 .battleTag, .discordEdit, .save, .status, .main, .checks[key], .columnChecks[i],
---                                 .sizes[i], .clear, .restore[card] (Restore defaults, #491) ...; frame:Refresh() re-reads every value
+--                                 .sizes[i], .ahDelete, .ahStatus, .restore[card] (Restore defaults, #491) ...; frame:Refresh() re-reads every value
 --   View.AddPage(id, def)         another page beside "Settings" (M6.15: Info): def = { label, order, build(frame, f) },
 --                                 added while the files load, before any page is built; the selector (Widgets.Segmented)
 --                                 appears once there are two pages
@@ -431,6 +431,10 @@ local function refreshData(f)
 	local hidden = ns.Board and ns.Board.Enabled() and ns.Board:HiddenCount() or 0
 	if hidden > 0 then f.unhide:SetLabel(L["SET_BOARD_UNHIDE"]:format(hidden)) end
 	f.unhide:SetShown(hidden > 0)
+	local ah = ns.AH ~= nil and ns.AH.Enabled()
+	f.ahText:SetShown(ah)
+	f.ahDelete:SetShown(ah)
+	if not ah then f.ahStatus:Hide() end
 	local paused = ns.Sync ~= nil and ns.Sync:Paused()
 	f.syncPauseLine:SetText(paused and L["SET_SYNC_PAUSED_NOW"] or L["SET_SYNC_PAUSE_NOTE"])
 end
@@ -937,6 +941,26 @@ local function buildColumns(f, page)
 	return card
 end
 
+local function disarmAuction(b)
+	b.confirmArm = nil
+	b:SetLabel(L["SET_AH_DELETE"])
+end
+
+function View:PressAuctionDelete(f)
+	local b = f.ahDelete
+	if not Widgets.Confirmed(b, "auction") then
+		b:SetLabel(L["CONFIRM_BUTTON"])
+		f.ahStatus:Hide()
+		return false
+	end
+	disarmAuction(b)
+	local scans, favs = ns.AH.Clear()
+	say(f.ahStatus, L["SET_AH_DELETED"]:format(scans, favs), "ok")
+	f.ahStatus:Show()
+	View:Refresh()
+	return true
+end
+
 local function buildData(f, page)
 	local card = stackCard(page)
 	f.dataTitle = title(card, L["SET_DATA_TITLE"], "database")
@@ -945,6 +969,14 @@ local function buildData(f, page)
 	for i = 1, View.MAX_SIZE_LINES do
 		f.sizes[i] = card:Add(text(card, "MonoSmall", "text-2"), i == 1 and 10 or 3)
 	end
+	-- "Delete my auction scans" (M35.9, SPEC-32 §13): press, then Confirm; only with the switch of the Auction house page on
+	f.ahText = card:Add(text(card, "Small", "text-3"), 14)
+	f.ahText:SetText(L["SET_AH_DELETE_TEXT"])
+	f.ahDelete = card:Add(Widgets.Button(card, { icon = ns.Assets.ActionIcon("SET_AH_DELETE"), text = L["SET_AH_DELETE"],
+		style = "text", confirm = true, width = 320, onClick = function() View:PressAuctionDelete(f) end }), 4)
+	f.ahDelete:HookScript("OnHide", disarmAuction)
+	f.ahStatus = card:Add(text(card, "Small", "text-2"), 4)
+	f.ahStatus:Hide()
 	-- the authors whose posts of the buy and sell board are hidden on this computer (SPEC-17 §6.3)
 	f.unhide = card:Add(Widgets.Button(card, { text = L["SET_BOARD_UNHIDE"]:format(0), style = "text", width = 320,
 		onClick = function() if ns.Board then ns.Board:UnhideAll() end View:Refresh() end }), 10)

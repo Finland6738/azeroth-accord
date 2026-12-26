@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Auction house: *What I share* and *Delete my auction scans*, the in-game checklist and the manual** (M35.9, issue #880; switch `auctionhouse` still off, nothing visible): *What I share* gets the row *Auction house scans*, Settings, *Saved data* gets the button that removes the scans, the received lists and the favourites (press, then *Confirm*), the [checklist](docs/checklists/M35.md) says what to try in the game and the [wiki page](docs/wiki/Auction-House.md) says that the page is not available yet.
+
 ### Fixed
 
 - **A fight no longer cancels a scan or a fetch of the auction house** (switch `auctionhouse` off, nothing visible): the progress card did it only while it was open. Now a fight pauses what waits and the card says so; an instance and a change of guild end the reading and the fetch with the card open or closed. **Offline only, nothing tried in the game.**

@@ -564,7 +564,28 @@ Model.Add("inventory", { feature = "econ", title = "SHARE_INVENTORY", to = "SHAR
 Model.Add("shopping", { feature = "econ", title = "SHARE_SHOPPING", to = "SHARE_TO_LOCAL", when = "SHARE_WHEN_NEVER",
 	build = function() return { L["SHARE_SHOPPING_TEXT"] }, {} end })
 Model.Add("prices", { feature = "econ", title = "SHARE_PRICES", to = "SHARE_TO_LOCAL", when = "SHARE_WHEN_NEVER",
-	build = function() return { L["SHARE_PRICES_TEXT"] }, {} end })
+	build = function()
+		-- with the Auction house page on, a scan also makes a list that is shared (the row below): this row is about the shopping list
+		local on = ns.Features ~= nil and ns.Features.On("auctionhouse")
+		return { L[on and "SHARE_PRICES_TEXT_AH" or "SHARE_PRICES_TEXT"] }, {}
+	end })
+
+-- the auction house scans (M35.9, SPEC-32 §13): what a scan gives to the guild, then the own claims as they were sent
+builders.ahscan = function(guid)
+	local lines, recs = { L["SHARE_AH_TEXT"] }, {}
+	local Share = ns.AH and ns.AH.Share
+	for _, rec in ipairs(Share and own(Share.SET, guid) or {}) do
+		local claim = not rec.del and Share.Read(rec.c)
+		local _, house = Share.Parts(rec.id)
+		if claim and house then
+			recs[#recs + 1] = rec
+			lines[#lines + 1] = L["SHARE_AH_LINE"]:format(ns.AuctionHouseView.HouseName(house), claim.n)
+		end
+	end
+	return lines, recs
+end
+Model.Add("ahscan", { set = "ahscan", feature = "auctionhouse", build = builders.ahscan, title = "SHARE_AH",
+	to = "SHARE_TO_GUILD", when = "SHARE_WHEN_AH" })
 
 -- the levelling route, what was seen of recipes and the choices of its page (M17.4, SPEC-21 §9): they stay here
 Model.Add("levelling", { feature = "professions", title = "SHARE_LEVELLING", to = "SHARE_TO_LOCAL", when = "SHARE_WHEN_NEVER",

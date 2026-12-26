@@ -30,6 +30,7 @@
 - [[Professions and Recipes|Professions-and-Recipes]]
 - [[Likes and Social Index|Likes-and-Social-Index]]
 - [[Guild Bank|Guild-Bank]]
+- [[Auction house (not available yet)|Auction-House]]
 - [[Season Roster|Season-Roster]]
 - [[Events|Events]]
 - [[Raid-Helper events|Raid-Helper]]

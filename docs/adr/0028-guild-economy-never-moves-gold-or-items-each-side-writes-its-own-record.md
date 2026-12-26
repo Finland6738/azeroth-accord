@@ -42,3 +42,7 @@ M13 adds a guild economy: craft orders with states (from the craft requests of M
 
 - Positive: no property is ever at stake in Accord's code; nobody can change another player's side of an order or a deal; owned counts are private; one counting module serves M13 and M17.
 - Negative: two records per order or deal (a little more traffic); a member who sees fewer bank tabs sees a lower goal progress; owned counts are only as fresh as each character's last visit to the bank and the mailbox from this computer; nothing is verified in the real client: the fields of the reagent schematic, the bank bag indices, the mailbox functions and the auction house scan on WoW Forever ([SPEC-10](../specs/SPEC-10-risks-open-questions.md) R21–R24).
+
+## Note (2026-12-27, M35.9)
+
+The point that auction prices stay on the computer holds for the shopping list's prices. The *Auction house* page of [ADR 0055](0055-auction-house-data-shared-with-the-guild-reverses-eco-06.md), which amends this decision for that page only, is built (M35) with its switch `auctionhouse` still off; it is turned on only with the owner's word, after the [checks in the game](../checklists/M35.md). Accord still never buys, bids, posts or cancels, and moves no gold or item.

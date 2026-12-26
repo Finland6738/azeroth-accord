@@ -11,6 +11,7 @@
 --   Popup:OnScanPress()                        a scan button was pressed and the game was asked (or refused at once)
 --   Popup:OnGet(house, ok, why, seconds)       "Get it": what AH.Lane:Get answered
 --   Popup:Close()                              the card goes; the work goes on
+--   Popup:Cleared()                            "Delete my auction scans": the finished parts go, the card closes when none is left
 --   Popup:Fight(on)                            a fight starts or ends
 --   Popup:Interrupt("instance"|"guild")        what the card says of them
 --   Popup:CancelRead(), Popup:CancelShare()    the two Cancel buttons
@@ -356,6 +357,16 @@ function Popup:Close()
 	run, ticking, self.timer = nil, ticking + 1, false
 end
 
+-- The scans were deleted: what the card says of a finished one is gone with it. What still runs stays on the card.
+function Popup:Cleared()
+	if not shown() then return end
+	local phase = run.read and AH().Scan:State().phase
+	if not (phase and (READING[phase] or phase == "building")) then run.read = nil end
+	if run.get and not fetching() then run.get, run.refused, run.getEnded = nil, nil, nil end
+	if not run.read and not run.get then return self:Close() end
+	self:Refresh()
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- Cancel, and what ends it
 ---------------------------------------------------------------------------------------------------------------------
@@ -415,6 +426,7 @@ if ns.addon and ns.OnEnable then
 		ns.Bus:On("AH_SCAN", progress)
 		ns.Bus:On("AH_CLAIMS", progress)
 		ns.Bus:On("AH_LANE", progress)
+		ns.Bus:On("AH_CLEARED", function() Popup:Cleared() end)
 		ns.Bus:On("GUILD_CHANGED", function() Popup:Interrupt("guild") end)
 	end)
 end

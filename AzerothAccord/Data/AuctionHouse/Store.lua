@@ -40,7 +40,8 @@
 --   AH.Bytes(), AH.Items()                      what the blobs weigh, how many items they hold
 --   AH.Fav(item), AH.SetFav(item, on), AH.FavList(), AH.FavCount()           Accord's own favourites (never shared)
 --   AH.Hidden(guid), AH.Hide(guid, on), AH.HiddenList()                      authors hidden on this computer
---   AH.Clear() -> scans, favourites             "Delete my auction scans": every scan and every favourite; the hidden authors stay
+--   AH.Clear() -> scans, favourites             "Delete my auction scans": every scan and every favourite; the hidden authors stay.
+--                                              Bus: AH_CLEARED. Work in progress goes on, and what it brings afterwards is kept
 --   AH.stats = { aged, damaged, ceiling }       counted since the login, for /accord debug
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -620,6 +621,7 @@ function AH.Clear()
 		for _ in pairs(r.fav) do favs = favs + 1 end
 		r.fav = {}
 	end
+	if ns.Bus then ns.Bus:Emit("AH_CLEARED") end      -- the page and the card let go of what they show
 	return scans, favs
 end
 

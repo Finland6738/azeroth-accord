@@ -549,3 +549,151 @@ describe("whole clients", function()
 		for i = 1, 4 do eq(#sim:client(i).Mock.errors, 0) end
 	end)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- "Delete my auction scans" (M35.9, SPEC-32 §13): the button of the Settings, and what is open when it is pressed
+local function settings()
+	truthy(A().Shell:OpenView("settings"))
+	return A().SettingsView.frame
+end
+
+local function press(f)
+	f.ahDelete:Click()
+	Mock.Advance(1)
+	f.ahDelete:Click()
+end
+
+local function held() return AH().Get(A().Compat.Player.RealmKey(), "neutral", "mine") end
+
+describe("Delete my auction scans: the switch off", function()
+	before_boot(setup({ econ = true }))
+
+	it("has no button in the Settings and no row in What I share, and the prices keep their text", function()
+		local f = settings()
+		falsy(f.ahDelete:IsShown()) falsy(f.ahText:IsShown()) falsy(f.ahStatus:IsShown())
+		for _, row in ipairs(A().ShareModel.Describe()) do
+			truthy(row.id ~= "ahscan")
+			if row.id == "prices" then deepEq(row.lines, { L()["SHARE_PRICES_TEXT"] }) end
+		end
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("Delete my auction scans: the switch on", function()
+	before_boot(setup())
+
+	local function fresh()
+		if P().card then P():Close() end
+		A().Prices:Reset() AH().Scan:Reset()
+		A().Config.db.account.prices, A().Config.db.account.ahouse = nil, nil
+		Mock.auction.throttle = 0
+	end
+
+	it("What I share says what a scan gives to the guild, beside the shopping list's prices (SPEC-32 §13)", function()
+		fresh()
+		openHouse()
+		SV():Scan()
+		Mock.Advance(5) A().Executor:Flush()
+		local rows, at = A().ShareModel.Describe(), {}
+		for i, row in ipairs(rows) do at[row.id] = i end
+		eq(at.ahscan, at.prices + 1)
+		deepEq(rows[at.prices].lines, { L()["SHARE_PRICES_TEXT_AH"] })
+		local row = rows[at.ahscan]
+		eq(row.title, L()["SHARE_AH"]) eq(row.to, L()["SHARE_TO_GUILD"])
+		deepEq(row.lines, { L()["SHARE_AH_TEXT"], L()["SHARE_AH_LINE"]:format(L()["AHP_NEUTRAL"], 40) })
+		eq(row.records, 1)
+	end)
+
+	it("asks to confirm, deletes the scans and the favourites, and leaves the page and the card empty and without error", function()
+		fresh()
+		openHouse()
+		SV():Scan()
+		Mock.Advance(5) A().Executor:Flush()
+		truthy(held())
+		truthy(AH().SetFav(1001, true))
+		truthy(A().Shell:OpenView("auctionhouse"))
+		Mock.Advance(2) A().Executor:Flush()
+		truthy(#V().frame.table:VisibleRows() > 0, "the page shows the scan")
+		truthy(isShown())
+		local f = settings()
+		truthy(f.ahDelete:IsShown())
+		f.ahDelete:Click()
+		eq(f.ahDelete.label:GetText(), L()["CONFIRM_BUTTON"])
+		truthy(held(), "one press deletes nothing")
+		Mock.Advance(1)
+		f.ahDelete:Click()
+		eq(f.ahDelete.label:GetText(), L()["SET_AH_DELETE"])
+		isNil(held())
+		falsy(AH().Fav(1001))
+		contains(f.ahStatus:GetText(), L()["SET_AH_DELETED"]:format(2, 1))   -- the own scan and the list made of it
+		falsy(isShown(), "the card of a finished scan goes with it")
+		truthy(A().Shell:OpenView("auctionhouse"))
+		Mock.Advance(2) A().Executor:Flush()
+		eq(#V().frame.table:VisibleRows(), 0)
+		eq(V().SourceText(), "")
+		press(settings())
+		eq(#Mock.errors, 0)
+	end)
+
+	it("empties a page that is on screen", function()
+		fresh()
+		openHouse()
+		SV():Scan()
+		Mock.Advance(5) A().Executor:Flush()
+		truthy(A().Shell:OpenView("auctionhouse"))
+		Mock.Advance(2) A().Executor:Flush()
+		truthy(#V().frame.table:VisibleRows() > 0)
+		AH().Clear()
+		Mock.Advance(2) A().Executor:Flush()
+		eq(#V().frame.table:VisibleRows(), 0)
+		eq(V().SourceText(), "")
+		eq(#Mock.errors, 0)
+	end)
+
+	it("lets a scan that is being read go on: it stays on the card and is kept", function()
+		fresh()
+		openHouse(6000)
+		SV():Scan()
+		Mock.Advance(1.2, 0.05)
+		eq(AH().Scan:State().phase, "reading")
+		AH().Clear()
+		truthy(isShown())
+		contains(read().text, "6000")
+		Mock.Advance(30, 0.1) A().Executor:Flush()
+		eq(AH().Scan:State().phase, "done")
+		truthy(held())
+		eq(#Mock.errors, 0)
+	end)
+end)
+
+describe("Delete my auction scans while a board travels", function()
+	before_boot(function(M) M.features = { econ = true, auctionhouse = true } end)
+
+	local function half()
+		local net = AhNet.new({ clients = 2, seed = 37 })
+		for _, c in ipairs(net.clients) do c:Login(true) end
+		net.clients[1]:Scan("neutral", 5000)
+		truthy(net.clients[2].Lane:Get("neutral"))
+		net:advance(30)
+		truthy(net.clients[1].Lane:Serving())
+		return net
+	end
+
+	it("on the side that asks, the fetch goes on and what comes is kept", function()
+		local net = half()
+		net.clients[2].AH.Clear()
+		truthy(net:untilTrue(function() return net.clients[2]:Board("neutral") ~= nil end, 300))
+		eq(net.clients[2].Lane:State().phase, "saved")
+	end)
+
+	it("on the side that sends, the board that is gone is not sent any more", function()
+		local net = half()
+		net.clients[1].AH.Clear()
+		net:advance(2)
+		isNil(net.clients[1].Lane:Serving())
+		net:clear()
+		net:advance(100)
+		eq(net:sum(function(e) return e.from == 1 end), 0)
+		isNil(net.clients[2]:Board("neutral"))
+	end)
+end)

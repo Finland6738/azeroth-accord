@@ -86,8 +86,9 @@ All steps: the switch `auctionhouse` (it needs `econ`) is off until M35.9.
 - From the game: nothing.
 
 ### M35.9 — Checklist, wiki, release preparation
-- Branch: `step/m35-9-ah-check`. Size: medium. Suggested: Sonnet, high.
+- Branch: `step/m35-9-ah-check`. Size: medium. Suggested: Sonnet, high. **The preparation is done** (offline); the owner's checks and the release are open.
 - Depends on: M35.2 to M35.8.
 - Scope: `docs/checklists/M35.md` (the house key, a scan of each of the three houses, two members, **Get it**, the popup in step, the page against the game's window, `/accord debug` size and memory, no call that trades); the wiki page; *What I share* row of SPEC-17 §11 and in the privacy panel; README; SPEC-17 ECO-06 and §5.7 and ADR 0028 get their final note; the switch is turned **on** only with the owner's word, after `v1.0.0`.
-- Done when: [ ] `tools/check_docs.py` is green; [ ] the owner runs the checklist with a guildmate and releases it (Q416), closing #880.
+- Done: [x] the [checklist](../checklists/M35.md), the [wiki page](../wiki/Auction-House.md) (says that the page is not available yet), the row of *What I share*, *Delete my auction scans* in Settings, README and the final notes in SPEC-17 and ADR 0028 ([Q444, Q445](../specs/SPEC-10-risks-open-questions.md)). The switch stays **off**.
+- Done when: [x] `tools/check_docs.py` is green; [ ] the owner runs the checklist with a guildmate and releases it (Q416), closing #880.
 - From the game: the whole checklist.

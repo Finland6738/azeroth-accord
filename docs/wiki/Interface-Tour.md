@@ -64,6 +64,7 @@ The panel has **two levels of navigation**, the same in the guild window and in 
 - **From `v0.15.0`**: the **Builds**, **Legacy**, **Bingo**, **Quiz**, **Secret Santa** and **Sightings** pages of Community, and a **Community** page in [[Settings|Settings]]. *Secret Santa* shows while an event is open (always for officers), *Sightings* only after you switch the rare sightings on; pages that do not fit the narrow panel are behind **More**.
 - **From `v0.16.0`**: the [[Quests|Quests]] page of Groups.
 - **From `v0.17.0`**: the **Levelling** page of Professions and the tracker beside the profession window ([[Professions and Recipes|Professions-and-Recipes]]).
+- **Not available yet:** the [[Auction house|Auction-House]] page of Economy is built but switched off in every released version.
 - **From `v0.18.1`**: the **Builds** destination, with five pages ([[Guild builds|Guild-Builds]]).
 - **From `v0.20.0`**: the **Public profile** page of Guild and of Officers, and for a character without a guild a short rail with **Guilds** (**Discover**, **Find a guild**, which was *Discovered guilds* until `v0.23.0`), **Personal** and **Settings** ([[Guild discovery|Guild-Discovery]]).
 - **From `v0.19.1`**: five more pages of **Personal**: **Over time** (gold and time played), **Diary**, **Played with**, **To-do** and **Blacklist** ([[Personal|Personal]]).

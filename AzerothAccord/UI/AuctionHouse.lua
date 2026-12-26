@@ -900,6 +900,12 @@ if ns.Shell and ns.addon and ns.OnEnable then
 		if ns.Bus then
 			ns.Bus:On("AH_SCAN", function() if AH().Scan:State().phase == "done" then changed() end end)
 			ns.Bus:On("AH_LANE", changed)
+			-- "Delete my auction scans": nothing that was read, sorted or filtered from them may stay on the page
+			ns.Bus:On("AH_CLEARED", function()
+				View:Release()
+				state.pick, state.refused = {}, nil
+				changed()
+			end)
 			ns.Bus:On("AH_CLAIMS", changed)
 			ns.Bus:On("ROSTER_UPDATED", changed)
 			ns.Bus:On("GUILD_CHANGED", function()
