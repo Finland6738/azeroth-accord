@@ -21,7 +21,7 @@ Specification: [SPEC-32](../specs/SPEC-32-auction-house.md). Decision: [ADR 0055
 | Lines of `Data/AuctionHouse/` and `UI/` | about 2,300 | none |
 | Texts, in all 25 tables (M34 is done) | about 50 | – |
 | Saved file, a normal player | 0.15 to 0.45 MB | 1.8 MB at the ceiling (`AH.MAX_BYTES`) |
-| Memory with the page open, at the cap | 1.3 MB more; measured 2.0 MB with four arrays (M35.2) | **1.0 MB for M35.6** (Q427): making a board takes 0.99 MB, together 2 MB |
+| Memory with the page open, at the cap | 1.3 MB more; measured 2.0 MB with four arrays (M35.2) | **1.0 MB for M35.6** (Q427): making a board takes 0.99 MB, together 2 MB; **measured offline (M35.6): 563 KB held with eight sorts, 677 KB at the most** |
 | The claim, for the guild | about 240 B a scan of one house | inside ENG-N3 |
 | A login after days away, five scanners | +2.5 KB; **measured offline: +1.62 KB as the module leaves the claims, +2.61 KB if nobody takes an older one back** (Q423) | 60 KB (ENG-N4a) |
 | The lane, one board | 35 KB: 73 s by whisper, about 2 min 20 s on `GUILD`; **measured offline (M35.5): 88 s by whisper for one, 154 s on `GUILD` for ten; 40 or 80 who all ask cost the guild 54 to 72 KB** | ENG-N12 (Q405, approved) |
@@ -58,17 +58,17 @@ All steps: the switch `auctionhouse` (it needs `econ`) is off until M35.9.
 - From the game: nothing.
 
 ### M35.5 — Sharing 2: the board and the lane
-- Branch: `step/m35-5-ah-lane`. Size: large. Suggested: Opus, high. **Done**, offline only. Module `AH.Lane`, prefix `AzAcAH`, no line that counts for the sync; what the code decided and the measures are in [SPEC-32 §10.2 and §10.3](../specs/SPEC-32-auction-house.md#102-the-lane-m355), questions Q424 to Q427. **The rule of stop is read: nothing stops** (§10.4). Nothing calls `Lane:Get` yet: the button comes with M35.8.
+- Branch: `step/m35-5-ah-lane`. Size: large. Suggested: Opus, high. **Done**, offline only. Module `AH.Lane`, prefix `AzAcAH`, no line that counts for the sync; what the code decided and the measures are in [SPEC-32 §10.2 and §10.3](../specs/SPEC-32-auction-house.md#102-the-lane-m355), questions Q424 to Q427. **The rule of stop is read: nothing stops** (§10.4). The button that calls `Lane:Get` came with M35.6, the popup comes with M35.8.
 - Depends on: M35.4.
 - Scope: `Data/AuctionHouse/Lane.lua`: the board from the full list (the three rules of SPEC-32 §7.3, `Board.MAX` = 2,500), the verification of §7.5, an addon prefix of its own, request on `GUILD`, claim, whisper, one broadcast for three askers within 30 seconds, receive in parts of 240 bytes with a 10-minute window, three re-asks, hold and serve, the limits of ENG-N12 ([SPEC-29 §5.3](../specs/SPEC-29-sync-engine.md#53-limits)), nothing in an instance, a battleground or a fight.
 - Done when: [x] `test_ah_lane` and `test_ah_lane_traffic` are green: a damaged payload is dropped whole, a missing part is asked again, 40 and 80 online with five seeds each stay inside the lane's limit and the login inside 60 KB, no part is sent in an instance, the author may be offline; [x] **the measures of SPEC-32 §10.3 are replaced by what was measured** and the rule of stop is read.
 - From the game: nothing (offline simulator); the owner's first transfer between two accounts is in M35.9.
 
 ### M35.6 — The page
-- Branch: `step/m35-6-ah-page`. Size: large. Suggested: Opus, high.
+- Branch: `step/m35-6-ah-page`. Size: large. Suggested: Opus, high. **Done**, offline only. `UI/AuctionHouse.lua` and `UI/AuctionHouseModel.lua`; what the code decided and the measures are in [SPEC-32 §6.3 and §11](../specs/SPEC-32-auction-house.md#11-the-page), questions Q428 to Q433. *Get it* is on the page with one line for how the fetch goes; the popup is M35.8. The design previews are `auctions*.webp` in [`previews/`](../specs/mockups/previews/README.md).
 - Depends on: M35.2 (it can run in parallel with M35.4 and M35.5 on the player's own scans).
 - Scope: `UI/AuctionHouse.lua`: the page of Economy with its icon (one name, one icon, [ui-icons](../specs/ui-icons.md)), the three-way house chip with the age of each, the choice of the house on opening (SPEC-32 §11.1), the source line and menu, the table on `Widgets.DataTable` with **Price** (coins), **Name** (icon and quality colour), **Level**, **Available**, sortable, a virtual list of about 16 row frames, **at most 1.0 MB of entries and sorts at the cap** (SPEC-32 §6.3, Q427), the sorts in slices of the executor and cached, the names loaded in slices, the item tooltip, the empty states; every text in all the tables.
-- Done when: [ ] `test_ah_page` is green with 20,000 items: no slice over the frame budget, the sort by price under 5 s of slices, a house with no scan says so; [ ] the page in the three themes, drawn in the PR.
+- Done when: [x] `test_ah_page` is green with 20,000 items: no slice over the frame budget (no unit of work over 4 ms, offline), the sort by price under 5 s of slices, a house with no scan says so; [x] the page in the three themes, drawn in the PR.
 - From the game: nothing.
 
 ### M35.7 — Categories, search, Filter, favourites

@@ -22,6 +22,10 @@ function GetTimePreciseSec() return clock.now end
 function debugprofilestop() return clock.now * 1000 end
 function GetServerTime() return math.floor(clock.epoch) end
 
+-- The computer's own clock, in ms: only for a test that measures how long a piece of work takes (it gives it to
+-- debugprofilestop, so that the Executor's slices are real ones).
+function Mock.CpuMs() return H.os.clock() * 1000 end
+
 -- Moves both clocks by `seconds` without running timers (Mock.Advance does the running).
 function Mock.StepClock(seconds)
 	clock.now = clock.now + seconds

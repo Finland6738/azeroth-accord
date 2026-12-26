@@ -158,6 +158,7 @@ frFR = {
 	VIEW_KUDOS = true, VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 deDE = {
+	AHP_NEUTRAL = true,   -- M35.6: "Neutral" in this language too
 	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	COLL_CHIP = true, COLL_COL_NAME = true,   -- #526: "%s (%d)" (a name and a count); the same word in this language
 	WRN_COL_EVENT = true,   -- M32.9: "Event" is the German word of the events too
@@ -236,6 +237,7 @@ deDE = {
 	VIEW_QUIZ = true, VIEW_RAID = true, WINDOW_TITLE = true,
 },
 esES = {
+	AHP_NEUTRAL = true,   -- M35.6: "Neutral" in this language too
 	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	COLL_CHIP = true,   -- #526: "%s (%d)" (a name and a count)
 	EVL_ROLES = true,   -- M32.6: "Roles" in Spanish too
@@ -1181,6 +1183,7 @@ nlNL = {
 	WINDOW_TITLE = true, WRN_LETTERS = true,
 },
 svSE = {
+	AHP_NEUTRAL = true,   -- M35.6: "Neutral" in this language too
 	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.14: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, MS1, MS2, OS, WTB, WTS, the language codes),
 	-- strings of placeholders, numbers and punctuation only, the typed ISO hints, the names of the specs that the game gives, and
@@ -1265,6 +1268,7 @@ svSE = {
 	VIEW_QUIZ = true, VIEW_RAID = true, VIEW_TMR = true, WINDOW_TITLE = true, WRN_COL_OFFICER = true,
 },
 daDK = {
+	AHP_NEUTRAL = true,   -- M35.6: "Neutral" in this language too
 	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.15: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, MS1, MS2, OS, WTB, WTS, the language codes),
 	-- strings of placeholders, numbers and punctuation only, the typed ISO hints, the names of the specs that the game gives, and

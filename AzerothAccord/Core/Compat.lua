@@ -2138,6 +2138,27 @@ function Item.Request(itemID)
 	return state
 end
 
+-- The name of an item that the client holds, read without asking the server for it; nil while it does not (ask with
+-- Item.Request). For a list of thousands of items, where a GetItemInfo of each would ask the server for each (M35.6).
+function Item.Name(itemID)
+	if not num(itemID) then return nil end
+	local cached, state = first("C_Item.IsItemDataCachedByID", itemID)
+	if state == AVAILABLE then
+		if cached ~= true then return nil end
+		local name = str((first("C_Item.GetItemNameByID", itemID)))
+		if name then return name end
+	end
+	local info = Item.Info(itemID)
+	return info and info.name or nil
+end
+
+-- A sum of money as the game draws it, with the pictures of the coins; nil when the client has no call for it (M35.6).
+function Compat.CoinText(copper, height)
+	if not num(copper) then return nil end
+	local text = str((first("C_CurrencyInfo.GetCoinTextureString", copper, height)))
+	return text or str((first("GetCoinTextureString", copper, height)))
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- Bags and bank (the inventory counts of M13.4, SPEC-17 §5.4): C_Container, with the old globals as the fallback
 ---------------------------------------------------------------------------------------------------------------------

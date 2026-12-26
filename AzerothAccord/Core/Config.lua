@@ -56,7 +56,7 @@ Config.LIMITS = {
 -- has pages (M13.7: "officers:queue", "settings:info").
 Config.VIEWS = { "actions", "roster", "professions", "reputation", "bank", "market", "groups", "season", "availability", "raid",
 	"handbook", "addons", "settings", "officers", "mentors", "orders", "shopping", "rallies",
-	"goals", "news", "motd", "polls", "kudos", "rares", "legacy", "bingo", "quiz", "santa", "builds", "quests", "levelling",
+	"goals", "auctionhouse", "news", "motd", "polls", "kudos", "rares", "legacy", "bingo", "quiz", "santa", "builds", "quests", "levelling",
 	"build", "talents", "gear", "stats", "guides",   -- the Builds destination (M18.8, SPEC-24 §2.2)
 	"characters", "search", "timers", "progress", "overtime", "diary",
 	"todo",   -- the Personal destination (M19.2-M19.14, SPEC-23 §2)

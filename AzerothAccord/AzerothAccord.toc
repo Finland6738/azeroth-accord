@@ -311,6 +311,8 @@ UI\Gathering.lua
 UI\Board.lua
 UI\Auctions.lua
 UI\Goals.lua
+UI\AuctionHouseModel.lua
+UI\AuctionHouse.lua
 UI\Raid.lua
 UI\Season.lua
 UI\Recruit.lua

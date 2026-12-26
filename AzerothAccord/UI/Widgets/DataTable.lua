@@ -36,7 +36,9 @@
 --   onRefresh(table) (M16.4: after the rows on screen were filled, also after a scroll),
 --   onSort(id) (M6.13: the CALLER sorts: a click on a header calls it instead of sorting, :SetData keeps the order it is
 --   given and :SetSortMark paints the arrow; the Roster sorts its rows in its own model, grouped by account) }
--- Methods: :SetData(list, keepOffset?), :SortBy(id, descending), :SetSortMark(id, descending), :Refresh(), :SetOffset(n), :VisibleRows(),
+-- Methods: :SetSource(count, at, keepOffset?) (M35.6: a list the table does not hold, for thousands of rows that the caller keeps packed:
+--   count() rows, at(i) the data of row i, asked only for the rows on screen; the caller sorts, so opts.onSort; :SetData goes back to a
+--   list), :SetData(list, keepOffset?), :SortBy(id, descending), :SetSortMark(id, descending), :Refresh(), :SetOffset(n), :VisibleRows(),
 --   :OpenMember(data), :RowItems(data, row), :ShowRowMenu(row),
 --   :GetData(), :GetSort(), :Click(id) (as a click on the header), :SetWindow(visible, skip) (a fixed number of rows from
 --   the `skip`-th, for a table inside a scrolling sheet; a row's cells are also reached by column id, row.cells[id]), :SetEmptyText(text), :Capacity(), :Layout(),
@@ -198,6 +200,9 @@ function Widgets.DataTable(parent, columns, opts)
 	t.offset, t.rowH, t.headH = 0, rowH, headH
 	t.sortId, t.sortDesc = nil, false
 	local selected = opts.isSelected
+	local source   -- { count, at } of :SetSource, nil for the list in t.sorted
+	local function total() if source then return source.count() end return #t.sorted end
+	local function rowAt(i) if source then return source.at(i) end return t.sorted[i] end
 	local lane = opts.noScrollbar and 0 or Widgets.TABLE_LANE
 	t.lane = lane
 
@@ -247,7 +252,7 @@ function Widgets.DataTable(parent, columns, opts)
 
 	-- the scroll bar of the kit in the lane at the right edge (#460): the thumb is dragged, a click on the track pages;
 	-- the rows, and so their buttons, end where the lane starts
-	t.scroll = Widgets.ScrollBar(t.list, function() return #t.sorted, t:Capacity(), t.offset end,
+	t.scroll = Widgets.ScrollBar(t.list, function() return total(), t:Capacity(), t.offset end,
 		function(offset) t:SetOffset(offset) end, { hit = Widgets.TABLE_LANE, page = true })
 	t.scroll:SetPoint("TOPRIGHT", t.list, "TOPRIGHT", 0, -2)
 	t.scroll:Hide()
@@ -616,6 +621,7 @@ function Widgets.DataTable(parent, columns, opts)
 		if not col then return false end
 		if descending == nil then descending = (self.sortId == id) and not self.sortDesc or false end
 		self.sortId, self.sortDesc = id, descending
+		source = nil
 		if opts.onSort then
 			paintSort(id, descending)
 			return true
@@ -687,6 +693,7 @@ function Widgets.DataTable(parent, columns, opts)
 	function t:GetData() return self.sorted end
 
 	function t:SetData(list, keepOffset)
+		source = nil
 		self.data = list or {}
 		local offset = self.offset
 		if self.sortId and not opts.onSort then
@@ -701,14 +708,21 @@ function Widgets.DataTable(parent, columns, opts)
 		end
 	end
 
+	function t:SetSource(count, at, keepOffset)
+		source = { count = count, at = at }
+		self.data, self.sorted = {}, {}
+		if not keepOffset then self.offset = 0 end
+		self:Refresh()
+	end
+
 	function t:SetOffset(n)
-		local top = max(#self.sorted - self:Capacity(), 0)
+		local top = max(total() - self:Capacity(), 0)
 		self.offset = min(max(n, 0), top)
 		self:Refresh()
 	end
 
-	local function paintScroll(total, cap)
-		if total <= cap or opts.noScrollbar then t.scroll:Hide(); return end
+	local function paintScroll(n, cap)
+		if n <= cap or opts.noScrollbar then t.scroll:Hide(); return end
 		local h = (t.list:GetHeight() or 0) - 4
 		if h <= 0 then h = cap * rowH end
 		t.scroll:Paint(h)
@@ -716,10 +730,10 @@ function Widgets.DataTable(parent, columns, opts)
 
 	function t:Refresh()
 		if not self.pos then self:Layout() end
-		local cap = self:Capacity()
-		self.offset = min(self.offset, max(#self.sorted - cap, 0))
+		local cap, n = self:Capacity(), total()
+		self.offset = min(self.offset, max(n - cap, 0))
 		for i, r in ipairs(self.rows) do
-			local data = i <= cap and self.sorted[self.offset + i] or nil
+			local data = i <= cap and self.offset + i <= n and rowAt(self.offset + i) or nil
 			r.data = data
 			if data then
 				local on = self:IsSelected(data)
@@ -745,8 +759,8 @@ function Widgets.DataTable(parent, columns, opts)
 				r:Hide()
 			end
 		end
-		paintEmpty(#self.sorted == 0)
-		paintScroll(#self.sorted, cap)
+		paintEmpty(n == 0)
+		paintScroll(n, cap)
 		if opts.onRefresh then opts.onRefresh(self) end
 	end
 
@@ -758,7 +772,7 @@ function Widgets.DataTable(parent, columns, opts)
 
 	function t:SetEmptyText(text)
 		self.empty:SetText(text or "")
-		if self.sorted and #self.sorted == 0 then paintEmpty(true) end
+		if self.sorted and total() == 0 then paintEmpty(true) end
 	end
 
 	-- Which rows are selected: a record (compared as a value), a function of the record, or nil for none.

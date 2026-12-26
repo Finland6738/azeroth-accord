@@ -9,6 +9,8 @@
 --   Mock.items.cached = { [itemID] = true }   -- ids whose names are already loaded
 --   Mock.items.requests                       -- the ids asked for with RequestLoadItemDataByID, in order
 --   C_Item.GetItemQualityByID(id)              -- the quality of a loaded item, else nil (M19.13)
+--   C_Item.IsItemDataCachedByID(id), C_Item.GetItemNameByID(id)   -- whether it is loaded, and its name then (M35.6)
+--   C_CurrencyInfo.GetCoinTextureString(copper)   -- "<copper>c" stands for the text with the coin pictures (M35.6)
 --   Mock.items.info[id].equipLoc               -- "INVTYPE_HEAD"...: C_Item.GetItemInfoInstant's itemEquipLoc (M18.10)
 --   Mock.items.info[id].classID                -- the class it gives (Enum.ItemClass), 4 = armour when left out (M35.5)
 --   ChatEdit_InsertLink(link)                  -- the game's: no chat box open, so it inserts nothing (false); the
@@ -57,6 +59,21 @@ function C_Item.GetItemQualityByID(id)
 	local info = items.info[id]
 	if not info or not items.cached[id] then return nil end
 	return info.quality or 1
+end
+
+function C_Item.IsItemDataCachedByID(id)
+	return items.info[id] ~= nil and items.cached[id] == true
+end
+
+function C_Item.GetItemNameByID(id)
+	local info = items.info[id]
+	if not info or not items.cached[id] then return nil end
+	return info.name
+end
+
+C_CurrencyInfo = C_CurrencyInfo or {}
+function C_CurrencyInfo.GetCoinTextureString(copper)
+	return ("%.0fc"):format(copper)
 end
 
 function C_Item.GetItemIconByID(id)

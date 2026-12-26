@@ -108,7 +108,7 @@ that it is in the atlas without use.
 | `difference` | Two versions of one record, and the officers' page *To review* that chooses between them (new sync engine, M30.4) | `page.officers:toreview`, `state.conflict` |
 | `diamond` | Gem; an epic item in Personal's *Diary* (M19.13); collecting among the guild's activities (#397); the account's collections in Personal (#526) | `activity.collecting`, `diary.epic`, `page.collections` |
 | `done_all` | Mark everything as read, handed over | `action.BANKREQ_FULFILL`, `action.HANDBOOK_MARK_ALL`, `action.NEWS_MARK_ALL`, `action.NOTICE_MARK_ALL`, `action.ORD_DO_HANDED` |
-| `download` | Update available; *Load full profile*: downloads the whole profile of a catalogue guild, with the logo (M24.5) | `action.DISC_LOAD_FULL`, `notice.update` |
+| `download` | Update available; *Load full profile*: downloads the whole profile of a catalogue guild, with the logo (M24.5); *Get it*: the newer scan of an auction house from the guild (M35.6) | `action.AHP_GET`, `action.DISC_LOAD_FULL`, `notice.update` |
 | `dragon` | Raid, everywhere (our own drawing) | `activity.raids`, `buildctx.raid`, `diary.boss`, `groupkind.raid`, `legacy.boss`, `nav.raid`, `page.raid`, `profile.raids`, `progress.raids` |
 | `eco` | Bank rank: sprout (BANK-28) | — |
 | `edit` | Edit (a guild event; a new day or start moves it, M32.5) (a template or a repeat of the guild events, M32.10) | `action.BL_EDIT`, `action.BUILDS_EDIT`, `action.EVT_EDIT`, `action.GOAL_EDIT`, `action.HANDBOOK_EDIT`, `action.LEGACY_EDIT`, `action.LOOT_CHANGE`, `action.MEN_EDIT`, `action.NEWS_EDIT`, `action.RALLY_CHANGE`, `action.RPT_EDIT`, `action.SANTA_EDIT`, `action.TODO_EDIT`, `action.TRI_NOTE_WRITE` |
@@ -129,7 +129,7 @@ that it is in the atlas without use.
 | `flag` | Goals, milestones; the "other" group type | `action.GOAL_CREATE`, `groupkind.other`, `notice.goals`, `page.goals` |
 | `format_size` | Interface size | — |
 | `forum` | Social, contacts, messages; the ready-made reply to the candidate (M22.3); *From Discord*, said on Discord and not answered in Accord yet (M32.11) | `action.APPDESK_REPLY`, `activity.social`, `card.social`, `event.discord`, `notice.words`, `profile.contact`, `repmode.social` |
-| `gavel` | Auctions | `action.AUC_DO_SELL`, `action.AUC_START_BUTTON`, `notice.auctions` |
+| `gavel` | Auctions: the guild's own and the game's auction house | `action.AUC_DO_SELL`, `action.AUC_START_BUTTON`, `notice.auctions`, `page.auctionhouse` |
 | `grid_view` | Bingo | `bankmode.tabs`, `community.bingo`, `notice.bingo`, `page.bingo` |
 | `group` | A group, people; a member's run (M32.4) (who creates guild events, M32.5; the line-up of a guild event, M32.6) | `action.EVL_TITLE`, `action.EVT_RANKS`, `action.HANDBOOK_WRITERS`, `action.NEWS_WRITERS`, `card.account`, `event.run`, `page.groups:mine`, `quests.group` |
 | `group_add` | Publish a group, recruit; invite the candidate to the guild (M22.3); joined the guild in the Timeline (#376) (*Make the group* of a member run, M32.5) | `action.APPDESK_INVITE`, `action.EVT_MAKE_GROUP`, `page.groups:form`, `profile.recruitment`, `timeline.joined` |
