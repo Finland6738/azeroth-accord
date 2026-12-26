@@ -6359,4 +6359,16 @@ L["AHP_NONE"] = "Nimeni din ghildă nu a scanat încă această casă de licita�
 L["AHP_NOT_HELD"] = "Nu ai încă o scanare a acestei case de licitații. Apasă Preia mai sus sau deschide-o în joc și apasă butonul de scanare."
 L["AHP_NO_BUYOUT"] = "Nicio licitație nu are cumpărare directă"
 L["AHP_DIFFERS"] = "Diferă mult de scanarea ta"
+-- Categories, search, filters and favourites (M35.7)
+L["AHP_CATEGORY"] = "Categorie"
+L["AHP_FILTER"] = "Filtrează"
+L["AHP_ONLY_FAV"] = "Doar favorite"
+L["AHP_FROM"] = "De la"
+L["AHP_TO"] = "Până la"
+L["AHP_LEVEL_CHIP"] = "Nivel %s"
+L["AHP_FAV_ADD"] = "Adaugă la favorite"
+L["AHP_FAV_REMOVE"] = "Elimină din favorite"
+L["AHP_FAV_FULL"] = "Ai %d favorite: elimină mai întâi unul"
+L["AHP_NO_MATCH"] = "Niciun obiect nu corespunde căutării și filtrelor."
+L["AHP_SEARCH_PARTIAL"] = "Se caută doar în numele încărcate până acum: mai sunt %d"
 end)

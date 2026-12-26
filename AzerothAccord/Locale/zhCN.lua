@@ -6335,4 +6335,16 @@ L["AHP_NONE"] = "公会中还没有人扫描过这个拍卖行。请在游戏中
 L["AHP_NOT_HELD"] = "你还没有这个拍卖行的扫描。请按上方的“获取”，或在游戏中打开拍卖行并按下扫描按钮。"
 L["AHP_NO_BUYOUT"] = "这些拍卖都没有一口价"
 L["AHP_DIFFERS"] = "与你的扫描相差很大"
+-- Categories, search, filters and favourites (M35.7)
+L["AHP_CATEGORY"] = "分类"
+L["AHP_FILTER"] = "筛选"
+L["AHP_ONLY_FAV"] = "仅收藏"
+L["AHP_FROM"] = "从"
+L["AHP_TO"] = "到"
+L["AHP_LEVEL_CHIP"] = "等级 %s"
+L["AHP_FAV_ADD"] = "添加到收藏"
+L["AHP_FAV_REMOVE"] = "从收藏中移除"
+L["AHP_FAV_FULL"] = "你已有 %d 个收藏：请先移除一个"
+L["AHP_NO_MATCH"] = "没有符合搜索和筛选条件的物品。"
+L["AHP_SEARCH_PARTIAL"] = "仅搜索目前已载入的名称：还剩 %d 个"
 end)

@@ -6359,4 +6359,16 @@ L["AHP_NONE"] = "Tuto aukční síň ještě nikdo z guildy neprohledal. Otevři
 L["AHP_NOT_HELD"] = "Zatím nemáš prohledání této aukční síně. Stiskni nahoře „Stáhnout“, nebo ji otevři ve hře a stiskni tlačítko prohledání."
 L["AHP_NO_BUYOUT"] = "Žádná aukce nemá výkupní cenu"
 L["AHP_DIFFERS"] = "Hodně se liší od tvého prohledání"
+-- Categories, search, filters and favourites (M35.7)
+L["AHP_CATEGORY"] = "Kategorie"
+L["AHP_FILTER"] = "Filtr"
+L["AHP_ONLY_FAV"] = "Jen oblíbené"
+L["AHP_FROM"] = "Od"
+L["AHP_TO"] = "Do"
+L["AHP_LEVEL_CHIP"] = "Úroveň %s"
+L["AHP_FAV_ADD"] = "Přidat do oblíbených"
+L["AHP_FAV_REMOVE"] = "Odebrat z oblíbených"
+L["AHP_FAV_FULL"] = "Máš %d oblíbených: nejdřív jeden odeber"
+L["AHP_NO_MATCH"] = "Hledání a filtrům neodpovídá žádný předmět."
+L["AHP_SEARCH_PARTIAL"] = "Hledá se jen v dosud načtených názvech: zbývá %d"
 end)

@@ -21,7 +21,7 @@ Specification: [SPEC-32](../specs/SPEC-32-auction-house.md). Decision: [ADR 0055
 | Lines of `Data/AuctionHouse/` and `UI/` | about 2,300 | none |
 | Texts, in all 25 tables (M34 is done) | about 50 | – |
 | Saved file, a normal player | 0.15 to 0.45 MB | 1.8 MB at the ceiling (`AH.MAX_BYTES`) |
-| Memory with the page open, at the cap | 1.3 MB more; measured 2.0 MB with four arrays (M35.2) | **1.0 MB for M35.6** (Q427): making a board takes 0.99 MB, together 2 MB; **measured offline (M35.6): 563 KB held with eight sorts, 677 KB at the most** |
+| Memory with the page open, at the cap | 1.3 MB more; measured 2.0 MB with four arrays (M35.2) | **1.0 MB for M35.6** (Q427): making a board takes 0.99 MB, together 2 MB; **measured offline (M35.7, with the tree and the filters): 605 KB held with eight sorts, 691 KB at the most** |
 | The claim, for the guild | about 240 B a scan of one house | inside ENG-N3 |
 | A login after days away, five scanners | +2.5 KB; **measured offline: +1.62 KB as the module leaves the claims, +2.61 KB if nobody takes an older one back** (Q423) | 60 KB (ENG-N4a) |
 | The lane, one board | 35 KB: 73 s by whisper, about 2 min 20 s on `GUILD`; **measured offline (M35.5): 88 s by whisper for one, 154 s on `GUILD` for ten; 40 or 80 who all ask cost the guild 54 to 72 KB** | ENG-N12 (Q405, approved) |
@@ -72,10 +72,10 @@ All steps: the switch `auctionhouse` (it needs `econ`) is off until M35.9.
 - From the game: nothing.
 
 ### M35.7 — Categories, search, Filter, favourites
-- Branch: `step/m35-7-ah-filters`. Size: medium. Suggested: Sonnet, high.
+- Branch: `step/m35-7-ah-filters`. Size: medium. Suggested: Sonnet, high. **Done**, offline only. `Data/AuctionHouse/Tree.lua`; what the code decided is in [SPEC-32 §11.2](../specs/SPEC-32-auction-house.md#112-what-it-replicates), questions Q434 to Q437.
 - Depends on: M35.6.
 - Scope: `Data/AuctionHouse/Tree.lua`: the category tree from the game's own classes and sub-classes with the count of each node, the placement of an item by `GetItemInfoInstant`; the search box; the *Filter* menu (quality, level range, only favourites) and its chips; the star and the favourites list.
-- Done when: [ ] `test_ah_tree` is green: every item goes to one node, the counts add up, a filter changes the rows and the counts, a favourite survives a new scan and is never sent; [ ] the page uses no function that writes the game's favourites (AH-01).
+- Done when: [x] `test_ah_tree` is green: every item goes to one node, the counts add up, a filter changes the rows and the counts, a favourite survives a new scan and is never sent; [x] the page uses no function that writes the game's favourites (AH-01).
 - From the game: nothing.
 
 ### M35.8 — The progress popup

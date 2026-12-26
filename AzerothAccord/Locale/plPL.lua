@@ -6358,4 +6358,16 @@ L["AHP_NONE"] = "Nikt w gildii nie przeskanował jeszcze tego domu aukcyjnego. O
 L["AHP_NOT_HELD"] = "Nie masz jeszcze skanu tego domu aukcyjnego. Naciśnij „Pobierz” powyżej albo otwórz go w grze i naciśnij przycisk skanowania."
 L["AHP_NO_BUYOUT"] = "Brak aukcji z wykupem"
 L["AHP_DIFFERS"] = "Znacznie różni się od twojego skanu"
+-- Categories, search, filters and favourites (M35.7)
+L["AHP_CATEGORY"] = "Kategoria"
+L["AHP_FILTER"] = "Filtruj"
+L["AHP_ONLY_FAV"] = "Tylko ulubione"
+L["AHP_FROM"] = "Od"
+L["AHP_TO"] = "Do"
+L["AHP_LEVEL_CHIP"] = "Poziom %s"
+L["AHP_FAV_ADD"] = "Dodaj do ulubionych"
+L["AHP_FAV_REMOVE"] = "Usuń z ulubionych"
+L["AHP_FAV_FULL"] = "Masz %d ulubionych: najpierw usuń jeden"
+L["AHP_NO_MATCH"] = "Żaden przedmiot nie pasuje do wyszukiwania i filtrów."
+L["AHP_SEARCH_PARTIAL"] = "Przeszukiwane są tylko wczytane dotąd nazwy: brakuje %d"
 end)

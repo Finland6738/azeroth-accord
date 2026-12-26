@@ -6171,4 +6171,16 @@ L["AHP_NONE"] = "Ninguém da guilda fez a varredura desta casa de leilões ainda
 L["AHP_NOT_HELD"] = "Você ainda não tem uma varredura desta casa de leilões. Aperte Obter acima, ou abra-a no jogo e aperte o botão de varredura."
 L["AHP_NO_BUYOUT"] = "Nenhum leilão com arremate"
 L["AHP_DIFFERS"] = "Muito diferente da sua própria varredura"
+-- Categories, search, filters and favourites (M35.7)
+L["AHP_CATEGORY"] = "Categoria"
+L["AHP_FILTER"] = "Filtrar"
+L["AHP_ONLY_FAV"] = "Somente favoritos"
+L["AHP_FROM"] = "De"
+L["AHP_TO"] = "Até"
+L["AHP_LEVEL_CHIP"] = "Nível %s"
+L["AHP_FAV_ADD"] = "Adicionar aos favoritos"
+L["AHP_FAV_REMOVE"] = "Remover dos favoritos"
+L["AHP_FAV_FULL"] = "Você tem %d favoritos: remova um primeiro"
+L["AHP_NO_MATCH"] = "Nenhum item corresponde à busca e aos filtros."
+L["AHP_SEARCH_PARTIAL"] = "A busca considera só os nomes carregados até agora: faltam %d"
 end)

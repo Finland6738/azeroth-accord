@@ -42,10 +42,14 @@ local function items(n)
 	return out
 end
 
+-- Classes and sub-classes the items are spread over (M35.7): the last has no name, so it goes to "Other".
+local KINDS = { { 0, 1 }, { 0, 5 }, { 2, 7 }, { 2, 15 }, { 4, 1 }, { 4, 4 }, { 7, 5 }, { 99, 0 } }
+
 local function name(list, loaded)
 	for _, e in ipairs(list) do
+		local kind = KINDS[1 + (e.id / 3) % #KINDS]
 		Mock.items.info[e.id] = { name = ("%s %s %d"):format(WORDS[1 + e.id % #WORDS], WORDS[1 + (e.id * 7) % #WORDS], e.id),
-			quality = e.ql, icon = 134400 }
+			quality = e.ql, icon = 134400, classID = kind[1], subClassID = kind[2] }
 		Mock.items.cached[e.id] = loaded ~= false or nil
 	end
 end
@@ -203,7 +207,7 @@ describe("an open page", function()
 			sameList(order(), expected(list, case[1], case[2]))
 		end
 		-- a click on a header does the same, and the choice is remembered
-		f.table.heads[1]:Click() flush()
+		f.table.heads[2]:Click() flush()
 		eq(V().state.sortKey, "price")
 		local key, desc = A().Widgets.SortMemory.Get(V().SORT_MEMORY)
 		eq(key, "price") eq(desc, false)
@@ -466,6 +470,16 @@ describe("at the cap of 20,000 items (Q427, AH-14)", function()
 			eq(o.n, CAP_ITEMS)
 		end
 		timed("comparing with the own scan", function(yield) return M.Outliers(sheet, mine, yield) end)
+		local T = A().AHTree
+		local kinds = timed("placing the items in the tree", function(yield)
+			return T.Classify(sheet.n, function(i) return (M.Row(sheet, i)) end, yield)
+		end)
+		eq(kinds.n, CAP_ITEMS)
+		timed("counting the tree", function(yield) return T.Count(kinds, yield) end)
+		local order = M.Sort(sheet, "price", false)
+		local crit = { accept = T.Accept(kinds, "c2"), quality = { [1] = true, [2] = true }, lo = 5, hi = 55, query = "silk" }
+		local view = timed("search, filters and category", function(yield) return M.View(sheet, order, kinds, crit, yield) end)
+		truthy(view.n > 0 and view.n < CAP_ITEMS)
 		log(("the longest unit of work: %.0f ms (%s)"):format(worst, where))
 		truthy(worst <= 4, ("a unit of %.0f ms: %s"):format(worst, where))
 	end)
@@ -510,7 +524,13 @@ describe("at the cap of 20,000 items (Q427, AH-14)", function()
 			k = k + 1
 			if k % 25 == 0 then peak = math.max(peak, garbage() - base) end
 		end
-		local load, sort = M.Load, M.Sort
+		local load, sort, view = M.Load, M.Sort, M.View
+		local T = A().AHTree
+		local classify = T.Classify
+		T.Classify = function(n, idAt, yield) return classify(n, idAt, function() sample() return yield() end) end
+		M.View = function(sheet, order, kinds, crit, yield)
+			return view(sheet, order, kinds, crit, function() sample() return yield() end)
+		end
 		M.Load = function(blob, yield) return load(blob, function() sample() return yield() end) end
 		M.Sort = function(sheet, key, desc, yield) return sort(sheet, key, desc, function() sample() return yield() end) end
 		base = garbage()
@@ -523,7 +543,21 @@ describe("at the cap of 20,000 items (Q427, AH-14)", function()
 		eq(V().state.sheet.n, CAP_ITEMS)
 		eq(#V().state.cache, V().CACHE)
 		local held = garbage() - base
-		log(("the open page at %d items: %.0f KB held with %d sorts, %.0f KB at the most while it reads and sorts"):format(
+		-- the tree opened on a class, a search, every filter: the rows shown are an order of their own
+		for i = 1, CAP_ITEMS do AH().SetFav(i * 3, true) end   -- the list stops at its 500
+		V():SetNode("c2") A().Executor:Flush()
+		for _, q in ipairs(V().QUALITIES) do V():SetQuality(q, true) A().Executor:Flush() end
+		V():SetLevels(1, 60) A().Executor:Flush()
+		V():SetSearch("o") A().Executor:Flush()
+		truthy(V().state.view.n > 100 and V().state.view.n < CAP_ITEMS)
+		sample()
+		held = math.max(held, garbage() - base)
+		peak = math.max(peak, held)
+		V():SetFavOnly(true) A().Executor:Flush()
+		V():ClearFilters() V():SetSearch("") V():SetNode("all") A().Executor:Flush()
+		held = math.max(held, garbage() - base)
+		peak = math.max(peak, held)
+		log(("the open page at %d items: %.0f KB held with %d sorts, the tree and the filters, %.0f KB at the most at work"):format(
 			CAP_ITEMS, held, #V().state.cache, peak))
 		truthy(k > 100)
 		truthy(held <= 1024, tostring(held))

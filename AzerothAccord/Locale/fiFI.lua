@@ -6153,4 +6153,16 @@ L["AHP_NONE"] = "Kukaan killassa ei ole vielä skannannut tätä huutokauppatalo
 L["AHP_NOT_HELD"] = "Sinulla ei ole vielä tämän huutokauppatalon skannausta. Paina yllä Hae tai avaa talo pelissä ja paina skannauspainiketta."
 L["AHP_NO_BUYOUT"] = "Yhdessäkään huutokaupassa ei ole suoraostohintaa"
 L["AHP_DIFFERS"] = "Poikkeaa paljon omasta skannauksestasi"
+-- Categories, search, filters and favourites (M35.7)
+L["AHP_CATEGORY"] = "Luokka"
+L["AHP_FILTER"] = "Suodata"
+L["AHP_ONLY_FAV"] = "Vain suosikit"
+L["AHP_FROM"] = "Alkaen"
+L["AHP_TO"] = "Asti"
+L["AHP_LEVEL_CHIP"] = "Taso %s"
+L["AHP_FAV_ADD"] = "Lisää suosikkeihin"
+L["AHP_FAV_REMOVE"] = "Poista suosikeista"
+L["AHP_FAV_FULL"] = "Sinulla on %d suosikkia: poista ensin yksi"
+L["AHP_NO_MATCH"] = "Yksikään esine ei vastaa hakua ja suodattimia."
+L["AHP_SEARCH_PARTIAL"] = "Haku kattaa vain tähän mennessä ladatut nimet: %d puuttuu"
 end)

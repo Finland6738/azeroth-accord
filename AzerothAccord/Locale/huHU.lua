@@ -6336,4 +6336,16 @@ L["AHP_NONE"] = "Ezt az aukciósházat a céhben még senki sem olvasta be. Nyis
 L["AHP_NOT_HELD"] = "Még nincs beolvasásod erről az aukciósházról. Nyomd meg fent a Letöltés gombot, vagy nyisd meg a játékban, és nyomd meg a beolvasás gombot."
 L["AHP_NO_BUYOUT"] = "Egyik aukciónak sincs villámára"
 L["AHP_DIFFERS"] = "Nagyon eltér a saját beolvasásodtól"
+-- Categories, search, filters and favourites (M35.7)
+L["AHP_CATEGORY"] = "Kategória"
+L["AHP_FILTER"] = "Szűrés"
+L["AHP_ONLY_FAV"] = "Csak kedvencek"
+L["AHP_FROM"] = "Ettől"
+L["AHP_TO"] = "Eddig"
+L["AHP_LEVEL_CHIP"] = "Szint: %s"
+L["AHP_FAV_ADD"] = "Hozzáadás a kedvencekhez"
+L["AHP_FAV_REMOVE"] = "Eltávolítás a kedvencek közül"
+L["AHP_FAV_FULL"] = "%d kedvenced van: előbb távolíts el egyet"
+L["AHP_NO_MATCH"] = "Egy tárgy sem felel meg a keresésnek és a szűrőknek."
+L["AHP_SEARCH_PARTIAL"] = "A keresés csak az eddig betöltött nevekre terjed ki: még %d hiányzik"
 end)

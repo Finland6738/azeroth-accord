@@ -6171,4 +6171,16 @@ L["AHP_NONE"] = "Nadie de la hermandad ha escaneado todavía esta casa de subast
 L["AHP_NOT_HELD"] = "Todavía no tienes un escaneo de esta casa de subastas. Pulsa Obtener arriba, o ábrela en el juego y pulsa el botón de escaneo."
 L["AHP_NO_BUYOUT"] = "Ninguna subasta tiene compra directa"
 L["AHP_DIFFERS"] = "Muy distinto de tu propio escaneo"
+-- Categories, search, filters and favourites (M35.7)
+L["AHP_CATEGORY"] = "Categoría"
+L["AHP_FILTER"] = "Filtrar"
+L["AHP_ONLY_FAV"] = "Solo favoritos"
+L["AHP_FROM"] = "Desde"
+L["AHP_TO"] = "Hasta"
+L["AHP_LEVEL_CHIP"] = "Nivel %s"
+L["AHP_FAV_ADD"] = "Añadir a favoritos"
+L["AHP_FAV_REMOVE"] = "Quitar de favoritos"
+L["AHP_FAV_FULL"] = "Tienes %d favoritos: quita uno primero"
+L["AHP_NO_MATCH"] = "Ningún objeto coincide con la búsqueda y los filtros."
+L["AHP_SEARCH_PARTIAL"] = "Solo se busca entre los nombres cargados hasta ahora: faltan %d"
 end)

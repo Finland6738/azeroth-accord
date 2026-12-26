@@ -637,6 +637,7 @@ viVN = {
 	WINDOW_TITLE = true, WRN_COL_OFFICER = true,
 },
 idID = {
+	AHP_FILTER = true, AHP_LEVEL_CHIP = true,   -- M35.7: the same words in this language
 	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.6: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, WTB, WTS, Flex), codes (MS1, OS, the language
 	-- codes of GPROF_LANG_SHORT_*), strings of placeholders, numbers and punctuation only, the names of the specs and of the
@@ -1082,6 +1083,7 @@ trTR = {
 	WINDOW_TITLE = true,
 },
 nlNL = {
+	AHP_LEVEL_CHIP = true,   -- M35.7: "Level" in this language too
 	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.13: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, MS1, MS2, OS, WTB, WTS, the language codes),
 	-- strings of placeholders, numbers and punctuation only, the typed ISO hints, the names of the specs that the game gives, and
@@ -1268,6 +1270,7 @@ svSE = {
 	VIEW_QUIZ = true, VIEW_RAID = true, VIEW_TMR = true, WINDOW_TITLE = true, WRN_COL_OFFICER = true,
 },
 daDK = {
+	AHP_LEVEL_CHIP = true,   -- M35.7: "Level" in this language too
 	AHP_NEUTRAL = true,   -- M35.6: "Neutral" in this language too
 	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.15: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, MS1, MS2, OS, WTB, WTS, the language codes),

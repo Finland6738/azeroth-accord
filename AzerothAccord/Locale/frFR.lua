@@ -6172,4 +6172,16 @@ L["AHP_NONE"] = "Personne dans la guilde n'a encore analysé cet hôtel des vent
 L["AHP_NOT_HELD"] = "Vous n'avez pas encore d'analyse de cet hôtel des ventes. Appuyez sur Récupérer ci-dessus, ou ouvrez-le dans le jeu et appuyez sur le bouton d'analyse."
 L["AHP_NO_BUYOUT"] = "Aucun achat immédiat parmi les enchères"
 L["AHP_DIFFERS"] = "Très différent de votre propre analyse"
+-- Categories, search, filters and favourites (M35.7)
+L["AHP_CATEGORY"] = "Catégorie"
+L["AHP_FILTER"] = "Filtrer"
+L["AHP_ONLY_FAV"] = "Favoris uniquement"
+L["AHP_FROM"] = "De"
+L["AHP_TO"] = "À"
+L["AHP_LEVEL_CHIP"] = "Niveau %s"
+L["AHP_FAV_ADD"] = "Ajouter aux favoris"
+L["AHP_FAV_REMOVE"] = "Retirer des favoris"
+L["AHP_FAV_FULL"] = "Vous avez %d favoris : retirez-en un d'abord"
+L["AHP_NO_MATCH"] = "Aucun objet ne correspond à la recherche et aux filtres."
+L["AHP_SEARCH_PARTIAL"] = "La recherche ne porte que sur les noms déjà chargés : il en manque %d"
 end)

@@ -125,7 +125,7 @@ that it is in the atlas without use.
 | `favorite` | Like, heart, reputation | `action.KUDOS_LIKE`, `card.likes`, `notice.likes`, `page.reputation`, `repmode.likes` |
 | `fiber_manual_record` | Dot, status indicator; Security's green light, usual activity: filled circle (M21.5); the Roster's Addon dot, green, yellow, red or white ([SPEC-05 §1.1](SPEC-05-roster-alts-contacts.md)) | — |
 | `file_export` | Export | `action.EXPORT_BUTTON`, `action.SET_BACKUP_EXPORT` |
-| `filter_alt` | Filters; recruitment open only to some classes or roles (yellow badge, #395) | `questchip.hideGray`, `recruit.selected` |
+| `filter_alt` | Filters (the Filter menu of the auction house page, M35.7); recruitment open only to some classes or roles (yellow badge, #395) | `action.AHP_FILTER`, `questchip.hideGray`, `recruit.selected` |
 | `flag` | Goals, milestones; the "other" group type | `action.GOAL_CREATE`, `groupkind.other`, `notice.goals`, `page.goals` |
 | `format_size` | Interface size | — |
 | `forum` | Social, contacts, messages; the ready-made reply to the candidate (M22.3); *From Discord*, said on Discord and not answered in Accord yet (M32.11) | `action.APPDESK_REPLY`, `activity.social`, `card.social`, `event.discord`, `notice.words`, `profile.contact`, `repmode.social` |
@@ -205,7 +205,7 @@ that it is in the atlas without use.
 | `skull` | Dungeons, world bosses | `activity.dungeons`, `buildctx.dungeon`, `groupkind.dungeon`, `rares.worldboss` |
 | `south_east` | Resize handle | — |
 | `sports_esports` | A member who plays with a controller, in the Roster's *Addon* column in place of the dot ([SPEC-05 §1.1](SPEC-05-roster-alts-contacts.md)) | — |
-| `star` | Elite, everywhere; favourite, main; the Market's *Wishlist* (#755) | `action.SET_MAIN_CHOOSE`, `groupkind.elite`, `legacy.max`, `marketmode.wishlist`, `questchip.group`, `quests.elite`, `rares.elite` |
+| `star` | Elite, everywhere; favourite, main; the Market's *Wishlist* (#755); the star of Accord's own favourites on a row of the auction house page (M35.7) | `action.AHP_FAV_ADD`, `action.AHP_FAV_REMOVE`, `action.SET_MAIN_CHOOSE`, `groupkind.elite`, `legacy.max`, `marketmode.wishlist`, `questchip.group`, `quests.elite`, `rares.elite` |
 | `storefront` | Market, board; trading among the guild's activities (#397) | `activity.trading`, `card.market`, `marketmode.board`, `notice.board`, `page.market` |
 | `swap_horiz` | *Stood in*: was in the raid without having a place (M32.8) | `attendance.stood` |
 | `switch_account` | Filter: by account | `action.FILTER_GROUPED` |

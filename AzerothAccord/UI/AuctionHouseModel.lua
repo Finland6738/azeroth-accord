@@ -16,6 +16,13 @@
 --                                      items without the key (no buyout, level 0, a name not loaded) go last in both directions,
 --                                      ties by item id; unnamed: how many had no name (nil for another key)
 --   Model.At(order, i) -> the index in the sheet of the i-th row
+--   Model.Passes(sheet, crit, i) -> whether the row passes the filters of quality, level and favourites (not search or category)
+--   Model.View(sheet, order, kinds, crit, yield) -> shown, counts, missing, missingAll | nil     the rows of `order` that pass every
+--                                      criterion, as an order (`order` itself when there is none); counts: { [kind] = rows } that
+--                                      pass all but the category; missing/missingAll: rows of the category / of all whose name is
+--                                      not loaded, counted while searching (missingAll) or when crit.names asks (M35.7).
+--                                      crit = { accept = { [kind] = true }?, quality = { [q] = true }?, lo?, hi?,
+--                                               fav = { [itemID] = true }?, query (lower case)?, names? }
 --   Model.Outliers(sheet, blob, yield) -> { [index] = true }, n | nil     the rows of a board whose price is more than OUTLIER times
 --                                      above or below the price of the same item in `blob`, the player's own scan (SPEC-32 §8)
 --   Model.Realm(src) -> the realm a source is kept under          the own scan under the player's realm (AH.Scan), a board under
@@ -248,6 +255,60 @@ function Model.Sort(sheet, key, desc, yield)
 	if key == "name" then return sortNames(sheet, desc, yield) end
 	if not COLUMN[key] then return nil end
 	return sortNumbers(sheet, key, desc, yield)
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Filters, search and category (M35.7): one pass over the order of a sort, which gives the rows shown and the counts
+---------------------------------------------------------------------------------------------------------------------
+local function passes(crit, id, level, quality)
+	if crit.quality and not crit.quality[quality] then return false end
+	if crit.lo or crit.hi then
+		if level == 0 or (crit.lo and level < crit.lo) or (crit.hi and level > crit.hi) then return false end
+	end
+	if crit.fav and not crit.fav[id] then return false end
+	return true
+end
+
+function Model.Passes(sheet, crit, i)
+	local id, _, _, level, quality = row(sheet, i)
+	return passes(crit, id, level, quality), id
+end
+
+function Model.View(sheet, order, kinds, crit, yield)
+	yield = yield or never
+	local Tree, name, lower = ns.AHTree, ns.Compat.Item.Name, ns.Normalize.Lower
+	local accept, query = crit.accept, crit.query
+	local all = not (accept or crit.quality or crit.lo or crit.hi or crit.fav or query)
+	local counts, missing, missingAll = {}, 0, 0
+	local add, done
+	if not all then add, done = writer() end
+	local blocks, per = order.blocks, ORDER_PER
+	for r = 1, order.n do
+		local index = indexAt(blocks[floor((r - 1) / per) + 1], (r - 1) % per + 1)
+		local id, _, _, level, quality = row(sheet, index)
+		if passes(crit, id, level, quality) then
+			local kind = Tree.Code(kinds, index)
+			local here = not accept or accept[kind] == true
+			local ok = true
+			if query then
+				local n = name(id)
+				if not n then
+					ok, missingAll = false, missingAll + 1
+					if here then missing = missing + 1 end
+				else
+					ok = lower(n):find(query, 1, true) ~= nil
+				end
+			elseif crit.names and here and not name(id) then
+				missing = missing + 1
+			end
+			if ok then
+				counts[kind] = (counts[kind] or 0) + 1
+				if here and add then add(index) end
+			end
+		end
+		if r % Model.STEP == 0 and yield() then return nil end
+	end
+	return all and order or done(), counts, missing, missingAll
 end
 
 ---------------------------------------------------------------------------------------------------------------------

@@ -13,6 +13,8 @@
 --   C_CurrencyInfo.GetCoinTextureString(copper)   -- "<copper>c" stands for the text with the coin pictures (M35.6)
 --   Mock.items.info[id].equipLoc               -- "INVTYPE_HEAD"...: C_Item.GetItemInfoInstant's itemEquipLoc (M18.10)
 --   Mock.items.info[id].classID                -- the class it gives (Enum.ItemClass), 4 = armour when left out (M35.5)
+--   Mock.items.info[id].subClassID             -- its sub-class, 0 when left out (M35.7)
+--   Mock.items.classes[classID] = { name = , [subClassID] = }   -- GetItemClassInfo and GetItemSubClassInfo (M35.7)
 --   ChatEdit_InsertLink(link)                  -- the game's: no chat box open, so it inserts nothing (false); the
 --                                                 links it was given are in Mock.items.inserted
 local Mock, H = ...
@@ -45,8 +47,27 @@ end
 function C_Item.GetItemInfoInstant(id)
 	local info = items.info[id]
 	if not info then return nil end
-	return id, "Armor", "Misc", info.equipLoc or "", info.icon or 134400, info.classID or 4, 0
+	return id, "Armor", "Misc", info.equipLoc or "", info.icon or 134400, info.classID or 4, info.subClassID or 0
 end
+
+-- The names of the classes and sub-classes of items, and of the qualities, as the client says them (M35.7).
+items.classes = items.classes or {
+	[0] = { name = "Consumable", [0] = "Explosives and Devices", [1] = "Potion", [5] = "Food & Drink" },
+	[2] = { name = "Weapon", [4] = "One-Handed Maces", [7] = "One-Handed Swords", [15] = "Daggers" },
+	[4] = { name = "Armor", [0] = "Miscellaneous", [1] = "Cloth", [4] = "Plate" },
+	[7] = { name = "Trade Goods", [0] = "Trade Goods", [5] = "Cloth" },
+}
+function C_Item.GetItemClassInfo(classID)
+	local c = items.classes[classID]
+	return c and c.name or nil
+end
+function C_Item.GetItemSubClassInfo(classID, subClassID)
+	local c = items.classes[classID]
+	return c and c[subClassID] or nil, false
+end
+ITEM_QUALITY0_DESC, ITEM_QUALITY1_DESC, ITEM_QUALITY2_DESC = "Poor", "Common", "Uncommon"
+ITEM_QUALITY3_DESC, ITEM_QUALITY4_DESC, ITEM_QUALITY5_DESC = "Rare", "Epic", "Legendary"
+OTHER = "Other"
 
 items.inserted = {}
 function ChatEdit_InsertLink(link)

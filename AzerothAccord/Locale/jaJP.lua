@@ -6338,4 +6338,16 @@ L["AHP_NONE"] = "このオークションハウスはまだギルドの誰もス
 L["AHP_NOT_HELD"] = "このオークションハウスのスキャンはまだありません。上の「取得」を押すか、ゲーム内で開いてスキャンボタンを押してください。"
 L["AHP_NO_BUYOUT"] = "即決価格のある出品がありません"
 L["AHP_DIFFERS"] = "自分のスキャンと大きく異なります"
+-- Categories, search, filters and favourites (M35.7)
+L["AHP_CATEGORY"] = "カテゴリー"
+L["AHP_FILTER"] = "絞り込み"
+L["AHP_ONLY_FAV"] = "お気に入りのみ"
+L["AHP_FROM"] = "下限"
+L["AHP_TO"] = "上限"
+L["AHP_LEVEL_CHIP"] = "レベル %s"
+L["AHP_FAV_ADD"] = "お気に入りに追加"
+L["AHP_FAV_REMOVE"] = "お気に入りから削除"
+L["AHP_FAV_FULL"] = "お気に入りが%d件あります。先に1件削除してください"
+L["AHP_NO_MATCH"] = "検索と絞り込みに一致するアイテムはありません。"
+L["AHP_SEARCH_PARTIAL"] = "読み込み済みの名前だけを検索しています。残り%d件"
 end)

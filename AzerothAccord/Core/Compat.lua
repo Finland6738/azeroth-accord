@@ -2122,6 +2122,27 @@ function Item.Class(itemID)
 	return num(v[6]), num(v[7])
 end
 
+-- The client's own names of a class and of a sub-class of items, or nil: the categories of the Auction house page (M35.7).
+function Item.ClassName(classID)
+	if not num(classID) then return nil end
+	local name = str((first("C_Item.GetItemClassInfo", classID)))
+	return name ~= "" and name or nil
+end
+
+function Item.SubClassName(classID, subClassID)
+	if not (num(classID) and num(subClassID)) then return nil end
+	local name = str((first("C_Item.GetItemSubClassInfo", classID, subClassID)))
+	return name ~= "" and name or nil
+end
+
+-- The client's own words for a quality (0 Poor to 5 Legendary) and for "Other", or nil (M35.7).
+function Item.QualityName(quality)
+	if not num(quality) then return nil end
+	return str(_G["ITEM_QUALITY" .. quality .. "_DESC"])
+end
+
+function Item.OtherName() return str(_G.OTHER) end
+
 -- The quality of an item (Enum.ItemQuality: 4 epic), nil while the client has not loaded it (M19.13, the diary).
 function Item.Quality(itemID)
 	if not num(itemID) then return nil end

@@ -6153,4 +6153,16 @@ L["AHP_NONE"] = "Ingen i lauget har skannet dette auksjonshuset ennå. Åpne det
 L["AHP_NOT_HELD"] = "Du har ingen skanning av dette auksjonshuset ennå. Trykk på Hent ovenfor, eller åpne det i spillet og trykk på skanneknappen."
 L["AHP_NO_BUYOUT"] = "Ingen auksjon har utkjøpspris"
 L["AHP_DIFFERS"] = "Avviker mye fra din egen skanning"
+-- Categories, search, filters and favourites (M35.7)
+L["AHP_CATEGORY"] = "Kategori"
+L["AHP_FILTER"] = "Filtrer"
+L["AHP_ONLY_FAV"] = "Bare favoritter"
+L["AHP_FROM"] = "Fra"
+L["AHP_TO"] = "Til"
+L["AHP_LEVEL_CHIP"] = "Nivå %s"
+L["AHP_FAV_ADD"] = "Legg til i favoritter"
+L["AHP_FAV_REMOVE"] = "Fjern fra favoritter"
+L["AHP_FAV_FULL"] = "Du har %d favoritter: fjern en først"
+L["AHP_NO_MATCH"] = "Ingen gjenstander passer til søket og filtrene."
+L["AHP_SEARCH_PARTIAL"] = "Bare navnene som er lastet inn hittil, søkes gjennom: %d gjenstår"
 end)

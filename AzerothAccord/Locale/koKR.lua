@@ -6335,4 +6335,16 @@ L["AHP_NONE"] = "아직 길드에서 이 경매장을 검색한 사람이 없습
 L["AHP_NOT_HELD"] = "아직 이 경매장의 검색 결과가 없습니다. 위의 받기를 누르거나, 게임에서 경매장을 열고 검색 버튼을 누르세요."
 L["AHP_NO_BUYOUT"] = "즉시 구매가 있는 경매 없음"
 L["AHP_DIFFERS"] = "내 검색과 크게 다름"
+-- Categories, search, filters and favourites (M35.7)
+L["AHP_CATEGORY"] = "분류"
+L["AHP_FILTER"] = "필터"
+L["AHP_ONLY_FAV"] = "즐겨찾기만"
+L["AHP_FROM"] = "최소"
+L["AHP_TO"] = "최대"
+L["AHP_LEVEL_CHIP"] = "레벨 %s"
+L["AHP_FAV_ADD"] = "즐겨찾기에 추가"
+L["AHP_FAV_REMOVE"] = "즐겨찾기에서 제거"
+L["AHP_FAV_FULL"] = "즐겨찾기가 %d개입니다. 먼저 하나를 제거하세요"
+L["AHP_NO_MATCH"] = "검색과 필터에 맞는 아이템이 없습니다."
+L["AHP_SEARCH_PARTIAL"] = "지금까지 불러온 이름만 검색합니다. 남은 이름: %d"
 end)

@@ -6338,4 +6338,16 @@ L["AHP_NONE"] = "Nog niemand in de gilde heeft dit veilinghuis gescand. Open het
 L["AHP_NOT_HELD"] = "Je hebt nog geen scan van dit veilinghuis. Druk hierboven op Ophalen, of open het in het spel en druk op de scanknop."
 L["AHP_NO_BUYOUT"] = "Geen veiling met directe aankoop"
 L["AHP_DIFFERS"] = "Wijkt sterk af van je eigen scan"
+-- Categories, search, filters and favourites (M35.7)
+L["AHP_CATEGORY"] = "Categorie"
+L["AHP_FILTER"] = "Filteren"
+L["AHP_ONLY_FAV"] = "Alleen favorieten"
+L["AHP_FROM"] = "Van"
+L["AHP_TO"] = "Tot"
+L["AHP_LEVEL_CHIP"] = "Level %s"
+L["AHP_FAV_ADD"] = "Aan favorieten toevoegen"
+L["AHP_FAV_REMOVE"] = "Uit favorieten verwijderen"
+L["AHP_FAV_FULL"] = "Je hebt %d favorieten: verwijder er eerst een"
+L["AHP_NO_MATCH"] = "Geen voorwerp past bij de zoekopdracht en de filters."
+L["AHP_SEARCH_PARTIAL"] = "Alleen de tot nu toe geladen namen worden doorzocht: nog %d te gaan"
 end)

@@ -6172,4 +6172,16 @@ L["AHP_NONE"] = "Noch niemand in der Gilde hat dieses Auktionshaus durchsucht. �
 L["AHP_NOT_HELD"] = "Du hast noch keine Durchsuchung dieses Auktionshauses. Drücke oben auf Abrufen oder öffne es im Spiel und drücke die Durchsuchen-Taste."
 L["AHP_NO_BUYOUT"] = "Kein Sofortkauf unter den Auktionen"
 L["AHP_DIFFERS"] = "Weicht stark von deiner eigenen Durchsuchung ab"
+-- Categories, search, filters and favourites (M35.7)
+L["AHP_CATEGORY"] = "Kategorie"
+L["AHP_FILTER"] = "Filtern"
+L["AHP_ONLY_FAV"] = "Nur Favoriten"
+L["AHP_FROM"] = "Von"
+L["AHP_TO"] = "Bis"
+L["AHP_LEVEL_CHIP"] = "Stufe %s"
+L["AHP_FAV_ADD"] = "Zu den Favoriten hinzufügen"
+L["AHP_FAV_REMOVE"] = "Aus den Favoriten entfernen"
+L["AHP_FAV_FULL"] = "Du hast %d Favoriten: Entferne zuerst einen"
+L["AHP_NO_MATCH"] = "Kein Gegenstand passt zur Suche und zu den Filtern."
+L["AHP_SEARCH_PARTIAL"] = "Durchsucht werden nur die bisher geladenen Namen: Es fehlen noch %d"
 end)

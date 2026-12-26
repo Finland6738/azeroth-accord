@@ -6323,4 +6323,16 @@ L["AHP_NONE"] = "Nessuno in gilda ha ancora scansionato questa casa d'aste. Apri
 L["AHP_NOT_HELD"] = "Non hai ancora una scansione di questa casa d'aste. Premi Scarica qui sopra, oppure aprila nel gioco e premi il pulsante di scansione."
 L["AHP_NO_BUYOUT"] = "Nessun prezzo d'acquisto immediato tra le aste"
 L["AHP_DIFFERS"] = "Molto diverso dalla tua scansione"
+-- Categories, search, filters and favourites (M35.7)
+L["AHP_CATEGORY"] = "Categoria"
+L["AHP_FILTER"] = "Filtra"
+L["AHP_ONLY_FAV"] = "Solo preferiti"
+L["AHP_FROM"] = "Da"
+L["AHP_TO"] = "A"
+L["AHP_LEVEL_CHIP"] = "Livello %s"
+L["AHP_FAV_ADD"] = "Aggiungi ai preferiti"
+L["AHP_FAV_REMOVE"] = "Togli dai preferiti"
+L["AHP_FAV_FULL"] = "Hai %d preferiti: toglierne prima uno"
+L["AHP_NO_MATCH"] = "Nessun oggetto corrisponde alla ricerca e ai filtri."
+L["AHP_SEARCH_PARTIAL"] = "La ricerca guarda solo i nomi arrivati finora: ne mancano %d"
 end)

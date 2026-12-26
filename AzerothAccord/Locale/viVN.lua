@@ -6352,4 +6352,16 @@ L["AHP_NONE"] = "Chưa ai trong bang hội quét nhà đấu giá này. Hãy m�
 L["AHP_NOT_HELD"] = "Bạn chưa có bản quét của nhà đấu giá này. Nhấn Tải về ở trên, hoặc mở nhà đấu giá trong game và nhấn nút quét."
 L["AHP_NO_BUYOUT"] = "Không có phiên nào cho mua ngay"
 L["AHP_DIFFERS"] = "Khác nhiều so với bản quét của bạn"
+-- Categories, search, filters and favourites (M35.7)
+L["AHP_CATEGORY"] = "Danh mục"
+L["AHP_FILTER"] = "Lọc"
+L["AHP_ONLY_FAV"] = "Chỉ mục yêu thích"
+L["AHP_FROM"] = "Từ"
+L["AHP_TO"] = "Đến"
+L["AHP_LEVEL_CHIP"] = "Cấp %s"
+L["AHP_FAV_ADD"] = "Thêm vào yêu thích"
+L["AHP_FAV_REMOVE"] = "Bỏ khỏi yêu thích"
+L["AHP_FAV_FULL"] = "Bạn đã có %d mục yêu thích: hãy bỏ bớt một mục"
+L["AHP_NO_MATCH"] = "Không có vật phẩm nào khớp với tìm kiếm và bộ lọc."
+L["AHP_SEARCH_PARTIAL"] = "Chỉ tìm trong các tên đã tải: còn %d"
 end)

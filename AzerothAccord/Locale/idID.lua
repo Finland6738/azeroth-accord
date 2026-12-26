@@ -6338,4 +6338,16 @@ L["AHP_NONE"] = "Belum ada anggota gilda yang memindai balai lelang ini. Buka di
 L["AHP_NOT_HELD"] = "Kamu belum punya pindaian balai lelang ini. Tekan Ambil di atas, atau buka balai lelang di dalam game dan tekan tombol pindai."
 L["AHP_NO_BUYOUT"] = "Tidak ada lelang dengan beli langsung"
 L["AHP_DIFFERS"] = "Sangat berbeda dari pindaianmu sendiri"
+-- Categories, search, filters and favourites (M35.7)
+L["AHP_CATEGORY"] = "Kategori"
+L["AHP_FILTER"] = "Filter"
+L["AHP_ONLY_FAV"] = "Hanya favorit"
+L["AHP_FROM"] = "Dari"
+L["AHP_TO"] = "Sampai"
+L["AHP_LEVEL_CHIP"] = "Level %s"
+L["AHP_FAV_ADD"] = "Tambahkan ke favorit"
+L["AHP_FAV_REMOVE"] = "Hapus dari favorit"
+L["AHP_FAV_FULL"] = "Kamu punya %d favorit: hapus satu dulu"
+L["AHP_NO_MATCH"] = "Tidak ada item yang cocok dengan pencarian dan filter."
+L["AHP_SEARCH_PARTIAL"] = "Hanya nama yang sudah dimuat yang dicari: kurang %d"
 end)

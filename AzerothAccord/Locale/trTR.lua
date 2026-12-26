@@ -6338,4 +6338,16 @@ L["AHP_NONE"] = "Loncada henüz kimse bu müzayede evini taramadı. Oyunda aç v
 L["AHP_NOT_HELD"] = "Bu müzayede evinin henüz bir taraman yok. Yukarıdaki Al düğmesine bas ya da müzayede evini oyunda açıp tarama düğmesine bas."
 L["AHP_NO_BUYOUT"] = "Açık artırmaların hiçbirinde hemen al fiyatı yok"
 L["AHP_DIFFERS"] = "Kendi taramandan çok farklı"
+-- Categories, search, filters and favourites (M35.7)
+L["AHP_CATEGORY"] = "Kategori"
+L["AHP_FILTER"] = "Filtrele"
+L["AHP_ONLY_FAV"] = "Yalnızca favoriler"
+L["AHP_FROM"] = "En az"
+L["AHP_TO"] = "En çok"
+L["AHP_LEVEL_CHIP"] = "Seviye %s"
+L["AHP_FAV_ADD"] = "Favorilere ekle"
+L["AHP_FAV_REMOVE"] = "Favorilerden çıkar"
+L["AHP_FAV_FULL"] = "%d favorin var: önce birini çıkar"
+L["AHP_NO_MATCH"] = "Arama ve filtrelerle eşleşen eşya yok."
+L["AHP_SEARCH_PARTIAL"] = "Yalnızca şimdiye kadar yüklenen adlarda aranıyor: %d kaldı"
 end)
