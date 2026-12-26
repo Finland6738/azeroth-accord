@@ -31,7 +31,7 @@ describe("the diagnostics on disk", function()
 		eq(AzerothAccordDiagDB.samples[#AzerothAccordDiagDB.samples], s)
 		eq(s.note, "tick")
 		for _, field in ipairs({ "t", "up", "luaKB", "slow", "verySlow", "unfinished", "queued", "sent", "sentGuild", "sentWhisper",
-			"overflow", "regions", "rosterBuilds", "rosterMembers", "pushes", "pushRepeats" }) do
+			"overflow", "regions", "rosterBuilds", "rosterMembers" }) do   -- the counters of M25's sync (pushes, pushRepeats) went with it (M31.5)
 			eq(type(s[field]), "number", field)
 		end
 		eq(type(s.byTime), "table")

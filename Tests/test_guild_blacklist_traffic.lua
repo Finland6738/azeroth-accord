@@ -158,6 +158,9 @@ describe("the memory of a full list", function()
 		return before - KB()
 	end
 	it("300 notes: under 1 MB (the rule of stop)", function()
+		-- The first guild that a process builds and drops gives back 512 KB that are not its own (CI, Linux, inside a part of the suite: 692 KB for the guild
+		-- without notes the first time and 180 KB each time after). One is built and thrown away.
+		weight(0)
 		local none, full = weight(0), weight(GB().MAX)
 		log(("the engine's data of one client: %.0f KB with 300 notes, %.0f KB with none: %.2f MB for the notes"):format(full, none, (full - none) / 1024))
 		truthy(full - none > 50, "it is measured") truthy(full - none <= 1024)

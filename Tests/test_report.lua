@@ -117,10 +117,10 @@ describe("the report header and size", function()
 		local text, titles = D.Report(), {}
 		local hidden = {}
 		for _, s in ipairs(A().debugSections) do
-			if s.linesFn() == false then hidden[#hidden + 1] = s.title   -- nothing to say: the new sync engine while it is off (M30.5), and the trial of both (M31.3)
+			if s.linesFn() == false then hidden[#hidden + 1] = s.title   -- nothing to say: the new sync engine while it is off (M30.5); the trial of both sections side by side (M31.3) went with the old engine (M31.5)
 			else titles[#titles + 1] = s.title end
 		end
-		deepEq(hidden, { "Side by side", "New sync engine" })
+		deepEq(hidden, { "New sync engine" })
 		truthy(#titles > 50, #titles .. " sections")
 		for _, title in ipairs(titles) do truthy(text:find("\n== " .. title .. " ==\n", 1, true), "missing: " .. title) end
 		falsy(text:find("report cut at", 1, true))

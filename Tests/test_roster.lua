@@ -197,6 +197,8 @@ describe("ROS-03: asking the server and rebuilding", function()
 	end)
 
 	it("while a view watches, a burst of events gives one rebuild after the delay and a Bus event", function()
+		-- the notices of the guild events (on since M32.7b) look 5 s after every rebuild and read the roster: this test counts the rebuilds of the roster's own
+		AzerothAccord.Features.schedule = false
 		R():Members()
 		R():Watch()
 		Mock.Advance(3)   -- the answer to the first request and its rebuild

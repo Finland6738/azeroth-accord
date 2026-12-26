@@ -20,7 +20,7 @@ local function mockGuild()
 		{ name = "Ann", level = 60, class = "PRIEST", rank = 1, guid = ANN, zone = "Ironforge", note = "Raid lead", officerNote = "Trial passed",
 			professions = { { id = 171, name = "Alchemy", rank = 300 } } },
 		{ name = "Bob", level = 50, class = "MAGE", rank = 3, guid = BOB, online = false, lastOnline = { 0, 0, 3, 0 }, zone = "Stormwind" },
-		{ name = "Bobalt", level = 30, class = "WARRIOR", rank = 4, guid = BOBALT },
+		{ name = "Bobalt", level = 30, class = "WARRIOR", rank = 4, guid = BOBALT, online = false, lastOnline = { 0, 0, 1, 0 } },   -- offline: a grouped row shows the character that is online, else the main (#881), and these tests click Bob's row
 		{ name = "Lone", level = 20, class = "ROGUE", rank = 3, guid = LONE, note = "main: Ann" },
 	} }
 end
@@ -178,9 +178,9 @@ describe("the content", function()
 		Card().AddSection("broken", 15, function(e) error("boom") end)
 		Card().AddSection("none", 16, function(e) return nil end)
 		local d = desc(ANN)
-		eq(#d.sections, 13)  -- details, professions, account, contacts, likes (M4.3), social (M4.5), officer notes (M8.5), trial (M12.3), absence (M8.3), security (M21.5) and timeline (M8.2: the player is an officer), and the two that work
+		eq(#d.sections, 14)  -- details, professions, account, contacts, likes (M4.3), social (M4.5), officer notes (M8.5), trial (M12.3), absence (M8.3), security (M21.5), warnings (M32.9, on since M32.7b) and timeline (M8.2: the player is an officer), and the two that work
 		eq(d.sections[5].id, "likes"); eq(d.sections[6].id, "social"); eq(d.sections[7].id, "onotes"); eq(d.sections[8].id, "trial"); eq(d.sections[9].id, "absence")
-		eq(d.sections[10].id, "security"); eq(d.sections[11].id, "timeline"); eq(d.sections[12].id, "early"); eq(d.sections[13].id, "late")
+		eq(d.sections[10].id, "security"); eq(d.sections[11].id, "warnings"); eq(d.sections[12].id, "timeline"); eq(d.sections[13].id, "early"); eq(d.sections[14].id, "late")
 		isNil(Card().Describe("nope"))
 	end)
 end)
