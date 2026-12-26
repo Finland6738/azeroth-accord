@@ -75,7 +75,6 @@ function Facade.New(host)
 		mine = {},      -- set|id -> true while this client writes it: the ledger says that it changed, and Put tells it once, as "local"
 		over = {},      -- set -> { [id] = true }: found ended when the whole set was judged
 		left = host.left or {},   -- who left the guild: Engine/Left.lua
-		departed = host.departed or {},   -- whose reputation data is erased: Data/Departed.lua
 		parts = {},     -- set -> { [id] = record }: of the two sets that are one here, what each one says
 		stats = { shown = 0, written = 0, refused = {}, errors = 0 } }, Facade)
 end

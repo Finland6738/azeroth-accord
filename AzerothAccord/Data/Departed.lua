@@ -7,8 +7,8 @@
 -- Historical records (timeline, diary, bank log, officer notes) are not reputation data and are not touched.
 --
 -- Who comes back starts from zero: each erased character has a time, and data from before it stays erased, also when a
--- client that was away sends it again. An officer's client says the time to the others (Engine/Left.lua), so that one
--- that did not see the leaving learns it.
+-- client that was away sends it again. An officer's client says the time to the others, so that one that did not see the
+-- leaving learns it: a `_left` record "<GUID>:<day>" { t, day } (Departed:Say, Departed:Said). It is never taken back.
 --
 -- The book, per guild: { seen = { [GUID] = true } characters seen in the guild and not erased yet,
 --                        gone = { [GUID] = { t = server time, day = realm day, out = true while not back,
@@ -179,6 +179,74 @@ function Departed:DebugLine()
 	local b, out, back = book(), 0, 0
 	for _, e in pairs(b and b.gone or {}) do if e.out then out = out + 1 else back = back + 1 end end
 	return ("  reputation data erased: %d character(s) gone, %d back since"):format(out, back)
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- On the sync engine. `engine` is the facade of the guild (Engine/Facade.lua); Net/Store.lua hands it in.
+---------------------------------------------------------------------------------------------------------------------
+Departed.SAY_ERASED = 30   -- records in one go
+
+-- What officers said: { { guid, t, day }, ... }.
+function Departed:Said(engine)
+	local Eng = ns.Engine
+	local node, out = engine.host.node, {}
+	for id in pairs(node.ledger:Ids("_left")) do
+		local guid = id:match("^(" .. GUID .. "):%d+$")
+		local rev = guid and Eng.Policy.View(node.ledger, "_left", id).rev
+		local body = rev and Eng.Revision.Body(rev)
+		if type(body) == "table" and type(body.t) == "number" and type(body.day) == "number" then out[#out + 1] = { guid = guid, t = body.t, day = body.day } end
+	end
+	return out
+end
+
+-- An officer's client says what nobody said yet, after a random time (the same as for who left: Engine/Left.lua).
+function Departed:Say(engine, gone)
+	local node = engine.host.node
+	if engine.saysErased or not node.writer or not node:IsOfficer() then return end
+	local function todo()
+		local out = {}
+		for guid, e in pairs(gone) do if e.out and not e.said and #out < Departed.SAY_ERASED then out[#out + 1] = guid end end
+		return out
+	end
+	if #todo() == 0 then return end
+	engine.saysErased = true
+	local from, to = ns.Engine.Facade.SAY_LEFT[1], ns.Engine.Facade.SAY_LEFT[2]
+	engine.host.after(from + (to - from) * node.random(), function()
+		engine.saysErased = nil
+		if engine.closed or engine.host.gone and engine.host.gone() or not node.host.may("officer") or not node:IsOfficer() then return end
+		for _, x in ipairs(Departed:Said(engine)) do
+			local e = gone[x.guid]
+			if e and x.t > (e.back or 0) then e.said = true end   -- another officer said it meanwhile
+		end
+		for _, guid in ipairs(todo()) do
+			local e = gone[guid]
+			if node:Write("_left", guid .. ":" .. e.day, { t = e.t, day = e.day }) then e.said = true end
+		end
+	end)
+end
+
+-- Records of the reputation sets that are hidden (Departed:Hides) are not shown any more, and this client's own entries
+-- about them leave its lists (a like it notarized, co-play minutes it saw): their contents go after the days of grace.
+function Departed:EraseFrom(engine)
+	local Eng = ns.Engine
+	local node = engine.host.node
+	for _, set in ipairs(Departed.SETS) do
+		local list = {}
+		for id, rec in pairs(engine.views[set] or {}) do if Departed:Hides(set, rec) then list[#list + 1] = { set, id } end end
+		engine:DropLeft(list)
+	end
+	if not node.writer then return end
+	local me, out = node.writer.key.writer, false
+	for shelf in pairs(Eng.Sets.SHELF) do
+		local mine = {}
+		for leaf, e in pairs(node.ledger:Entries(me, shelf)) do if e.s == "likes" or e.s == "coplay" then mine[#mine + 1] = leaf end end
+		for _, leaf in ipairs(mine) do
+			local rev = node.ledger.revs[leaf]
+			local rec = rev and rev.k ~= 1 and Eng.Facade.Record(rev, Eng.Revision.Body(rev))
+			if rec and Departed:Hides(rev.s, rec) then node.writer:LeaveOut(leaf, shelf) out = true end
+		end
+	end
+	if out then node:SealSoon() end
 end
 
 if ns.addon then ns.addon.Departed = Departed end

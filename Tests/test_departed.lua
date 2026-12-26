@@ -178,17 +178,17 @@ describe("reputation data of who is gone, on the computers that write it (#886)"
 		eq(rec.pairs[key(ME, EVE)], 20)
 		-- an officer says from when, for those who did not see it; it is never taken back
 		Mock.Advance(901)
-		local said = A().Engine.Live.Facade():SaidErased()
+		local said = D():Said(A().Engine.Live.Facade())
 		eq(#said, 1)
 		eq(said[1].guid, BOB)
 		comeBack("Bob")
 		Mock.Advance(901)
-		eq(#A().Engine.Live.Facade():SaidErased(), 1)
+		eq(#D():Said(A().Engine.Live.Facade()), 1)
 		-- a second leaving has its own time
 		Mock.StepClock(2 * DAY)
 		leave("Bob")
 		Mock.Advance(901)
-		eq(#A().Engine.Live.Facade():SaidErased(), 2)
+		eq(#D():Said(A().Engine.Live.Facade()), 2)
 	end)
 
 	it("learns from an officer's record what it did not see, also of who is back", function()
@@ -202,5 +202,31 @@ describe("reputation data of who is gone, on the computers that write it (#886)"
 		reread()
 		falsy(D():Gone(EVE))
 		falsy(has("likes", like("e", EVE).id))
+	end)
+end)
+
+describe("reputation data of who is gone, said by an officer's computer (#886)", function()
+	before_boot(guild(3))
+
+	it("is erased on a client that did not see the leaving, and this client says nothing", function()
+		truthy(accept("accounts", account(OFF)))
+		truthy(accept("likes", like("f", BOB)))
+		reread()
+		truthy(has("likes", like("f", BOB).id))
+		local node, Eng = A().Engine.Live.Facade().host.node, A().Engine
+		local author
+		for writer, w in pairs(node.authority.writers) do if w.chars[OFF] then author = writer end end
+		Mock.StepClock(60)
+		local t, day = GetServerTime(), A().Compat.ServerDay()
+		local rev, leaf = Eng.Revision.New({ set = "_left", id = BOB .. ":" .. day, author = OFF, writer = author,
+			stamp = Eng.Revision.Stamp(t), session = 7, names = {}, body = { t = t, day = day } })
+		node.ledger:Put(leaf, Eng.Seal.Entry(rev, leaf), author, 1)
+		truthy(node.ledger:AddRevision(rev, leaf))
+		reread()
+		Mock.Advance(901)
+		falsy(has("likes", like("f", BOB).id))
+		local said = D():Said(A().Engine.Live.Facade())
+		eq(#said, 1)
+		eq(said[1].guid, BOB)
 	end)
 end)

@@ -1066,7 +1066,7 @@ end
 -- The book of what is erased of the reputation data (Data/Departed.lua), or nil. `create`: make it.
 function Store:DepartedBook(create)
 	local engine = engineFacade()
-	if engine then return engine.departed end
+	if engine then return engine.host.departed end
 	local r = root(false)
 	if r and create and type(r.departed) ~= "table" then r.departed = {} end
 	return r and type(r.departed) == "table" and r.departed or nil
@@ -1075,7 +1075,7 @@ end
 -- What officers said about erased characters, on the new engine: an iterator of guid, server time, realm day.
 function Store:SaidErased()
 	local engine = engineFacade()
-	local list, i = engine and engine:SaidErased() or {}, 0
+	local list, i = engine and ns.Departed:Said(engine) or {}, 0
 	return function()
 		i = i + 1
 		local x = list[i]
@@ -1085,13 +1085,13 @@ end
 
 function Store:SayErased(gone)
 	local engine = engineFacade()
-	if engine then engine:SayErased(gone) end
+	if engine then ns.Departed:Say(engine, gone) end
 end
 
 -- Takes what Departed:Hides of the reputation sets out of what is shown, and out of this client's own lists.
 function Store:EraseReputation()
 	local engine = engineFacade()
-	if engine then return engine:Erase(ns.Departed.SETS) end
+	if engine then return ns.Departed:EraseFrom(engine) end
 	local r, n = root(false), 0
 	for _, set in ipairs(ns.Departed.SETS) do
 		local records, gone = r and r.sets[set] or {}, {}

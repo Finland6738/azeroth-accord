@@ -16,6 +16,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- The code of #886 (reputation data of who is gone) moved from `Engine/` to `Data/Departed.lua`, with no change of behaviour: the sync is back at 11,990 of its 12,000 lines ([SPEC-29 §7.2](docs/specs/SPEC-29-sync-engine.md#72-simpler-measured)).
 - **The reputation data of who left the guild is deleted** ([#886](https://github.com/Finland6738/azeroth-accord/issues/886), [ADR 0056](docs/adr/0056-reputation-data-of-a-gone-account-is-deleted.md), [SPEC-07 §4](docs/specs/SPEC-07-reputation-social.md#4-who-left-the-guild-886)). When all the characters of an account are out of the guild, the likes they received, the time played with them (social index, group map, *Partners*) and their mentor offer go at once, with no waiting period, from every client that reads the whole roster; a player who comes back starts from zero. Likes they **gave** stay and count. History (timeline, diary, bank log, officer notes) is not touched; accounts, contacts and recipes keep their 30 days. What others signed is hidden at once and leaves the disk when its writer is online again and after the engine's 14 days. Not tried in the game.
 
 ### Removed
