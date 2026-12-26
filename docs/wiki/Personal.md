@@ -106,7 +106,7 @@ Accord asks the game for the time played **once at each login**, about 20 second
 
 The diary asks the game for **nothing new**: it is written from what Accord already reads while you play (the level, the bags, the bank, what you wear, the profession levels, the reputations and the lockouts). It **does not make up the past**: it starts at each character's first login with this version, and what the character already had then is not an entry. The line above the table says when the diary starts.
 
-- The menu at the left: **All characters**, then each of your characters. A hidden character is not shown.
+- The menu at the left, under **Diary**: **All characters**, then each of your characters. A hidden character is not shown.
 - The chips above the table filter by kind: **All**, **Levels**, **Raid bosses**, **Epic items**, **Professions**, **Exalted**. The search box filters by text.
 - Each row has the icon of its kind, the entry, the **Character** and **When** (*3 d ago*); hover it for the date and time. Every column sorts.
 

@@ -246,6 +246,7 @@ describe("the Guides page (SPEC-24 §10.2)", function()
 	end
 
 	it("lists the class's guides for the chips, with All specs, and reads one without links", function()
+		truthy(A().SettingsModel.SetLook("pageMenu", "top"))   -- with the pages at the side the specs are in the chips (#879)
 		BS():SetAll("WARRIOR", "raid", "FURY")
 		local f = open()
 		truthy(f.empty:IsShown())

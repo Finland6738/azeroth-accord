@@ -14,6 +14,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - **Roster grouped by account shows who is online** (#881): the row of an account is the character that is online now, with its own name, class, level and Addon dot, or the main when all are offline. The tooltip names the main, the open or closed state stays with the account, and the expanded list holds the other characters, the main included.
 
+### Fixed
+
+- **No second menu beside the menu of pages** ([#879](https://github.com/Finland6738/azeroth-accord/issues/879)). With the pages at the side, the professions of *Recipes* (with their icons and recipe counts) and of *Levelling*, the classes of the five *Builds* pages (class pictures, names in the class colour, number of builds) and the characters of the *Diary* are now rows under the open page in the one menu, as in *Economy*; they close when another page is chosen. The page takes the whole width, and the Builds specs are the chips of the page. With the pages at the top nothing changes. Not tried in the game.
+
 ## [1.0.0] - 2026-12-23
 
 ### Read first

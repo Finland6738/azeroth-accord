@@ -107,6 +107,7 @@ describe("the overview (SPEC-24 §11, the criterion of M18.13)", function()
 	end)
 
 	it("shows one card per spec, and each row of a card opens its page on that spec", function()
+		truthy(A().SettingsModel.SetLook("pageMenu", "top"))   -- with the pages at the side the list is in their menu (#879)
 		accept("builds", build())
 		accept("builds", build({ id = "T:" .. (now() - 7), title = "Older", created = now() - 900, edited = now() - 900 }))
 		accept("buildkit", gear())

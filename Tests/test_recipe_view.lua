@@ -219,6 +219,21 @@ describe("the Professions view", function()
 		eq(said(V().frame.message), "Type the name of an item or a recipe (at least two letters) in the search box above to see who can craft it.")
 	end)
 
+	it("with the pages at the side the professions are rows of the menu of pages, only in the catalogue (#879)", function()
+		Mock.Slash("/accord professions")
+		local f = V().frame
+		falsy(f.menu:IsShown(), "no second menu beside the menu of pages")
+		local view = Shell().views.professions
+		local list, active = Shell().SectionsOf(view)
+		truthy(list and #list >= 2, "the professions are its sections")
+		eq(active, V().cat.skillLine)
+		view.showSection(tostring(list[2].id))
+		eq(V().cat.skillLine, list[2].id, "a click on a row picks the profession")
+		V():SetMode("craft")
+		eq(Shell().SectionsOf(view), nil, "the other modes have none")
+		eq(#Mock.errors, 0)
+	end)
+
 	it("Open shows the list of a member's profession: title with the rank, source, count and one row per recipe", function()
 		spells()
 		put(BOB, ALCHEMY, { 2330, 2332, 3447 })

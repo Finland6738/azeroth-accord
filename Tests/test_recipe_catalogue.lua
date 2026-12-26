@@ -384,6 +384,7 @@ describe("the Professions view opens on the guild's recipes", function()
 	before_boot(function(M) guild() M.features = { memberRecipes = true } end)   -- the member list is switched off by default
 
 	local function setup()
+		truthy(A().SettingsModel.SetLook("pageMenu", "top"))   -- with the pages at the side the list is in their menu (#879)
 		put(BOB, ALCHEMY, { 2330, 3447 })
 		put(ANN, ALCHEMY, { 2330 })
 		S():Accept("recipecat", catalogue(BOB, ALCHEMY, { 2330, 2332, 3447, 4000 }), from("Bob"))

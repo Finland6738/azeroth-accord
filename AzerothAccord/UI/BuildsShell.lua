@@ -500,6 +500,13 @@ function BS.MenuItems(specs, all)
 	return out, p.cls
 end
 
+-- The classes as the rows of the menu of pages under the open Builds page (issue #879; Shell:RegisterView `sections`): the
+-- same rows as the class list (class picture, name in the class colour, count of builds), and the open class. The specs
+-- stay the chips of the page (BS.Chrome) while the classes are in that menu.
+function BS.Sections()
+	return BS.ClassItems(), BS:Pick().cls
+end
+
 -- A click in the class menu: a class, or a spec of the open class.
 function BS.MenuSelect(id)
 	local spec = type(id) == "string" and id:sub(1, #BS.SPEC_PREFIX) == BS.SPEC_PREFIX and id:sub(#BS.SPEC_PREFIX + 1)
@@ -538,10 +545,12 @@ function BS.Chrome(f, opts)
 	function c:Layout()
 		local p = BS:Pick()
 		local width, height = pageSize(f)
-		local narrow = BS.Narrow(width)
-		self.narrow = narrow
+		-- the pages at the side: the classes are rows of the menu of pages (BS.Sections), the page has no list of its own
+		local side = ns.Shell ~= nil and ns.Shell.MenuAtSide()
+		local narrow = BS.Narrow(width) and not side
+		self.narrow, self.side = narrow, side == true
 		local x, y = 0, 0
-		self.menu:SetShown(not narrow)
+		self.menu:SetShown(not narrow and not side)
 		self.select:SetShown(narrow)
 		if narrow then
 			local choices = {}
@@ -553,7 +562,7 @@ function BS.Chrome(f, opts)
 			self.select:ClearAllPoints()
 			self.select:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 			y = BS.CHIPS_HEIGHT + BS.ROW_GAP
-		else
+		elseif not side then
 			self.menu:ClearAllPoints()
 			self.menu:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 			self.menu:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
@@ -572,8 +581,8 @@ function BS.Chrome(f, opts)
 			y = y + h + BS.ROW_GAP
 		end
 		row(self.context, contextItems(p.cls), p.ctx)
-		self.spec:SetShown(self.specs and narrow)
-		if self.specs and narrow then   -- the menu is hidden: the specs stay chips
+		self.spec:SetShown(self.specs and (narrow or side))
+		if self.specs and (narrow or side) then   -- the class menu is hidden or in the menu of pages: the specs are chips
 			row(self.spec, specItems(p.cls, self.allSpecs), (self.allSpecs and p.all) and BS.ALL_SPECS or p.spec)
 		end
 		-- the search found nothing: a line over the page says so (the classes and the page stay)
@@ -625,7 +634,10 @@ function BS:Changed()
 	for _, page in ipairs(BS.PAGES) do
 		local view = ns.Shell and ns.Shell.views[page.id]
 		local f = view and view.frame
-		if f and f:IsVisible() and f.refresh then f.refresh() end
+		if f and f:IsVisible() and f.refresh then
+			f.refresh()
+			if ns.Shell then ns.Shell:SectionsChanged(page.id) end   -- the classes in the menu of pages (#879)
+		end
 	end
 end
 
@@ -633,7 +645,8 @@ if ns.Shell then
 	for _, page in ipairs(BS.PAGES) do
 		if page.soon then
 			ns.Shell:RegisterView(page.id, { label = L[page.label], order = page.order, dest = "build", visible = BS.On,
-				search = true, onSearch = BS.OnSearch, build = soonPage(page) })
+				search = true, onSearch = BS.OnSearch, build = soonPage(page),
+				sections = BS.Sections, showSection = function(id) return BS:SetClass(id) end })
 		end
 	end
 end

@@ -252,7 +252,7 @@ Shell.host = nil        -- the host the content is in now: { frame, mode = "tab"
 -- adds pages() -> { { id, label } } (the visible ones, in order), showPage(id) (shows that page; the view then calls
 -- Shell:PageShown) and page() -> id (the one it shows), and may add pageBadge(id) -> n. Each page gets a tab.
 -- A view whose page has views inside (the Bank: Tabs, Requests...; SPEC-10 Q300) adds sections() -> { { id, text, icon,
--- badge? } }, the id of the one it shows (a plain read: it runs before the view is built) and showSection(id). With the
+-- badge?, and as a row of Widgets.SideMenu: texture/atlas/coords, note, rgb, tip, dim, divider (#879) } }, the id of the one it shows (a plain read: it runs before the view is built) and showSection(id). With the
 -- pages at the side they are rows of the menu under the open page and the view hides the menu it has for them
 -- (Shell.OwnMenu); it calls Shell:SectionsChanged(view id) when it has drawn itself.
 function Shell:RegisterView(id, def)
@@ -1161,7 +1161,7 @@ function Shell:DrawMenu()
 	local function add(item)
 		items[#items + 1] = item
 		parts[#parts + 1] = item.id .. "=" .. tostring(item.text) .. "=" .. (item.badge or 0) .. (item.new and "*" or "")
-			.. (item.closed and "-" or "")
+			.. (item.closed and "-" or "") .. (item.note and ("=" .. item.note) or "") .. (item.dim and "~" or "")
 	end
 	local seen, categories = {}, 0   -- a category alone has no heading
 	for _, p in ipairs(content.pageList) do
@@ -1183,7 +1183,10 @@ function Shell:DrawMenu()
 				local shown = sections[1]
 				for _, v in ipairs(sections) do
 					local n = tonumber(v.badge) or 0
-					views[#views + 1] = { id = p.key .. "/" .. v.id, parent = p.key, text = v.text, icon = v.icon, badge = n }
+					-- the picture, the count at the right, the colour and the tooltip of a row are the view's own (#879)
+					views[#views + 1] = { id = p.key .. "/" .. v.id, parent = p.key, text = v.text, icon = v.icon, badge = n,
+						texture = v.texture, atlas = v.atlas, coords = v.coords, note = v.note, rgb = v.rgb, tip = v.tip,
+						dim = v.dim, divider = v.divider }
 					item.badge = item.badge - n   -- the count is on the view that has it
 					if v.id == section then shown = v end
 				end

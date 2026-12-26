@@ -234,27 +234,38 @@ function View.Layout(f)
 	local width = f:GetWidth() or 0
 	local content = ns.Shell and ns.Shell.content
 	local narrow = ((content and content.mode == "tab") or (width > 0 and width < View.NARROW_WIDTH)) and true or false
-	if f.narrow == narrow then return end
-	f.narrow = narrow
-	f.chars:SetShown(not narrow)
-	if narrow then pickOf(f):Show() elseif f.pick then f.pick:Hide() end
+	-- with the pages at the side the characters are rows of the menu of pages (#879): no menu and no field of its own
+	local side = ns.Shell ~= nil and ns.Shell.MenuAtSide() or false
+	local own = narrow and not side   -- the field of the characters takes the first row of the card
+	local bare = narrow or side
+	local form = (own and "field" or "") .. (bare and "bare" or "menu")
+	if f.form == form then return end
+	f.form = form
+	f.chars:SetShown(not bare)
+	if own then pickOf(f):Show() elseif f.pick then f.pick:Hide() end
 	f.card:ClearAllPoints()
-	f.card:SetPoint("TOPLEFT", narrow and f or f.chars, narrow and "TOPLEFT" or "TOPRIGHT", narrow and 0 or View.MENU_GAP, 0)
+	f.card:SetPoint("TOPLEFT", bare and f or f.chars, bare and "TOPLEFT" or "TOPRIGHT", bare and 0 or View.MENU_GAP, 0)
 	f.card:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	f.body:ClearAllPoints()
-	f.body:SetPoint("TOPLEFT", f.card, "TOPLEFT", View.CARD_PAD, -View.CARD_PAD - (narrow and Widgets.PICK_ROW or 0))
+	f.body:SetPoint("TOPLEFT", f.card, "TOPLEFT", View.CARD_PAD, -View.CARD_PAD - (own and Widgets.PICK_ROW or 0))
 	f.body:SetPoint("BOTTOMRIGHT", f.card, "BOTTOMRIGHT", -View.CARD_PAD, View.CARD_PAD)
 end
 
-function View.refresh(f)
-	-- the side menu: All characters, then each visible character
-	local chars, known = View:Chars(), { [View.ALL] = true }
+-- The rows of the menu of the characters: All characters, then each visible character in its class colour; the one open.
+-- With the pages at the side they are the rows of the menu of pages (issue #879; Shell:RegisterView `sections`).
+function View:Items()
+	local chars, known = self:Chars(), { [View.ALL] = true }
 	local items = { { id = View.ALL, text = L["DIARY_ALL"], icon = "group" } }
 	for _, c in ipairs(chars) do
 		known[c.guid] = true
 		items[#items + 1] = { id = c.guid, text = escape(c.name or "?"), icon = "person", rgb = classRGB(c.classFile), classFile = c.classFile,
 			divider = #items == 1 or nil }
 	end
+	return items, known[self.char] and self.char or View.ALL, known
+end
+
+function View.refresh(f)
+	local items, open, known = View:Items()
 	if not known[View.char] then View.char = View.ALL end
 	f.chars:SetItems(items, View.char)
 	if f.pick then f.pick:Follow(f.chars) end
@@ -262,6 +273,7 @@ function View.refresh(f)
 	for _, k in ipairs(D().KINDS) do kinds[#kinds + 1] = { id = k, text = L[View.KIND_LABEL[k]] } end
 	f.kinds:SetItems(kinds, View.kind)
 	View.Layout(f)
+	if ns.Shell then ns.Shell:SectionsChanged("diary") end
 	local guid = View.char ~= View.ALL and View.char or nil
 	local since = D():Since(guid)
 	f.since:SetText(since and L["DIARY_SINCE"]:format(ns.Dates.Day(since)) or L["DIARY_SINCE_NONE"])
@@ -290,6 +302,7 @@ if ns.Shell then
 			f:SetScript("OnShow", function() View:Redraw() end)
 			View.refresh(f)
 		end,
+		sections = function() return View:Items() end, showSection = function(id) return View:SetChar(id) end,
 		onSearch = function(text) View:SetSearch(text) end })
 end
 

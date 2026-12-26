@@ -1067,9 +1067,12 @@ column of the menu's icons, with a tooltip that says *Close the menu* or *Open t
 
 1. **Views of a page** (Bank, Reputation, Progress, Over time, Played with, To-do; the *Show* menu of Market too): they go
    **into** this menu as child rows of the open page, and the menu inside the page is not shown. One menu, never two. With the tabs at the top the page keeps its menu, as today.
-2. **Lists of contents to choose from** (the professions of Recipes and Levelling, the classes of Builds, the characters of
-   the Diary, the steps of the public profile, the pages of the Handbook): they are the content of the page and **stay in
-   it**. Where the page is narrower than 700 and they show icons today, they become a menu in the page's toolbar, as Builds
+2. **Lists of contents to choose from** (the steps of the public profile, the pages of the Handbook): they are the content
+   of the page and **stay in it**. **Changed 2026-12-26 (issue #879, owner):** the professions of Recipes and Levelling, the classes
+   of Builds and the characters of the Diary are views of the page too: with the pages at the side they are rows under the open
+   page (`sections()`, closing when another page is chosen) with their own picture, colour and count (`texture`, `rgb`, `note`
+   in the row), and there is no second menu and no field; the Builds specs stay the chips of the page. With the pages at the
+   top they keep what follows. Where the page is narrower than 700 and they show icons today, they become a menu in the page's toolbar, as Builds
    does already: so there are never three columns of icons side by side. **Built** (step 4): the field is a `Widgets.Select` that follows the page's own
    menu (`Widgets.ListPick`): in Recipes in the place of the title, in Levelling in a row of the card (in the header's row when the page is low), in the
    Diary and in the public profile in a row at the top of the card; the menu does not show and the card takes the whole page.

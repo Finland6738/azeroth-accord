@@ -330,6 +330,7 @@ describe("a narrow page (issue #755, step 4)", function()
 
 	it("has the characters in a field in the card's first row under 700 points, and the card takes the page", function()
 		login()
+		truthy(A().SettingsModel.SetLook("pageMenu", "top"))   -- with the pages at the side the list is in their menu (#879)
 		truthy(A().Demo:Enter())
 		truthy(V():Open())
 		Mock.Advance(1)
@@ -371,6 +372,7 @@ describe("a narrow page (issue #755, step 4)", function()
 
 	it("is narrow in the guild window whatever the width", function()
 		login()
+		truthy(A().SettingsModel.SetLook("pageMenu", "top"))   -- with the pages at the side the list is in their menu (#879)
 		truthy(V():Open())
 		local f = V().frame
 		A().Shell.content.mode = "tab"

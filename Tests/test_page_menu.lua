@@ -201,7 +201,9 @@ describe("the menu at the side", function()
 		deepEq(rows(), { "personal:characters", "timers", "personal:history", "personal:players", "partners", "blacklist" })
 		Mock.Reload()
 		Mock.Slash("/accord diary")
-		deepEq(rows(), { "personal:characters", "personal:history", "diary", "personal:players", "partners", "blacklist" })
+		-- the diary has its characters under it (issue #879): All characters and the one of the test
+		deepEq(rows(), { "personal:characters", "personal:history", "diary", "diary/all", "diary/Player-1-0000A001",
+			"personal:players", "partners", "blacklist" })
 		row("personal:characters"):Click()
 		deepEq(A().Config:Get("account.settings.menuClosed"), { ["personal:history"] = true }, "only the closed ones are saved")
 	end)

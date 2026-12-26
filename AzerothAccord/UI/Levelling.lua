@@ -782,8 +782,9 @@ end
 
 -- The width of the card's inside, its height before the padding, from the page's size. A narrow page has no menu at its left;
 -- its field takes a row at the top of the card, unless the layout is compact: then the field is in the header's row.
-local function cardSize(narrow, compact)
+local function cardSize(narrow, compact, side)
 	local width, height = pageSize(View.frame)
+	if side then return width, height end   -- the professions are in the menu of pages (#879): the card has the whole page
 	if narrow then return width, height - (compact and 0 or Widgets.PICK_ROW) end
 	return width - View.MENU_WIDTH - View.MENU_GAP, height
 end
@@ -791,24 +792,26 @@ end
 function View:Shape()
 	local width = pageSize(self.frame)
 	local content = ns.Shell and ns.Shell.content
-	local narrow = (content ~= nil and content.mode == "tab") or width < View.NARROW_WIDTH
-	local cw, ch = cardSize(narrow, false)   -- with the row of the field: a page too low for that and the rest is compact
+	local side = ns.Shell ~= nil and ns.Shell.MenuAtSide() or false
+	local narrow = ((content ~= nil and content.mode == "tab") or width < View.NARROW_WIDTH) and not side
+	local cw, ch = cardSize(narrow, false, side)   -- with the row of the field: a page too low for that and the rest is compact
 	local slim = cw - 2 * View.CARD_PAD < View.SLIM_WIDTH
 	local compact = slim or ch - 2 * View.CARD_PAD < View.COMPACT_HEIGHT
-	return narrow, slim, compact
+	return narrow, slim, compact, side
 end
 
 -- Gives the menu, the tables and the buttons the shape of the page's size.
 function View:ApplyShape()
 	local f = self.frame
-	local narrow, slim, compact = self:Shape()
-	self.narrow, self.slim, self.compact = narrow, slim, compact
-	f.menu:SetShown(not narrow)
+	local narrow, slim, compact, side = self:Shape()
+	self.narrow, self.slim, self.compact, self.side = narrow, slim, compact, side
+	f.menu:SetShown(not narrow and not side)
 	if narrow then pickOf(f):Show() elseif f.pick then f.pick:Hide() end
-	if f.cardNarrow ~= narrow then   -- the card's left edge moves only when the form changes
-		f.cardNarrow = narrow
+	local bare = narrow or side
+	if f.cardNarrow ~= bare then   -- the card's left edge moves only when the form changes
+		f.cardNarrow = bare
 		f.card:ClearAllPoints()
-		f.card:SetPoint("TOPLEFT", narrow and f or f.menu, narrow and "TOPLEFT" or "TOPRIGHT", narrow and 0 or View.MENU_GAP, 0)
+		f.card:SetPoint("TOPLEFT", bare and f or f.menu, bare and "TOPLEFT" or "TOPRIGHT", bare and 0 or View.MENU_GAP, 0)
 		f.card:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	end
 	if slim ~= self.drawnSlim then
@@ -883,7 +886,7 @@ function View:Layout()
 	if not f then return end
 	local compact, C, body = self.compact, View.COMPACT, f.body
 	local pad = compact and C.pad or View.CARD_PAD
-	local cw, ch = cardSize(self.narrow, compact)
+	local cw, ch = cardSize(self.narrow, compact, self.side)
 	local width, height = cw - 2 * pad, ch - 2 * pad
 	local rowTop = self.narrow and not compact and Widgets.PICK_ROW or 0
 	put(body, "TOPLEFT", f.card, "TOPLEFT", pad, -pad - rowTop)
@@ -1018,6 +1021,7 @@ function View:Draw()
 	self:ApplyShape()
 	f.menu:SetItems(self:Choices(), line)
 	if f.pick then f.pick:Follow(f.menu) end
+	if ns.Shell then ns.Shell:SectionsChanged("levelling") end   -- the lines in the menu of pages (#879)
 	f.criterion:Select(opts.criterion)
 	for _, c in ipairs(f.chips) do
 		c:SetSelected(opts[c.key])
@@ -1137,6 +1141,8 @@ end
 if ns.Shell then
 	ns.Shell:RegisterView("levelling", { label = L["LVL_TITLE"], order = 26, dest = "professions",
 		visible = function() return View.Enabled() end,
+		sections = function() return View:Choices(), View:Line() end,
+		showSection = function(id) return View:SetLine(tonumber(id) or id) end,
 		build = function(f)
 			View:Build(f)
 			f:HookScript("OnShow", function() View:Refresh() end)

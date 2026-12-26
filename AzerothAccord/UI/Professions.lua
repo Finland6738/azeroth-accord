@@ -192,6 +192,15 @@ function View:ToCatalogue()
 	if self.frame then self:Redraw() end
 end
 
+-- The professions of the catalogue as rows of the menu of pages under "Professions" (issue #879; Shell:RegisterView
+-- `sections`): the game's picture, the name and the number of recipes, those with nothing shared last and greyed, as the
+-- menu of the catalogue had them. The other modes of the view (a member's recipes, what can be crafted) have none.
+function View:Sections()
+	if self.mode ~= "catalogue" then return {} end
+	local cat = self.cat
+	return Model.ProfessionMenu(), cat.skillLine or cat:DefaultProfession()
+end
+
 -- Picks the profession of the catalogue.
 function View:SetProfession(skillLine)
 	if self.cat:SetProfession(skillLine) then
@@ -520,14 +529,19 @@ function View:Layout()
 	if not f then return end
 	local catalogue = self.mode == "catalogue"
 	local narrow = self:IsNarrow() and true or false
-	f.menu:SetShown(catalogue and not narrow)
-	if catalogue and narrow then pickOf(f):Show() elseif f.pick then f.pick:Hide() end
-	f.head.title:SetShown(not (catalogue and narrow))   -- the field says which profession
+	-- with the pages at the side the professions are rows of the menu of pages (View:Sections, issue #879): no menu and no
+	-- field of its own, and the card takes the whole page
+	local side = ns.Shell.MenuAtSide()
+	local own = catalogue and not side
+	f.menu:SetShown(own and not narrow)
+	if own and narrow then pickOf(f):Show() elseif f.pick then f.pick:Hide() end
+	f.head.title:SetShown(not (own and narrow))   -- the field says which profession
 	f.card:SetShown(catalogue)
-	if f.cardNarrow ~= narrow then   -- the card's left edge moves only when the form changes
-		f.cardNarrow = narrow
+	local bare = narrow or side
+	if f.cardNarrow ~= bare then   -- the card's left edge moves only when the form changes
+		f.cardNarrow = bare
 		f.card:ClearAllPoints()
-		f.card:SetPoint("TOPLEFT", narrow and f or f.menu, narrow and "TOPLEFT" or "TOPRIGHT", narrow and 0 or View.MENU_GAP, 0)
+		f.card:SetPoint("TOPLEFT", bare and f or f.menu, bare and "TOPLEFT" or "TOPRIGHT", bare and 0 or View.MENU_GAP, 0)
 		f.card:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	end
 	f.head.shop:SetIconOnly(catalogue and narrow)
@@ -785,8 +799,10 @@ local function redrawCatalogue(self)
 	f.head.back:Hide()
 	f.head.cat:Hide()
 	f.head.shop:SetShown(View.ShoppingOn())
-	f.menu:SetItems(Model.ProfessionMenu(), cat.skillLine)
-	if f.pick then f.pick:Follow(f.menu) end
+	if not ns.Shell.MenuAtSide() then
+		f.menu:SetItems(Model.ProfessionMenu(), cat.skillLine)
+		if f.pick then f.pick:Follow(f.menu) end
+	end
 	local d = cat:Describe()
 	f.head.title:ClearAllPoints()
 	f.head.title:SetPoint("TOPLEFT", f.head, "TOPLEFT", 0, -4)
@@ -849,6 +865,7 @@ function View:Redraw()
 	if self.mode == "craft" then redrawCraft(self)
 	elseif self.mode == "catalogue" then redrawCatalogue(self)
 	else redrawRecipes(self) end
+	ns.Shell:SectionsChanged("professions")   -- the professions in the menu of pages (#879)
 	self.drawn = (self.drawn or 0) + 1
 end
 
@@ -886,6 +903,7 @@ if ns.Shell then
 	ns.Shell:RegisterView("professions", {
 		label = L["VIEW_PROFESSIONS"], pageLabel = L["PAGE_RECIPES"], order = 20, search = true,
 		build = function(f) View:Build(f) end,
+		sections = function() return View:Sections() end, showSection = function(id) return View:SetProfession(tonumber(id) or id) end,
 		onSearch = function(text) View:SetSearch(text) end,
 		onRefresh = function() View:Ask() end,
 		-- a click on the Professions tab always shows the guild's recipes with the menu of the professions (owner, 2026-11-27)
