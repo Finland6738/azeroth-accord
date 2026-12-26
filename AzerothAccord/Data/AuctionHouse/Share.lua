@@ -3,11 +3,12 @@
 --
 -- A claim says who scanned which house, when, and the fingerprint of the board that this player holds of it. It is a record of the
 -- set `ahscan` (Engine/Sets.lua, Net/Store.lua), signed by its author like every record. The board itself never travels here: only
--- the lane of M35.5 moves it, when a member asks.
+-- the lane (AH.Lane, Data/AuctionHouse/Lane.lua) moves it, when a member asks.
 --
 -- The record: id = "<GUID of the scanner>:<alliance|neutral|horde>", { c = "at,n,rows,bytes,hash" }, or a deletion once retired.
 -- `c` is one text, the four numbers in base 36, so that the record is at most 160 bytes: at = server time of the scan, n = items of the
--- board, rows = rows read, bytes and hash = the length of the board and the first 9 bytes of its SHA-256 as 12 base-64 characters.
+-- board, rows = rows read, bytes and hash = the length of what travels (Share.Payload) and the first 9 bytes of its SHA-256 as 12 base-64
+-- characters.
 --
 --   who writes    the character that scanned, about itself; another character of the same player may only take it back
 --   when          after the own scan (AH_SCAN "done"), and at the login for one that was not claimed yet. Never a scan of another realm
@@ -17,11 +18,15 @@
 --   retired       the player's own claim of a house, once a newer one of that house is here, at a quiet moment
 --   the end       KEEP days after the scan, or at once when the author left the guild
 --
--- The board, for now: the MAX items of the highest price x quantity that have a buyout. M35.5 puts the guild's recipes and the
--- favourites before them (SPEC-32 §7.3), keeps the board to serve it, and fetches the others'.
+-- The board is made once, with the claim, and kept as the "guild" scan of the house (AH.PutRead): it depends on the catalogue and the
+-- favourites of that moment, so it could not be made again with the same fingerprint. AH.Lane serves it and fetches the others'.
 --
 --   Share.Enabled()                        the switch `auctionhouse` is on and the new engine answers
---   Share.Board(blob [, yield]) -> board, n | nil, why     the board of a saved scan, in the same text
+--   Share.Here()                           the same, in a guild that is known and not in the demo
+--   Share.Realm()                          the realm the guild's houses are of, as AH keeps it
+--   Share.Board(blob [, yield]) -> board, n, cut, gave | nil, why     the board of a saved scan, in the same text (SPEC-32 §7.3)
+--   Share.Payload(board, cut) -> text; Share.Check(claim, payload [, yield]) -> board, n, cut | nil, why      what travels, and the checks
+--                                          of who receives it (§7.5)
 --   Share.Write(claim) -> text, Share.Read(text) -> { at, n, rows, bytes, hash } | nil
 --   Share:Announce(house) -> true | false, why      "off", "demo", "guild", "player", "none" (no own scan here), "realm", "late",
 --                                          "same" (claimed already), "newer" (somebody scanned after it), "recent" (tried again when GAP is over),
@@ -38,12 +43,12 @@ local AH = ns.AH
 local Share = {}
 AH.Share = Share
 
-local type, pairs, ipairs, floor = type, pairs, ipairs, math.floor
-local sort = table.sort
+local type, pairs, ipairs, tonumber, min, huge = type, pairs, ipairs, tonumber, math.min, math.huge
+local sort, concat = table.sort, table.concat
 
 Share.SET = "ahscan"
 Share.MAX = 2500              -- items of a board
-Share.MAX_BYTES = 60000       -- of its text: 2,500 entries of 22 characters at most, and the ";"
+Share.MAX_BYTES = 60000       -- of what travels: 2,500 entries of 22 characters at most, the ";" and the head
 Share.MAX_ROWS = 9999999
 Share.HASH = 12
 Share.KEEP = AH.KEEP * AH.DAY
@@ -73,6 +78,12 @@ local function current() return ns.GuildKey ~= nil and ns.GuildKey:Current() or 
 
 function Share.Enabled() return AH.Enabled() and store() ~= nil and store():OnEngine() end
 local function here() return Share.Enabled() and not demo() and current() ~= nil end
+Share.Here = here
+
+function Share.Realm()
+	local own, guild = compat().Player.RealmKey(), (ns.GuildKey.Split(current()))
+	return ns.GuildKey.NormalizeRealm(own) == guild and own or guild
+end
 
 -- One timer of each kind: a new one takes the place of the one that waits.
 local function schedule(key, seconds, fn)
@@ -155,39 +166,110 @@ function Share.Within(rec)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
--- The board
+-- The board (SPEC-32 §7.3) and what travels of it (§7.5)
 ---------------------------------------------------------------------------------------------------------------------
--- The MAX items of the highest price x quantity, those with a buyout only (Q417); on equal values the lower id. In slices.
+-- Rule 1: every reagent and product of the recipes in the guild's catalogues, as far as this computer knows their materials
+-- (Data/Reagents.lua; the game is not asked).
+function Share.Crafting(yield)
+	local Cat, Reagents, out, n = ns.RecipeCatalogue, ns.Reagents, {}, 0
+	if not Cat or not Reagents then return out end
+	for _, line in ipairs(Cat:Lines()) do
+		local cat = Cat:Get(line)
+		for _, recipe in ipairs(cat and cat.ids or {}) do
+			n = n + 1
+			if yield and n % AH.SLICE == 0 then yield() end
+			local e = Reagents:Get(recipe)
+			if e then
+				if e.out then out[e.out] = true end
+				for _, slot in ipairs(e.r) do                -- { item, how many, other items that do as well... }
+					for i, item in ipairs(slot) do if i ~= 2 then out[item] = true end end
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- Rule 2: the classes of the crafting market (Enum.ItemClass, not in the dump: the numbers of the retail client).
+Share.CLASSES = { [0] = true, [3] = true, [7] = true, [8] = true }     -- consumable, gem, trade goods, enchant
+
+-- At most MAX items of a saved scan, those with a buyout only (Q417), by the three rules in order: a rule that fits goes in whole,
+-- the one that does not gives its items of the highest price x quantity (on equal values the lower id), the next ones give none.
+-- Returns the text, how many, and the rule that was cut (0: every item is in); then how many each rule gave. In slices, and never a
+-- table for each item: a scan at the cap would need 3 MB.
 function Share.Board(blob, yield)
-	local ids, prices, qtys, lqs, n = AH.Decode(blob, yield)
-	if not ids then return nil, "damaged" end
-	local values, m = {}, 0
-	for i = 1, n do
-		if yield and i % AH.SLICE == 0 then yield() end
-		if prices[i] > 0 then m = m + 1 values[m] = prices[i] * qtys[i] end
+	local first, fav = Share.Crafting(yield), {}
+	for _, item in ipairs(AH.FavList()) do fav[item] = true end
+	local class = compat().Item.Class
+	local rules, values, k = {}, { {}, {}, {} }, 0
+	local n = AH.Each(blob, function(id, price, qty)
+		k = k + 1
+		local rule = 0
+		if price > 0 then
+			rule = first[id] and 1 or (fav[id] or Share.CLASSES[class(id) or -1]) and 2 or 3
+			local list = values[rule]
+			list[#list + 1] = price * qty
+		end
+		rules[k] = rule
+	end, yield)
+	if not n then return nil, "damaged" end
+	local cut, room, low, same, gave = 0, Share.MAX, nil, 0, { 0, 0, 0 }
+	for rule = 1, 3 do
+		local list = values[rule]
+		gave[rule] = cut == 0 and min(#list, room) or 0
+		if cut == 0 and #list > room then
+			cut = rule
+			sort(list)
+			low = room > 0 and list[#list - room + 1] or huge       -- the lowest value that stays, and how many of exactly it do
+			for i = #list - room + 1, #list do
+				if list[i] ~= low then break end
+				same = same + 1
+			end
+		end
+		room = room - gave[rule]
+		values[rule] = nil
 	end
+	local parts, m, prev = {}, 0, 0
+	k = 0
+	AH.Each(blob, function(id, price, qty, lq)
+		k = k + 1
+		local rule, value = rules[k], price * qty
+		if rule == 0 or cut > 0 and rule > cut then return end
+		if rule == cut then
+			if value < low or value == low and same == 0 then return end
+			if value == low then same = same - 1 end
+		end
+		m = m + 1
+		parts[m] = AH.B36(id - prev) .. "," .. AH.B36(price) .. "," .. AH.B36(qty) .. "," .. AH.B36(lq)
+		prev = id
+	end, yield)
 	if m == 0 then return nil, "empty" end
-	local cut, room = 0, 0          -- the lowest value that stays, and how many items of exactly that value do
-	if m > Share.MAX then
-		sort(values)
-		local first = m - Share.MAX + 1
-		cut = values[first]
-		for i = first, m do
-			if values[i] ~= cut then break end
-			room = room + 1
-		end
-	end
-	local map = {}
-	for i = 1, n do
-		if yield and i % AH.SLICE == 0 then yield() end
-		local value = prices[i] * qtys[i]
-		if prices[i] > 0 and (value > cut or (value == cut and room > 0)) then
-			if value == cut then room = room - 1 end
-			map[ids[i]] = { prices[i], qtys[i], floor(lqs[i] / 10), lqs[i] % 10 }
-		end
-	end
-	local board, info = AH.EncodeMap(map, yield)
-	return board, info.n
+	return concat(parts, ";"), m, cut, gave
+end
+
+-- What travels: the version of the format, the rule that was cut, ";" and the board. The claim's `bytes` and `hash` are of all of it.
+Share.FORMAT = "1"
+Share.HEAD = 3
+function Share.Payload(board, cut) return Share.FORMAT .. cut .. ";" .. board end
+
+local function mark(payload, yield)
+	local digest = ns.Hash.SHA256(payload, yield)
+	return digest and ns.Engine.Bytes.ToText(digest:sub(1, 9)) or nil
+end
+
+-- Is a payload the one of this claim, and right in every field? The board, its items and the rule that was cut, or nil and why:
+-- "length", "hash", "version", "price", "count", or what AH.Each says. The reader of a board of the guild never sees half of one.
+function Share.Check(claim, payload, yield)
+	if type(payload) ~= "string" or #payload ~= claim.bytes then return nil, "length" end
+	if mark(payload, yield) ~= claim.hash then return nil, "hash" end
+	local cut, board = payload:match("^" .. Share.FORMAT .. "([0-3]);(.+)$")
+	if not cut then return nil, "version" end
+	local free = false
+	local n, why = AH.Each(board, function(_, price) if price == 0 then free = true end end, yield)
+	if not n then return nil, why end
+	if free then return nil, "price" end
+	if n ~= claim.n then return nil, "count" end
+	return board, n, tonumber(cut)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -259,17 +341,22 @@ local function due(house)
 	return scan
 end
 
--- In a job: the board, its fingerprint, and the record. What changed meanwhile (another scan, another guild) is looked at again.
+-- In a job: the board, its fingerprint, the record, and the board kept to be served. What changed meanwhile (another scan, another guild)
+-- is looked at again.
 local function make(house, scan, yield)
-	local board, n = Share.Board(scan.blob, yield)
+	local board, n, cut, gave = Share.Board(scan.blob, yield)
 	if not board then return refuse(n) end
-	local digest = ns.Hash.SHA256(board, yield)
-	if not digest then return refuse("hash") end
+	local payload = Share.Payload(board, cut)
+	local hash = mark(payload, yield)
+	if not hash then return refuse("hash") end
 	local still, why = due(house)
 	if still ~= scan then return refuse(why or "changed") end
 	local rec, no = store():Put(Share.SET, me() .. ":" .. house, { c = Share.Write({ at = scan.at, n = n,
-		rows = scan.rows, bytes = #board, hash = ns.Engine.Bytes.ToText(digest:sub(1, 9)) }) })
+		rows = scan.rows, bytes = #payload, hash = hash }) })
 	if not rec then return refuse(no or "set") end
+	state.stats.gave = gave
+	if not AH.PutRead(compat().Player.RealmKey(), house, "guild", { at = scan.at, by = scan.by, who = scan.who, rows = scan.rows,
+		cut = cut > 0 and cut or nil, hash = hash }, board, n) then refuse("not kept") end      -- claimed, but only others could serve it
 	state.stats.announced = state.stats.announced + 1
 	return true
 end
@@ -359,8 +446,13 @@ function Share:DebugLines()
 	if here() then each(function(char) held = held + 1 if char == me() then own = own + 1 end end) end
 	for k, n in pairs(s.refused) do why[#why + 1] = k .. " " .. n end
 	sort(why)
-	return { ("Auction house claims: %d held, %d of this character; announced %d, taken back %d%s"):format(held, own, s.announced, s.retired,
-		#why > 0 and "; not announced: " .. table.concat(why, ", ") or "") }
+	local out = { ("Auction house claims: %d held, %d of this character; announced %d, taken back %d%s"):format(held, own, s.announced, s.retired,
+		#why > 0 and "; not announced: " .. concat(why, ", ") or "") }
+	if s.gave then
+		out[2] = ("Last board: %d item(s) of the guild's recipes, %d of the favourites and the crafting classes, %d others"):format(
+			s.gave[1], s.gave[2], s.gave[3])
+	end
+	return out
 end
 
 if ns.addon and ns.OnEnable then

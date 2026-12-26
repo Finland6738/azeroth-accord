@@ -1,6 +1,6 @@
 # SPEC-32: The Auction house page (a copy of the game's Browse window, shared with the guild)
 
-**Status: the sharing approved by the owner on 2026-12-26 (Q402, Q405, Q406, with the recommended answers); the other questions keep a recommended answer that the owner can change. **M35.2 built on 2026-12-26: the storage of §6 only (`Data/AuctionHouse/Store.lua`, switch `auctionhouse` off), with the sizes and the load time of §6.2 and §6.3 measured offline on invented houses. M35.3 built the same day: the scan of §4 and §5 (`Data/AuctionHouse/Scan.lua`, switch off), read offline from an invented house of 31,200 rows. M35.4 built the same day: the claim of a scan in the engine (§7.2, §8, §9; `Data/AuctionHouse/Share.lua` and the set `ahscan`, switch off), its traffic measured offline; the board does not travel yet and nothing else is built.** Step [M35.1](../roadmap/M35-auction-house.md), issue [#880](https://github.com/Finland6738/azeroth-accord/issues/880).** The owner's decisions of the issue (comments of 2026-12-26) are written as they are; every question they left open has a recommended answer in [SPEC-10 Q401 to Q416](SPEC-10-risks-open-questions.md), which the owner can change. **Nothing in this document was tried in the game**: the Forever behaviour of the auction events is still unverified ([SPEC-10 R24](SPEC-10-risks-open-questions.md)), and every size and time below is **arithmetic**, not a measure, and says so. No step waits for an answer any more: the code starts with M35.2. **Corrected on 2026-12-26 in a second check against the code**: the engine lines left (about 10, not 58), the cost of the hash in the game, the pace of `GUILD`, the ids of the claims, the quality of an item, and how the rows are read.
+**Status: the sharing approved by the owner on 2026-12-26 (Q402, Q405, Q406, with the recommended answers); the other questions keep a recommended answer that the owner can change. **M35.2 built on 2026-12-26: the storage of §6 only (`Data/AuctionHouse/Store.lua`, switch `auctionhouse` off), with the sizes and the load time of §6.2 and §6.3 measured offline on invented houses. M35.3 built the same day: the scan of §4 and §5 (`Data/AuctionHouse/Scan.lua`, switch off), read offline from an invented house of 31,200 rows. M35.4 built the same day: the claim of a scan in the engine (§7.2, §8, §9; `Data/AuctionHouse/Share.lua` and the set `ahscan`, switch off), its traffic measured offline. M35.5 built the same day: the board and the lane that carries it (§7.3, §7.5, §10.2, §10.3; `Data/AuctionHouse/Lane.lua`, switch off), measured offline with 40 and 80 members online; there is no page yet.** Step [M35.1](../roadmap/M35-auction-house.md), issue [#880](https://github.com/Finland6738/azeroth-accord/issues/880).** The owner's decisions of the issue (comments of 2026-12-26) are written as they are; every question they left open has a recommended answer in [SPEC-10 Q401 to Q416](SPEC-10-risks-open-questions.md), which the owner can change. **Nothing in this document was tried in the game**: the Forever behaviour of the auction events is still unverified ([SPEC-10 R24](SPEC-10-risks-open-questions.md)), and every size and time below is **arithmetic**, not a measure, and says so. No step waits for an answer any more: the code starts with M35.2. **Corrected on 2026-12-26 in a second check against the code**: the engine lines left (about 10, not 58), the cost of the hash in the game, the pace of `GUILD`, the ids of the claims, the quality of an item, and how the rows are read.
 
 It **amends [SPEC-17 §5.7](SPEC-17-guild-economy.md#57-accords-own-prices)** (the prices of the shopping list stay as they are, on this computer only) and **reverses [ECO-06](SPEC-17-guild-economy.md) and [Q76](SPEC-10-risks-open-questions.md) for the new page only**: [ADR 0055](../adr/0055-auction-house-data-shared-with-the-guild-reverses-eco-06.md). The game's own peer-to-peer auctions between members ([SPEC-17 §9](SPEC-17-guild-economy.md), `Data/Auction.lua`) are a different thing: **the new page is called *Auction house*, never *Auctions*.**
 
@@ -41,7 +41,7 @@ It **amends [SPEC-17 §5.7](SPEC-17-guild-economy.md#57-accords-own-prices)** (t
 |---|---|---|
 | `Data/AuctionHouse/Store.lua` | the saved data, the text format, caps, ageing, favourites | M35.2 |
 | `Data/AuctionHouse/Scan.lua` | the house key, the subscriber of `Prices.Scan`, the aggregation | M35.3 |
-| `Data/AuctionHouse/Share.lua` | the announcement set, the board, selection, verification | M35.4, M35.5 |
+| `Data/AuctionHouse/Share.lua` | the announcement set, the board (which items), the check of what comes | M35.4, M35.5 |
 | `Data/AuctionHouse/Lane.lua` | request, serve, broadcast, receive, limits | M35.5 |
 | `Data/AuctionHouse/Tree.lua` | the category tree, the search, the filters, the sorts | M35.7 |
 | `UI/AuctionHouse.lua`, `UI/AuctionPopup.lua` | the page of Economy, the popup | M35.6, M35.8 |
@@ -84,7 +84,7 @@ Never taken out of the row: `owner`, `ownerFullName`, `highBidder`, `bidderFullN
 
 `Config.db.account.ahouse = { v = 1, scans = { ["<realm key>"] = { alliance = Houses, neutral = Houses, horde = Houses } }, fav = { [itemID] = true }, hide = { ["<GUID>"] = time hidden } }` with `Houses = { mine = Scan, guild = Scan }` (M35.2 wrote the shape that the next sentence describes: each house holds up to two sources), **per account**, in its own table, so that `prices` and its pruning are untouched.
 
-`Scan = { src = "mine" | "guild", at = server time, by = GUID of the scanner, who = name, rows = rows read, skipped, n = items, left = items over `AH.MAX_ITEMS` that were left out, cut = the rule that cut a board (1 to 3, a `guild` board only), blob = text }`, and each house keeps up to **two sources**: `mine` (the full list this player read) and `guild` (the board of §7, received). The page shows the newest of the two and lets the player pick the other (§11.1).
+`Scan = { src = "mine" | "guild", at = server time, by = GUID of the scanner, who = name, rows = rows read, skipped, n = items, left = items over `AH.MAX_ITEMS` that were left out, cut = the rule that cut a board (1 to 3, a `guild` board only), hash = the fingerprint in the claim (a `guild` board only, M35.5), blob = text }`, and each house keeps up to **two sources**: `mine` (the full list this player read) and `guild` (the board of §7, received). The page shows the newest of the two and lets the player pick the other (§11.1).
 
 **`blob` is one text, not a table of tables** (the reason is memory and load time, §6.3). Entries sorted by `itemID`, joined with `;`; an entry is `gap,price,qty,lq` in **base 36**, `lq` being `level × 10 + quality` (two characters at most, so the quality costs almost nothing), and `gap` the difference from the previous `itemID` (the first is the id itself). The alphabet is `0-9a-z` and `,` `;`: nothing that needs an escape in a Lua string, so the saved file is a plain literal and loads fast.
 
@@ -108,7 +108,9 @@ If a house has more than `MAX_ITEMS` different items, the entries with the **hig
 ### 6.3 Memory and load time (AH-14)
 
 - **Resident**: the blobs are strings, in memory from the login, so the whole of §6.2 counts: **0.15–0.45 MB for a normal player, 1.8 MB at the ceiling**, against 16.2 MB of the addon's peak with 25 languages ([Q398](SPEC-10-risks-open-questions.md)). Not tables: 9,000 entries as tables of three values would be about 9,000 × (56 + 3 × 16) ≈ 0.9 MB for a single house.
-- **Opening the page** decodes **one** blob into four parallel arrays (id, price, quantity, `lq`). The estimate was 4 × 20,000 × 16 bytes ≈ 1.3 MB at the cap. **Measured by M35.2 (offline, after a garbage collection): 2.0 MB for 20,000 items, 1.0 MB for 9,000, 0.25 MB for 2,500**: a Lua array grows by doubling, so 20,000 entries sit in four arrays of 32,768 slots. This is **over the 2 MB of the rule of stop** ([§10.4](#104-rule-of-stop)) for a house at the cap, on top of the 0.15 to 1.8 MB of the blobs; the limit is not raised here: M35.5 and M35.6 decide how the page holds the entries (a smaller `MAX_ITEMS`, or fewer arrays), and the owner is told. Released when the page closes (the next garbage cycle).
+- **Opening the page** decodes **one** blob into four parallel arrays (id, price, quantity, `lq`). The estimate was 4 × 20,000 × 16 bytes ≈ 1.3 MB at the cap. **Measured by M35.2 (offline, after a garbage collection): 2.0 MB for 20,000 items, 1.0 MB for 9,000, 0.25 MB for 2,500**: a Lua array grows by doubling, so 20,000 entries sit in four arrays of 32,768 slots. This is **over the 2 MB of the rule of stop** ([§10.4](#104-rule-of-stop)) for a house at the cap, on top of the 0.15 to 1.8 MB of the blobs; the limit is not raised here. Released when the page closes (the next garbage cycle).
+- **What M35.5 adds** (measured offline, after a garbage collection): **0.99 MB for the seconds in which the board of a 20,000-item scan is made**, 0.15 MB while a board of 2,500 items comes, 0.19 MB while it is checked, and nothing after but the board itself, which §6.2 counts. It reads the text entry by entry and never opens a scan into arrays.
+- **What M35.6 must keep to**: a board can be made while the page is open (the player presses *Scan* on it), so **the page may take 1.0 MB at the cap, sorts included**, and the two together stay inside the 2 MB. Four arrays do not fit (2.0 MB). A way that does, by arithmetic: two arrays, the price in one and `id`, quantity and `lq` in one number of the other (21 + 20 + 11 bits, a Lua number holds 53) are 1.0 MB for 20,000 entries; the order of a sort (0.5 MB more) then needs a smaller `MAX_ITEMS`, or to be sorted in place. The other way is that the page lets go of its arrays while a scan is being shared. M35.6 measures what it takes (Q427).
 - **Load time**: the saved literal has no escapes and no table constructor, so it is read as a copy of its bytes; the expectation is a few milliseconds per MB. **Measured by M35.2, offline** (Lua 5.1, one PC, a saved file of 1.79 MB with eight scans of 20,000 items, the median of 15 runs): **reading the file takes about 11 ms** (`loadfile`) and running it nothing; **the check of the login takes about 11 ms** for the eight blobs (it counts the entries with a plain search for `;`, about 1.5 ms a scan at the cap; a look at every character would cost 7 ms a scan, so the alphabet and every number are checked by `AH.Decode` when the page opens the scan, and a scan that fails there is dropped and counted); **`AH.Decode` of one scan at the cap takes about 33 ms**, which the page does in slices (M35.6). The game's own client is faster or slower by an unknown factor: the owner's `/accord debug Performance` after `v1.0.0` measures it there.
 
 ### 6.4 Ageing on the computer
@@ -168,9 +170,9 @@ The scanner chooses; a receiver never recomputes it, so two clients cannot disag
 2. Then the scanner's own favourites (a few) and the items of the *consumable*, *gem*, *enchant* and *trade goods* classes, by **value of the market** (`p × q`), descending.
 3. Then the rest by value of the market. Ties: the lower `itemID`.
 
-**As built (M35.4): rule 3 only**, over the items that have a buyout (Q417, Q422): the claim needs a board to give the fingerprint of. Rules 1 and 2, `cut` and the board kept to be served come with M35.5, still before the switch is on, so no claim with the short rule ever reaches a guild.
+**As built (M35.5; M35.4 had rule 3 only):** the three rules in that order, over the items that have a buyout (Q417). Inside each rule the items go by the value of the market, then by the lower id, so when a rule alone has more than there is room for its best ones are kept. Rule 1 takes a recipe's product and materials from what this computer **already knows** (the materials that the recipes page read before); the game is not asked for hundreds of recipes at the end of a scan (Q425). The classes of rule 2 are *consumable* (0), *gem* (3), *trade goods* (7) and *item enhancement* (8); the numbers are **[verify]**, because the dump does not list `Enum.ItemClass`. How many items each rule gave on the owner's real catalogue is printed by `/accord debug` after a scan: it could not be counted offline.
 
-The board says `n` items and which of the three rules cut it (`cut` = 1, 2 or 3), so a reader knows whether an item that is missing was not on the market or was left out.
+The board says `n` items and which of the three rules cut it (`cut` = 1, 2 or 3; 0 = nothing was left out), so a reader knows whether an item that is missing was not on the market or was left out. **What travels** is `1<cut>;<board>`: the version of the format, the cut and the text of §6.1. The `bytes` and the `hash` of the claim are of all of it, so the version and the cut are signed too.
 
 ### 7.4 What a board is not
 
@@ -179,6 +181,8 @@ Not a price history, not a list of sellers, not the auctions of the scanner; no 
 ### 7.5 What a receiver checks (AH-10)
 
 In order, and **any failure drops the whole payload**, counted in `/accord debug` with the reason: the length equals `bytes`; the SHA-256 equals the signed `hash` (35 KB is 547 blocks of 64 bytes at 0.3 ms each **in the real client** ([SPEC-29 ENG-V5](SPEC-29-sync-engine.md#4-the-real-constraints)): **about 165 ms in all**, so always in slices of the executor, some 80 frames at 2 ms; the scanner pays the same once); the format version; at most `Board.MAX` entries; ids strictly increasing and at most 2,000,000; `p` from 1 to 9,999,999,999 copper (the game's gold limit); `q` from 1 to 999,999; `l` from 0 to 120; `n` equal to the announced `n`. A payload for an announcement that is no longer the newest of its house is not accepted.
+
+**As built (M35.5, `Share.Check`):** in that order. Every number must be in its one possible spelling, and an item without a buyout (`p` = 0) is refused, because no honest board has one. A part is looked at when it comes: from a member of the guild, for the board that was asked for, a number that exists, the exact length, only characters of the format; anything else is not kept. **Who holds a board checks it once a session too**, before the first answer: a file that was changed by hand is dropped and never sent.
 
 ## 8. Who writes, and false prices (Q406)
 
@@ -206,7 +210,7 @@ In order, and **any failure drops the whole payload**, counted in `/accord debug
 
 **About 10 lines are left of 12,000** ([SPEC-29 §7.2](SPEC-29-sync-engine.md#72-simpler-measured), M33.4: 11,990; counted again on 2026-12-26: 11,991). The first version of this page said 58, an older number. So the set must be **at most 8 lines**: 1 in `Engine/Sets.lua` and at most 7 in `Store.SETS`. It is possible: `eventlog` took 6 in all, `cdown` 8, `bnotes` 12 with its two rules more. The rate of a writer (§8) and every other rule therefore live in the module, not in the table. **After it 1 or 2 lines are left**, so the next set of any milestone needs the owner to raise the limit, and a mute for officers (§8) would too. `Data/AuctionHouse/` and the lane are **outside the count**, like `Data/GuildBlacklist.lua`. Nothing else of the engine or of `Net/Transport.lua` changes: no shelf, no message type, no change of protocol.
 
-**As built (M35.4): 6 lines**, 1 in `Engine/Sets.lua` and 5 in `Store.SETS`: 11,996, so **4 are left** ([SPEC-29 §7.2](SPEC-29-sync-engine.md#72-simpler-measured)).
+**As built (M35.4): 6 lines**, 1 in `Engine/Sets.lua` and 5 in `Store.SETS`: 11,996, so **4 are left** ([SPEC-29 §7.2](SPEC-29-sync-engine.md#72-simpler-measured)). **M35.5 adds none.**
 
 ### 10.2 The lane (M35.5)
 
@@ -217,24 +221,44 @@ The payload moves **beside the engine, on an addon prefix of its own**, with its
 3. **Receive.** Parts arrive in any order; a part is kept for at most 10 minutes; when all are here the checks of §7.5 run and the payload is accepted whole or dropped. A missing part is asked again, at most 3 times, from another holder.
 4. **Hold.** The receiver is now a holder, and answers like the others; the author need not be online.
 
+**As built (M35.5).** The prefix is `AzAcAH`; a part is 240 bytes of the payload with 9 before it, 255 with the prefix, the most the game takes. Four messages: `W` *I want it* (with the list of what lacks, when it is not everything), `C` *I send it, done in so many seconds*, `P` a part, `Q` *I do not want it any more*. The rules that the text above left open (Q424):
+
+- **Who answers**: whoever holds the newest board waits a random 0.5 to 4 s, and longer if it sent the same member this board already, is sending another one, or heard somebody else say that they send it. Who hears a `C` first stays silent. Two at once: the higher of two random numbers sends, and who has begun already goes before everybody.
+- **Whisper or guild**: with three members or more waiting for the same board the parts go once on `GUILD`; with one, by whisper. With two it stays as it was, and they are served one after the other. Who asks while it is being said on `GUILD` joins: only the parts that somebody still lacks are said.
+- **Asking again**: 15 to 23 s after the last part or after the time that the holder said, never within 60 s of the last request, three times at most. Two requests that nobody answers: *nobody who has it is online*. After ten minutes all of it is given up.
+- **A fight** holds what is being sent for up to 60 s, then it ends; **an instance or a battleground** ends it at once, and the others go on with what lacks. The one who asked and enters an instance stops too, and keeps nothing.
+- **A member is heard once in 50 s** for each board, so that nobody can use up the hour of the holders by asking.
+- **A member of bad faith** can spoil a transfer by sending a wrong part: the whole is dropped and the player presses again. It costs time and never a wrong price; there is no list of who did it (Q426).
+
 ### 10.3 The limit of the lane: ENG-N12 (Q405, approved)
 
-The lane is a **user-started bulk transfer**, which none of the limits of §5.3 was made for: 35 KB in 73 seconds is 29 KB a minute, **14 times the busiest rate of ENG-N3** (2,048 B/min). It cannot fit that rate, and the rate is not raised for the rest. So the lane has its own limit, **approved by the owner on 2026-12-26**: a holder serves **one request at a time**, at most **2 packets a second by whisper** (480 B/s) and **1 a second on `GUILD`**, at most **150 KB an hour**, never in an instance, a battleground or a fight, and **stops at once** when the player enters one. The 1 on `GUILD` is not a choice: the game lets out 10 packets for each prefix and then one a second (ENG-V2), and only whispers are free of that. Receiving: one house per scan per client, `AHWANT` at most once a minute per house. These numbers are not measured: M35.5 measures them offline on the engine's simulator ([SPEC-29 §12](SPEC-29-sync-engine.md#12-tests-and-measures)), with a guild of 40 and 80 online, five seeds each (one seed is noisy: the traffic tests compare several).
+The lane is a **user-started bulk transfer**, which none of the limits of §5.3 was made for: 35 KB in 73 seconds is 29 KB a minute, **14 times the busiest rate of ENG-N3** (2,048 B/min). It cannot fit that rate, and the rate is not raised for the rest. So the lane has its own limit, **approved by the owner on 2026-12-26**: a holder serves **one request at a time**, at most **2 packets a second by whisper** (480 B/s) and **1 a second on `GUILD`**, at most **150 KB an hour**, never in an instance, a battleground or a fight, and **stops at once** when the player enters one. The 1 on `GUILD` is not a choice: the game lets out 10 packets for each prefix and then one a second (ENG-V2), and only whispers are free of that. Receiving: one house per scan per client, `AHWANT` at most once a minute per house. Asking counts too, and the hour is kept over a `/reload`.
 
-| Case, arithmetic | Per transfer | Time (2 packets a second by whisper, 1 on `GUILD`) |
-|---|---:|---|
-| A board (2,500 items, 35 KB) | 146 packets | **73 s** from one holder |
-| The same, with a part lost in 5% (re-asked) | 154 packets | 77 s |
-| A whole busy house (126 KB), **not proposed** | 525 packets | 4.4 min |
-| A house at the cap (280 KB), **not proposed** | 1,167 packets | 9.7 min |
-| One scan reaching 40 online who all open the page (broadcast) | 146 packets in all | **about 2 min 20 s** for everybody |
-| The same without the broadcast rule, 40 requests by whisper | 5,840 packets | 49 minutes of **one** holder; this is why §10.2 point 2 exists |
+**Measured by M35.5, offline** (`test_ah_lane` and `test_ah_lane_traffic`: the real files on a network of the tests, a board of 2,500 items and 36.8 KB, five seeds; nothing in the game):
+
+| Case (five seeds; KB of 1,024 bytes, so the limit of an hour is 146.5) | 40 online | 80 online |
+|---|---|---|
+| **One member asks**, nothing lost | 154 packets, 39,099 bytes in all, **88 s** from the click to the saved board | the same |
+| **Ten ask within 30 s**, nothing lost (12 online) | 166 packets on `GUILD`, 2 by whisper, all have it **154 s** after the last click | – |
+| **Everybody asks within 30 s**, 1% lost: the whole guild sends | **54 to 57 KB**, 1.4 boards | **68 to 72 KB**, 1.6 to 1.8 boards |
+| ... half of them have it after / the last one | 214 to 226 s / 338 to 374 s | 238 to 271 s / 430 to 470 s |
+| ... the most that one client sent | 42 KB | 42 KB |
+| **One after the other during an hour**, 5% lost: a member | 22 to 27 KB | 11 to 13 KB |
+| ... half have it after / the last one | 288 to 360 s / 513 to 600 s | 340 to 418 s / 577 to 596 s |
+| ... had to press again (all five seeds together) | 25 times for 195 members | 30 times for 395 |
+| ... the most that one client sent in an hour | 146 KB, the limit | 146 KB, the limit |
+| **A login after a week**, five scanners of three houses, the whole guild | 4.2 KB on average, the dearest 5.8; **the lane 0** | 4.6 KB on average, the dearest 10.3; **the lane 0** |
+| ... and one board, if the player then asks for it | 34 KB more: 40 KB at most | 34 KB more: 44 KB at most |
+
+In no seed did a client pass 2 packets a second by whisper, 1 on `GUILD` or 150,000 bytes an hour, and none sent anything in an instance, a battleground or a fight (the network of the tests fails the test if one does). The first plan said 146 packets and 73 s for one board by whisper; a board takes the dearest items, whose numbers are the longest (14.7 bytes an item here, against the 11 to 12 of a whole house), and the question, the answer and the check take the rest. The `C` of a holder counts in its one packet a second on `GUILD`. The slow part of a broadcast is what gets lost: one part in a hundred lost means that four listeners in five lack at least one and ask again a minute later.
 
 The engine's traffic for the claim itself: one scan of one house is **about 240 B** for the guild (§7.2), inside the ordinary records of [§9.5](SPEC-29-sync-engine.md#95-traffic). A scanner can scan at most once every 15 minutes, so **≤ 30 B/min** from one scanner.
 
 ### 10.4 Rule of stop
 
 If M35.5 measures, on the simulator, a login after days away over **60 KB** with the claims in (ENG-N4a), or the lane over its own limit, or the memory of §6.3 over 2 MB, **the work stops before any page of the sharing** and the owner is asked ([M33 had the same rule](../roadmap/M33-shared-blacklist.md)).
+
+**Read by M35.5 (2026-12-26): nothing stops.** A login after a week costs 10.3 KB at the most of 30 (limit 60), 44 KB with a board fetched by hand after it. The lane never passed its own limit in any of the 20 simulated guilds (two sizes, five seeds, two ways of asking). The lane's own memory is 0.99 MB at the most (limit 2). The 2.0 MB of the page as M35.2 measured it are **not** settled by this step: §6.3 says what M35.6 must keep to.
 
 ## 11. The page
 
@@ -293,4 +317,4 @@ The tests of each step are named in the [roadmap](../roadmap/M35-auction-house.m
 
 ## 15. Open questions
 
-[SPEC-10 Q401 to Q423](SPEC-10-risks-open-questions.md), each with an answer. **Decided by the owner on 2026-12-26:** Q401, Q402 (what is shared), Q405 (the limit of the lane) and Q406 (who is trusted). The others keep the recommended answer unless the owner changes it; none blocks a step.
+[SPEC-10 Q401 to Q427](SPEC-10-risks-open-questions.md), each with an answer. **Decided by the owner on 2026-12-26:** Q401, Q402 (what is shared), Q405 (the limit of the lane) and Q406 (who is trusted). The others keep the recommended answer unless the owner changes it; none blocks a step.

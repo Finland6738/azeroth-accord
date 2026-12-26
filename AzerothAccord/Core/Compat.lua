@@ -2113,6 +2113,15 @@ function Item.EquipLoc(itemID)
 	return loc
 end
 
+-- The class and the sub-class of an item (Enum.ItemClass; the client knows them of every item, loaded or not), or nil (M35.5).
+function Item.Class(itemID)
+	if not num(itemID) then return nil end
+	local v = all("C_Item.GetItemInfoInstant", itemID)
+	if not v then v = all("GetItemInfoInstant", itemID) end
+	if not v then return nil end
+	return num(v[6]), num(v[7])
+end
+
 -- The quality of an item (Enum.ItemQuality: 4 epic), nil while the client has not loaded it (M19.13, the diary).
 function Item.Quality(itemID)
 	if not num(itemID) then return nil end

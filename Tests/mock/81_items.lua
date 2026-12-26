@@ -10,6 +10,7 @@
 --   Mock.items.requests                       -- the ids asked for with RequestLoadItemDataByID, in order
 --   C_Item.GetItemQualityByID(id)              -- the quality of a loaded item, else nil (M19.13)
 --   Mock.items.info[id].equipLoc               -- "INVTYPE_HEAD"...: C_Item.GetItemInfoInstant's itemEquipLoc (M18.10)
+--   Mock.items.info[id].classID                -- the class it gives (Enum.ItemClass), 4 = armour when left out (M35.5)
 --   ChatEdit_InsertLink(link)                  -- the game's: no chat box open, so it inserts nothing (false); the
 --                                                 links it was given are in Mock.items.inserted
 local Mock, H = ...
@@ -42,7 +43,7 @@ end
 function C_Item.GetItemInfoInstant(id)
 	local info = items.info[id]
 	if not info then return nil end
-	return id, "Armor", "Misc", info.equipLoc or "", info.icon or 134400, 4, 0
+	return id, "Armor", "Misc", info.equipLoc or "", info.icon or 134400, info.classID or 4, 0
 end
 
 items.inserted = {}

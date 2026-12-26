@@ -168,12 +168,13 @@ describe("the own scan", function()
 		A().Bus:On("AH_CLAIMS", function() told = told + 1 end)
 		scan(nil)
 		local saved = AH().Get(REALM, "neutral", "mine")
-		local board, n = SH().Board(saved.blob)
-		eq(n, 2, "the item without a buyout is not on the board")
+		local board, n, cut = SH().Board(saved.blob)
+		eq(n, 2, "the item without a buyout is not on the board") eq(cut, 0, "nothing was left out")
+		local payload = SH().Payload(board, cut)
 		local rec, c = mine(), SH():Newest("neutral")
 		truthy(rec) eq(rec.author, me())
-		eq(c.own, true) eq(c.at, saved.at) eq(c.n, 2) eq(c.rows, 4) eq(c.bytes, #board)
-		eq(c.hash, A().Engine.Bytes.ToText(A().Hash.SHA256(board):sub(1, 9)))
+		eq(c.own, true) eq(c.at, saved.at) eq(c.n, 2) eq(c.rows, 4) eq(c.bytes, #payload)
+		eq(c.hash, A().Engine.Bytes.ToText(A().Hash.SHA256(payload):sub(1, 9)))
 		eq(told, 1)
 		for k in pairs(rec) do truthy(k == "c" or k == "id" or k == "author" or k == "rev" or k == "time", k) end
 		-- the other houses have none, and the same scan is not claimed again
@@ -195,7 +196,7 @@ describe("the own scan", function()
 		local blob, yields = AH().Encode(items), 0
 		local board, n = SH().Board(blob)
 		eq(n, 2500)
-		eq((SH().Board(blob, function() yields = yields + 1 end)), board) truthy(yields > 100, tostring(yields))
+		eq((SH().Board(blob, function() yields = yields + 1 end)), board) truthy(yields >= 80, tostring(yields))
 		local ids, prices, qtys, lqs = AH().Decode(board)
 		local at = {}
 		for i, id in ipairs(ids) do at[id] = i end

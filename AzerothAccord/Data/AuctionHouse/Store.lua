@@ -4,10 +4,11 @@
 --
 -- Config.db.account.ahouse = { v = 1,
 --     scans = { ["<realm key>"] = { alliance|neutral|horde = { mine = Scan, guild = Scan } } },
---     fav = { [itemID] = true }, hide = { ["<GUID of an author>"] = server time it was hidden } }
+--     fav = { [itemID] = true }, hide = { ["<GUID of an author>"] = server time it was hidden },
+--     lane = { [minute of the server time] = bytes that AH.Lane sent in it } }     the last hour only (ENG-N12), over a /reload too
 -- Scan = { src = "mine" | "guild", at = server time of the scan, by = GUID of the scanner, who = its name, rows = rows read,
 --     skipped = rows with no item, n = items in the blob, left = items over MAX_ITEMS that were left out, cut = which rule cut
---     a board (1 to 3, a "guild" board only), blob = the text below }
+--     a board (1 to 3, a "guild" board only), hash = the fingerprint of its claim (a "guild" board only), blob = the text below }
 --
 -- The blob is one text, not a table of tables (memory and load time, SPEC-32 §6.3): the entries sorted by item id, joined with
 -- ";"; an entry is `gap,price,qty,lq` with the four numbers in base 36 (0-9a-z): gap = the item id less the previous id (the
@@ -21,11 +22,16 @@
 --   AH.Encode(items) -> blob, { n, left, bad }   items = { { id =, p =, q =, l =, ql = }, ... } in any order
 --   AH.EncodeMap(map [, yield]) -> blob, { n, left }   map = { [id] = { p, q, l, ql } }, every field in its range already;
 --                                             yield (of an Executor job) is called every SLICE entries
---   AH.Decode(blob [, yield]) -> ids, prices, qtys, lqs, n | nil, why      four parallel arrays; the strict reader of a blob
+--   AH.Each(blob, fn [, yield]) -> n | nil, why      the strict reader of a blob: fn(id, price, qty, lq) for each entry, nothing kept
+--                                             (fn may be nil); some entries may have been given before a damage is found
+--   AH.Decode(blob [, yield]) -> ids, prices, qtys, lqs, n | nil, why      the same as four parallel arrays
 --   AH.B36(n) -> text, AH.From36(text) -> n     a whole number from 0 up in base 36, at most 9 characters
 --   AH.Put(realm, house, src, meta, items) -> true, scan | false, why       a scan read on this computer ("mine")
 --   AH.PutMap(realm, house, src, meta, map [, yield]) -> the same           the same, from the map of AH.Scan (M35.3)
 --   AH.PutBlob(realm, house, src, meta, blob) -> true, scan | false, why    a blob received from the guild ("guild")
+--   AH.PutRead(realm, house, src, meta, blob, n) -> the same                a blob that AH.Each has read already, of n entries. With
+--                                             meta.hash (a board of a claim) it takes the place of any other: the claims say which is newer
+--   AH.Drop(realm, house, src)                  a scan that is wrong goes, and is counted as damaged
 --   AH.Get(realm, house, src) -> Scan | nil     the saved table itself: read it, never change it
 --   AH.Newest(realm, house) -> Scan, src | nil  the newer of the two sources ("mine" when equal)
 --   AH.Open(realm, house, src) -> ids, prices, qtys, lqs, n, Scan | nil, why     decodes; a damaged blob is dropped and counted
@@ -198,13 +204,12 @@ local ENTRY = "^([0-9a-z]+),([0-9a-z]+),([0-9a-z]+),([0-9a-z]+)()"
 local MAXLEN = 9
 
 -- The strict reader: any text that is not exactly what Encode writes is refused whole, with the reason ("type", "format",
--- "length", "order", "range", "size"). Four parallel arrays and the count; the arrays are the cost of the open page only.
+-- "length", "order", "range", "size"). It keeps nothing: what is done with an entry is fn's.
 -- `yield` (of an Executor job) is called every SLICE entries.
-function AH.Decode(blob, yield)
+function AH.Each(blob, fn, yield)
 	if type(blob) ~= "string" then return nil, "type" end
-	local len = #blob
-	local ids, prices, qtys, lqs, n = {}, {}, {}, {}, 0
-	if len == 0 then return ids, prices, qtys, lqs, 0 end
+	local len, n = #blob, 0
+	if len == 0 then return 0 end
 	local max_items, max_id, max_price, max_qty, max_lq = AH.MAX_ITEMS, AH.MAX_ID, AH.MAX_PRICE, AH.MAX_QTY,
 		AH.MAX_LEVEL * 10 + AH.MAX_QUALITY
 	local pos, id, slice = 1, 0, AH.SLICE
@@ -220,13 +225,24 @@ function AH.Decode(blob, yield)
 		if price > max_price or qty < 1 or qty > max_qty or l > max_lq then return nil, "range" end
 		n = n + 1
 		if n > max_items then return nil, "size" end
-		ids[n], prices[n], qtys[n], lqs[n] = id, price, qty, l
+		if fn then fn(id, price, qty, l) end
 		if yield and n % slice == 0 then yield() end
 		if nextpos > len then break end
 		if sfind(blob, "^;", nextpos) == nil then return nil, "format" end
 		pos = nextpos + 1
 		if pos > len then return nil, "format" end      -- a ";" with nothing after it
 	end
+	return n
+end
+
+-- Four parallel arrays and the count; the arrays are the cost of the open page only.
+function AH.Decode(blob, yield)
+	local ids, prices, qtys, lqs, k = {}, {}, {}, {}, 0
+	local n, why = AH.Each(blob, function(id, price, qty, lq)
+		k = k + 1
+		ids[k], prices[k], qtys[k], lqs[k] = id, price, qty, lq
+	end, yield)
+	if not n then return nil, why end
 	return ids, prices, qtys, lqs, n
 end
 
@@ -340,6 +356,7 @@ local function metaOk(meta)
 		if meta[k] ~= nil and not isint(meta[k], 0, huge) then return false end
 	end
 	if meta.cut ~= nil and not isint(meta.cut, 1, 3) then return false end
+	if meta.hash ~= nil and (type(meta.hash) ~= "string" or #meta.hash ~= 12) then return false end
 	for _, k in ipairs({ "by", "who" }) do
 		if meta[k] ~= nil and (type(meta[k]) ~= "string" or #meta[k] > 64) then return false end
 	end
@@ -355,11 +372,11 @@ local function put(realm, house, src, meta, blob, n, left)
 	local r = root(true)
 	if not r then return false, "root" end
 	local held = r.scans[realm] and r.scans[realm][house] and r.scans[realm][house][src]
-	if validScan(held, src) and held.at > meta.at then return false, "older" end
+	if not meta.hash and validScan(held, src) and held.at > meta.at then return false, "older" end
 	if type(r.scans[realm]) ~= "table" then r.scans[realm] = {} end
 	if type(r.scans[realm][house]) ~= "table" then r.scans[realm][house] = {} end
 	local scan = { src = src, at = meta.at, by = meta.by, who = meta.who, rows = meta.rows or 0, skipped = meta.skipped or 0,
-		n = n, left = left or meta.left or 0, cut = meta.cut, blob = blob }
+		n = n, left = left or meta.left or 0, cut = meta.cut, hash = meta.hash, blob = blob }
 	r.scans[realm][house][src] = scan
 	enforce(r)
 	if r.scans[realm] == nil or r.scans[realm][house] == nil or r.scans[realm][house][src] ~= scan then return false, "ceiling" end
@@ -380,12 +397,30 @@ function AH.PutMap(realm, house, src, meta, map, yield)
 	return put(realm, house, src, meta, blob, info.n, info.left)
 end
 
--- A blob that came from outside (the board of the guild, M35.5): it is read whole, and kept only if all of it is right.
+-- A blob that came from outside: it is read whole, and kept only if all of it is right.
 function AH.PutBlob(realm, house, src, meta, blob)
 	if not AH.Enabled() then return false, "off" end
-	local ids, _, _, _, n = AH.Decode(blob)
-	if not ids then return false, "damaged" end
+	local n = AH.Each(blob)
+	if not n then return false, "damaged" end
 	return put(realm, house, src, meta, blob, n, 0)
+end
+
+-- One that was read in slices (AH.Lane, AH.Share).
+function AH.PutRead(realm, house, src, meta, blob, n) return put(realm, house, src, meta, blob, n, 0) end
+
+function AH.Drop(realm, house, src)
+	local r = AH.Enabled() and root(false)
+	if not r then return end
+	drop(r, realm, house, src)
+	stats.damaged = stats.damaged + 1
+end
+
+-- What the lane sent in each minute of the last hour, or nil when the table is not ours to write.
+function AH.LaneLog()
+	local r = AH.Enabled() and root(true)
+	if not r then return nil end
+	if type(r.lane) ~= "table" then r.lane = {} end
+	return r.lane
 end
 
 function AH.Get(realm, house, src)
