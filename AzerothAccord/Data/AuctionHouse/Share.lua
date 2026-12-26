@@ -34,6 +34,7 @@
 --   Share:Newest(house) -> { id, by, name, own, house, at, n, rows, bytes, hash, time } | nil     the shared scan of a house: the newest
 --                                          claim of all, without the authors hidden on this computer and those who left
 --   Share:Retire() -> how many own claims were taken back
+--   Share:Refused(house) -> why | nil      why the last Announce of this house made no claim (for the popup of M35.8)
 --   Share.ValidRecord(rec, s), Share.Within(rec), Share.Expired(rec, t)      the rules of the set
 -- Bus: AH_CLAIMS() when the claims held changed.
 -- Switch off: nothing is registered here, and the set is not active: nothing is written, accepted or read.
@@ -65,7 +66,7 @@ for _, house in ipairs(AH.HOUSES) do HOUSE[house] = true end
 local state
 local function reset()
 	for _, timer in pairs(state and state.timers or {}) do timer:Cancel() end
-	state = { timers = {}, making = {}, last = {}, stats = { announced = 0, retired = 0, refused = {} } }
+	state = { timers = {}, making = {}, why = {}, last = {}, stats = { announced = 0, retired = 0, refused = {} } }
 end
 reset()
 
@@ -364,25 +365,33 @@ end
 function Share:Announce(house)
 	local scan, why, left = due(house)
 	if why == "recent" then schedule("announce " .. house, left + 1, function() Share:Announce(house) end) end
-	if not scan then return refuse(why) end
+	if not scan then
+		state.why[house] = why
+		return refuse(why)
+	end
 	-- a job that an error ended does not keep the house busy for the session
 	local t = compat().Now()
 	if state.making[house] and t - state.making[house] < Share.STUCK then return refuse("busy") end
 	local mine = state
-	mine.making[house] = t
+	mine.making[house], mine.why[house] = t, nil
 	local function again()
 		mine.making[house] = nil
 		if state == mine then schedule("announce " .. house, Share.RETRY, function() Share:Announce(house) end) end
 	end
 	local how = ns.Executor:Run("write", "auction house claim", function(yield)
 		if state ~= mine then return end
-		local ok = make(house, scan, yield)
+		local ok, no = make(house, scan, yield)
 		mine.making[house] = nil
-		if ok and state == mine then Share:Later() end
+		if state ~= mine then return end
+		if ok then return Share:Later() end
+		mine.why[house] = no
+		if ns.Bus then ns.Bus:Emit("AH_CLAIMS") end      -- the popup stops saying that it is being announced
 	end, { onDrop = again })
 	if how == "paused" then again() end
 	return true
 end
+
+function Share:Refused(house) return state.why[house] end
 
 -- What another character of this player, or this one, claimed of a house, when a newer claim of it is here (SPEC-32 §9).
 function Share:Retire()

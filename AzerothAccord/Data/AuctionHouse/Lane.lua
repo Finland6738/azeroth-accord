@@ -29,11 +29,15 @@
 --                                          "instance", "fight", "held" (the client sends nothing now), "wait" (asked less than ASK_GAP
 --                                          seconds ago: how many are left)
 --   Lane:Cancel() -> true | false          the player does not want it any more
+--   Lane:StopServing() -> true | false     nothing more is sent, and the boards that were being sent or asked for are not answered
+--                                          for WINDOW seconds (the Cancel of the popup)
+--   Lane:Served() -> how many members got a whole board from this player in this session
 --   Lane:State() -> { phase, why, house, by, name, from, got, total, bytes, since, left }      the last fetch of this session, for the popup
 --       phase: nil (none), "asking", "receiving" (got of total parts, from whom, left = seconds as the holder said), "checking", "saved",
 --              "damaged" (why = the check that failed), "nobody", "incomplete", "stopped" (an instance), "old" (a newer claim came),
---              "cancelled", "failed" (why)
---   Lane:Serving() -> { house, to, names, guild, sent, left, waiting } | nil     what this player is sending now
+--              "cancelled", "failed" (why). Also `at`: the time of the scan
+--   Lane:Serving() -> { house, to, names, guild, sent, done, total, left, waiting } | nil     what this player is sending now:
+--                                          `done` of `total` parts of what is asked
 --   Lane.Parts(bytes) -> packets of a board; Lane.Holds(house) -> the board of the newest claim is on this computer
 -- Bus: AH_LANE() when one of the two states changed.
 -- Switch `auctionhouse` off: the prefix is not registered and no event is listened to: nothing is sent, accepted or kept.
@@ -85,6 +89,7 @@ local function reset()
 		checked = {},                     -- mark -> true: the text on this computer is the claim's (looked at once a session)
 		asked = {},                       -- house -> when this player asked for it
 		fetch = nil, last = nil, sentAt = {},
+		stopped = {},                     -- mark -> until when the player does not want to send it
 		stats = { asked = 0, saved = 0, served = 0, sent = 0, bytes = 0, dropped = {} },
 	}
 end
@@ -408,6 +413,7 @@ end
 local function onWant(guid, name, letter, mark, lacks)
 	local house, t = HOUSE[letter], now()
 	if not house or silent() then return end
+	if (state.stopped[mark] or 0) > t then return end
 	local scan = holding(house, mark)
 	if not scan then return end
 	-- a member asks once a minute: who asks more often is not heard, and cannot use up the hour of the holders
@@ -541,6 +547,27 @@ function Lane:Cancel()
 	return true
 end
 
+function Lane:StopServing()
+	local till, any = now() + Lane.WINDOW, false
+	for mark in pairs(state.answers) do
+		state.stopped[mark], any = till, true
+		unschedule("answer " .. mark)
+	end
+	state.answers = {}
+	while state.jobs[1] do
+		state.stopped[state.jobs[1].mark], any = till, true
+		endJob(state.jobs[1])
+	end
+	unschedule("serve")
+	return any
+end
+
+function Lane:Served()
+	local n = state.stats.served
+	for _, job in ipairs(state.jobs) do n = n + job.served end
+	return n
+end
+
 -- Somebody says that they send a board.
 local function onClaim(guid, name, mark, rank, seconds)
 	local t = now()
@@ -580,7 +607,7 @@ end
 function Lane:State()
 	local f, out = state.fetch or state.last, {}
 	if not f then return out end
-	for _, k in ipairs({ "phase", "why", "house", "by", "name", "from", "got", "total", "bytes", "since" }) do out[k] = f[k] end
+	for _, k in ipairs({ "phase", "why", "house", "by", "name", "from", "got", "total", "bytes", "since", "at" }) do out[k] = f[k] end
 	if state.fetch and f.untilAt then out.left = max(0, f.untilAt - now()) end
 	return out
 end
@@ -590,8 +617,14 @@ function Lane:Serving()
 	if not job then return nil end
 	local names = {}
 	for i, guid in ipairs(job.order) do names[i] = job.askers[guid].name end
-	return { house = job.house, to = #job.order, names = names, guild = modeOf(job) == "GUILD", sent = job.sent, left = lasts(job),
-		waiting = #state.jobs - 1 }
+	local guild, lack = modeOf(job) == "GUILD", 0
+	if guild then
+		for k = 1, job.total do if (job.count[k] or 0) > 0 then lack = lack + 1 end end
+	elseif job.order[1] then
+		lack = job.askers[job.order[1]].left
+	end
+	return { house = job.house, to = #job.order, names = names, guild = guild, sent = job.sent, left = lasts(job),
+		done = job.total - lack, total = job.total, waiting = #state.jobs - 1 }
 end
 
 ---------------------------------------------------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 """The design previews of the Auction house page (SPEC-32 §11, M35.6 and M35.7), built and switched off until M35.9: the own scan with a newer one
 the guild has and the category tree with its counts, the board of a guildmate with a price that differs a lot and the menu of the source, and the list sorted by name in an
-open category with the Filter menu, its chips and the favourites; one in each theme. The words of the addon are read from its locale tables, so the images show the texts of the code.
+open category with the Filter menu, its chips and the favourites; one in each theme. A fourth shows the progress card of M35.8 over the page. The words of the addon are read from its locale tables, so the images show the texts of the code.
 Registered after the scenes of the shared blacklist. Invented names, items and prices."""
 from mockup_lib import *  # noqa: F401,F403
 from mockup_news import tooltip
@@ -24,6 +24,11 @@ DAYS3, MIN25, MIN4 = T("AGO_DAYS", 3), T("AGO_MINUTES", 25), T("AGO_MINUTES", 4)
 
 CLASSES = [(T("TLP_ALL"), 4812, None), ("Armor", 961, "class"), ("Consumable", 712, "class"), ("Container", 44, "class"),
            ("Recipe", 388, "class"), ("Trade Goods", 1503, "class"), ("Weapon", 1204, "class")]
+
+
+# The board holds 2,500 of the house's items: its tree counts those.
+BOARD_CLASSES = [(T("TLP_ALL"), 2500, None), ("Armor", 499, "class"), ("Consumable", 370, "class"), ("Container", 23, "class"),
+                 ("Recipe", 202, "class"), ("Trade Goods", 781, "class"), ("Weapon", 625, "class")]
 
 
 def chips(on, ages):
@@ -64,7 +69,8 @@ def button(text, glyph):
 
 def lines(source, newer=None):
     out = (f'<div style="position:absolute;left:4px;right:60px;top:47px;color:var(--text-2)" class="small">{esc(source)}</div>'
-           f'<span style="position:absolute;right:4px;top:38px;width:32px;height:32px;display:grid;place-items:center;color:var(--text-2)">{symbol("expand_more", size=20)}</span>')
+           f'<span style="position:absolute;right:4px;top:38px;width:32px;height:32px;display:grid;place-items:center;color:var(--text-2)">{symbol("expand_more", size=20)}</span>'
+           f'<span style="position:absolute;right:40px;top:38px;width:32px;height:32px;display:grid;place-items:center;color:var(--text-2)">{symbol("manage_search", size=20)}</span>')
     if newer:
         out += (f'<div style="position:absolute;left:4px;right:160px;top:84px;color:var(--text-1)" class="small">{esc(newer)}</div>'
                 f'<div style="position:absolute;right:4px;top:74px">{button(T("AHP_GET"), "download")}</div>')
@@ -110,7 +116,7 @@ def s_board():
     menu_html = (f'<div class="menu" style="right:4px;left:auto;top:72px;width:300px"><div class="on">{esc(T("AHP_MENU_BOARD", "Cora", MIN4))}</div>'
                  f'<div>{esc(T("AHP_MENU_MINE", MIN25))}</div><div>{symbol("block", size=16)} {esc(T("AHP_HIDE", "Cora"))}</div></div>')
     tip_box = tooltip(T("AHP_DIFFERS"), "left:200px;top:176px")
-    return page(top, listed(rows, 0, odd=(1,), hover=(1,)), T("AHP_COUNT", 2500), 80, tree(CLASSES), menu_html + tip_box)
+    return page(top, listed(rows, 0, odd=(1,), hover=(1,)), T("AHP_COUNT", 2500), 80, tree(BOARD_CLASSES), menu_html + tip_box)
 
 
 def check(text, on):
@@ -143,3 +149,25 @@ def s_names():
     armour = [(T("TLP_ALL"), 214, None), ("Armor", 96, "open"), ("Cloth", 31, "sub"), ("Leather", 38, "sub"), ("Plate", 27, "sub"),
               ("Consumable", 12, "class"), ("Trade Goods", 18, "class"), ("Weapon", 88, "class")]
     return page(top, listed(rows, 1, fav=(1,)), T("AHP_COUNT", 3), 120, tree(armour, 1), over)
+
+
+def part(title, text, fraction, cancel):
+    out = (f'<div class="small muted" style="margin-bottom:4px">{esc(T(title))}</div><div class="small">{esc(text)}</div>'
+           f'<div style="height:4px;margin-top:6px;background:var(--surface-3)"><div style="height:4px;width:{int(fraction * 100)}%;background:var(--accent)"></div></div>')
+    if cancel:
+        out += f'<div class="small" style="text-align:right;margin-top:8px;color:var(--accent-text)">{esc(T("SHOP_CANCEL"))}</div>'
+    return f'<div style="margin-top:12px">{out}</div>'
+
+
+def card(parts):
+    return ('<div style="position:absolute;right:8px;bottom:26px;width:276px;padding:12px;background:var(--surface-2);box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:6">'
+            f'<div style="display:flex;justify-content:space-between"><span class="small">{esc(PAGE)}</span><span style="color:var(--text-2)">{symbol("close", size=16)}</span></div>{"".join(parts)}</div>')
+
+
+@scene("auctions-popup", f"The progress card: your scan read and announced, and being sent to a guildmate who asked for it ({BUILT})")
+def s_popup():
+    top = chips(1, [DAYS3, MIN4, "—"]), lines(T("AHP_SRC_MINE", MIN4, 4812))
+    over = card([part("AHP_READ_TITLE", T("AHP_READ_DONE", T("AHP_NEUTRAL"), 4812, 31200, 14), 1, False),
+                 part("AHP_SHARE_TITLE", T("AHP_SENDING", "Cora", 118, 146), 118 / 146, True)])
+    return page(top, listed(LIST, 0, fav=(2, 6)), T("AHP_COUNT", 4812), 80, tree(CLASSES), over)
+

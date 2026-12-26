@@ -314,6 +314,7 @@ UI\Auctions.lua
 UI\Goals.lua
 UI\AuctionHouseModel.lua
 UI\AuctionHouse.lua
+UI\AuctionPopup.lua
 UI\Raid.lua
 UI\Season.lua
 UI\Recruit.lua

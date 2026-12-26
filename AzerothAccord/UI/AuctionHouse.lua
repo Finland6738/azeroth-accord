@@ -14,7 +14,8 @@
 --
 --   View:Open() -> the panel shows the page        View:SelectHouse(house), View:SelectSource("mine" | "guild")
 --   View:SortBy(key)                               as a click on a header: "price", "name", "level", "available"
---   View:Get()                                     the button "Get it": AH.Lane:Get
+--   View:Get()                                     the button "Get it": AH.Lane:Get, and the progress card (UI/AuctionPopup.lua)
+--   the scan button                                ns.ShoppingView:Scan(), with the same tooltip as the other two (AH-12)
 --   View:SetNode(key)                              as a click on a node of the tree (a class opens, a second click closes it)
 --   View:SetSearch(text), View:SetQuality(q, on), View:SetLevels(lo, hi), View:SetFavOnly(on), View:ClearFilters()
 --   View:ToggleFav(itemID)                         the star of a row
@@ -129,6 +130,9 @@ function View.FootText()
 		parts[#parts + 1] = L["AHP_NAMES_LEFT"]:format(naming.left)
 	end
 	if state.notice then parts[#parts + 1] = state.notice end
+	-- a board sent to somebody else opens nothing: it is said here (SPEC-32 §12)
+	local serving = ns.AuctionPopup and on() and AH().Lane:Serving()
+	if serving then parts[#parts + 1] = ns.AuctionPopup.SendingText(serving) end
 	return concat(parts, " · ")
 end
 
@@ -777,9 +781,10 @@ end
 
 function View:Get()
 	if not state.house then return false end
-	local ok = AH().Lane:Get(state.house)
+	local ok, why, seconds = AH().Lane:Get(state.house)
 	state.refused = (not ok) and state.house or nil
 	self:Refresh()
+	if ns.AuctionPopup then ns.AuctionPopup:OnGet(state.house, ok, why, seconds) end
 	return ok
 end
 
@@ -787,6 +792,8 @@ end
 local function opened()
 	state.house, state.pick, state.refused = Model.House(), {}, nil
 	View:Refresh()
+	if ns.ShoppingView then ns.ShoppingView:RefreshScan() end
+	if ns.AuctionPopup then ns.AuctionPopup:Place() end
 end
 
 function View.Build(f)
@@ -803,9 +810,14 @@ function View.Build(f)
 	f.menu = Widgets.IconButton(f, { icon = "expand_more", dense = true, tooltip = { L["AHP_SOURCE_TIP"] },
 		onClick = function() Widgets.Menu.Show(f.menu, View.MenuItems(), 280) end })
 	f.menu:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -36)
+	f.scan = Widgets.IconButton(f, { icon = ns.Assets.ActionIcon("SHOP_SCAN"), dense = true,
+		onClick = function() if ns.ShoppingView then ns.ShoppingView:Scan() end end })
+	f.scan:SetPoint("RIGHT", f.menu, "LEFT", -4, 0)
+	if f.scan.SetMotionScriptsWhileDisabled then f.scan:SetMotionScriptsWhileDisabled(true) end   -- the tooltip says why
+	Widgets.Tooltip.Attach(f.scan, function() return ns.ShoppingView and ns.ShoppingView.ScanTip() end, "BOTTOM")
 	f.source = Widgets.Text(f, "Small", "text-2", "LEFT")
 	f.source:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -44)
-	f.source:SetPoint("RIGHT", f.menu, "LEFT", -8, 0)
+	f.source:SetPoint("RIGHT", f.scan, "LEFT", -8, 0)
 	f.source:SetWordWrap(false)
 	f.get = Widgets.Button(f, { icon = ns.Assets.ActionIcon("AHP_GET"), text = L["AHP_GET"], style = "tonal", dense = true,
 		onClick = function() View:Get() end })
@@ -845,7 +857,10 @@ function View.Build(f)
 	f.table:SetSortMark(state.sortKey, state.sortDesc)
 	f:SetScript("OnSizeChanged", function() fitSearch(f) end)
 	f:SetScript("OnShow", opened)
-	f:SetScript("OnHide", function() View:Release() end)
+	f:SetScript("OnHide", function()
+		View:Release()
+		if ns.AuctionPopup then ns.AuctionPopup:Place() end
+	end)
 	opened()
 end
 

@@ -79,10 +79,10 @@ All steps: the switch `auctionhouse` (it needs `econ`) is off until M35.9.
 - From the game: nothing.
 
 ### M35.8 — The progress popup
-- Branch: `step/m35-8-ah-popup`. Size: small. Suggested: Sonnet, high.
+- Branch: `step/m35-8-ah-popup`. Size: small. Suggested: Sonnet, high. **Done**, offline only. `UI/AuctionPopup.lua`; what the code decided is in [SPEC-32 §12](../specs/SPEC-32-auction-house.md#12-the-popup-decision-6), questions Q438 to Q443. The page got the third scan button.
 - Depends on: M35.3, and for its second part M35.5.
 - Scope: `UI/AuctionPopup.lua`: the two parts of [SPEC-32 §12](../specs/SPEC-32-auction-house.md#12-the-popup-decision-6) with their states and texts, *Cancel*, the side of the auction house window, the same line about reading and sharing in the tooltips of the three scan buttons (AH-12), **Get it** on the page; the texts in all the tables.
-- Done when: [ ] `test_ah_popup` is green: every state of the table of §12 is reached, a request served to another never opens it, *Cancel* keeps nothing of a half read; [ ] `test_locales` is green.
+- Done when: [x] `test_ah_popup` is green: every state of the table of §12 is reached, a request served to another never opens it, *Cancel* keeps nothing of a half read; [x] `test_locales` is green.
 - From the game: nothing.
 
 ### M35.9 — Checklist, wiki, release preparation

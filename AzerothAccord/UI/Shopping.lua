@@ -121,7 +121,9 @@ end
 -- The tooltip of Scan auction house: what it does, the limit, the last full scan, why it waits.
 function View.ScanTip()
 	local P = ns.Prices
-	local out = { L["SHOP_SCAN"], { text = L["SHOP_SCAN_TIP"], token = "text-2" } }
+	-- with the Auction house page on, a scan is shared too, and every scan button says so (M35.8, AH-12)
+	local shares = ns.AH ~= nil and ns.AH.Enabled()
+	local out = { L["SHOP_SCAN"], { text = L[shares and "AHP_SCAN_TIP" or "SHOP_SCAN_TIP"], token = "text-2" } }
 	local st = P:ScanState()
 	out[#out + 1] = { text = st.scan and L["SHOP_SCAN_LAST"]:format(ago(st.scan), st.count) or L["SHOP_SCAN_NEVER"],
 		token = "text-3" }
@@ -203,6 +205,7 @@ function View:Scan()
 	end
 	View:RefreshScan()
 	if self.frame and self.frame:IsVisible() then self:Refresh() end
+	if ns.AuctionPopup and (ok or why == "refused") then ns.AuctionPopup:OnScanPress() end   -- the progress card (M35.8)
 	return ok, why
 end
 
@@ -266,6 +269,8 @@ function View:RefreshScan()
 		Theme.Tint(tab.Icon, can and "text-1" or "text-3")
 	end
 	if self.frame and self.frame.scan then self.frame.scan:SetEnabled(can) end
+	local page = ns.AuctionHouseView and ns.AuctionHouseView.frame    -- the third scan button, on the Auction house page
+	if page and page.scan then page.scan:SetEnabled(can) end
 end
 
 function View:Open()
