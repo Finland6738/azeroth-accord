@@ -103,7 +103,9 @@ Assets.glyphs = {
 	-- the templates and repeats of the guild events (M32.10)
 	"event_repeat", "bookmark",
 	-- the month of the guild events (back one month) and the raid groups of a line-up (M32.12a)
-	"chevron_left", "view_kanban" }
+	"chevron_left", "view_kanban",
+	-- the Roster's Addon column: up to date, not running now (#882)
+	"power_settings_new" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",

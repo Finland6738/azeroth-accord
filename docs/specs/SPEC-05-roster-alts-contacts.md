@@ -44,22 +44,22 @@ Table (`UI/RosterModel.lua`, `UI/Roster.lua`, M2.3):
 
 The header of the column is the `extension` icon, not the word (owner, 2026-12-16); the word and what the column shows are in its tooltip, and the column chooser still says *Addon*.
 
-Green, yellow, red and white are the owner's choice (2026-12-16); the empty green ring is a fifth state added while building it, for "up to date but not running", which the choice did not cover.
+Green, yellow, red and white are the owner's choice (2026-12-16); "up to date but not running" was a fifth state added while building it, first an empty green ring; since #882 (owner, 2026-12-24) it is **red**, the same `err` red as the old release, and the two reds differ by shape: a **power symbol** (`power_settings_new`) for up to date, the filled dot for behind.
 
 | Dot | Words of the tooltip | When |
 |---|---|---|
 | green (`ok`) | Up to date, running now | up to date and running now |
-| green ring (`radio_button_unchecked`) | Up to date, not running now | up to date and not running now |
+| red power symbol (`power_settings_new`, `err`) | Up to date, not running now | up to date and not running now |
 | yellow (`warn`) | Not up to date, running now | behind the newest release and running now |
-| red (`err`) | Not up to date, not running now | behind the newest release and not running now |
+| red dot (`err`) | Not up to date, not running now | behind the newest release and not running now |
 | white (`text-1`: dark on the light theme) | No data from Accord for this character | no `accounts` record of the character, and nothing heard from it |
 
 - **Up to date**: the version is at least the newest release this client knows (`Updates:Latest()`: its own, or a higher one that `Updates.NEEDED` other accounts of the guild run, SPEC-13 §3.8). A development build (`@project-version@`) counts as up to date; a record with no version at all (an old build) does not. A client that knows no release counts every version as up to date.
 - **Running now**: this client's own character, or a character the sync heard lately that the roster does not show offline (`Sync:Peers()`, the guildmates the top bar counts: heard in the last 25 minutes; the new engine, which is off, answers with its own list, [SPEC-29 §6.1](SPEC-29-sync-engine.md)). **Online in the game is not enough.** A client that is silent (inside an instance, or not heard yet after this one logged in) shows as not running, and the tooltip says so for a member online in the game. A character outside the guild cannot be heard: its tooltip says it cannot be known, and without a record its cell is empty.
 - The state is per character, like the rest of the row: a player online on an alt shows the main's dot as not running.
 - **What the member plays with** (owner, 2026-12-16): for a member who runs Accord now (green or yellow) and said it, a **controller** (`sports_esports`) or a **mouse** (`mouse`, mouse and keyboard) takes the place of the dot, in the same colour, and the tooltip says it in words. Everybody else keeps the dot: not running, an older release, a game that says neither. A client only knows its own input (`Data/InputDevice.lua`: `IsUsingGamepad()`, else `IsUsingMouse()`, both **[to verify]** in the game), so it says it: `inp` (1 controller, 2 mouse and keyboard) in `HELLO`, `BHELLO` and the presence reply ([SPEC-02 §2](SPEC-02-network-protocol.md#2-message-types)), which an older client ignores, and on the new engine in its own `accounts` record, written again at most every 10 minutes when the game says the controller changed (`GAME_PAD_ACTIVE_CHANGED`). No message is added: the others see a change at the next greeting, up to 20 minutes later. What was heard lasts for the session; there is no switch ([ADR 0031](../adr/0031-no-player-switches-for-features-and-sharing.md)). The demo mode invents it.
-- **Colour vision**: the normal mode shows the dot alone; in the red-green and blue-yellow modes the shape of the state (check, triangle, cross) follows it ([`ui-style.md`](ui-style.md) §10). White has none.
-- **Sort**: green, ring, yellow, red (the reverse when descending), then by version; a character never seen with Accord is always last.
+- **Colour vision**: the normal mode shows the dot alone; in the red-green and blue-yellow modes the shape of the state (check, triangle, cross) follows it; the red power symbol has a minus (`remove`) instead of the cross, so the two reds stay apart there too ([`ui-style.md`](ui-style.md) §10). White has none.
+- **Sort**: green, red power symbol, yellow, red dot (the reverse when descending), then by version; a character never seen with Accord is always last.
 - The dots are those of the last drawing of the table. The tooltip of the dot gives the version and, when behind, the newest release known. The demo mode, which has no sync, counts the online members with Accord as running.
 
 

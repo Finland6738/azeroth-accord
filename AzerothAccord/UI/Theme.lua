@@ -485,9 +485,10 @@ end
 -- The second cue of a colour that carries a meaning, as a text to put next to it: "" in the normal mode and for a token
 -- without a meaning. In a deficiency mode a state token gives its icon (check, triangle, cross) in its colour and a scale
 -- token its pips (filled in the token's colour, the rest in outline). `size` in points (default 12 for an icon, 8 a pip).
-function Theme.Cue(token, size)
+-- `icon` names another shape for the same colour (the Roster's "up to date, not running" red, #882).
+function Theme.Cue(token, size, icon)
 	if not Theme.VisionOn() then return "" end
-	local icon = Theme.CUE_ICONS[token]
+	icon = icon or Theme.CUE_ICONS[token]
 	if icon then
 		local r, g, b = Theme.Color(token)
 		return Assets.IconText(icon, size or 12, true, r, g, b)

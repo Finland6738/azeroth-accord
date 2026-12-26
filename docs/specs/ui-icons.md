@@ -168,6 +168,7 @@ that it is in the atlas without use.
 | `paid` | Coins, currencies, FDCP points | `bankmode.money`, `card.fdcp`, `overtime.gold`, `progress.currencies` |
 | `palette` | Colours, theme | — |
 | `park` | Talent trees | `page.talents` |
+| `power_settings_new` | The Roster's red power symbol in the *Addon* column: Accord up to date and not running now, the same red as the filled dot of an old release ([SPEC-05 §1.1](SPEC-05-roster-alts-contacts.md), #882) | — |
 | `pending_actions` | The officers' action queue | `page.officers:queue` |
 | `person` | Personal, me, only mine | `action.BANKREQ_ONLY_MINE`, `action.KEY_IS_MINE`, `nav.personal`, `notice.personal`, `page.characters`, `questchip.mine` |
 | `person_add` | Add a friend or a contact; a member added by hand to a line-up (M32.6) | — |
@@ -177,11 +178,11 @@ that it is in the atlas without use.
 | `person_search` | Search for a person: suggest, discover a player's guild (Discover) | `action.APP_ASK_NOW`, `action.DISC_ASK_TARGET`, `page.discover`, `repmode.new` |
 | `push_pin` | Pin to the top | — |
 | `quiz` | Quiz | `community.quiz`, `notice.quiz`, `page.quiz` |
-| `radio_button_unchecked` | Security's grey light, not enough data: empty circle (M21.5); the Roster's green ring, Accord up to date and not running | — |
+| `radio_button_unchecked` | Security's grey light, not enough data: empty circle (M21.5) | — |
 | `receipt_long` | The Bank's log | `bankmode.log` |
 | `redeem` | Secret Santa, gifts | `community.santa`, `notice.santa`, `page.santa` |
 | `refresh` | Refresh, restore, daily; sends an application again through another member (review M-12); *Start again* in the window of a copied file (new sync engine); back to the saved line-up (M32.6); drop the changes of an attendance (M32.8) | `action.APP_SEND_AGAIN`, `action.COLUMNS_RESET`, `action.DISC_F_RESET`, `action.EVA_RESTORE`, `action.EVL_RESTORE`, `action.FOREIGN_AGAIN`, `action.GRP_UPDATE`, `action.PAGE_REFRESH`, `action.ROSTER_CLEAR`, `action.SET_RESTORE`, `action.SET_TOAST_RESET`, `action.TIERS_RESET`, `quests.daily` |
-| `remove` | Minus (in the atlas, unused in the tables today) | — |
+| `remove` | Minus; the colour-mode mark of the Roster's red power symbol, Accord up to date and not running (#882), told apart from the cross of the other red | — |
 | `remove_shopping_cart` | Remove from the shopping list | `action.SHOP_REMOVE` |
 | `report` | Security's red light, unusual activity: octagon (M21.5) | — |
 | `save` | Save | `action.ABS_SAVE`, `action.BINGO_SAVE_CARD`, `action.BL_SAVE`, `action.BUILDS_SAVE`, `action.EVL_SAVE`, `action.EVT_SAVE`, `action.GPED_LOGO_SAVE`, `action.HANDBOOK_SAVE`, `action.LEGACY_SAVE`, `action.MEN_SAVE`, `action.QUIZ_SAVE`, `action.SANTA_SAVE`, `action.SEASON_SAVE_NOTE`, `action.SEC_SAVE_LABEL`, `action.SET_SAVE`, `action.TODO_SAVE` |

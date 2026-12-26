@@ -6,8 +6,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **The Roster's Addon column: a clearer red for "up to date, not running now"** ([#882](https://github.com/Finland6738/azeroth-accord/issues/882)). The empty green ring is now a **red power symbol**, in the same red as the dot of an old release that is not running; the two reds differ by shape, the dot of the old release stays a filled dot. In the colour-blind modes the power symbol has a minus where the old release has a cross. Display only: no data and no traffic change; the icon sheet got one new glyph. Not tried in the game.
+
 - **Roster grouped by account shows who is online** (#881): the row of an account is the character that is online now, with its own name, class, level and Addon dot, or the main when all are offline. The tooltip names the main, the open or closed state stays with the account, and the expanded list holds the other characters, the main included.
-- **A notice to update comes back at every login** ([#878](https://github.com/Finland6738/azeroth-accord/issues/878)). While you run a lower release than the newest the guild runs (two accounts), or a newer protocol was heard, the update notice you already read goes back to unread in the Notices page and the bell, at every login, without a second entry and without a new toast. It stops as soon as you update; *Notify me of new versions* still turns it off. Not tried in the game.
 
 ## [1.0.0] - 2026-12-23
 

@@ -182,6 +182,21 @@ describe("columns", function()
 		eq(M().AddonDot("live"), plain)
 	end)
 
+	it("draws up to date and not running as the red power symbol, apart from the old red by shape and cue (#882)", function()
+		local S = M().ADDON_STATES
+		eq(S.idle.tone, "err"); eq(S.idle.tone, S.old.tone, "the same red, no new one")
+		eq(S.idle.glyph, "power_settings_new"); eq(S.old.glyph, "fiber_manual_record")
+		truthy(A().Assets.IconCoords("power_settings_new"), "the glyph is in the atlas")
+		ne(M().AddonDot("idle"), M().AddonDot("old"))
+		falsy(M().AddonDot("idle"):find(" |T", 1, true), "no cue in the normal mode")
+		isNil(M().AddonInput(member("v0.29.0", false, { input = 1 }), ctx(), "idle"), "never the controller or the mouse")
+		truthy(A().Theme.ApplyVision("rg"))
+		local idle, old = M().AddonDot("idle"), M().AddonDot("old")
+		truthy(idle:find(" |T", 1, true) and old:find(" |T", 1, true), "both have a cue")
+		ne(idle:match(" (|T.*)$"), old:match(" (|T.*)$"), "the cue is not the cross")
+		A().Theme.ApplyVision("normal")
+	end)
+
 	it("sorts the Addon column by state, then by version; never seen with Accord always last", function()
 		local recs = A().Store:Records("accounts")
 		recs[BOB].addonVersion, recs[BOBALT].addonVersion = "v0.16.0", "v0.9.2"

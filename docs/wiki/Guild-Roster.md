@@ -25,9 +25,9 @@ The column is headed by a puzzle-piece icon (hover it to read what it shows); th
 | Dot | Meaning |
 |---|---|
 | Green | up to date, running now |
-| Green ring (empty) | up to date, not running now |
+| Red power symbol | up to date, not running now |
 | Yellow | not up to date, running now |
-| Red | not up to date, not running now |
+| Red dot | not up to date, not running now |
 | White (dark on the light theme) | no data from Accord for this character |
 
 Hover the dot for the words, the version and, when it is behind, the newest version known.
@@ -37,8 +37,8 @@ Hover the dot for the words, the version and, when it is behind, the newest vers
 - **Running now** means that your Accord has heard from that character's Accord in the last 25 minutes and the roster does not show them offline (your own character always counts). Being online in the game is not enough: inside an instance an addon is silent, and right after you log in not everyone has been heard yet. The tooltip says when a member is online but has not been heard.
 - **Up to date** is measured against the newest release your Accord knows: your own, or a higher one that two other players of the guild run. A development build counts as up to date.
 - The dot belongs to the character of the row: a player online on an alt shows the main's dot as not running.
-- In the colour-blind modes a check, a triangle or a cross follows the dot.
-- Sorting the column puts green first, then the ring, yellow and red (click again to reverse), then by version; characters with no data are always last.
+- In the colour-blind modes a check, a triangle or a cross follows the dot (a minus for the red power symbol).
+- Sorting the column puts green first, then the red power symbol, yellow and the red dot (click again to reverse), then by version; characters with no data are always last.
 
 ## Where a value comes from
 

@@ -149,6 +149,8 @@ GLYPHS = [
     "event_repeat", "bookmark",
     # the month of the guild events (back one month) and the raid groups of a line-up (M32.12a)
     "chevron_left", "view_kanban",
+    # the Roster's Addon column: up to date, not running now (#882)
+    "power_settings_new",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages

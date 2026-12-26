@@ -166,11 +166,12 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The Addon column: a dot, not the version (owner, 2026-12-16; SPEC-05 §1)
 ---------------------------------------------------------------------------------------------------------------------
--- "live" up to date and running now, "idle" up to date and not running, "liveOld" not up to date and running, "old" not
+-- "live" up to date and running now, "idle" up to date and not running (red like "old", told apart by its power
+-- symbol, #882), "liveOld" not up to date and running, "old" not
 -- up to date and not running, "none" never seen with Accord. `rank` orders the sort; a state without one goes last.
 Model.ADDON_STATES = {
 	live    = { rank = 1, glyph = "fiber_manual_record", filled = true, tone = "ok", cue = "ok", label = "ADDON_STATE_LIVE" },
-	idle    = { rank = 2, glyph = "radio_button_unchecked", filled = false, tone = "ok", cue = "ok", label = "ADDON_STATE_IDLE" },
+	idle    = { rank = 2, glyph = "power_settings_new", filled = false, tone = "err", cue = "err", cueIcon = "minus", label = "ADDON_STATE_IDLE" },
 	liveOld = { rank = 3, glyph = "fiber_manual_record", filled = true, tone = "warn", cue = "warn", label = "ADDON_STATE_LIVE_OLD" },
 	old     = { rank = 4, glyph = "fiber_manual_record", filled = true, tone = "err", cue = "err", label = "ADDON_STATE_OLD" },
 	none    = { glyph = "fiber_manual_record", filled = true, tone = "text-1", label = "ADDON_STATE_NONE" },
@@ -238,7 +239,7 @@ function Model.AddonInput(e, ctx, state)
 end
 
 -- The dot, or the icon of the input, as an inline picture; in a colour-vision mode the shape of the state (check,
--- triangle, cross) follows it.
+-- triangle, cross; a minus for "up to date, not running", the other red) follows it.
 function Model.AddonDot(state, input)
 	local s = Model.ADDON_STATES[state]
 	if not s then return "" end
@@ -246,7 +247,7 @@ function Model.AddonDot(state, input)
 	if ns.Theme then r, g, b = ns.Theme.Color(s.tone) end
 	local i = Model.ADDON_INPUTS[input]
 	local dot = ns.Assets.IconText(i and i.glyph or s.glyph, Model.ADDON_DOT, i ~= nil or s.filled, r, g, b)
-	local cue = ns.Theme and s.cue and ns.Theme.Cue(s.cue, 12) or ""
+	local cue = ns.Theme and s.cue and ns.Theme.Cue(s.cue, 12, s.cueIcon) or ""
 	if cue ~= "" then return dot .. " " .. cue end
 	return dot
 end
