@@ -161,6 +161,21 @@ function Likes:Invalidate()
 	state.index, state.totals = nil, {}
 end
 
+-- A like to a character that is gone is forgotten here too (#886): who comes back starts from zero and may be liked again.
+function Likes:Forget()
+	local D = ns.Departed
+	local data = ns.GuildKey and ns.GuildKey:Data()
+	local l = data and type(data.likes) == "table" and data.likes
+	if not (D and l) then return end
+	for _, list in ipairs({ l.given or {}, l.queue or {} }) do
+		local gone = {}
+		for guid, v in pairs(list) do
+			if D:Erased(guid, type(v) == "table" and v.at or v) then gone[#gone + 1] = guid end
+		end
+		for _, guid in ipairs(gone) do list[guid], state.inflight[guid], state.tried[guid] = nil, nil, nil end
+	end
+end
+
 -- How many likes the characters of this player's account received after the server time `since`: the distinct pseudonyms
 -- of the newer entries that no older entry holds. A number and nothing else: who gave them is not known and the entries
 -- stay here (LIKE-04, SPEC-13 §5.2).
@@ -513,6 +528,10 @@ if ns.addon then
 		ns.Bus:On("STORE_CHANGED", function(set)
 			if set == "likes" then Likes:Invalidate() emit("LIKES_UPDATED") Likes:Notice()
 			elseif set == "accounts" or set == "contacts" then state.totals = {} end   -- alts linked: totals merge
+		end)
+		ns.Bus:On("REPUTATION_ERASED", function()   -- #886
+			Likes:Invalidate()
+			emit("LIKES_UPDATED")
 		end)
 		ns.Bus:On("ACCOUNTS_UPDATED", function() state.totals = {} end)
 		ns.Bus:On("ROSTER_UPDATED", function() state.totals = {} end)

@@ -585,6 +585,7 @@ The sets that have no end today keep none (annex A): nothing is thrown away unle
 - "The character left" is a statement signed by an officer, with a date. Each client's own observation would differ by hours and make the views disagree. From that date the retention of each set applies (today 30 days for accounts, contacts, recipes; the quest logs go at once).
   - **In the code** (`Engine/Left.lua`, M30.2): who left is worked out by `Store:SweepLeft` as today, only on a whole roster and never while another character of the same player is here. An officer's client writes the day in `_left`, after a random wait of 30 s to 15 minutes, if nobody said it before; the day of that statement counts for everybody. **Where no officer has the addon, each client counts from its own first whole roster without them**, as today: no rule is lost for such a guild. At a return the statement is deleted, and the next leaving has its own day.
   - Their contents leave the disk after the days of grace. Their lists stay, because a line must not depend on what a client dropped (§9.2): what they name is neither missed nor asked for.
+  - **Reputation data** (#886, [SPEC-07 §4](SPEC-07-reputation-social.md#4-who-left-the-guild-886)) goes at once: hidden and refused by every client, its writer leaves it out of its list (`Facade:Erase`), and the officer's statement `<GUID>:<day>` in `_left` is kept also after a return.
 - Officers' notes stay ([SPEC-12 §5.1](SPEC-12-officer-tools.md#51-format)).
 - The data of a guild the player left stay parked and untouched.
 

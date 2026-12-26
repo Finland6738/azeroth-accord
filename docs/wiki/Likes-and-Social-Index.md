@@ -23,6 +23,10 @@
 - In the Roster, the tooltip of a row says whether you liked the player or your like is waiting (the totals are here and on the member card; the Roster has no Likes column).
 - If an officer's addon refuses a like (it is one of your own characters, or the player left the guild), the chat says why.
 
+### When a player leaves the guild
+
+When **all** the characters of a player are out of the guild, their reputation is deleted: the likes they received, the time others played with them (social index, group map, your *Partners*) and their mentor offer. There is no waiting period, and it cannot be undone: a player who comes back starts from zero. The likes they **gave** stay. If one of their characters is still in the guild, nothing is deleted. History such as the diary, the timeline, the bank log and officer notes keeps them. The addon decides this only from a guild roster that has been read completely.
+
 ### How likes stay anonymous
 
 - Your addon whispers the like to **one** online officer with the addon (never to the guild channel). That officer's addon checks it and records it under an **anonymous code** computed with a secret that only officers' addons hold; the guild receives only that code and the character you liked. Members cannot turn the code back into a name.

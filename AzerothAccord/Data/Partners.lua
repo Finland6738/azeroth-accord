@@ -92,7 +92,7 @@ end
 -- observers per pair and day). `own`: { [GUID] = true }; `mine(guid)`: true for a character of this account that the
 -- registry does not list (an alt proved by the accounts records); `yield`: called every STEP records (nil: in one go).
 -- Returns { [partner] = { [day] = { [own] = minutes } } }.
-function Partners.Collect(records, own, mine, yield)
+function Partners.Collect(records, own, mine, yield, skip)
 	local step = 0
 	local function tick()
 		step = step + 1
@@ -106,7 +106,7 @@ function Partners.Collect(records, own, mine, yield)
 			for pair, minutes in pairs(rec.pairs) do
 				if type(minutes) == "number" and minutes > 0 and type(pair) == "string" then
 					local a, b = pair:match("^([^:]+):([^:]+)$")
-					if a and (own[a] or own[b]) and not (own[a] and own[b]) then
+					if a and (own[a] or own[b]) and not (own[a] and own[b]) and not (skip and (skip(a, day) or skip(b, day))) then
 						local d = days[day]
 						if not d then d = {} days[day] = d end
 						if minutes > (d[pair] or 0) then d[pair] = min(minutes, 1440) end
@@ -232,6 +232,19 @@ function Partners:RollUp(collected, day)
 	return added
 end
 
+-- The sums of the days of a partner who is gone are erased with the rest (#886, Data/Departed.lua): the current guild only.
+function Partners:Forget()
+	local key = ns.GuildKey and ns.GuildKey:Current()
+	local g = key and guildTable(key, false)
+	if not (g and ns.Departed) then return 0 end
+	local gone = {}
+	for guid, e in pairs(g.p) do
+		if ns.Departed:ErasedDay(guid, type(e) == "table" and e.last or nil) then gone[#gone + 1] = guid end
+	end
+	for _, guid in ipairs(gone) do g.p[guid] = nil end
+	return #gone
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- The reading in steps
 ---------------------------------------------------------------------------------------------------------------------
@@ -266,7 +279,7 @@ function Partners:Refresh(force)
 		return "recent"
 	end
 	local records, own, mine = inputs()
-	local co = coroutine.create(function() return Partners.Collect(records, own, mine, coroutine.yield) end)
+	local co = coroutine.create(function() return Partners.Collect(records, own, mine, coroutine.yield, ns.Departed and ns.Departed:Skip()) end)
 	local job = { co = co }
 	state.job = job
 	local function step()
@@ -298,7 +311,7 @@ function Partners:ComputeNow()
 	if not key then return nil end
 	local records, own, mine = inputs()
 	state.job = nil
-	finish(Partners.Collect(records, own, mine), key)
+	finish(Partners.Collect(records, own, mine, nil, ns.Departed and ns.Departed:Skip()), key)
 	return state.result
 end
 
@@ -568,6 +581,12 @@ if ns.addon then
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Partners", function() return Partners:DebugLines() end) end
 	if ns.Bus then
 		ns.Bus:On("STORE_CHANGED", function(set) if set == "coplay" or set == "accounts" then state.stale = true end end)
+		ns.Bus:On("REPUTATION_ERASED", function()   -- #886
+			if state.result or state.job then
+				state.job, state.stale = nil, true
+				Partners:Refresh(true)
+			end
+		end)
 		ns.Bus:On("GUILD_CHANGED", function(key)
 			resetState()
 			if key then Partners:Start() end

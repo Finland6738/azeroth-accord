@@ -22,7 +22,7 @@ local CoPlay = {}
 ns.CoPlay, ns.modules = CoPlay, ns.modules or {}
 ns.modules.CoPlay = CoPlay
 
-local type, pairs, ipairs, tostring, tonumber = type, pairs, ipairs, tostring, tonumber
+local type, pairs, ipairs, tostring, tonumber, next = type, pairs, ipairs, tostring, tonumber, next
 local floor, ceil, max = math.floor, math.ceil, math.max
 
 CoPlay.AUTO = true              -- the offline tests switch the automatic start off (Tests/lib/harness.lua)
@@ -229,6 +229,30 @@ function CoPlay:Publish(day)
 	if written > 0 or day == nil then state.lastPublish = now() end
 	state.publishedRecords = state.publishedRecords + written
 	return written
+end
+
+-- The minutes with a character that is gone (#886, Data/Departed.lua) leave this computer's own records and its memory.
+function CoPlay:Forget()
+	local skip, S, me = ns.Departed and ns.Departed:Skip(), ns.Store, myGUID()
+	if not (skip and S and me) then return 0 end
+	local function clean(pairsTable, day)
+		local out, removed = {}, false
+		for key, minutes in pairs(pairsTable) do
+			local a, b = tostring(key):match("^([^:]+):([^:]+)$")
+			if a and (skip(a, day) or skip(b, day)) then removed = true else out[key] = minutes end
+		end
+		return removed and out or nil
+	end
+	for day, d in pairs(state.days) do d.pairs = clean(d.pairs, day) or d.pairs end
+	local todo = {}
+	for id, rec in pairs(S:Records("coplay")) do
+		if type(rec) == "table" and rec.author == me and type(rec.pairs) == "table" then
+			local out = clean(rec.pairs, rec.day)
+			if out and next(out) then todo[#todo + 1] = { id = id, day = rec.day, pairs = out } end
+		end
+	end
+	for _, x in ipairs(todo) do S:Put("coplay", x.id, { day = x.day, observer = me, pairs = x.pairs }) end
+	return #todo
 end
 
 ---------------------------------------------------------------------------------------------------------------------

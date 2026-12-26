@@ -180,6 +180,9 @@ describe("from the co-play records", function()
 	end)
 
 	it("runs in steps on later frames, at most once every ten minutes unless asked (SOC-06)", function()
+		-- invented characters, outside the roster: nobody of them counts as gone here (#886, Tests/test_departed.lua has that)
+		A().Departed.Sweep = function() end
+		A().Departed:Reset()
 		local d = today()
 		for i = 1, 150 do observe(ME, So().AddDays(d, -(i % 20)), { { ME, ("Player-1-%08X"):format(0x5000 + i), 61 } }) end
 		eq(So():Refresh(), "started")
@@ -212,6 +215,9 @@ describe("from the co-play records", function()
 	end)
 
 	it("a guild of 200 accounts and 30 days is computed in steps within a few frames", function()
+		-- invented characters, outside the roster: nobody of them counts as gone here (#886, Tests/test_departed.lua has that)
+		A().Departed.Sweep = function() end
+		A().Departed:Reset()
 		local d = today()
 		local n = 200
 		local function g(i) return ("Player-1-%08X"):format(0x6000 + i) end

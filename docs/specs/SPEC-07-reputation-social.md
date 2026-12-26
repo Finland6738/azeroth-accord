@@ -14,7 +14,7 @@ Decisions D1 and D2, [ADR 0007](../adr/0007-likes-one-per-account-irreversible-a
 |---|---|
 | LIKE-01 | An account gives **at most one like** to each other account. The Like button appears on every character of the recipient; after the vote it disappears from all. |
 | LIKE-02 | Never to oneself nor to the characters of one's own account. |
-| LIKE-03 | **Irrevocable**: there is no "remove like". |
+| LIKE-03 | **Irrevocable**: there is no "remove like". The one exception is not a vote taken back: the likes **received** by an account that left the guild are deleted (§4). |
 | LIKE-04 | **Anonymous**: the interface shows only the total of the recipient account, across all its characters. No view says who voted. |
 | LIKE-05 | The vote travels in whisper to an **online officer** (the notary), never on `GUILD`. If no officer is online the vote waits in the queue and the tab shows "pending". |
 | LIKE-06 | The notary verifies (sender in the guild, known account, not themselves, not already voted), computes the pseudonym `HMAC-SHA256(salt, voterToken)` and publishes the entry `{pseudonym, target, day}` on `GUILD`. |
@@ -144,3 +144,17 @@ Implementation (`Data/GroupMap.lua`, `UI/GroupMap.lua`, M4.6):
 - SOC-20: box "Play with someone new": members **online now**, of compatible level, with whom the player has played less than 30 minutes in the last 30 days; Whisper and Invite buttons (player's actions).
 
 Implementation (`UI/Suggest.lua`, M4.7): *Someone new* mode of the Reputation view, for everyone. "Compatible level" = at most 5 levels of difference; the minutes are those of the social index graph (all the characters of the two players; with no calculation done yet they are 0); one row per player (their online character closest in level), first whoever has fewer minutes together, then the closest level, at most 12. **Whisper** opens the chat box with `/w Name ` (the addon sends nothing); **Invite** calls `C_PartyInfo.InviteUnit` (in the dump; otherwise `InviteUnit`, **[to verify]**) and says so in chat.
+
+## 4. Who left the guild (#886)
+
+Owner's decision of 2026-12-26, [ADR 0056](../adr/0056-reputation-data-of-a-gone-account-is-deleted.md). Code: `Data/Departed.lua`, run by `Store:SweepLeft` after the completeness checks of [SPEC-02 §6](SPEC-02-network-protocol.md#6-trust-and-integrity).
+
+| ID | Requirement |
+|---|---|
+| DEP-01 | An account is **gone** when a **complete** roster lists neither the character nor a character linked to it (account record, or the same BattleTag). Never from an empty, partial or loading roster, never with a member without a GUID, never this client's own account, never in demo. |
+| DEP-02 | What is deleted, at once: the likes **received**, the co-play minutes of every pair that names it, the mentor offer, the partner sums of this computer, the pending like and kudos of this computer. |
+| DEP-03 | What stays: the likes it **gave** (they count for those who received them), the kudos already received, the minutes between others, and the historical records (timeline, diary, bank log, officer notes, Q14). |
+| DEP-04 | **Back means zero.** Each client keeps the time of the deletion per character (and the characters it saw in the guild); data from before it is refused, also when a client that was away sends it again. An officer's client writes it in `_left` as `<GUID>:<day>` `{ t, day }`, which is not taken back at a return. |
+| DEP-05 | Signed records are not changed by others. Every client hides and ignores them at once. The notary takes its own like entries out of its list and each observer writes its co-play records again without the pairs; the contents then leave the disk after the engine's 14 days ([SPEC-29 §8.7](SPEC-29-sync-engine.md#87-retention)). |
+
+Limits, stated: a record of a writer who never comes back (a notary that left, an observer that left) stays on disk, hidden, until it ends (co-play 90 days, mentor 180, likes never). A client that did not see the leaving, in a guild where no officer with the addon saw it either, does not learn the time. A character whose link to a present member has not reached a client yet is treated as gone by that client, and what it deletes of its own does not come back.

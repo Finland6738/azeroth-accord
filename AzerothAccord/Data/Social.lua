@@ -111,7 +111,8 @@ end
 -- (YYYYMMDD) of the window; `yield`: called every STEP items when the computation runs in steps (nil: in one go).
 -- Returns { accounts = { [key] = { key, minutes, partners, effective, enough, index, top = { { key, minutes, share } } } },
 --           graph = { [a] = { [b] = minutes } }, active, cutoff, days }.
-function Social.Build(records, accountOf, cutoff, yield)
+-- `skip(guid, day)`: true for minutes that are erased (#886, Data/Departed.lua); nil when there are none.
+function Social.Build(records, accountOf, cutoff, yield, skip)
 	local step = 0
 	local function tick()
 		step = step + 1
@@ -150,10 +151,10 @@ function Social.Build(records, accountOf, cutoff, yield)
 		if not row then row = {} graph[a] = row end
 		row[b] = (row[b] or 0) + minutes
 	end
-	for _, d in pairs(days) do
+	for day, d in pairs(days) do
 		for pair, minutes in pairs(d) do
 			local ga, gb = pair:match("^([^:]+):([^:]+)$")
-			if ga and gb then
+			if ga and gb and not (skip and (skip(ga, day) or skip(gb, day))) then
 				local a, b = acc(ga), acc(gb)
 				if a ~= b then add(a, b, minutes) add(b, a, minutes) end
 			end
@@ -208,7 +209,7 @@ end
 function Social:ComputeNow()
 	local records, cutoff = inputs()
 	local started = debugprofilestop and debugprofilestop() or nil
-	local result = Social.Build(records, accountOf, cutoff)
+	local result = Social.Build(records, accountOf, cutoff, nil, ns.Departed and ns.Departed:Skip())
 	state.lastMs = started and (debugprofilestop() - started) or nil
 	state.result, state.computedAt, state.stale = result, now(), false
 	state.runs = state.runs + 1
@@ -233,7 +234,7 @@ function Social:Refresh(force)
 	end
 	if not (ns.GuildKey and ns.GuildKey:Current()) then return "recent" end
 	local records, cutoff = inputs()
-	local co = coroutine.create(function() return Social.Build(records, accountOf, cutoff, coroutine.yield) end)
+	local co = coroutine.create(function() return Social.Build(records, accountOf, cutoff, coroutine.yield, ns.Departed and ns.Departed:Skip()) end)
 	local job = { co = co, steps = 0 }
 	state.job = job
 	local function step()
@@ -343,6 +344,12 @@ if ns.addon then
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Social", function() return Social:DebugLines() end) end
 	if ns.Bus then
 		ns.Bus:On("STORE_CHANGED", function(set) if set == "coplay" or set == "accounts" or set == "contacts" then state.stale = true end end)
+		ns.Bus:On("REPUTATION_ERASED", function()   -- #886: what is shown is worked out again at once
+			if state.result or state.job then
+				state.job, state.stale = nil, true
+				Social:Refresh(true)
+			end
+		end)
 		ns.Bus:On("ROLE_CHANGED", function() emit("SOCIAL_UPDATED") end)   -- what this player may see changed
 		ns.Bus:On("GUILD_CHANGED", function(key)
 			resetState()

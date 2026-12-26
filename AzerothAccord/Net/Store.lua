@@ -26,6 +26,7 @@
 --
 -- Members who left (#473): the `accounts`, `contacts` and `recipes` records of a character go LEFT_DAYS after a complete
 -- roster read listed neither it nor any character linked to it (Store:SweepLeft). This client's own account stays.
+-- Their reputation data (likes received, co-play, mentor offer) goes at once, in the same reading (#886, Data/Departed.lua).
 --
 -- Bus: STORE_CHANGED(set, id, origin) with origin "local" (a write of this client) or "remote" (an accepted record).
 local ADDON_NAME, ns = ...
@@ -1053,12 +1054,58 @@ end
 
 -- true when `rec` of `set` is of a character whose records this client dropped and that is still not in the roster.
 function Store:IsDropped(set, rec)
+	if ns.Departed and ns.Departed:Hides(set, rec) then return true end   -- reputation data of who is gone (#886)
 	local def = Store.SETS[set]
 	if not (def and def.character) or type(rec) ~= "table" then return false end
 	local book = leftBook()
 	local guid = def.character(rec)
 	local mark = book and guid and book[guid]
 	return type(mark) == "table" and mark.d == true and self:MemberByGUID(guid) == nil
+end
+
+-- The book of what is erased of the reputation data (Data/Departed.lua), or nil. `create`: make it.
+function Store:DepartedBook(create)
+	local engine = engineFacade()
+	if engine then return engine.departed end
+	local r = root(false)
+	if r and create and type(r.departed) ~= "table" then r.departed = {} end
+	return r and type(r.departed) == "table" and r.departed or nil
+end
+
+-- What officers said about erased characters, on the new engine: an iterator of guid, server time, realm day.
+function Store:SaidErased()
+	local engine = engineFacade()
+	local list, i = engine and engine:SaidErased() or {}, 0
+	return function()
+		i = i + 1
+		local x = list[i]
+		if x then return x.guid, x.t, x.day end
+	end
+end
+
+function Store:SayErased(gone)
+	local engine = engineFacade()
+	if engine then engine:SayErased(gone) end
+end
+
+-- Takes what Departed:Hides of the reputation sets out of what is shown, and out of this client's own lists.
+function Store:EraseReputation()
+	local engine = engineFacade()
+	if engine then return engine:Erase(ns.Departed.SETS) end
+	local r, n = root(false), 0
+	for _, set in ipairs(ns.Departed.SETS) do
+		local records, gone = r and r.sets[set] or {}, {}
+		for id, rec in pairs(records) do if ns.Departed:Hides(set, rec) then gone[#gone + 1] = id end end
+		for _, id in ipairs(gone) do records[id] = nil end
+		n = n + #gone
+	end
+	stats.pruned = stats.pruned + n
+	if n > 0 and ns.Sync and ns.Sync.Invalidate then ns.Sync:Invalidate() end
+end
+
+function Store:ShowAgain()
+	local engine = engineFacade()
+	if engine then engine:Returned() end
 end
 
 -- The characters linked to a character in the guild or of this account: { [guid] = true }. Links are read generously,
@@ -1100,7 +1147,9 @@ local function keptCharacters(sets, inGuild)
 	for _, guid in ipairs(all) do
 		if own[guid] or inGuild(guid) then roots[find(guid)] = true end
 	end
-	return function(guid) return inGuild(guid) or own[guid] == true or (parent[guid] ~= nil and roots[find(guid)] == true) end
+	local linked = {}
+	for _, guid in ipairs(all) do if own[guid] or roots[find(guid)] then linked[guid] = true end end
+	return function(guid) return inGuild(guid) or own[guid] == true or (parent[guid] ~= nil and roots[find(guid)] == true) end, linked
 end
 
 -- After a complete roster read: marks the characters that left, forgets the mark of those that are back (or whose
@@ -1139,7 +1188,12 @@ function Store:SweepLeft()
 	end
 	local left = leftBook(true)
 	if not left then return 0 end
-	local kept = keptCharacters(sets, inGuild)
+	local kept, linked = keptCharacters(sets, inGuild)
+	if ns.Departed then
+		local members = {}
+		for _, m in ipairs(R:Members()) do if not m.notInGuild then members[m.guid] = true end end
+		ns.Departed:Sweep(members, linked)
+	end
 
 	-- a mark with nothing to drop goes; one of a dropped character stays, to refuse what arrives later
 	local forget, returned = {}, false
@@ -1222,6 +1276,7 @@ function Store:DebugLines()
 			stats.written, stats.pruned, stats.rejected, #reasons > 0 and (" (" .. table.concat(reasons, ", ") .. ")") or ""),
 		("  refused by set: %s"):format(#refused > 0 and table.concat(refused, ", ") or "nothing"),
 		("  characters that left: %d waiting, %d with their records dropped"):format(marked, dropped),
+		ns.Departed and ns.Departed:DebugLine() or nil,
 	}
 end
 
@@ -1236,6 +1291,7 @@ if ns.addon then
 		ns.Bus:On("ROSTER_UPDATED", function() Store:SweepLeft() end)   -- #473
 		ns.Bus:On("GUILD_CHANGED", function(key)
 			Store:RosterChanged()
+			if ns.Departed then ns.Departed:Reset() end
 			if key then Store:Prune() end   -- NET-02
 		end)
 	end

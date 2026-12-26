@@ -1,6 +1,6 @@
 # 0007. Likes: one per account to account, irreversible, anonymous totals
 
-- Status: Accepted
+- Status: Accepted; the likes received by an account that left the guild are deleted ([ADR 0056](0056-reputation-data-of-a-gone-account-is-deleted.md))
 - Date: 2026-11-18 ([SPEC-07 §2](../specs/SPEC-07-reputation-social.md#2-likes))
 
 ## Context

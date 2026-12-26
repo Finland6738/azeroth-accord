@@ -74,10 +74,10 @@ function Live.Build(opts)
 		known = function() if facade then facade:Waited() end end,
 		came = function(rev, name) if facade then facade:Came(rev, name) end end,
 		changed = function(set, tag) if facade then facade:Changed(set, tag) end end })
-	opts.g.later, opts.g.left = opts.g.later or {}, opts.g.left or {}
+	opts.g.later, opts.g.left, opts.g.departed = opts.g.later or {}, opts.g.left or {}, opts.g.departed or {}
 	facade = Eng.Facade.New({ node = node, later = opts.g.later, after = ns.Compat.After, gone = opts.gone, defs = ns.Store.SETS, store = ns.Store, active = function(set) return ns.Store.IsActive(set) end,
 		size = function(rec) return ns.Config.EstimateSize(rec) end, emit = opts.emit, sameAccount = Live.SameAccount, failed = Live.Failed,
-		resting = resting, told = opts.told, left = opts.g.left, dropped = function(set, rec) return ns.Store:IsDropped(set, rec) or facade:Hidden(set, rec) end,
+		resting = resting, told = opts.told, left = opts.g.left, departed = opts.g.departed, dropped = function(set, rec) return ns.Store:IsDropped(set, rec) or facade:Hidden(set, rec) end,
 		keeps = function(set, rec) local keep = ns.Officer and ns.Officer.KEEP[set] return keep ~= nil and keep(rec, rec.id) == true end,
 		own = function()
 			local out = { opts.me() }

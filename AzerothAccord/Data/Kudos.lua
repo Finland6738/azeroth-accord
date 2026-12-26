@@ -167,6 +167,18 @@ function Kudos:Outgoing()
 	return out
 end
 
+-- A kudos still waiting for a character that is gone is not sent any more (#886). The notes received stay, as the likes given do.
+function Kudos:Forget()
+	local book, D = Kudos.Book(), ns.Departed
+	if not (book and D) then return end
+	local gone = {}
+	for guid, q in pairs(book.kudosOut) do
+		if D:Erased(guid, type(q) == "table" and q.at or nil) then gone[#gone + 1] = guid end
+	end
+	for _, guid in ipairs(gone) do book.kudosOut[guid], state.inflight[guid], state.tried[guid] = nil, nil, nil end
+	if #gone > 0 then emit("KUDOS_CHANGED") end
+end
+
 local function drop(target, why)
 	local book = Kudos.Book()
 	local q = book and book.kudosOut[target]
