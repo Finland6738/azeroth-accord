@@ -24,7 +24,8 @@ Diag.errors = errors
 -- Error ring buffer
 ---------------------------------------------------------------------------------------------------------------------
 -- The error text without the player's folders: `Interface\AddOns\AzerothAccord\Net\Sync.lua:12: boom` becomes
--- `AzerothAccord/Net/Sync.lua:12: boom`; any other drive or home path becomes `<path>`; no newlines, a length limit.
+-- `AzerothAccord/Net/Sync.lua:12: boom`; a saved-variables folder loses the account's name, any other drive or home
+-- path becomes `<path>`, spaces included, up to the next `:` or quote; no newlines, a length limit.
 function Diag.CleanError(message)
 	local text = tostring(message == nil and "" or message)
 	text = text:gsub("\r", ""):gsub("\n", " | ")
@@ -32,9 +33,10 @@ function Diag.CleanError(message)
 	text = text:gsub("%a:/[^\n]-/AddOns/", "")                   -- C:/Games/WoW/_classic_/Interface/AddOns/
 	text = text:gsub("/[^%s:]-/Interface/AddOns/", "")           -- a Unix home folder before Interface/AddOns/
 	text = text:gsub("Interface/AddOns/", "")
-	text = text:gsub("%a:/[^%s:\"']*", "<path>")                 -- any other drive path
-	text = text:gsub("/[Uu]sers/[^%s:\"']*", "<path>")
-	text = text:gsub("/[Hh]ome/[^%s:\"']*", "<path>")
+	text = text:gsub("Account/[^/:\"'|]+", "Account/<account>")  -- WTF/Account/<name>/...
+	text = text:gsub("%f[%a]%a:/[^:\"'|]*", "<path>")            -- any other drive path, spaces included
+	text = text:gsub("/[Uu]sers/[^:\"'|]*", "<path>")
+	text = text:gsub("/[Hh]ome/[^:\"'|]*", "<path>")
 	if #text > Diag.MAX_LENGTH then text = text:sub(1, Diag.MAX_LENGTH - 3) .. "..." end
 	return text
 end

@@ -92,6 +92,27 @@ describe("the error ring buffer", function()
 		falsy(report():find("Games", 1, true))
 	end)
 
+	it("drops the account name of a saved-variables path, relative or absolute", function()
+		local clean = D().CleanError
+		eq(clean("WTF/Account/INVENTED/SavedVariables/AzerothAccord.lua:7: boom"),
+			"WTF/Account/<account>/SavedVariables/AzerothAccord.lua:7: boom")
+		eq(clean("WTF\\Account\\Made Up Name\\SavedVariables\\AzerothAccord.lua:7: boom"),
+			"WTF/Account/<account>/SavedVariables/AzerothAccord.lua:7: boom")
+		for _, root in ipairs({ "D:\\Games\\WoW\\", "D:\\My Games\\Some Folder\\", "/Us" .. "ers/someone/My Games/",
+			"/ho" .. "me/someone else/my games/" }) do
+			for _, account in ipairs({ "INVENTED", "Made Up Name" }) do
+				local text = clean("cannot read " .. root .. "WTF/Account/" .. account .. "/SavedVariables/x.lua:7: boom")
+				eq(text, "cannot read <path>:7: boom")
+			end
+		end
+	end)
+
+	it("leaves nothing of a path with spaces and keeps what follows its line", function()
+		eq(D().CleanError("D:\\My Games\\Old Stuff\\x.lua:3: bad thing"), "<path>:3: bad thing")
+		eq(D().CleanError("Interface\\AddOns\\AzerothAccord\\Net\\Sync.lua:12: boom"),
+			"AzerothAccord/Net/Sync.lua:12: boom")
+	end)
+
 	it("counts the same error repeated and keeps one line", function()
 		for _ = 1, 5 do D().Record("AzerothAccord/Data/Catalog.lua:1: boom") end
 		eq(#D().Errors(), 1)
