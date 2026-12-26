@@ -4,14 +4,13 @@ Usage: python -X utf8 Tests/run_tests.py [filter] [-v] [--long] [--shard K/N] [-
   filter   run only the tests whose "file > group > test" name contains this text (case-insensitive)
   --shard K/N  run only part K of N of the test files (1 <= K <= N). The parts have about the same run time: the files
            go, longest first, to the lightest part, by the seconds of Tests/shard_weights.json (a file missing there
-           counts as DEFAULT_WEIGHT). CI runs the parts side by side (.github/workflows/ci.yml); together they are the
-           whole suite.
+           counts as DEFAULT_WEIGHT). Together the parts are the whole suite. No GitHub workflow
+           runs the tests since 2026-12-26 (ADR 0014).
   --skip TEXT  leave out the tests whose full name contains this text, or one of several with | between them, for example
            --skip "50 clients|traffic budget" (the simulations of a whole guild, some minutes each)
   -v       print a traceback under every failure
   --long   also run the long scenarios (the 1000 logins of SPEC-11 §6.5: 3-5 GB of memory and a few minutes); the
-           same as the environment variable AZACCORD_LONG=1. The "Long tests" workflow runs them
-           (.github/workflows/long-tests.yml).
+           same as the environment variable AZACCORD_LONG=1
 AZACCORD_PAGES=top runs the tests with the pages of a section in the tabs at the top instead of the menu at the side (#755).
 Exit code: 0 all tests passed, 1 a test failed, 2 the harness could not start (lupa or libraries missing, bad TOC).
 

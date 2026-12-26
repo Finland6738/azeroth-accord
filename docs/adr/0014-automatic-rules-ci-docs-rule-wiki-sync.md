@@ -16,6 +16,17 @@ Automated merges ([ADR 0012](0012-git-flow-and-automated-shipping.md)) are only 
 5. **Branch protection on `main`**: `Tests` and `Docs rule` required as status checks (a fast-forward push of a commit whose checks passed satisfies them); no "require a pull request" rule and no required reviews, because shipping fast-forwards `main` ([ADR 0012](0012-git-flow-and-automated-shipping.md)); no force pushes; no deletion. The owner turns it on in the repository settings.
 6. Actions are pinned to a commit and declare the least permissions they need.
 
+## Amendment (owner, 2026-12-26): no tests in the workflows
+
+The owner decided that the tests are no longer run by GitHub workflows. This replaces points 1 and 5 where they differ.
+
+- `ci.yml` (jobs `Addon tests` and `Tests`) and `long-tests.yml` (on pull requests, every Monday, on request) are **removed**: nothing runs the addon tests on a push, on a pull request or on a timer.
+- What `Tests` checked besides the addon tests is not lost: `tools/check_docs.py` runs the documentation, TOC and package checks, and `tools/ship_step.py` runs it before every push. The release workflow still checks the package.
+- The tests stay in `Tests/` and are run by hand: each step runs the files it touches. `--shard K/N` and `--long` still work on a computer.
+- `Docs rule`, the DCO warning, `Wiki sync`, `Pages` and `Release` stay: none of them runs a test.
+- The rule of the repository that protects `main` may still name `Tests` as a required check. That check never reports any more; administrators pass over it, and only the owner changes the rule in the repository settings.
+- Negative: a failure in a file that a step did not run is not seen by anybody until somebody runs that file, and a difference between Windows and Linux is not seen at all.
+
 ## Consequences
 
 - Positive: no merge with failing checks; docs and wiki travel with the code.

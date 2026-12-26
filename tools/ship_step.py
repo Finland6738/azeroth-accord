@@ -19,8 +19,8 @@ Usage, from the repository root, on the step branch (never on main):
                        is used (the environment variable AZACCORD_CO_AUTHOR, else Claude Opus 5.5)
   --no-merge           stop after the pull request is open and CI is green
   --skip-tests         run only tools/check_docs.py locally (not Tests/run_tests.py) and do not wait for CI: main is
-                       fast-forwarded right after the pull request opens. CI still runs, for information only.
-                       Owner's decision of 2026-11-25: the full tests run once all milestone steps are done (ADR 0012).
+                       fast-forwarded right after the pull request opens. No workflow runs the addon tests since
+                       2026-12-26 (ADR 0014): the checks of a pull request are "Docs rule" and the DCO warning.
   --dry-run            print what would happen, change nothing
 
 Steps:
@@ -207,7 +207,7 @@ def main(argv):
         return 0
     sha = out(["git", "rev-parse", "HEAD"])
     if a.skip_tests:
-        print(f"Not waiting for CI (--skip-tests): pull request #{number} is checked by CI for information only.")
+        print(f"Not waiting for CI (--skip-tests): no workflow runs the addon tests (ADR 0014), pull request #{number}.")
     else:
         wait_for_checks(number)
     if a.no_merge:
