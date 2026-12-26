@@ -1,6 +1,6 @@
 # 0018. Reuse the foundations of Azeroth Guild Finder
 
-- Status: Accepted
+- Status: Accepted; points 2 and 3 amended by [ADR 0057](0057-shared-code-comes-from-azeroth-lib-and-the-kit.md) (2026-12-26: shared code comes from azeroth-lib and the kit)
 - Date: 2026-11-18
 
 ## Context

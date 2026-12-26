@@ -16,8 +16,9 @@ document **does not repeat it**: it writes only the **differences**. Where nothi
 (§2), components and how they are built in game (§3), fonts and licences (§4), feasibility verdicts (§5), shapes,
 shadows, motion and spacing (§2.2), textures and performance (§7).
 
-FDCP is **read only**: it is never modified and never becomes a shared library. Its files are **copied and
-adapted** to Accord's names ([ADR 0021](../adr/0021-interface-follows-the-ecosystem-style-of-fdcp.md)). Rules that
+FDCP is **read only**: it is never modified from here. Its files were **copied and adapted** to Accord's names
+([ADR 0021](../adr/0021-interface-follows-the-ecosystem-style-of-fdcp.md)); the common part moves to the shared kit when the
+kit has it ([ADR 0057](../adr/0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)). Rules that
 stay as ever: no Blizzard art in the repository, no text written in the code (every string is
 a locale key, `enUS` and `itIT`), no colour written outside `UI/Theme.lua`.
 

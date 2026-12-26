@@ -25,10 +25,10 @@ They record *why* the project is built a certain way. A decision that changes is
 | [0015](0015-interface-and-documentation-languages.md) | Interface in English and Italian; documentation languages (the manual in English only since 2026-12-01) | accepted |
 | [0016](0016-offline-tests-with-lupa-and-a-mock-client.md) | Offline tests with lupa and a mock client | accepted |
 | [0017](0017-license-gpl-3.md) | Licence: GNU GPL v3.0 | accepted |
-| [0018](0018-reuse-azeroth-guild-finder-foundations.md) | Reuse the foundations of Azeroth Guild Finder | accepted |
+| [0018](0018-reuse-azeroth-guild-finder-foundations.md) | Reuse the foundations of Azeroth Guild Finder | accepted (points 2 and 3 amended by 0057) |
 | [0019](0019-design-previews-original-art-invented-data.md) | Design previews: original art, invented data, drawn from the addon's texts | accepted (updated in M6.8 and M6.16) |
 | [0020](0020-one-version-per-milestone.md) | One version per milestone; `v1.0.0` after the last milestone | accepted |
-| [0021](0021-interface-follows-the-ecosystem-style-of-fdcp.md) | The interface follows the ecosystem style of FDCP | accepted |
+| [0021](0021-interface-follows-the-ecosystem-style-of-fdcp.md) | The interface follows the ecosystem style of FDCP | accepted (point 2 amended by 0057) |
 | [0022](0022-integrations-with-raid-and-loot-addons.md) | Integrations with raid and loot addons: one source per datum, read-only, the game calendar shared | accepted, partly superseded by 0049 since M32.7b (points 5, 6, 15 and the calendar parts of 11, 13, 14; updated in M10.1: the game calendar, the season roster, Raid-Helper; on 2026-11-28: only the loot addons the officers choose) |
 | [0023](0023-officer-tools-observe-and-suggest-officer-data-stays-among-officers.md) | Officer tools observe and suggest; officer data stays among officers | accepted |
 | [0024](0024-guild-group-finder-short-lived-listings-private-game-listing.md) | Guild group finder: short-lived listings outside the sync summary; the game's finder only private and on the leader's click | accepted |
@@ -63,3 +63,4 @@ They record *why* the project is built a certain way. A decision that changes is
 | [0053](0053-guild-security-score-v2-heavy-session-signals-red-needs-two-families.md) | Guild security score v2: nine signals in five families with weights that sum to 100, red only with two independent families, N/A distinct from 0, capped deductions (amends 0037, #829) | accepted (design, M21.7–M21.11) |
 | [0054](0054-twenty-five-interface-languages-all-tables-complete.md) | Twenty-five interface languages: every table complete and every change in all 25 (from the end of M34), `zhTW` with its own table, native names, plural rules for pl cs uk ro, one font plan per script (amends 0039) | accepted (design, M34) |
 | [0055](0055-auction-house-data-shared-with-the-guild-reverses-eco-06.md) | Auction house data shared with the guild: reverses ECO-06 and Q76 for the new page only; a signed claim in the engine, a board of 2,500 items on a lane when a member asks, the whole list on each computer; Accord never buys, bids or posts, scans only on a click, one scan per 15 minutes (amends 0028, #880) | accepted (design, M35) |
+| [0057](0057-shared-code-comes-from-azeroth-lib-and-the-kit.md) | Shared code comes from azeroth-lib and the kit, embedded in the package (amends 0018 and 0021) | accepted (nothing adopted yet) |

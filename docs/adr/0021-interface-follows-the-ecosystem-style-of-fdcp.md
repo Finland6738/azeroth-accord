@@ -1,6 +1,6 @@
 # 0021. The interface follows the ecosystem style of FDCP
 
-- Status: Accepted
+- Status: Accepted; point 2 amended by [ADR 0057](0057-shared-code-comes-from-azeroth-lib-and-the-kit.md) (2026-12-26: shared code comes from azeroth-lib and the kit)
 - Date: 2026-11-23 ([ui-style](../specs/ui-style.md))
 
 ## Context
