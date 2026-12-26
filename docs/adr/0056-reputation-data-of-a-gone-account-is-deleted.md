@@ -11,7 +11,7 @@ Players who left or were kicked with all their characters stayed on the reputati
 
 1. When a **complete** roster lists no character of an account, its reputation data is **deleted at once**, with no waiting period: likes received, co-play pairs, mentor offer, local partner sums and queues. History is not touched.
 2. A player who comes back starts from zero: the time of the deletion is kept per character, and officers state it in `_left` for the clients that did not see the leaving.
-3. Likes **given** by the account stay. (Reading of "a given like is not removed"; to be confirmed, [SPEC-10 Q420](../specs/SPEC-10-risks-open-questions.md).)
+3. Likes **given** by the account stay. (Reading of "a given like is not removed", confirmed by the owner on 2026-12-26, [SPEC-10 Q420](../specs/SPEC-10-risks-open-questions.md).)
 4. No new engine rule: records are hidden and refused; their own writers take them back; the disk follows the engine's 14 days of grace.
 
 ## Alternatives considered
