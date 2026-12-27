@@ -4,7 +4,7 @@ What Accord cannot do, what depends on your guildmates or on the game, and what 
 
 ## What is tested, and what is not
 
-> **Nothing in this manual has been verified in the game yet, up to `v1.0.2`.**
+> **Nothing in this manual has been verified in the game yet, up to `v1.0.3`.**
 
 | Item | Offline | In the real game |
 |---|---|---|

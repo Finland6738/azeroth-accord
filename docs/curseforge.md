@@ -1,6 +1,6 @@
 # CurseForge page: the description
 
-The text of the project page on CurseForge, written for `v1.0.2`. Nothing publishes it: the owner pastes it by hand ([RELEASING](RELEASING.md#setting-up-curseforge-once)). The images of the gallery, with their titles and captions, are in [`docs/curseforge/`](curseforge/README.md).
+The text of the project page on CurseForge, written for `v1.0.3`. Nothing publishes it: the owner pastes it by hand ([RELEASING](RELEASING.md#setting-up-curseforge-once)). The images of the gallery, with their titles and captions, are in [`docs/curseforge/`](curseforge/README.md).
 
 - Copy everything inside the box into CurseForge's editor (Markdown). The header and the animated tour are linked from `main` of this repository; if CurseForge does not show them, upload the two files and replace the links.
 - **Update it with each release that changes what a player sees**: the version, *New in Version 1.0*, the features and the privacy list, which follows *What I share* ([Settings](wiki/Settings.md#what-i-share)).
@@ -19,7 +19,7 @@ The text of the project page on CurseForge, written for `v1.0.2`. Nothing publis
 
 No website, no server, no telemetry. Guildmates who use the addon share data with each other, in the game.
 
-> **Version 1.0.2: every feature below is in, but the in-game checks are still open.** Accord has been tested on a simulated client only. Expect problems, and please report them.
+> **Version 1.0.3: every feature below is in, but the in-game checks are still open.** Accord has been tested on a simulated client only. Expect problems, and please report them.
 
 > **Updating from 0.30.0 or older? The whole guild must update together.** Version 1.0 has a new sync that exchanges nothing with older versions, and the guild's shared data start from zero. Agree on a day with your officers, then restart the game (a `/reload` is not enough). [What comes back by itself, and what an officer brings over](https://github.com/Finland6738/azeroth-accord/wiki/Bringing-Over).
 
@@ -47,7 +47,7 @@ No website, no server, no telemetry. Guildmates who use the addon share data wit
 
 ### Roster and Members
 
-Sortable, filterable roster with role, level, professions, item level, likes and contacts. A click opens the member card: professions, the other characters of the same account, BattleTag and Discord. Likes are shown only as totals. The social index shows whether the guild plays together or splits into groups, and suggests someone new to play with.
+Sortable, filterable roster with role, level, professions, item level, likes and contacts. A click opens the member card: professions, the other characters of the same account, BattleTag and Discord. Likes are shown only as totals. The social index shows whether the guild plays together or splits into groups, and suggests someone new to play with; the time together counts when a second player confirms it.
 
 ### Events and Groups
 
@@ -63,7 +63,7 @@ Browse every recipe of a profession, see **who can craft it** and who is online,
 
 ### Bank and Economy
 
-Read the guild bank from the last visit of any member with the addon, with a longer log and donations. Item, gold and deposit requests, answered by officers. A buy and sell board, guild auctions and guild goals. Accord never moves gold or items.
+Read the guild bank from the last visit of any member with the addon, with a longer log and donations that count when two players, or an officer, saw them. Item, gold and deposit requests, answered by officers. A buy and sell board, guild auctions and guild goals. Accord never moves gold or items.
 
 ### Builds
 

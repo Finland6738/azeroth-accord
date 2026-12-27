@@ -51,10 +51,10 @@ Log.RETENTION = 365 * 86400
 Log.HISTORY_MAX = 500
 Log.HISTORY_MIN = 6 * 3600
 Log.DONATIONS_VISIBLE_TO = "everyone"      -- SPEC-10 Q5: "everyone" (proposal) or "officers"
--- A deposit needs a second witness from this server time on (M37.3): 2026-12-28 00:00 UTC, the same on every client. The
--- release step sets it to the day of the release (docs/roadmap/M37-observers.md). An entry's time is rounded DOWN
+-- A deposit needs a second witness from this server time on (M37.3): 2026-12-27 00:00 UTC, the day of v1.0.3, the
+-- same on every client. It does not change any more (docs/roadmap/M37-observers.md). An entry's time is rounded DOWN
 -- (BANK-10), so a deposit made before this day is never asked for a second witness.
-Log.CONFIRM_FROM = 1798416000
+Log.CONFIRM_FROM = 1798329600
 
 local function compat() return ns.Compat end
 local function ownGUID() return compat() and compat().Player.GUID() or nil end

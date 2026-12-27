@@ -23,14 +23,27 @@ end
 
 local function settle() Mock.Advance(Notify().LOGIN_MAX + Notify().TICK + 10) end
 
--- The releases of these tests: 1.0.1 and 1.0.0 as they are, and an older one of four pieces, whatever the addon keeps today.
+-- The releases of these tests, with words of their own, whatever the addon keeps today: 1.0.1 with two pieces, 1.0.0 with
+-- five and 0.30.0 with four. Asked for again after a /reload, which reads the addon's files again.
 local function releases()
-	local list, kept = A().ReleaseNews.RELEASES, {}
-	for _, release in ipairs(list) do kept[release.version] = release end
-	local five = kept["1.0.0"].items
-	local older = { version = "0.30.0", items = { five[2], five[3], five[1], five[1] } }
+	local words = L()
+	local function piece(id, icon, title, open, name)
+		rawset(words, "RN_TEST_" .. id .. "_T", title)
+		rawset(words, "RN_TEST_" .. id, "What is new about " .. title .. ".")
+		return { icon = icon, title = "RN_TEST_" .. id .. "_T", text = "RN_TEST_" .. id, open = open, name = name }
+	end
+	local start = piece("START", "upload", "Everyone updates, from zero")
+	local menu = piece("MENU", "tune", "Pages in a menu at the side", "settings:settings", "NAV_SETTINGS")
+	local events = piece("EVENTS", "calendar_month", "Groups is now Events", "groups", "NAV_GROUPS")
+	local avail = piece("AVAIL", "schedule", "Availability has moved", "availability", "VIEW_AVAILABILITY")
+	local narrow = piece("NARROW", "list_alt", "Lists in a narrow window", "professions", "PAGE_RECIPES")
+	local price = piece("PRICE", "storefront", "Auction prices in the Market", "market", "VIEW_MARKET")
+	local left = piece("LEFT", "person_off", "Likes of who left are deleted")
+	local list = A().ReleaseNews.RELEASES
 	for i = #list, 1, -1 do list[i] = nil end
-	list[1], list[2], list[3] = kept["1.0.1"], kept["1.0.0"], older
+	list[1] = { version = "1.0.1", items = { price, left } }
+	list[2] = { version = "1.0.0", items = { start, menu, events, avail, narrow } }
+	list[3] = { version = "0.30.0", items = { menu, events, start, start } }
 end
 
 -- The state of an account that updates: `seen` was the last release whose news it learned, `version` runs now.
@@ -74,6 +87,7 @@ describe("when it opens by itself", function()
 		esc()
 		falsy(shown())
 		Mock.Reload()
+		releases()
 		runs("v1.0.0")
 		settle()
 		falsy(shown(), "not again after a /reload")
@@ -81,6 +95,7 @@ describe("when it opens by itself", function()
 
 	it("comes by itself with the check of the notices, once the player is in a guild and quiet", function()
 		Mock.Advance(Notify().LOGIN_MAX + 5)
+		releases()
 		A().Config:Set("account.seenVersion", "0.29.0")
 		runs("v1.0.0")
 		falsy(shown())
@@ -161,6 +176,7 @@ describe("when it opens by itself", function()
 		W():Close()
 		A().Config:Set("account.seenVersion", "0.30.0")
 		Mock.Reload()
+		releases()
 		runs("v1.0.0")
 		A().Config:Set("account.seenVersion", "0.30.0")
 		truthy(U():WhatsNew())
@@ -236,6 +252,7 @@ describe("when something is in the way", function()
 		Mock.Advance(Notify().TICK * 3)
 		falsy(shown(), "it does not ask again in this session")
 		Mock.Reload()
+		releases()
 		runs("v1.0.0")
 		settle()
 		truthy(shown(), "the next login")
@@ -304,7 +321,7 @@ describe("the window", function()
 		deepEq(titles(f), { "Everyone updates, from zero", "Pages in a menu at the side", "Groups is now Events", "Availability has moved",
 			"Lists in a narrow window" })
 		local row = f.rows[3]
-		eq(row.text:GetText(), L()["RN_V1000_EVENTS"])
+		eq(row.text:GetText(), L()["RN_TEST_EVENTS"])
 		truthy(row.icon:IsShown())
 		local l, r = A().Assets.IconCoords("calendar_month", true)
 		eq(row.icon._texCoord[1], l)
@@ -581,9 +598,10 @@ describe("the card of the Info page", function()
 	it("lists the title of each piece of the newest release with its icon, and the release", function()
 		local i = info()
 		eq(i.newsTitle:GetText(), L()["ABOUT_WHATSNEW"])
-		eq(#i.news, 1)
-		eq(i.news[1].label:GetText(), "One look for every menu")
-		eq(i.newsVersion:GetText(), "Version 1.0.2")
+		eq(#i.news, 2)
+		eq(i.news[1].label:GetText(), "Deposits need a second look")
+		eq(i.news[2].label:GetText(), "Time together, confirmed")
+		eq(i.newsVersion:GetText(), "Version 1.0.3")
 		for _, row in ipairs(i.news) do falsy(row.label:GetText():find("[%.]$"), "titles, not lines of words") end
 	end)
 

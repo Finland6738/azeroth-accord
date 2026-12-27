@@ -4,10 +4,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-27
+
+### Read first
+
+- **It works together with `v1.0.0`, `v1.0.1` and `v1.0.2`**: same sync, nothing starts again, and nobody has to update on the same day. **Until everybody has it, two players can read different numbers** for the donations, the goals and the time played together: each addon counts with the rule of its own version.
+- **Some numbers can go down**: the time played together counts what a second player confirms, and a bank deposit made from 2026-12-27 on waits until two players, or an officer, saw it. Nothing is deleted, and what waits is shown.
+- **How much the numbers of a guild on the new sync go down is not measured yet.** The share was read only on records from before `v1.0.0`.
+- **Nothing of this release was checked in the real client before the tag.** The checks of `v1.0.0`, `v1.0.1` and `v1.0.2` are still open too ([the release check](docs/checklists/release.md)). `v1.0.2` can be installed again, with the same data.
+- **The Auction house page is still switched off** (switch `auctionhouse`): it is planned for `v1.1.0`, after the owner's test.
+- **Tests.** Only the test files that each change touched were run, by hand. The full offline suite was last green on `v1.0.0`.
+
 ### Changed
 
+- **The news of `v1.0.3`** in the window after an update, in the 25 languages: the deposits that need a second look, and the time together. The news of `v1.0.0` leave the addon (three releases stay): who updates from `v0.30.0` or older reads the notes of `v1.0.0` here.
+- **The day from which a deposit needs a second look is 2026-12-27**, 00:00 UTC, the same for everybody (`BankLog.CONFIRM_FROM`).
 - **The pages say what waits and what only one player saw** ([M37.4](docs/roadmap/M37-observers.md), [SPEC-33 §7](docs/specs/SPEC-33-minutes-that-count.md#7-what-the-pages-say)), in the 25 languages and only when there is something to say. *Donations* writes under gold and items what waits, and lists after the others, with no place, the players whose deposits all wait; the goals, the tooltip of a deposit in the log and the officers' inbox say it too; the member card and the social index say how much of the time was seen by one player. The texts about goals, the social index and *Played with* that had become incomplete are corrected. No rule changes, nothing new is written or sent. Not tried in the game.
-- **A deposit in the guild bank counts when two players saw it, or an officer** ([M37.3](docs/roadmap/M37-observers.md), [SPEC-33 §6](docs/specs/SPEC-33-minutes-that-count.md#6-deposits-in-the-guild-bank), [ADR 0060](docs/adr/0060-a-bank-deposit-counts-when-two-accounts-or-an-officer-saw-it.md)). The donations and the guild goals add up the deposits that the logs of two players have, or the log of an officer; any other one stays in the bank log and waits, and counts by itself when a second player opens the vault while the game still lists it. Deposits from before the release count as before, and a goal that was reached stays reached. A log of items that an officer read reaches officers only, so members can see less counted than officers do. Nothing new is written or sent. Not tried in the game.
+- **A deposit in the guild bank counts when two players saw it, or an officer** ([M37.3](docs/roadmap/M37-observers.md), [SPEC-33 §6](docs/specs/SPEC-33-minutes-that-count.md#6-deposits-in-the-guild-bank), [ADR 0060](docs/adr/0060-a-bank-deposit-counts-when-two-accounts-or-an-officer-saw-it.md)). The donations and the guild goals add up the deposits that the logs of two players have, or the log of an officer; any other one stays in the bank log and waits, and counts by itself when a second player opens the vault while the game still lists it. Deposits from before 2026-12-27 count as before, and a goal that was reached stays reached. A log of items that an officer read reaches officers only, so members can see less counted than officers do. Nothing new is written or sent. Not tried in the game.
 - **Time played together counts what a second player confirms** ([M37.2](docs/roadmap/M37-observers.md), [SPEC-33](docs/specs/SPEC-33-minutes-that-count.md), [ADR 0059](docs/adr/0059-time-together-counts-what-a-second-account-confirms.md)). Until now the longest count among the addons that saw a group was used; now it is the second longest, and what only one addon saw counts only when the other player does not use Accord. It changes the social index, the group map, *Someone new*, the suggested mentors, *Played with* and the time grouped with others in the security score: **numbers can go down**, most where a companion's addon did not record the evening. The hours already saved in the personal sum of *Played with* stay. Nothing new is written or sent. Not tried in the game.
 
 ### Added

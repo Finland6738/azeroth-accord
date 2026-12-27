@@ -41,8 +41,8 @@ def load_news():
 
 
 ITEMS = load_news()   # one piece of news: the icon of what it talks about (docs/specs/ui-icons.md), the keys of its words, the page it opens (or None)
-DRAWN = "1.0.1"   # the release that the pictures show; raise it when they are drawn again
-VERSIONS = list(ITEMS)[list(ITEMS).index(DRAWN):]
+# The pictures in the repository were drawn from 1.0.1 and 1.0.0, whose words have left the addon with 1.0.3: a new drawing shows the releases kept today.
+VERSIONS = list(ITEMS)
 
 
 def words(item, field, lang):
@@ -169,7 +169,7 @@ def s_accord():
 
 @scene("news-window-german", f"The longest texts: the same page in German; every line fits in at most two lines")
 def s_german():
-    return light(over_game(news_card(VERSIONS[:2], 1, lang="deDE", open_tip=(2, open_tip("deDE", ITEMS[VERSIONS[1]][2])), hover_row=2)))
+    return light(over_game(news_card(VERSIONS[:2], 0, lang="deDE", open_tip=(1, open_tip("deDE", ITEMS[VERSIONS[0]][1])), hover_row=1)))
 
 
 @scene("news-window-smallest", f"The smallest interface size, 80 %: Russian, the longest words in Cyrillic")

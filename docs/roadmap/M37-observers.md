@@ -10,10 +10,12 @@ The counts of a real guild were read on 2026-12-27; the owner chose to go on.
 
 ## Release
 
-No version of its own: M37.1 to M37.4 go out with the next one.
+No version of its own: M37.1 to M37.4 went out with `v1.0.3` (2026-12-27).
 
-**The release step sets `BankLog.CONFIRM_FROM`** (`AzerothAccord/Data/BankLog.lua`) to the day of the release, at 00:00 UTC.
-Until then it holds 2026-12-28. The tests that name the date are in `Tests/test_bank_log.lua`.
+`BankLog.CONFIRM_FROM` (`AzerothAccord/Data/BankLog.lua`) is the day of that release, 2026-12-27 at 00:00 UTC, and does not
+change any more. The test that names the date is in `Tests/test_bank_log.lua`.
+
+Open after the release: read the counts of `/accord debug` again, on the data of the new engine, after some evenings of play.
 
 ## Steps
 
@@ -59,5 +61,5 @@ Until then it holds 2026-12-28. The tests that name the date are in `Tests/test_
 - Tests: `Tests/test_bank_log.lua`, `Tests/test_goals.lua`, `Tests/test_bank_inbox.lua`, `Tests/test_social_ui.lua`, `Tests/test_coplay.lua`, `Tests/test_locales.lua`.
 - Docs: SPEC-33, SPEC-07, SPEC-08, SPEC-17, SPEC-10 Q452, the wiki pages *Guild bank*, *Likes and social index* and *Personal*, `CHANGELOG.md`.
 - Real client: the pages with something that waits, as a member and as an officer; the long languages.
-- Done (2026-12-27). Not tried in the game. **The milestone is closed**; the release step still sets the fixed day.
+- Done (2026-12-27). Not tried in the game. **The milestone is closed**; the fixed day was set with `v1.0.3`.
 

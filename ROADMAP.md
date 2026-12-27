@@ -11,12 +11,12 @@ Where the project stands, what each milestone brought, and the rules every step 
 
 *As of 2026-12-27.*
 
-- **Released:** [`v1.0.2`](https://github.com/Finland6738/azeroth-accord/releases/tag/v1.0.2) (2026-12-27), the second
-  fix release of `v1.0.0` (2026-12-26), with the structure of the code of M36. `v1.0.0` carries M31 to M34: the new sync engine for everybody, the guild events, the
+- **Released:** [`v1.0.3`](https://github.com/Finland6738/azeroth-accord/releases/tag/v1.0.3) (2026-12-27), the third
+  fix release of `v1.0.0` (2026-12-26), with M37: what a second player confirms counts. `v1.0.2` carries the structure of the code of M36. `v1.0.0` carries M31 to M34: the new sync engine for everybody, the guild events, the
   shared blacklist and 25 interface languages.
 - **Built, switched off:** M35, the Auction house page. It waits for the owner's test in the game, then for `v1.1.0`
   ([#880](https://github.com/Finland6738/azeroth-accord/issues/880)).
-- **Open:** the checks in the game. Up to M36 every milestone is complete in code except M0, whose probe has no recorded results, and
+- **Open:** the checks in the game. Up to M37 every milestone is complete in code except M0, whose probe has no recorded results, and
   no [in-game checklist](docs/checklists) has been completed. What they find is fixed in `v1.0.<F>` releases.
 - **Not planned:** the ideas in the [backlog](docs/roadmap/V2-backlog.md).
 

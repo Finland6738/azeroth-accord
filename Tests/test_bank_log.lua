@@ -432,8 +432,8 @@ describe("M37.3: which deposits count", function()
 	end
 	local function dep(name, copper, t) return entry("deposit", name, 0, copper, t) end
 
-	it("the fixed day is the start of 2026-12-28, UTC", function()
-		eq(Log().CONFIRM_FROM, 1798416000)
+	it("the fixed day is the start of 2026-12-27, UTC, the day of v1.0.3", function()
+		eq(Log().CONFIRM_FROM, 1798329600)
 		eq(Log().CONFIRM_FROM % DAY, 0)
 	end)
 
