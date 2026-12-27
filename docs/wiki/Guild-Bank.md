@@ -108,6 +108,20 @@ A deposit adds to the donations and to the guild goals when **two players'** add
 
 The addon does not say that a deposit is false: only that not enough players saw it yet.
 
+### What the pages show
+
+Only when something waits:
+
+| Where | What you see |
+|---|---|
+| **Donations** | under a player's gold and items, how much of it waits (*+5g waiting*, *+20 waiting*); point at the row to see what makes it count. A player whose deposits all wait comes after the others, with no place |
+| **Goals** | *Waiting for a second look* in the goal's tooltip and in the bar under the table. The progress counts the rest |
+| **Log** | the tooltip of a deposit that one player saw says that it waits |
+| **Inbox**, officers | *Looks delivered* and *Looks paid* add *seen by one player only*; the tooltip of the icon before a name adds what of that player waits |
+
+If the period has deposits and none counts yet, a line over the Donations list says so. On a member's screen the texts
+about items speak of a second player's log and not of an officer, for the reason above.
+
 ## Guild goals
 
 *Economy → Goals*, or `/accord goals`: collective targets, such as *500 linen for the guild bags*.

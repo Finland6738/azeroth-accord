@@ -4,7 +4,8 @@
 -- click on a row selects it: the bar under the table has the first contributors, how fresh the bank log is, how many tabs
 -- were counted, the note and, for officers, Edit and Cancel goal (the second click, Confirm, writes it). New goal, for
 -- officers only, is the one filled button of the page. Only with the switch "econ".
---   View.ProgressText(row), View.EndsText(row), View.LogText(row), View.WhoText(row), View.TipLines(row)  plain texts
+--   View.ProgressText(row), View.EndsText(row), View.LogText(row), View.WhoText(row), View.WaitingText(row),
+--   View.TipLines(row)  plain texts
 --   View:Press(id)             Cancel goal: first click "armed", second true, or false and a reason
 --   View:OpenNew(), View:OpenEdit(id), View:Place()     the window
 --   View:Open(id), View:Select(id)
@@ -101,6 +102,12 @@ function View.WhoText(row)
 	return L["GOAL_WHO"]:format(concat(parts, ", "))
 end
 
+-- What was deposited and waits for a second witness (SPEC-33 §6), or nil when nothing does.
+function View.WaitingText(row)
+	if not (row.waiting and row.waiting > 0) then return nil end
+	return L["GOAL_WAITING"]:format(View.Amount(row, row.waiting))
+end
+
 function View.TipLines(row)
 	local out = { escape(row.title) }
 	local function add(text, token) if text then out[#out + 1] = { text = text, token = token or "text-2" } end end
@@ -108,6 +115,7 @@ function View.TipLines(row)
 	add(L["GOAL_ABOUT"]:format(ns.Orders.DayText(row.start), ns.Orders.DayText(row.ends)))
 	add(View.EndsText(row), View.EndsToken(row))
 	add(View.WhoText(row))
+	add(View.WaitingText(row))
 	if row.note then add(escape(row.note), "text-1") end
 	add(View.LogText(row), row.stale and "warn" or "text-3")
 	add(View.TabsText(row), "text-3")
@@ -293,7 +301,10 @@ local function drawBar(f, row)
 		return
 	end
 	say(bar.info, L["GOAL_BAR_INFO"]:format(escape(row.title), View.ProgressText(row), View.EndsText(row)), "text-1")
-	say(bar.who, View.WhoText(row) or (row.contributors and L["GOAL_NOBODY"] or ""), "text-2")
+	local who = {}
+	who[#who + 1] = View.WhoText(row) or (row.contributors and L["GOAL_NOBODY"]) or nil
+	who[#who + 1] = View.WaitingText(row)
+	say(bar.who, concat(who, " · "), "text-2")
 	if View.error then
 		say(bar.detail, View.error, "err")
 	elseif View.armed == row.id then

@@ -308,7 +308,7 @@ describe("the Bonds mode", function()
 		end)
 
 		it("says so when there is no data", function()
-			eq(V().Lines(nil)[1].text, "The group map needs the social index: it is being computed, or there is no group play in the last 30 days.")
+			eq(V().Lines(nil)[1].text, "The group map needs the social index: it is being computed, or there is no confirmed group play in the last 30 days.")
 		end)
 	end)
 

@@ -554,14 +554,115 @@ describe("M37.3: which deposits count", function()
 		eq(reference, "Cat50#1 Dan30#2 Ann?100 Bob?70")
 	end)
 
-	it("the donations page draws with deposits that all wait", function()
-		later()
-		logRec(BOB, 0, { dep("Bob", 5000, at(10)) })
-		eq(#A().BankLogView.DonationRows(), 0)
+	-- M37.4: what the pages say
+	local function page()
 		Mock.Slash("/accord bank")
 		V():SetMode("donations")
 		Mock.Advance(2)
 		eq(#Mock.errors, 0)
+		return V().modes.donations.frame
+	end
+	local function lines(f)
+		local out = {}
+		for _, r in ipairs(f.table.rows) do if r:IsShown() then out[#out + 1] = r end end
+		return out
+	end
+	local function officerNow()
+		guild(1)
+		Mock.Advance(30)
+		truthy(A().Role:IsOfficer())
+	end
+
+	it("the donations page writes what waits under what counts, and nothing at zero", function()
+		later()
+		local both = dep("Ann", 9000, at(10))
+		logRec(ANN, 0, { both, dep("Ann", 700, at(20)) })
+		logRec(BOB, 0, { both, dep("Bob", 5000, at(12)) })
+		local f = page()
+		local rows = lines(f)
+		eq(#rows, 2)
+		eq(rows[1].cells.name:GetText(), "Ann"); eq(rows[1].cells.place:GetText(), "1"); eq(rows[1].cells.gold:GetText(), "90s")
+		truthy(rows[1].waiting.gold:IsShown()); eq(rows[1].waiting.gold:GetText(), "+7s waiting")
+		falsy(rows[1].waiting.items:IsShown(), "no item waits")
+		eq(rows[2].cells.name:GetText(), "Bob"); eq(rows[2].cells.place:GetText(), "", "all of it waits: no place")
+		eq(rows[2].cells.gold:GetText(), "-"); eq(rows[2].cells.deposits:GetText(), "-")
+		eq(rows[2].waiting.gold:GetText(), "+50s waiting")
+		falsy(f.note:IsShown(), "something counts")
+	end)
+
+	it("a player whose deposits all wait stays last in every order", function()
+		later()
+		local ann, cat = dep("Ann", 100, at(10)), dep("Cat", 900, at(11))
+		logRec(ANN, 0, { ann, cat })
+		logRec(BOB, 0, { ann, cat, dep("Bob", 5000, at(12)) })
+		local f = page()
+		local function names()
+			local out = {}
+			for _, r in ipairs(lines(f)) do out[#out + 1] = r.cells.name:GetText() end
+			return table.concat(out, " ")
+		end
+		eq(names(), "Cat Ann Bob")
+		for _, head in ipairs(f.table.heads) do
+			if head.col.id ~= "place" then
+				head:Click(); eq(names():match("%S+$"), "Bob", head.col.id)
+				head:Click(); eq(names():match("%S+$"), "Bob", head.col.id .. " reversed")
+			end
+		end
+	end)
+
+	it("with nothing counted the page lists who waits and says so; with nothing waiting it says nothing", function()
+		later()
+		logRec(BOB, 0, { dep("Bob", 5000, at(10)) })
+		local f = page()
+		eq(#lines(f), 1)
+		truthy(f.note:IsShown())
+		eq(f.note:GetText(), "No deposit counts yet in this period: some wait for a second player to see them.")
+		logRec(ANN, 0, { dep("Bob", 5000, at(10)) })
+		A().Bus:Emit("STORE_CHANGED", "bank", ANN .. ":log:0", "remote")
+		V():Redraw()
+		Mock.Advance(2)
+		falsy(f.note:IsShown())
+		local row = lines(f)[1]
+		eq(row.cells.place:GetText(), "1")
+		falsy(row.waiting.gold:IsShown()); falsy(row.waiting.items:IsShown())
+		isNil(A().BankLogView.WaitingTip(row.data))
+	end)
+
+	local OFFICER_TIP = "Only one player saw these deposits. They count when a second player, or an officer, opens the bank while the game still lists them."
+	local MEMBER_TIP = "Only one player's bank log among those you receive has these deposits. They count when a second player's log has them. Item logs read by officers go to officers only."
+
+	it("the tooltip of a row speaks of an officer only where an officer's sight is enough on this screen", function()
+		later()
+		logRec(BOB, 0, { dep("Bob", 5000, at(10)) })
+		local function tip() return A().BankLogView.WaitingTip(A().BankLogView.DonationRows()[1]) end
+		eq(tip()[1], "Bob"); eq(tip()[2].text, OFFICER_TIP, "gold: a member too")
+		logRec(BOB, 1, { entry("deposit", "Bob", LINEN, 20, at(10)) })
+		eq(tip()[2].text, MEMBER_TIP, "items: not to a member")
+		officerNow()
+		eq(tip()[2].text, OFFICER_TIP)
+	end)
+
+	it("the tooltip of a log entry says that a deposit waits, and only then", function()
+		later()
+		local WAITS = "This deposit waits: it counts when a second player or an officer sees it."
+		local MEMBER = "This deposit waits: it counts here when a second player's log that you receive has it."
+		local function last(e)
+			local row = { kind = e.kind, count = e.count, t = e.t, tab = e.tab, by = e.by, name = e.name, seen = Log().SeenBy(e) }
+			local tip = A().BankLogView.SeenTip(row)
+			return tip[#tip].text
+		end
+		local function only(kind, tab)
+			for _, e in ipairs(Log():Entries()) do if e.kind == kind and e.tab == tab then return e end end
+		end
+		logRec(BOB, 0, { dep("Bob", 5000, at(10)), entry("withdraw", "Bob", 0, 10, at(11)) })
+		logRec(BOB, 1, { entry("deposit", "Bob", LINEN, 20, at(10)), dep("Bob", 1, Log().CONFIRM_FROM - HOUR) })
+		eq(last(only("deposit", 0)), WAITS, "money: a member too")
+		eq(last(only("withdraw", 0)), "One is normal for a recent entry or a tab that few ranks can read.")
+		local items
+		for _, e in ipairs(Log():Entries()) do if e.tab == 1 and e.itemID == LINEN then items = e end end
+		eq(last(items), MEMBER)
+		officerNow()
+		eq(last(items), WAITS)
 	end)
 end)
 

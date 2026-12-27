@@ -3,7 +3,9 @@
 -- Log        the merged log (Data/BankLog.lua): when, which tab, who, what; newest first. The panel search filters by name or
 --            item name.
 -- Donations  the deposits of money and items per account (BANK-11) over 30 days, 365 days or all the entries held, sorted by
---            gold or by items. Visible to every member (SPEC-10 Q5 proposal: BankLog.DONATIONS_VISIBLE_TO).
+--            gold or by items. Visible to every member (SPEC-10 Q5 proposal: BankLog.DONATIONS_VISIBLE_TO). What waits for
+--            a second witness (SPEC-33 §6) is written under the amounts; the players whose deposits all wait come last, with
+--            no place.
 -- Money      the guild's money over the last 30 or 90 days as bars (BANK-12), from the money records that reached this client.
 --
 -- Rows are plain functions (LogRows, DonationRows, tested offline); the frames only draw them.
@@ -82,8 +84,15 @@ function Mode.LogRows(opts, yield)
 	return out
 end
 
+-- Whether an officer's sight is enough on this screen (SPEC-33 §6, SPEC-10 Q450): the money log reaches everybody, an
+-- item log that an officer read goes to officers only, so a member is not told that an officer is enough for items.
+local function officerShown(items)
+	return not items or (ns.Role ~= nil and ns.Role:IsOfficer())
+end
+
 -- The tooltip of a row (#521): how many guildmates saw the entry and which ones, at most SEEN_NAMES; and, for one only, that
--- this is normal. Nothing that accuses: it counts the clients whose log this client holds.
+-- this is normal, and for a deposit that waits (SPEC-33 §6) what makes it count. Nothing that accuses: it counts the
+-- clients whose log this client holds.
 Mode.SEEN_NAMES = 8
 function Mode.SeenTip(row)
 	local seen = row.seen
@@ -92,21 +101,41 @@ function Mode.SeenTip(row)
 	for i = 1, min(#seen.names, Mode.SEEN_NAMES) do tip[#tip + 1] = { text = seen.names[i], token = "text-2" } end
 	local rest = max(0, #seen.names - Mode.SEEN_NAMES) + seen.more
 	if rest > 0 then tip[#tip + 1] = { text = L["BANKLOG_SEEN_MORE"]:format(rest), token = "text-2" } end
-	if seen.n == 1 then tip[#tip + 1] = { text = L["BANKLOG_SEEN_ONE_NOTE"], token = "text-3" } end
+	if seen.n == 1 then
+		tip[#tip + 1] = { text = L["BANKLOG_SEEN_ONE_NOTE"], token = "text-3" }
+		if row.kind == "deposit" and row.count > 0 and not ns.BankLog:DepositCounter()(row) then
+			local key = officerShown(row.tab ~= ns.BankLog.MONEY_TAB) and "BANKLOG_SEEN_ONE_WAITS" or "BANKLOG_SEEN_ONE_WAITS_MEMBER"
+			tip[#tip + 1] = { text = L[key], token = "text-2" }
+		end
+	end
 	return tip
 end
 
+-- The ranked players, then those whose deposits all wait (SPEC-33 §6): the second have no place.
 function Mode.DonationRows()
 	local Log = ns.BankLog
 	if not (Log and Log.DonationsVisible()) then return {} end
-	return Log:Donations({ window = Mode.window, sort = Mode.sort })
+	local rows, waiting = Log:Donations({ window = Mode.window, sort = Mode.sort })
+	for _, d in ipairs(waiting) do rows[#rows + 1] = d end
+	return rows
+end
+
+-- A player with something that counts (the others wait, all of it).
+local function counted(d) return d.deposits > 0 end
+
+-- The tooltip of a donor with something that waits, or nil.
+function Mode.WaitingTip(d)
+	if d.waitingDeposits == 0 then return nil end
+	local key = officerShown(d.waitingItems > 0) and "BANKLOG_WAITING_TIP" or "BANKLOG_WAITING_TIP_MEMBER"
+	return { d.name, { text = L[key], token = "text-2" } }
 end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- A list mode: a Widgets.DataTable (docs/specs/ui-style.md §9.9, M13.8)
 ---------------------------------------------------------------------------------------------------------------------
 -- def = { columns (of the table), rows() -> list, empty() -> text, sort = { id, desc } (the first order), memory,
---   toolbar(frame) -> the table's top, beforeRefresh(frame), prepare(sorted), onSorted(id, desc) }
+--   toolbar(frame) -> the table's top, beforeRefresh(frame, rows), prepare(sorted), onSorted(id, desc), rowTip(data),
+--   rowSetup(row), rowUpdate(row, data, table) }
 local function listMode(def)
 	local mode = { def = def }   -- reachable from ns: the column titles read at load are rewritten for the language (SPEC-27 Q244)
 	Mode.lists = Mode.lists or {}
@@ -117,6 +146,8 @@ local function listMode(def)
 		if def.toolbar then top = def.toolbar(f) end
 		f.table = Widgets.DataTable(f, def.columns, { rowHeight = View.ROW_HEIGHT, pool = 14, maxPool = 60,
 			sort = def.sort, memory = def.memory, prepare = def.prepare, rowTip = def.rowTip, onSorted = def.onSorted, emptyIcon = def.icon,
+			rowSetup = def.rowSetup,
+			rowUpdate = def.rowUpdate and function(row, d) def.rowUpdate(row, d, f.table) end,
 			member = function(d) return d.name end })   -- the three lists name who (review U-06)
 		f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -top)
 		f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
@@ -128,8 +159,8 @@ local function listMode(def)
 	end
 
 	function mode.refresh(f, prepared)
-		if def.beforeRefresh then def.beforeRefresh(f) end
 		local rows = prepared and prepared.search == View.search and prepared.rows or def.rows()
+		if def.beforeRefresh then def.beforeRefresh(f, rows) end
 		f.table:SetEmptyText(def.empty())
 		f.table:SetData(rows, true)
 		View.rowsShown = f.table:GetData()
@@ -190,30 +221,86 @@ local function refreshPicks(f)
 	for _, pick in pairs(f.picks or {}) do pick.bar:Select(pick.get()) end
 end
 
+-- The amounts that count, with under each what waits (SPEC-33 §6): the cell goes up, as the goals' progress does.
+local DONATION_TOP, NOTE_ROOM, WAIT_LIFT, WAIT_DROP = 40, 32, 6, -8
+local WAITING = {
+	gold = { field = "waitingGold", text = function(n) return L["BANKLOG_WAITING_GOLD"]:format(View.MoneyText(n)) end },
+	items = { field = "waitingItems", text = function(n) return L["BANKLOG_WAITING_ITEMS"]:format(n) end },
+}
+
+local function setupWaiting(row)
+	row.waiting = {}
+	for id in pairs(WAITING) do
+		local fs = Widgets.Text(row, "Small", "text-2", "RIGHT")
+		if fs.SetWordWrap then fs:SetWordWrap(false) end
+		fs:Hide()
+		row.waiting[id] = fs
+	end
+end
+
+local function drawWaiting(row, d, t)
+	for i, c in ipairs(t.columns) do
+		local waits, at = WAITING[c.id], t.pos and t.pos[i]
+		if waits and at then
+			local n, cell, fs = d[waits.field], row.cells[i], row.waiting[c.id]
+			cell:ClearAllPoints()
+			cell:SetPoint("LEFT", row, "LEFT", at.x, n > 0 and WAIT_LIFT or 0)
+			fs:SetShown(n > 0)
+			if n > 0 then
+				fs:SetText(waits.text(n))
+				fs:ClearAllPoints()
+				fs:SetWidth(max(at.w - 8, 1))
+				fs:SetPoint("LEFT", row, "LEFT", at.x, WAIT_DROP)
+			end
+		end
+	end
+end
+
 local donationMode = listMode({
 	toolbar = function(f)
 		-- the period is a choice of what to count, so it stays as chips; the order is the headers' (2026-11-27)
 		pickRow(f, "window", { { "d30", L["BANKLOG_D30"] }, { "d365", L["BANKLOG_D365"] }, { "all", L["BANKLOG_ALL"] } },
 			function() return Mode.window end, function(v) Mode.window = v View:ResetScroll() end)
-		return 40
+		-- said over the list when the period has deposits and none counts yet
+		f.note = Widgets.Text(f, "Small", "text-2", "LEFT")
+		f.note:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -DONATION_TOP)
+		f.note:SetPoint("RIGHT", f, "RIGHT", -4, 0)
+		f.note:SetWordWrap(true)
+		f.note:Hide()
+		return DONATION_TOP
 	end,
-	beforeRefresh = refreshPicks,
+	beforeRefresh = function(f, rows)
+		refreshPicks(f)
+		local alone = #rows > 0
+		for _, d in ipairs(rows) do if counted(d) then alone = false break end end
+		f.note:SetText(alone and L["BANKLOG_ONLY_WAITING"] or "")
+		f.note:SetShown(alone)
+		f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(DONATION_TOP + (alone and NOTE_ROOM or 0)))
+	end,
+	rowSetup = setupWaiting,
+	rowUpdate = drawWaiting,
+	rowTip = function(d) return Mode.WaitingTip(d) end,
+	-- the players whose deposits all wait have no key to sort by: they stay last in every order
 	columns = {
 		-- the place in the order shown: it follows the sort, so it has none of its own
 		{ id = "place", title = "#", width = 40, align = "RIGHT", mono = true, sortable = false, token = muted,
 			text = function(d) return tostring(d.place or "") end },
 		{ id = "name", title = L["BANKLOG_COL_WHO"], flex = 1, text = field("name"),
+			value = function(d) return counted(d) and d.name or nil end,
 			render = function(cell, d) cell:SetText(d.name) Widgets.PaintName(cell, d.classFile) end },
-		{ id = "gold", title = L["BANKLOG_COL_GOLD"], width = 140, align = "RIGHT", mono = true, value = field("gold"),
+		{ id = "gold", title = L["BANKLOG_COL_GOLD"], width = 140, align = "RIGHT", mono = true,
+			value = function(d) return counted(d) and d.gold or nil end,
 			text = function(d) return d.gold > 0 and View.MoneyText(d.gold) or "-" end,
 			token = function() return "accent-text" end },
-		{ id = "items", title = L["BANKLOG_COL_ITEMS"], width = 110, align = "RIGHT", mono = true, value = field("items"),
+		{ id = "items", title = L["BANKLOG_COL_ITEMS"], width = 110, align = "RIGHT", mono = true,
+			value = function(d) return counted(d) and d.items or nil end,
 			text = function(d) return d.items > 0 and L["BANKLOG_ITEMS_N"]:format(d.items) or "-" end },
-		{ id = "deposits", title = L["BANKLOG_COL_DEPOSITS"], width = 130, align = "RIGHT", value = field("deposits"),
-			text = function(d) return L["BANKLOG_DEPOSITS"]:format(d.deposits) end, token = muted },
+		{ id = "deposits", title = L["BANKLOG_COL_DEPOSITS"], width = 130, align = "RIGHT",
+			value = function(d) return counted(d) and d.deposits or nil end,
+			text = function(d) return counted(d) and L["BANKLOG_DEPOSITS"]:format(d.deposits) or "-" end, token = muted },
 	},
 	sort = { id = "gold", desc = true }, memory = "bank.donations", icon = "send_money",
-	prepare = function(rows) for i, d in ipairs(rows) do d.place = i end end,
+	prepare = function(rows) for i, d in ipairs(rows) do d.place = counted(d) and i or nil end end,
 	onSorted = function(id)
 		if id == "gold" or id == "items" then Mode.sort = id end
 		View:Redraw()

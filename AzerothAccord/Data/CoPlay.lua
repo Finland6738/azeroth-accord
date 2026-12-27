@@ -405,19 +405,25 @@ end
 
 -- The minutes every reader counts (SPEC-33): days[day] = { [pair] = minutes }, a pair with nothing left out. Every day
 -- of the records given between `from` and `to` is there, also with no pair. Same arguments as CoPlay.Witnessed.
+-- Returns also, with the same days, what of those minutes is seen by one player: one[day] = { [pair] = minutes }, only
+-- for the pairs that have some.
 function CoPlay.Counted(records, accountOf, usesAccord, from, to, yield, skip, only)
 	local days = CoPlay.Witnessed(records, accountOf, usesAccord, from, to, yield, skip, only)
-	local out, work = {}, 0
+	local out, one, work = {}, {}, 0
 	for day, d in pairs(days) do
-		local high, confirmed, byOne = d.high, d.confirmed, d.byOne   -- `high` is rewritten: nobody else holds it
+		local high, confirmed, byOne = d.high, d.confirmed, d.byOne   -- both rewritten: nobody else holds them
 		for pair, h in pairs(high) do
-			high[pair] = byOne[pair] and h or confirmed[pair]
+			if byOne[pair] then
+				byOne[pair] = h - (confirmed[pair] or 0)
+			else
+				high[pair] = confirmed[pair]
+			end
 			work = work + 1
 			if yield and work >= CoPlay.STEP_PAIRS then work = 0 yield() end
 		end
-		out[day] = high
+		out[day], one[day] = high, byOne
 	end
-	return out
+	return out, one
 end
 
 -- The `usesAccord` of CoPlay.Witnessed from the addon census: true for an account with a census record that holds a list

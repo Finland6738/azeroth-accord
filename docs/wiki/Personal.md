@@ -128,7 +128,9 @@ The guildmates your characters were in a group with, from the same data as the
 - **Statistics**: your time with guildmates, likes given and received (numbers only), your usual hours, your social
   index.
 
-The time is counted as for the social index: [[what a second player's addon confirms|Likes-and-Social-Index#what-counts]].
+The time is counted as for the social index: [[what a second player's addon confirms|Likes-and-Social-Index#what-counts]],
+or what one addon saw when the other player does not use Accord. How much of your time was seen by one player is on your
+member card and your social index.
 The guild keeps these data for 90 days; Accord adds them to a sum of your own, so your list keeps the older hours. A
 day goes into that sum when it is 30 days old, with what counted by then; what was already in the sum stays as it was.
 

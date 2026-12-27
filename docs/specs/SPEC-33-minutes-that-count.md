@@ -3,7 +3,8 @@
 **Status: approved by the owner (2026-12-27), not tried in the game.** The minutes (§§1–5) are built in M37.2: they
 replace the *maximum among the observers* of [ADR 0008](../adr/0008-social-breadth-index-from-co-play.md) point 2 and of
 NET-13 ([ADR 0059](../adr/0059-time-together-counts-what-a-second-account-confirms.md)). The deposits of the guild bank
-(§6) are built in M37.3 ([ADR 0060](../adr/0060-a-bank-deposit-counts-when-two-accounts-or-an-officer-saw-it.md)).
+(§6) are built in M37.3 ([ADR 0060](../adr/0060-a-bank-deposit-counts-when-two-accounts-or-an-officer-saw-it.md)). The texts
+of the pages (§7) are built in M37.4.
 
 ## 1. Goal
 
@@ -72,8 +73,8 @@ rest is seen by one player; `CoPlay.Counted` gives the minutes that count. Every
 
 - The rule compares what accounts say. An agreement between two of them counts, and a second account that was not proved
   to be the same player counts as another player.
-- A member without Accord can be contradicted by nobody: one player's word counts, and is marked inside the calculation
-  (no page shows the mark yet: [M37.4](../roadmap/M37-observers.md)).
+- A member without Accord can be contradicted by nobody: one player's word counts, and the member card and the social
+  index say how much of the time it is (§7).
 - Honest time that does not count: the companion has Accord and did not record it (switched off that evening, or the game
   closed before the hourly publication). A record that arrives later raises the number again.
 - The newest days are not settled: the companion's record may still be on its way.
@@ -130,10 +131,30 @@ log and counts when a second log arrives. The rule of who uses Accord (MET-13) h
 - A deposit that only its own player read waits until another player opens the vault while the game's log still has it.
 - A client of an older version goes on counting every deposit until it is updated.
 
-## 7. Tests
+## 7. What the pages say
+
+Nothing is shown when nothing waits and nothing was seen by one player (a zero, or minutes that round to 0.0 h).
+
+| Where | What |
+|---|---|
+| Member card and social index (`UI/Social.lua`) | under the time with guildmates: *of which seen by one player* (`byOne`, carried by `Social.Build`) |
+| Tooltip of the index; empty texts of the index, the group map and *Played with* | say that time counts when two players' Accord recorded it, and *confirmed* group play |
+| *Donations* (`UI/BankLog.lua`) | what waits under the gold and the items, with a tooltip on the row; the players whose deposits all wait come last in every order, with no place; a line over the list when the period has deposits and none counts |
+| Guild goals (`UI/Goals.lua`), page help and new goal form | what waits, in the tooltip and in the bar |
+| Log: the tooltip of an entry | a deposit that waits says so |
+| Inbox (`UI/BankRequests.lua`) | the two hints add *seen by one player only*; the officers' tooltip of a requester adds what of theirs waits |
+
+The texts speak of an officer only where an officer's sight is enough on that screen: for gold always; for items only on
+the screen of an officer, since a member does not receive the item logs that officers read ([SPEC-10 Q450](SPEC-10-risks-open-questions.md)).
+The other defaults are in [Q452](SPEC-10-risks-open-questions.md).
+
+## 8. Tests
 
 `Tests/test_coplay.lua`: every row of §3, both halves of MET-13, the same answer in every order, the same minutes for every
 reader, and one record that moves neither the index nor the group time of the security score.
 
 Deposits: `Tests/test_bank_log.lua` (the cases of §6, the fixed day, the ranking, every order of the records),
 `Tests/test_goals.lua`, `Tests/test_bank_inbox.lua` and `Tests/test_demo.lua`.
+
+Texts (§7): `Tests/test_bank_log.lua`, `Tests/test_goals.lua`, `Tests/test_bank_inbox.lua`, `Tests/test_social_ui.lua` and
+`Tests/test_coplay.lua`.

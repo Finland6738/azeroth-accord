@@ -51,5 +51,13 @@ Until then it holds 2026-12-28. The tests that name the date are in `Tests/test_
 - Done (2026-12-27). Not tried in the game.
 
 ### M37.4 — Texts and manual
-- What the pages say about the minutes and the deposits, in the 25 languages, and the manual. Branch: `step/m37-4-texts`.
+- Branch: `step/m37-4-texts`. Size: medium.
+- Depends on: M37.2, M37.3.
+- Spec: [SPEC-33 §7](../specs/SPEC-33-minutes-that-count.md#7-what-the-pages-say).
+- Scope: what the pages say about the minutes and the deposits, in the 25 languages, and the manual. No new data, message or rule.
+- Done when: [x] what waits and what one player saw is shown where the numbers are, and nothing at zero; [x] a player whose deposits all wait is listed, with no place; [x] the texts that had become incomplete are corrected in the 25 tables; [x] the manual says what the pages show.
+- Tests: `Tests/test_bank_log.lua`, `Tests/test_goals.lua`, `Tests/test_bank_inbox.lua`, `Tests/test_social_ui.lua`, `Tests/test_coplay.lua`, `Tests/test_locales.lua`.
+- Docs: SPEC-33, SPEC-07, SPEC-08, SPEC-17, SPEC-10 Q452, the wiki pages *Guild bank*, *Likes and social index* and *Personal*, `CHANGELOG.md`.
+- Real client: the pages with something that waits, as a member and as an officer; the long languages.
+- Done (2026-12-27). Not tried in the game. **The milestone is closed**; the release step still sets the fixed day.
 

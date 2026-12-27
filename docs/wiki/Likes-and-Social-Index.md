@@ -140,5 +140,9 @@ The same rule gives the minutes of the index, the map, *Someone new*, the sugges
 [[Played with|Personal#played-with]]. A player uses Accord from the first day their addon recorded time with the guild;
 one whose addon never recorded any, when it is in the list of [[Guild addons|Guild-Addons]].
 
+The member card and the social index say how much of the time with guildmates was **seen by one player** (*of which
+seen by one player: 2.5 h*), only when there is some. With nothing that counts, they say *No confirmed group play with
+guildmates in the last 30 days*.
+
 These minutes reach every member's addon. That only officers see the others' index, the map and the suggested pairs is a
 rule of the interface.

@@ -402,6 +402,14 @@ describe("SPEC-33: how many players saw each minute, and what counts", function(
 		eq(u.all, 120); eq(u.confirmed, 30); eq(u.one, 90); eq(u.unconfirmed, 0)
 	end)
 
+	it("tells the readers how much of what counts was seen by one player", function()
+		local key = P().PairKey(A1, B1)
+		local days, one = counted({ obs(A1, 120), obs(C1, 30) })
+		eq(days[TODAY][key], 120); eq(one[TODAY][key], 90)
+		days, one = counted({ obs(A1, 120), obs(B1, 118) })
+		eq(days[TODAY][key], 118); isNil((one[TODAY] or {})[key])
+	end)
+
 	it("takes the characters of one account as one witness", function()
 		local high, confirmed, byOne = pair({ obs(A1, 100), obs(A2, 90) })
 		eq(high, 100); eq(confirmed, 0); eq(byOne, true)

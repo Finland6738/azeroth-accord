@@ -578,11 +578,16 @@ describe("M37.3: what the officers are told when one player saw the entry", func
 		local row = Inbox():Rows()[1]
 		notNil(row.suggestion); notNil(row.paid)
 		eq(row.suggestionByOne, true); eq(row.paidByOne, true)
+		local function detail() return (A().BankRequestsView.DetailText(A().BankRequestsView.Rows()[1])) end
+		local _, said = detail():gsub("seen by one player only", "")
+		eq(said, 2, "both hints say it")
 		log(OFF, 1, { entry("deposit", "Bob", LINEN, 20, t) })
 		log(OFF, 0, { entry("deposit", "Bob", 0, 20000, t) })
 		row = Inbox():Rows()[1]
 		notNil(row.suggestion); notNil(row.paid)
 		isNil(row.suggestionByOne); isNil(row.paidByOne)
+		contains(detail(), "Looks delivered")
+		falsy(detail():find("seen by one player", 1, true))
 	end)
 
 	it("does not say a requester gave nothing when what they gave waits", function()
@@ -596,12 +601,18 @@ describe("M37.3: what the officers are told when one player saw the entry", func
 			return table.concat(out, "\n"), d
 		end
 		contains((lines()), nothing)
+		falsy((lines()):find("Waiting for a second look", 1, true))
 		log(BOB, 0, { entry("deposit", "Bob", 0, 20000, GetServerTime() - HOUR) })
 		local text, d = lines()
 		falsy(text:find(nothing, 1, true))
 		isNil(d.standing.donated); eq(d.standing.waiting.waitingGold, 20000)
+		contains(text, "Waiting for a second look: 1 deposit(s), 0 items, 2g")
 		log(OFF, 0, { entry("deposit", "Bob", 0, 20000, GetServerTime() - HOUR) })
 		text, d = lines()
 		eq(d.standing.donated.gold, 20000); isNil(d.standing.waiting)
+		falsy(text:find("Waiting for a second look", 1, true))
+		log(BOB, 0, { entry("deposit", "Bob", 0, 20000, GetServerTime() - HOUR), entry("deposit", "Bob", 0, 30000, GetServerTime() - 2 * HOUR) })
+		text = lines()
+		contains(text, "Waiting for a second look: 1 deposit(s), 0 items, 3g")
 	end)
 end)

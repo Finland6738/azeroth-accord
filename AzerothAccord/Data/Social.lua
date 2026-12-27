@@ -110,7 +110,8 @@ end
 -- The whole computation. `records`: the co-play records held; `accountOf(guid)` -> account key; `cutoff`: the first day
 -- (YYYYMMDD) of the window; `yield`: called between two parts of the computation when it runs in steps (nil: in one go);
 -- `usesAccord(account)`: from the addon census (CoPlay.CensusUsers), nil for none.
--- Returns { accounts = { [key] = { key, minutes, partners, effective, enough, index, top = { { key, minutes, share } } } },
+-- Returns { accounts = { [key] = { key, minutes, byOne (those of them seen by one player, nil for none), partners,
+--           effective, enough, index, top = { { key, minutes, share } } } },
 --           graph = { [a] = { [b] = minutes } }, active, cutoff, days }.
 -- `skip(guid, day)`: true for minutes that are erased (#886, Data/Departed.lua); nil when there are none.
 function Social.Build(records, accountOf, cutoff, yield, skip, usesAccord)
@@ -120,7 +121,7 @@ function Social.Build(records, accountOf, cutoff, yield, skip, usesAccord)
 		if yield and step % Social.STEP == 0 then yield() end
 	end
 	-- 1. the minutes that count, per day and pair
-	local days = ns.CoPlay.Counted(records, accountOf, usesAccord, cutoff, nil, yield, skip)
+	local days, single = ns.CoPlay.Counted(records, accountOf, usesAccord, cutoff, nil, yield, skip)
 	-- 2. accounts, summed over days and characters
 	local keyOf = {}
 	local function acc(guid)
@@ -137,13 +138,18 @@ function Social.Build(records, accountOf, cutoff, yield, skip, usesAccord)
 		if not row then row = {} graph[a] = row end
 		row[b] = (row[b] or 0) + minutes
 	end
-	local dayCount, summed = 0, 0
-	for _, d in pairs(days) do
+	local dayCount, summed, alone = 0, 0, {}   -- alone[account]: its minutes seen by one player
+	for day, d in pairs(days) do
 		dayCount = dayCount + 1
+		local one = single[day]
 		for pair, minutes in pairs(d) do
 			local ga, gb = pair:match("^([^:]+):([^:]+)$")
 			local a, b = acc(ga), acc(gb)
-			if a ~= b then add(a, b, minutes) add(b, a, minutes) end
+			if a ~= b then
+				add(a, b, minutes) add(b, a, minutes)
+				local n = one[pair]
+				if n then alone[a], alone[b] = (alone[a] or 0) + n, (alone[b] or 0) + n end
+			end
 			summed = summed + 1
 			if yield and summed >= ns.CoPlay.STEP_PAIRS then summed = 0 yield() end
 		end
@@ -159,7 +165,7 @@ function Social.Build(records, accountOf, cutoff, yield, skip, usesAccord)
 		for i = 1, min(Social.TOP, #list) do
 			top[i] = { key = list[i].key, minutes = list[i].minutes, share = list[i].minutes / total }
 		end
-		accounts[a] = { key = a, minutes = total, partners = count, effective = n, top = top, enough = total >= Social.ENOUGH_MINUTES }
+		accounts[a] = { key = a, minutes = total, byOne = alone[a], partners = count, effective = n, top = top, enough = total >= Social.ENOUGH_MINUTES }
 		if total >= Social.ACTIVE_MINUTES then active = active + 1 end
 		tick()
 	end

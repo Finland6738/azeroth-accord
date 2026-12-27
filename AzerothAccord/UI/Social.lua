@@ -1,8 +1,9 @@
 -- The social index in the interface (SPEC-07 SOC-04, SOC-05, SOC-12; SPEC-10 Q3). Lua 5.1.
 --
 --   Member card   a "Social index" section: the index out of 100 (with a tooltip that explains what it measures), the
---                 effective partners out of the active players, the different partners, the time with guildmates, and the
---                 five players played with most with their share (SOC-05); "not enough data" under 5 hours (SOC-04).
+--                 effective partners out of the active players, the different partners, the time with guildmates (and, when
+--                 there is any, how much of it one player saw, SPEC-33), and the five players played with most with their
+--                 share (SOC-05); "not enough data" under 5 hours (SOC-04).
 --   Roster        the Social column (the index, a dash under 5 hours), only for those who may see the others' index.
 --   Reputation    a "Social" mode: the player's own index with the same breakdown, and for those who may see the others a
 --                 table of every player, by index until a header sorts it (ui-style §9.9).
@@ -64,6 +65,9 @@ function UI.Describe(guid)
 	lines[#lines + 1] = { text = L["SOC_EFFECTIVE"]:format(e.effective, r.active), tip = tip }
 	lines[#lines + 1] = { text = L["SOC_DISTINCT"]:format(e.partners) }
 	lines[#lines + 1] = { text = L["SOC_MINUTES"]:format(hours(e.minutes)), muted = true }
+	if floor((e.byOne or 0) / 6 + 0.5) > 0 then   -- not when it rounds to 0.0 h
+		lines[#lines + 1] = { text = L["SOC_BY_ONE"]:format(hours(e.byOne)), muted = true }
+	end
 	if #e.top > 0 then
 		lines[#lines + 1] = { text = L["SOC_TOP"] }
 		for _, p in ipairs(e.top) do

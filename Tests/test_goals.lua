@@ -522,6 +522,30 @@ describe("M37.3: the deposits of a goal", function()
 		eq(G():Notices(), 1)
 	end)
 
+	it("says in the tooltip and in the bar what waits, and nothing at zero", function()
+		later()
+		local rec = create({ target = 10, title = "Quick" })
+		local linen = entry("deposit", "Ann", LINEN, 4)
+		logRec(BOB, 1, { linen })
+		local WAITS = "Waiting for a second look: "
+		local function tip()
+			local out = {}
+			for _, line in ipairs(V().TipLines(G():Get(rec.id))) do out[#out + 1] = type(line) == "table" and line.text or line end
+			return table.concat(out, "\n")
+		end
+		local row = G():Get(rec.id)
+		eq(V().WaitingText(row), WAITS .. V().Amount(row, 4))
+		contains(tip(), WAITS)
+		truthy(V():Open(rec.id))
+		contains(V().frame.foot.who:GetText(), WAITS)
+		logRec(ANN, 1, { linen })
+		isNil(V().WaitingText(G():Get(rec.id)))
+		falsy(tip():find(WAITS, 1, true))
+		V():Redraw()
+		falsy((V().frame.foot.who:GetText() or ""):find(WAITS, 1, true))
+		eq(#Mock.errors, 0)
+	end)
+
 	it("counts money the same way: an alt is no second witness, an officer is enough", function()
 		later()
 		account(BOB, { BOB, ALT }, "T"); account(ALT, { ALT, BOB }, "T")

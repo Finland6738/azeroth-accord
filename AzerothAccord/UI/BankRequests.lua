@@ -203,6 +203,10 @@ function Mode.RankLines(d)
 	elseif ns.BankLog and ns.BankLog.DonationsVisible() and not s.waiting then   -- not "nothing": its deposits wait
 		lines[#lines + 1] = L["BANKRANK_NO_DONATION"]
 	end
+	local w = s.waiting or (g and g.waitingDeposits > 0 and g) or nil
+	if w then
+		lines[#lines + 1] = L["BANKRANK_WAITING"]:format(w.waitingDeposits, w.waitingItems, View.MoneyText(w.waitingGold))
+	end
 	if s.last then
 		lines[#lines + 1] = L["BANKRANK_LAST"]:format(ns.Shell and ns.Shell.Ago(max(0, now() - s.last)) or "")
 	end
@@ -385,8 +389,8 @@ function Mode.TooltipLines(d)
 	if d.left then lines[#lines + 1] = { text = L["BANKREQ_LEFT_LINE"]:format(d.name or "?"), token = "text-3" } end
 	if d.reason then lines[#lines + 1] = d.reason end
 	if d.tipText then lines[#lines + 1] = { text = L["BANKREQ_GIFT_LINE"]:format(d.tipText), token = "accent-text" } end
-	if d.suggestion then lines[#lines + 1] = { text = Mode.SuggestionText(d.suggestion), token = "ok" } end
-	if d.paid then lines[#lines + 1] = { text = Mode.PaidText(d.paid), token = "ok" } end
+	if d.suggestion then lines[#lines + 1] = { text = Mode.SuggestionText(d.suggestion, d.suggestionByOne), token = "ok" } end
+	if d.paid then lines[#lines + 1] = { text = Mode.PaidText(d.paid, d.paidByOne), token = "ok" } end
 	for _, h in ipairs(d.history or {}) do lines[#lines + 1] = { text = Mode.HistoryLine(h), token = "text-3" } end
 	if d.note then lines[#lines + 1] = { text = L["BANKREQ_NOTE"]:format(d.note), token = "err" } end
 	local zone = ns.Dates.RealmTip(d.created)   -- the clock of the date column
@@ -504,8 +508,8 @@ end
 -- The last column but one: the proposals, else the kind and the reason.
 function Mode.DetailText(d)
 	local hints = {}
-	if d.suggestion then hints[#hints + 1] = Mode.SuggestionText(d.suggestion) end
-	if d.paid then hints[#hints + 1] = Mode.PaidText(d.paid) end
+	if d.suggestion then hints[#hints + 1] = Mode.SuggestionText(d.suggestion, d.suggestionByOne) end
+	if d.paid then hints[#hints + 1] = Mode.PaidText(d.paid, d.paidByOne) end
 	if #hints > 0 then return table.concat(hints, "   "), true end
 	return d.reason and (d.kindText .. " - " .. d.reason) or d.kindText, false
 end
@@ -597,8 +601,13 @@ local function drawRows(f, rows, emptyText)
 	return #rows
 end
 
+-- The hint, saying when only one player saw the entry it rests on (SPEC-33 MET-23).
+local function hint(text, byOne)
+	return byOne and (text .. " · " .. L["BANKREQ_SEEN_BY_ONE"]) or text
+end
+
 -- "Looks delivered: Bob took Linen Cloth x20, 3 h ago" for the log entry that matches a request.
-function Mode.SuggestionText(e)
+function Mode.SuggestionText(e, byOne)
 	local Log = ns.BankLog
 	local what
 	if Log and e.tab == Log.MONEY_TAB then
@@ -608,13 +617,13 @@ function Mode.SuggestionText(e)
 		what = (info.name or L["BANK_ITEM_LOADING"]:format(e.itemID)) .. " x" .. e.count
 	end
 	local ago = ns.Shell and ns.Shell.Ago(max(0, now() - e.t)) or ""
-	return L["BANKREQ_LOOKS_DONE"]:format(e.name, what, ago)
+	return hint(L["BANKREQ_LOOKS_DONE"]:format(e.name, what, ago), byOne)
 end
 
 -- "Looks paid: Bob deposited 5g, 1 h ago" for the deposit that looks like the payment of a tip (BANK-26).
-function Mode.PaidText(e)
+function Mode.PaidText(e, byOne)
 	local ago = ns.Shell and ns.Shell.Ago(max(0, now() - e.t)) or ""
-	return L["BANKREQ_LOOKS_PAID"]:format(e.name, View.MoneyText(e.count), ago)
+	return hint(L["BANKREQ_LOOKS_PAID"]:format(e.name, View.MoneyText(e.count), ago), byOne)
 end
 
 local inbox = {}
