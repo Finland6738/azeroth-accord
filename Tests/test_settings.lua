@@ -762,3 +762,64 @@ describe("What I share: no switch", function()
 		eq(#Mock.errors, 0)
 	end)
 end)
+
+describe("What I share: a row that fails (#936)", function()
+	before_boot(function() guild(3) end)
+
+	local function share()
+		open()
+		A().SettingsView:ShowPage(A().SettingsView.frame, "share")
+		return A().SettingsView.frame.share
+	end
+
+	it("a size change while the cards are made raises nothing", function()
+		local S, real, fired = A().SettingsView, A().SettingsView.StackCard, 0
+		open()
+		-- the client resizes the scroll while the first card of the page is being made
+		S.StackCard = function(page)
+			if fired == 0 and S.frame.share then fired = 1 Mock.RunScript(S.frame.share.scroll, "OnSizeChanged") end
+			return real(page)
+		end
+		local info = share()
+		S.StackCard = real
+		eq(fired, 1)
+		eq(#Mock.errors, 0)
+		truthy(info.cards.contacts.card:IsShown())
+		truthy(info.cards.contacts.card.top ~= nil, "laid out")
+	end)
+
+	it("a set whose builder raises says so, the others are drawn and the error is told", function()
+		SM().Add("broken", { order = 1, title = "SHARE_CONTACTS", to = "SHARE_TO_GUILD", when = "SHARE_WHEN_CHANGE",
+			build = function() error("broken builder") end })
+		local info = share()
+		contains(info.cards.broken.content:GetText(), "could not be drawn")
+		truthy(info.cards.coplay.card:IsShown())
+		truthy(info.cards.coplay.card.top ~= nil)
+		truthy(#Mock.errors > 0)
+		contains(Mock.errors[1].message, "broken builder")
+		Mock.ClearErrors()
+	end)
+
+	it("a row whose card cannot be filled is left out, the others are drawn", function()
+		SM().Add("odd", { order = 1, title = "SHARE_CONTACTS", to = "SHARE_TO_GUILD", when = "SHARE_WHEN_CHANGE",
+			build = function() return { {} }, {} end })   -- a line that is not text
+		local info = share()
+		falsy(info.cards.odd.card:IsShown())
+		truthy(info.cards.coplay.card:IsShown())
+		truthy(info.cards.coplay.card.top ~= nil)
+		truthy(#Mock.errors > 0)
+		Mock.ClearErrors()
+	end)
+
+	it("an error of the page shown by a tab of the panel is told", function()
+		local V = A().SettingsView
+		open()
+		local real = V.ShowPage
+		V.ShowPage = function() error("broken page") end
+		A().Shell:Select("settings:share")
+		V.ShowPage = real
+		truthy(#Mock.errors > 0)
+		contains(Mock.errors[1].message, "broken page")
+		Mock.ClearErrors()
+	end)
+end)

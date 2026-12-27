@@ -1387,7 +1387,11 @@ function Shell:ShowSelected()
 	-- a view with pages shows the page chosen (it calls Shell:PageShown back)
 	if selected and not selected.failed and Shell.PagesOf(selected) and type(selected.showPage) == "function" then
 		self.showing = true
-		pcall(selected.showPage, self:CurrentPage(selected))
+		local page = self:CurrentPage(selected)
+		xpcall(function() selected.showPage(page) end, function(e)   -- told like a build that fails, never dropped (#936)
+			if ns.Diagnostics then ns.Diagnostics.Capture(e) end
+			if geterrorhandler then pcall(geterrorhandler(), e) end
+		end)
 		self.showing = nil
 	end
 	showRow(self, content)

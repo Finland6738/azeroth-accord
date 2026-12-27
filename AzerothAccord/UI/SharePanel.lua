@@ -9,7 +9,7 @@ local Panel = {}
 ns.SharePanel, ns.modules = Panel, ns.modules or {}
 ns.modules.SharePanel = Panel
 
-local ipairs, max = ipairs, math.max
+local ipairs, max, xpcall = ipairs, math.max, xpcall
 Panel.PAGE_ID = "share"
 
 local function newCard(f, id)
@@ -41,26 +41,37 @@ local function layout(info)
 	S.SetPageHeight(info.scroll, info.page, info.height)
 end
 
+local function fill(f, row)
+	local info = f.share
+	local k = info.cards[row.id] or newCard(f, row.id)
+	k.title:SetText(row.title)
+	k.to:SetText(row.to .. " · " .. row.when .. (row.always and (" · " .. L["SHARE_ALWAYS"]) or ""))
+	k.content:SetText(table.concat(row.lines, "\n"))
+	k.updated:SetText(row.age and (row.age .. " · " .. L["SHARE_REVISION"]:format(row.rev)) or "")
+	k.updated:SetShown(row.age ~= nil)
+	k.card:Show()
+end
+
 -- Fills the cards from the model (the records last sent) and lays them out.
 function Panel.Refresh(f)
 	local info = f.share
 	if not info then return end
 	local rows = ns.ShareModel.Describe()
-	info.rows = rows
 	-- without a guild nothing is published to one: the intro says so when there is something to show (M24.5)
 	local guildless = ns.Shell ~= nil and ns.Shell.Guildless() and #rows > 0
 	info.intro:SetText(L[guildless and "SHARE_INTRO_GUILDLESS" or "SHARE_INTRO"])
 	for _, k in pairs(info.cards) do k.card:Hide() end
 	info.empty:SetShown(#rows == 0)
+	-- the layout knows only the rows whose card is filled: the page can change size while this loop runs (#936)
+	local drawn = {}
 	for _, row in ipairs(rows) do
-		local k = info.cards[row.id] or newCard(f, row.id)
-		k.title:SetText(row.title)
-		k.to:SetText(row.to .. " · " .. row.when .. (row.always and (" · " .. L["SHARE_ALWAYS"]) or ""))
-		k.content:SetText(table.concat(row.lines, "\n"))
-		k.updated:SetText(row.age and (row.age .. " · " .. L["SHARE_REVISION"]:format(row.rev)) or "")
-		k.updated:SetShown(row.age ~= nil)
-		k.card:Show()
+		if xpcall(function() fill(f, row) end, ns.ShareModel.Report) then
+			drawn[#drawn + 1] = row
+		elseif info.cards[row.id] then
+			info.cards[row.id].card:Hide()
+		end
 	end
+	info.rows = drawn
 	layout(info)
 end
 

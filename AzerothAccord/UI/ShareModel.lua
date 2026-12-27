@@ -6,6 +6,8 @@
 --                                rev (the highest), updated (the newest `time`), age (text), always = bool | nil }
 --   ShareModel.Add(id, def)   another data set (M9.9, the addon list): def = { order, title, to, when, always,
 --                                build(me, at) -> lines, records }
+-- A set whose row raises does not take the others with it (#936): the error goes to the game's error handler and the row
+-- says that it could not be drawn (`failed`).
 -- Without a guild only the rows with `guildless` show (M24.5: Guild catalogue), with a guild only the others.
 -- The page only shows: it has no switch (owner, 2026-11-30, ADR 0031). `always` marks a row the addon sends with no
 -- choice of the player.
@@ -20,6 +22,14 @@ ns.modules.ShareModel = Model
 
 local type, pairs, ipairs, tostring, tonumber = type, pairs, ipairs, tostring, tonumber
 local sort, concat, max = table.sort, table.concat, math.max
+local xpcall = xpcall
+
+-- The handler of a guarded call: the stack is still the one of the error.
+function Model.Report(e)
+	if ns.Diagnostics then ns.Diagnostics.Capture(e) end
+	if geterrorhandler then pcall(geterrorhandler(), e) end
+	return e
+end
 
 Model.COPLAY_DAYS = 7           -- the days of co-play the panel lists
 Model.REQUESTS = 5              -- the bank requests it lists
@@ -290,6 +300,21 @@ function Model.Add(id, def)
 	return true
 end
 
+-- The row of one set, or nil while it does not show.
+local function rowOf(def, id, guid, at, guildless)
+	local visible = (def.guildless == true) == guildless
+		and (not def.officersOnly or (ns.Role ~= nil and ns.Role:IsOfficer()))
+		and (def.visible == nil or def.visible() == true)
+		and (def.feature == nil or (ns.Features ~= nil and ns.Features.On(def.feature)))
+	if not visible then return nil end
+	local lines, recs = def.build(guid, at)
+	local rev, updated = summary(recs or {})
+	local row = { id = id, set = def.set, title = L[def.title], to = L[def.to], when = L[def.when], lines = lines or {},
+		records = #(recs or {}), rev = rev, updated = updated, always = def.always }
+	if updated then row.age = L["SHARE_UPDATED"]:format(ns.Provenance.AgeText(ns.Provenance.Age(updated, at))) end
+	return row
+end
+
 -- With a guild, the sets it publishes there; without one, only what a character without a guild sends (`guildless`).
 function Model.Describe(at)
 	at = at or now()
@@ -299,18 +324,12 @@ function Model.Describe(at)
 	local guildless = not (ns.GuildKey and ns.GuildKey:Current())
 	for _, id in ipairs(Model.ORDER) do
 		local def = Model.DEFS[id]
-		local visible = (def.guildless == true) == guildless
-			and (not def.officersOnly or (ns.Role ~= nil and ns.Role:IsOfficer()))
-			and (def.visible == nil or def.visible() == true)
-			and (def.feature == nil or (ns.Features ~= nil and ns.Features.On(def.feature)))
-		if visible then
-			local lines, recs = def.build(guid, at)
-			local rev, updated = summary(recs or {})
-			local row = { id = id, set = def.set, title = L[def.title], to = L[def.to], when = L[def.when], lines = lines or {},
-				records = #(recs or {}), rev = rev, updated = updated, always = def.always }
-			if updated then row.age = L["SHARE_UPDATED"]:format(ns.Provenance.AgeText(ns.Provenance.Age(updated, at))) end
-			rows[#rows + 1] = row
+		local ok, row = xpcall(function() return rowOf(def, id, guid, at, guildless) end, Model.Report)
+		if not ok then
+			row = { id = id, set = def.set, title = L[def.title], to = L[def.to], when = L[def.when],
+				lines = { L["VIEW_ERROR_TITLE"] }, records = 0, rev = 0, always = def.always, failed = true }
 		end
+		rows[#rows + 1] = row
 	end
 	return rows
 end
