@@ -230,27 +230,27 @@ almost nothing per frame.
 
 ```mermaid
 flowchart LR
-    Game["WoW Forever client"]
-    Compat["Core/Compat<br/>guarded API calls"]
-    Data["Data<br/>feature modules"]
-    Bus["Core/Bus<br/>internal events"]
-    UI["UI<br/>pages and their models"]
-    Exec["Core/Executor<br/>work in small slices"]
-    Store["Net/Store<br/>rules of each data set"]
     Engine["Engine<br/>versions, keys, rights"]
-    Gate["Engine/Gate<br/>checks what arrives"]
+    Store["Net/Store<br/>rules of each data set"]
+    Data["Data<br/>feature modules"]
+    Exec["Core/Executor<br/>work in small slices"]
+    Game["WoW Forever client"]
+    Bus["Core/Bus<br/>internal events"]
+    Compat["Core/Compat<br/>guarded API calls"]
     Wire["Engine/Wire<br/>addon messages"]
+    UI["UI<br/>pages and their models"]
     Vault[("Saved files")]
+    Gate["Engine/Gate<br/>checks what arrives"]
     Mates["Guildmates' addons"]
 
-    Game --> Compat --> Data
     Data --> Bus --> UI
-    Data <--> Store <--> Engine
-    Engine <--> Vault
-    Engine --> Wire <--> Mates
-    Wire --> Gate --> Engine
-    Exec -.-> Data
     Exec -.-> Engine
+    Exec -.-> Data
+    Engine --> Wire <--> Mates
+    Game --> Compat --> Data
+    Data <--> Store <--> Engine
+    Vault <--> Engine
+    Wire --> Gate --> Engine
 ```
 
 - **Layers.** Modules talk through an internal event bus, and each page keeps its model apart from its drawing, so the
