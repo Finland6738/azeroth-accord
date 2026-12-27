@@ -15,6 +15,7 @@
 -- chunks of at most CHUNK_PAIRS pairs so each record fits the size limit of the set, and every chunk holds at least one pair
 -- of the observer (the trust rule NET-13). Observers are combined with the MAXIMUM per pair and day (Store:MergeMax), never the
 -- sum, so a group seen by five addon users counts once. Retention: 90 days (Store).
+-- How many players saw each minute is also worked out (CoPlay.Witnessed, M37.1): only /accord debug reads it.
 -- Bus: none. /accord debug shows counts only, no names.
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -30,6 +31,7 @@ CoPlay.TICK = 60                -- seconds between two counts (SOC-01)
 CoPlay.PUBLISH_EVERY = 3600     -- seconds between two publications (SOC-03)
 CoPlay.CHUNK_PAIRS = 100        -- pairs per record
 CoPlay.MAX_MINUTES = 1440       -- a pair cannot have more than a day of minutes
+CoPlay.STEP_PAIRS = 2000        -- pairs read per frame when CoPlay.Witnessed runs in steps
 
 local state = {
 	days = {},                  -- day -> { pairs = { [key] = minutes }, dirty = bool, loaded = bool }
@@ -281,6 +283,133 @@ function CoPlay:Merged(day)
 	return ns.Store and ns.Store:MergeMax(day) or {}
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- How many players saw each minute (M37.1)
+---------------------------------------------------------------------------------------------------------------------
+-- A witness is an ACCOUNT, not a character: the records of the characters of one account are one witness, with the
+-- highest of their values. For one pair of characters and one day:
+--   high        the highest value among the records, which is what the social index counts today
+--   confirmed   the second highest value among the witnesses, 0 with one witness (two witnesses that both give the
+--               highest value: confirmed = high)
+--   rest        high - confirmed. It is "seen by one player" when, apart from the witness of the highest value, no
+--               character of the pair belongs to an account that uses Accord; else it is "not confirmed"
+-- An account uses Accord when it wrote a co-play record in the days read, or `usesAccord(account)` says so
+-- (CoPlay.CensusUsers). The answer does not depend on the order of the records.
+--
+-- Pure. `records`: co-play records (a list or a map); `accountOf(guid)` -> account key; `from`, `to`: realm days
+-- YYYYMMDD, both included (`to` nil: no end); `yield`: called about every STEP_PAIRS pairs (nil: in one go);
+-- `skip(guid, day)`: true for minutes that are erased (Data/Departed.lua).
+-- Returns days, totals:
+--   days[day] = { high = { [pair] = minutes }, confirmed = { [pair] = minutes, absent when 0 },
+--                 byOne = { [pair] = true when the rest is seen by one player } }
+--   totals = { all, confirmed, one, unconfirmed }: minutes over every pair and day, all = the sum of the other three.
+--   A pair of two characters of one account is in `days` and not in `totals` (the social index leaves it out too).
+function CoPlay.Witnessed(records, accountOf, usesAccord, from, to, yield, skip)
+	local work = 0
+	local function tick(n)
+		work = work + n
+		if yield and work >= CoPlay.STEP_PAIRS then work = 0 yield() end
+	end
+	local keyOf = {}
+	local function acc(guid)
+		local k = keyOf[guid]
+		if k == nil then k = accountOf(guid) or guid keyOf[guid] = k end
+		return k
+	end
+	local list = {}   -- its own list: between two frames the table of the records may change
+	for _, rec in pairs(records) do list[#list + 1] = rec end
+	-- 1. per day and pair: the highest value, the witness that gave it, and the highest of the other witnesses
+	local days, wrote = {}, {}
+	for _, rec in ipairs(list) do
+		local day = type(rec) == "table" and tonumber(rec.day)
+		local read = 1
+		if day and day >= from and (not to or day <= to) and type(rec.pairs) == "table" then
+			local author = rec.author or rec.observer
+			local who = type(author) == "string" and acc(author) or "?"
+			wrote[who] = true
+			local d = days[day]
+			if not d then d = { high = {}, confirmed = {}, top = {} } days[day] = d end
+			local high, second, top = d.high, d.confirmed, d.top
+			for pair, minutes in pairs(rec.pairs) do
+				read = read + 1
+				if type(pair) == "string" and type(minutes) == "number" and minutes > 0 then
+					if minutes > CoPlay.MAX_MINUTES then minutes = CoPlay.MAX_MINUTES end
+					local h = high[pair]
+					if not h then
+						high[pair], top[pair] = minutes, who
+					elseif top[pair] == who then
+						if minutes > h then high[pair] = minutes end
+					elseif minutes > h then
+						second[pair], high[pair], top[pair] = h, minutes, who
+					elseif minutes > (second[pair] or 0) then
+						second[pair] = minutes
+					end
+				end
+			end
+		end
+		tick(read)
+	end
+	-- 2. what is left of each highest value, and the totals
+	local first, other = {}, {}   -- pair key -> its two GUIDs, read once
+	local function uses(account) return wrote[account] or (usesAccord ~= nil and usesAccord(account)) end
+	local totals = { all = 0, confirmed = 0, one = 0, unconfirmed = 0 }
+	for day, d in pairs(days) do
+		local high, second, top, byOne = d.high, d.confirmed, d.top, {}
+		for pair, h in pairs(high) do
+			local a = first[pair]
+			if a == nil then
+				local x, y = pair:match("^([^:]+):([^:]+)$")
+				a = x or false
+				first[pair], other[pair] = a, y
+			end
+			local b = other[pair]
+			if not a or (skip and (skip(a, day) or skip(b, day))) then
+				high[pair], second[pair] = nil, nil
+			else
+				local x, y, who = acc(a), acc(b), top[pair]
+				local confirmed = second[pair] or 0
+				local rest = h - confirmed
+				local single = rest > 0 and not (x ~= who and uses(x)) and not (y ~= who and uses(y))
+				if single then byOne[pair] = true end
+				if x ~= y then
+					totals.all = totals.all + h
+					totals.confirmed = totals.confirmed + confirmed
+					if single then totals.one = totals.one + rest else totals.unconfirmed = totals.unconfirmed + rest end
+				end
+			end
+			tick(1)
+		end
+		d.top, d.byOne = nil, byOne
+	end
+	return days, totals
+end
+
+-- The `usesAccord` of CoPlay.Witnessed from the addon census: true for an account with a census record that holds a list
+-- and has not expired at server time `t`. Read once, not once per pair.
+function CoPlay.CensusUsers(records, accountOf, t)
+	local users = {}
+	for _, rec in pairs(records) do
+		if type(rec) == "table" and type(rec.id) == "string" and rec.del ~= true and type(rec.l) == "table"
+			and not (ns.Census and ns.Census.Expired(rec, t)) then
+			users[accountOf(rec.id) or rec.id] = true
+		end
+	end
+	return function(account) return users[account] == true end
+end
+
+-- The totals of the social index's window from what this client holds, in one go: for /accord debug only, never in the
+-- background. nil without a guild.
+function CoPlay:Totals()
+	local S, C, Social = ns.Store, compat(), ns.Social
+	if not (S and C and Social and ns.GuildKey and ns.GuildKey:Current()) then return nil end
+	local A = ns.Accounts
+	local function accountOf(guid) return A and A:AccountKey(guid) or guid end
+	local users = CoPlay.CensusUsers(S:Records("addons"), accountOf, C.ServerTime())
+	local _, totals = CoPlay.Witnessed(S:Records("coplay"), accountOf, users, Social.CutoffDay(C.ServerDay()), nil, nil,
+		ns.Departed and ns.Departed:Skip())
+	return totals
+end
+
 -- A change of guild forgets what is in memory (the records of the old guild stay with it).
 function CoPlay:Reset()
 	state.days, state.lastPublish = {}, nil
@@ -292,12 +421,25 @@ function CoPlay:DebugLines()
 	local pairsToday = 0
 	local d = today and state.days[today]
 	if d then for _ in pairs(d.pairs) do pairsToday = pairsToday + 1 end end
-	return {
+	local lines = {
 		("CoPlay: %s; %d count(s), %d with guild members, %d pair(s) today, %d member(s) unreadable"):format(
 			state.ticker and "recording" or (self.AUTO and "not started" or "manual"), state.ticks, state.counted, pairsToday, state.unreadable),
 		("  records held %d, published %d%s"):format(S and S:Count("coplay") or 0, state.publishedRecords,
 			state.lastPublish and "" or " (nothing yet)"),
 	}
+	-- in combat the game stops a long script, and a report is asked for after a fight too: nothing is counted then
+	local fighting = compat() and compat().InCombat()
+	local started = debugprofilestop and debugprofilestop()
+	local t = not fighting and self:Totals()
+	if fighting then
+		lines[#lines + 1] = "  who saw each minute: not counted in combat"
+	elseif t then
+		local ms = started and (", counted in " .. floor(debugprofilestop() - started) .. " ms") or ""
+		lines[#lines + 1] = ("  minutes of pairs in the last %d days: %d%s"):format(ns.Social.WINDOW_DAYS, t.all, ms)
+		lines[#lines + 1] = ("  confirmed by a second player %d, seen by one player %d, not confirmed %d (%.1f%% of all)"):format(
+			t.confirmed, t.one, t.unconfirmed, t.all > 0 and 100 * t.unconfirmed / t.all or 0)
+	end
+	return lines
 end
 
 if ns.addon then

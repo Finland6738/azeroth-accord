@@ -371,6 +371,46 @@ function Log.SeenBy(e)
 	return { n = n, names = names, more = more }
 end
 
+-- How many players saw each deposit (M37.1), for /accord debug only. Of the deposits in `entries` (Log:Entries) from
+-- server time `from` on: `two` seen by two or more accounts, `officer` by one account, an officer's, `one` by one other
+-- account; `total` the three together. Pure. `accountOf(guid)` -> account key, `isOfficer(account)` -> true or false.
+function Log.Witnessed(entries, from, accountOf, isOfficer)
+	local counts = { total = 0, two = 0, officer = 0, one = 0 }
+	for _, e in ipairs(entries) do
+		local by = e.by
+		if e.kind == "deposit" and e.count > 0 and e.t >= from and by and by[1] then
+			local account, field = accountOf(by[1]), nil
+			for i = 2, #by do
+				if accountOf(by[i]) ~= account then field = "two" break end
+			end
+			field = field or (isOfficer(account) and "officer" or "one")
+			counts.total = counts.total + 1
+			counts[field] = counts[field] + 1
+		end
+	end
+	return counts
+end
+
+-- The counts of the last 30 days, from the logs this client may see. An account is an officer's when one of its
+-- characters has an officer's rank in the roster of now.
+function Log:WitnessCounts()
+	local R, A, C = ns.Roster, ns.Accounts, compat()
+	local keys = {}
+	local function accountKey(guid)
+		local k = keys[guid]
+		if k == nil then k = A and A:AccountKey(guid) or guid keys[guid] = k end
+		return k
+	end
+	local officers = {}
+	for _, m in ipairs(R and R:Members() or {}) do
+		if m.guid and not m.notInGuild and m.rankIndex and C and C.Guild.RankIsOfficer(m.rankIndex) == true then
+			officers[accountKey(m.guid)] = true
+		end
+	end
+	return Log.Witnessed(self:Entries(), serverTime() - Log.WINDOWS.d30, accountKey,
+		function(account) return officers[account] == true end)
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- Donations per account (BANK-11)
 ---------------------------------------------------------------------------------------------------------------------
@@ -518,7 +558,15 @@ function Log:DebugLines()
 			if type(rec) == "table" and rec.kind == "log" then logs = logs + 1 entries = entries + (rec.n or 0) end
 		end
 	end
-	return { ("BankLog: %d log record(s) with %d entries, %d money point(s)"):format(logs, entries, #self:History()) }
+	local lines = { ("BankLog: %d log record(s) with %d entries, %d money point(s)"):format(logs, entries, #self:History()) }
+	if compat() and compat().InCombat() then
+		lines[#lines + 1] = "  who saw each deposit: not counted in combat"
+	elseif ns.GuildKey and ns.GuildKey:Current() then
+		local n = self:WitnessCounts()
+		lines[#lines + 1] = ("  deposits of the last 30 days: %d; seen by two or more players %d, by one officer only %d, by one other player only %d"):format(
+			n.total, n.two, n.officer, n.one)
+	end
+	return lines
 end
 
 if ns.addon then

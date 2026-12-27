@@ -369,6 +369,56 @@ describe("donations per account", function()
 	end)
 end)
 
+describe("M37.1: how many players saw each deposit", function()
+	before_boot(function() guild(3) end)
+
+	local function at(hoursAgo) return math.floor((GetServerTime() - hoursAgo * HOUR) / HOUR) * HOUR end
+
+	it("counts the deposits seen by two players, by one officer and by one other player", function()
+		account(BOB, { BOB, BOBALT }, "BOBTOKEN"); account(BOBALT, { BOBALT, BOB }, "BOBTOKEN")
+		logRec(BOB, 1, { entry("deposit", "Bob", LINEN, 20, at(10)), entry("deposit", "Cat", POTION, 1, at(20)),
+			entry("withdraw", "Ann", POTION, 3, at(15)), entry("deposit", "Bob", LINEN, 3, at(31 * 24)) })
+		logRec(BOBALT, 1, { entry("deposit", "Cat", POTION, 1, at(20)) })      -- the same player as Bob
+		logRec(ANN, 1, { entry("deposit", "Bob", LINEN, 20, at(10)) })          -- a second player for the linen
+		logRec(OFF, 0, { entry("deposit", "Bob", 0, 10000, at(5)) })            -- money, seen by the officer only
+		local n = Log():WitnessCounts()
+		eq(n.total, 3); eq(n.two, 1); eq(n.officer, 1); eq(n.one, 1)
+		local text = table.concat(Log():DebugLines(), "\n")
+		matches(text, "deposits of the last 30 days: 3; seen by two or more players 1, by one officer only 1, by one other player only 1")
+		falsy(text:find("Bob", 1, true)); falsy(text:find("Player-", 1, true))
+	end)
+
+	it("takes an account with an officer's character as an officer's", function()
+		account(OFF, { OFF, BOBALT }, "OFFTOKEN"); account(BOBALT, { BOBALT, OFF }, "OFFTOKEN")
+		logRec(BOBALT, 1, { entry("deposit", "Bob", LINEN, 20, at(10)) })
+		local n = Log():WitnessCounts()
+		eq(n.officer, 1); eq(n.one, 0)
+	end)
+
+	it("is pure over the entries: no witness, no count", function()
+		local rows = {
+			{ kind = "deposit", count = 1, t = 100, by = { "a", "a2" } }, { kind = "deposit", count = 1, t = 100, by = { "a", "b" } },
+			{ kind = "deposit", count = 1, t = 100, by = { "o" } }, { kind = "deposit", count = 1, t = 99, by = { "b" } },
+			{ kind = "deposit", count = 1, t = 100 }, { kind = "repair", count = 1, t = 100, by = { "a" } },
+		}
+		local n = Log().Witnessed(rows, 100, function(g) return g == "a2" and "a" or g end, function(k) return k == "o" end)
+		deepEq(n, { total = 3, two = 1, officer = 1, one = 1 })
+	end)
+
+	it("does not count in combat", function()
+		logRec(BOB, 1, { entry("deposit", "Bob", LINEN, 20, at(10)) })
+		Mock.world.inCombat = true
+		local text = table.concat(Log():DebugLines(), "\n")
+		Mock.world.inCombat = false
+		matches(text, "who saw each deposit: not counted in combat")
+		falsy(text:find("deposits of the last", 1, true))
+	end)
+
+	it("says nothing about deposits without a guild", function()
+		Mock.guild.Leave()
+		falsy(table.concat(Log():DebugLines(), "\n"):find("deposits", 1, true))
+	end)
+end)
 describe("the money over time", function()
 	before_boot(function() guild(3) end)
 

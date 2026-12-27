@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **How many players saw each minute and each deposit**, as counts in `/accord debug` ([M37.1](docs/roadmap/M37-observers.md), [SPEC-07 §3.5](docs/specs/SPEC-07-reputation-social.md#35-how-many-players-saw-each-minute-and-each-deposit-m371)): for the last 30 days, the minutes played together that a second player saw too, those seen by one player and those not confirmed; and the bank deposits seen by two or more players, by one officer only or by one other player only. Numbers only, no names; worked out when the report is asked for, and not in combat. No number or page of the interface changes, nothing new is written or sent. Not tried in the game.
+
 ## [1.0.2] - 2026-12-27
 
 ### Read first

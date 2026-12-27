@@ -145,6 +145,27 @@ Implementation (`Data/GroupMap.lua`, `UI/GroupMap.lua`, M4.6):
 
 Implementation (`UI/Suggest.lua`, M4.7): *Someone new* mode of the Reputation view, for everyone. "Compatible level" = at most 5 levels of difference; the minutes are those of the social index graph (all the characters of the two players; with no calculation done yet they are 0); one row per player (their online character closest in level), first whoever has fewer minutes together, then the closest level, at most 12. **Whisper** opens the chat box with `/w Name ` (the addon sends nothing); **Invite** calls `C_PartyInfo.InviteUnit` (in the dump; otherwise `InviteUnit`, **[to verify]**) and says so in chat.
 
+### 3.5 How many players saw each minute and each deposit (M37.1)
+
+Counts for `/accord debug` only ([M37](../roadmap/M37-observers.md)): no number, page or text of the interface uses them, and nothing new is written or sent.
+
+**Minutes** (`CoPlay.Witnessed`, `Data/CoPlay.lua`, pure):
+
+- A **witness** is an account (`Accounts:AccountKey`), not a character: the records of the characters of one account are one witness, with the highest of their values.
+- For a pair of characters and a day: the **highest** value among the records (what §3.2 counts); **confirmed**, the second highest among the witnesses (0 with one witness; equal to the highest when two witnesses give it); the **rest**, highest − confirmed.
+- The rest is **seen by one player** when, apart from the witness of the highest value, no character of the pair belongs to an account that uses Accord; otherwise it is **not confirmed**.
+- An account **uses Accord** when its census record (`addons`, [SPEC-13 §8](SPEC-13-action-center-notices.md)) holds a list and has not expired (60 days), or when it wrote a co-play record in the days read.
+- The answer does not depend on the order of the records. With a `yield` function it runs in steps of about 2,000 pairs.
+
+`/accord debug` shows, for the last 30 realm days, the minutes of every pair and day in all, those confirmed by a second player, those seen by one player and those not confirmed, with their share of all. Pairs of two characters of one account and erased characters (§4) are left out, as in §3.2.
+
+- The second value of two clients that saw the same group is a little lower than the first (their minutes start at different seconds): that difference is part of *not confirmed* or *seen by one player*.
+- A record that has not arrived yet is not counted, so the newest days are not settled.
+
+**Deposits** (`BankLog.Witnessed`; the logs of [SPEC-08](SPEC-08-guild-bank.md)): of the deposits of the last 30 days in the logs this client may see, those seen by two or more accounts, by one officer only (an account with a character of an officer's rank in the roster of now) and by one other player only.
+
+The counts are worked out in one go, only when the report is asked for, never in the background, and **not in combat**. Offline, on an invented guild of 100 with two raid days a week (3,100 records, 217,000 pair entries), the minutes take about 0.1 s; the real client is not measured.
+
 ## 4. Who left the guild (#886)
 
 Owner's decision of 2026-12-26, [ADR 0056](../adr/0056-reputation-data-of-a-gone-account-is-deleted.md). Code: `Data/Departed.lua`, run by `Store:SweepLeft` after the completeness checks of [SPEC-02 §6](SPEC-02-network-protocol.md#6-trust-and-integrity).
