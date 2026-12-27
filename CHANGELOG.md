@@ -18,7 +18,8 @@ All notable changes to this project are documented here. The format follows [Kee
   not been verified in the game, and then what to do, with tables in place of long paragraphs; the notes on past versions
   are gone, because versions before `v1.0.0` no longer exchange anything with it. Corrected on the way: a warned player does
   read the reason of the warning (never the officer's name), the names in the side bar are off by default, the settings list
-  25 languages, the ids of the pages of `/accord <page>`, and the score that the *Security* page shows today.
+  25 languages, the ids of the pages of `/accord <page>`, and the score that the *Security* page shows today; the Roster
+  has no item level column (it is on the member card), and the limit of 10 shared blacklist notes is for each author.
 
 ### Changed
 

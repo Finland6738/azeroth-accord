@@ -23,8 +23,8 @@ how to reach them. The officers' pages for inactive players, trials and the time
 
 ## The table
 
-Name, level, item level, class, rank, zone, last online, two professions and the Addon dot. Click a title to sort, click
-it again to reverse; members with nothing in that column go last.
+Name, level, class, rank, zone, last online, two professions and the Addon dot. Click a title to sort, click it again to
+reverse; members with nothing in that column go last. The item level is on the [member card](#the-member-card).
 
 - **Filters**: *Online*, *By account*, *Class*, *Role*, *Rank* and *Profession*. When they hide everybody, **Clear
   filters** shows the guild again.

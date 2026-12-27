@@ -40,7 +40,7 @@ In *Personal → Blacklist* the form asks every time who may read the note:
 | Rule | Value |
 |---|---|
 | Length | up to 120 bytes. **Ready reasons** has short facts to pick from |
-| How many | one for each player from you, 10 for each player, 300 in the guild |
+| How many | one of yours about each player, 10 of yours at a time, 300 in the guild |
 | How long | 180 days after the last change |
 | About whom | players outside the guild only. A player of whom only the first name is known cannot be shared: target them, or wait until Accord learns the whole name |
 
