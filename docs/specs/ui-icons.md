@@ -189,7 +189,7 @@ that it is in the atlas without use.
 | `savings` | Bank rank: piggy bank (BANK-28) | — |
 | `schedule` | Times, hours, availability; *Late* on a guild event (M32.4); *Late* in the attendance (M32.8) | `attendance.late`, `event.late`, `overtime.played`, `page.availability`, `page.timers` |
 | `school` | Mentors, guides, learning | `action.MEN_OFFER`, `card.mentors`, `groupstyle.l`, `notice.mentors`, `page.guides`, `page.mentors` |
-| `search` | Search; search in all professions (#452); the global search, *Search all* in the title bar and at the end of the tab row (#486) | `action.CAT_SEARCH_ALL`, `action.GSK_BUTTON` |
+| `search` | Search; search in all professions (#452) | `action.CAT_SEARCH_ALL` |
 | `security` | Guild security: the officers' Security page and its section in the member card (M21.5) | `card.security`, `page.officers:security` |
 | `select_all` | Select all | `action.BACKUP_SELECT`, `action.DIAG_SELECT` |
 | `send_money` | Donations to the bank (owner, 2026-12-01) | `bankmode.donations` |

@@ -78,7 +78,7 @@ rules about who may do it.
 
 ## Welcome checklist
 
-If you have just joined the guild, a **Welcome** card lists up to four things to do. Each one ticks itself when it is
+If you have just joined the guild, a **Welcome** card lists up to three things to do. Each one ticks itself when it is
 done.
 
 | Item | Done when |
@@ -86,7 +86,6 @@ done.
 | *Read the guild info and rules* | you have read both pages of the [handbook](Guild-Handbook), if the guild wrote them |
 | *Choose your main* | you picked your main, or your account has one character |
 | *Add your Discord name* | it is saved, or the game gives it |
-| *Declare for the season* | you are in the [season roster](Season-Roster), also as *Not sure yet*. Only while a season is open |
 
 - **Who gets it**: a character that joined after Accord already saw the guild. An alt of an account already in the guild
   does not. The card can take a few minutes to appear.

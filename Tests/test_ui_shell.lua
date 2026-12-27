@@ -1089,7 +1089,12 @@ for _, where in ipairs({ "top", "side" }) do describe("the rail and the pages (S
 		eq(AzerothAccord.Widgets.Tooltip.Lines()[1], "Stacca", "its name in the tooltip")
 		Mock.RunScript(content.bar.popOut, "OnLeave")
 		content.bar.popOut:Click()
-		eq(Win().frame.titleBar.popIn:GetLabel(), "Finestra gilda")
+		local popIn = Win().frame.titleBar.popIn
+		eq(popIn:GetWidth(), 32, "Guild window is an icon alone, as its neighbours")
+		isNil(popIn.label, "no text")
+		Mock.RunScript(popIn, "OnEnter")
+		eq(AzerothAccord.Widgets.Tooltip.Lines()[1], "Finestra gilda", "its name in the tooltip")
+		Mock.RunScript(popIn, "OnLeave")
 		eq(Win().frame.titleBar.title:GetText(), "AZEROTH ACCORD")
 	end)
 end) end

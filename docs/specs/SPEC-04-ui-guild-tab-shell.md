@@ -24,7 +24,7 @@ Implementation (`UI/GuildTab.lua`, M1.8):
 
 ## 2. The panel
 
-- **Navigation bar and pages (since M13.7, [ui-style §9.11](ui-style.md#911-navigation-two-levels-owner-2026-11-27))**: on the left a vertical bar of icons, one per destination (since 2026-12-01: Home, Personal, Guild, Events, Professions, Economy, Builds, Raid, Community, Officers only for those who can, Settings at the bottom), with the name in the tooltip and the sum of the badges; at the top **a single** row with the destination's name and a tab for each of its pages. Every registered view is a page of its destination (`Shell.VIEW_DEST`); a view with pages of its own (Action Center, Groups, Officers, Settings) gives one tab per page. The page chosen last is remembered as `view` or `view:page`. **Since 2026-12-20 the pages are in a menu at the side, or in the row of tabs at the top for the players who choose it (issue #755, [§10](#10-the-side-menu-of-pages-issue-755)).** What follows describes the tabs at the top and remains true for the row of pages when the player chooses *At the top* (indicator, badge, *More*, with the icon alone and the name in the tooltip); with the menu at the side the pages, their order, counts and dots are the same code (`Shell:PageList`). The guild window, whose panel is narrow, always has the menu closed to icons.
+- **Navigation bar and pages (since M13.7, [ui-style §9.11](ui-style.md#911-navigation-two-levels-owner-2026-11-27))**: on the left a vertical bar of icons, one per destination (since 2026-12-01: Home, Personal, Guild, Events, Professions, Economy, Builds, Raid (no entry since 2026-12-27: both its pages are hidden, `View.HIDDEN` in `UI/Season.lua` and `UI/Raid.lua`), Community, Officers only for those who can, Settings at the bottom), with the name in the tooltip and the sum of the badges; at the top **a single** row with the destination's name and a tab for each of its pages. Every registered view is a page of its destination (`Shell.VIEW_DEST`); a view with pages of its own (Action Center, Groups, Officers, Settings) gives one tab per page. The page chosen last is remembered as `view` or `view:page`. **Since 2026-12-20 the pages are in a menu at the side, or in the row of tabs at the top for the players who choose it (issue #755, [§10](#10-the-side-menu-of-pages-issue-755)).** What follows describes the tabs at the top and remains true for the row of pages when the player chooses *At the top* (indicator, badge, *More*, with the icon alone and the name in the tooltip); with the menu at the side the pages, their order, counts and dots are the same code (`Shell:PageList`). The guild window, whose panel is narrow, always has the menu closed to icons.
 - **The two forms of the rail (issue #845, owner 2026-12-22, [SPEC-10 Q368–Q371](SPEC-10-risks-open-questions.md))**: *icons only* with the name in a tooltip (the default, 64 wide) or *the icon with its name beside it* (`Shell.RAIL_WIDE`, 176 wide, the icons in the same column, a pill behind both under the mouse). The choice is `account.settings.railLabels` (*Settings → Appearance → Names in the side bar*), separate from `pageMenu`, and a button at the top of the rail (`rail.toggle`, the arrow of the pages menu, tooltip *Show the names* / *Hide the names*) writes the same setting, so the two stay in step. Both forms have items 46 tall. The guild window keeps the icons only and has no button (`Shell.RailWide`, `Shell.RailInTab`). A "names on" saved before #845 (the name under the icon) is the same boolean: it now means the names beside the icons.
 - **Tabs** at the top (since M6.12; before, it was a navigation on the left): Action Center (since M9.2, order 5, [SPEC-13 §2.4](SPEC-13-action-center-notices.md#24-the-view); hidden while the `actions` switch is off), Roster, Professions, Reputation, Bank, Raid (since M11.7; `raid` switch of `Core/Features.lua`, turned on in M11.8), Handbook (since M11.3, order 55, [SPEC-15 §5](SPEC-15-guild-handbook-loot.md#5-the-reader-m113); same switch, with the number of updated pages as a badge), Settings, with the 2 pt indicator under the active tab ([`ui-style.md` §3](ui-style.md#3-the-views-as-tabs)). The tabs of milestones not yet ready do not appear: each view registers itself (`Shell:RegisterView`) when it exists; with no views (M1) the panel shows a welcome text. The view chosen last is remembered per character. A view that raises an error at construction shows an error text in its place and does not remove the others; a new click on its tab retries ([SPEC-09 §5](SPEC-09-quality-release.md#5-polish-and-performance-m63)). A view's count (the pending bank requests) is a badge on its tab, no longer "(n)" in the name. **Excess tabs** (M9.10: with the M9 views they are eight, nine for officers): the space is the width of the bar minus the search box (reserved even when the open view does not search, so the tabs do not move) and, in the Guild window, *Pop out*. If the tabs do not fit they tighten (10 pt per side instead of 16); if they still do not fit, those without room go into the menu of a last tab **More** / **Altro**, which carries the sum of their counts; the active tab always stays on the bar.
 - **To the right of the tabs**: the search (name, profession, item), visible while the open view can search, and the text goes to that view; there is a single box, and the Shell remembers the text **of each view** and puts it back on page change (review 2026-12-02, UI-02: before, it showed the previous page's text). A view that changes its own search by itself uses `Shell:SetSearchText(id, text)`; in the Guild window the **Pop out** button that opens the same view in the wider standalone window. **Sync status** (last update, members with the addon online): in the Guild window in a thin row at the bottom of the panel, in the standalone window under the title.
@@ -36,7 +36,7 @@ Implementation (`UI/GuildTab.lua`, M1.8):
 
 The same panel in a movable, resizable window, opened by `/accord`, by the AddOn Compartment, by a hotkey or by the Pop out button. It remembers position and size per character (1600 × 720 the first time and at least 796 × 460 with the pages in the menu at the side, 1380 × 720 and at least 720 × 460 with the tabs at the top: issue #755, `Window.DefaultWidth`, `Window.MinWidth`; never wider than the screen; maximum 1600 × 1000; a saved size outside these limits is brought back in), closes with Esc. Since 2026-11-29 (the window "stuck" to the edges in the game) it always stays entirely on screen and never larger than it: it moves by as much as the pointer moves (not with the client's `StartMoving`, which kept the grab point and left it stuck on the edge until the pointer came all the way back), the handle stops at the edges, and the position is saved as the window's centre relative to the centre of UIParent (`{ point = "CENTER", x, y, v = 1 }`), brought back inside the screen on opening, on every scale or resolution change and after a resize; a position saved earlier is converted once to the same point. `/accord resetwindow` brings it back to the default size at the centre. The content is only one and passes from one container to the other: Pop out moves it from the tab to the window; a click on the tab, or **Pop in** in the title bar, brings it back and closes the window (which thus does not stay open and empty). Pop in appears only while the Guild window is open on the guild: the addon never opens Blizzard's window. Without a guild `/accord` says "You are not in a guild." and opens nothing; on leaving the guild window and panel close.
 
-Since M6.12 the window is an addon frame without a Blizzard template ([`ui-style.md` §3](ui-style.md#3-the-views-as-tabs)): theme panel with radius 12 and shadow, 52 pt title bar (round logo, "AZEROTH ACCORD" in Orbitron, sync status below, *Guild window* (before, *Pop in*; since 2026-11-30 always visible to those in a guild, opens the game's Guild window on click: [`ui-style.md`](ui-style.md#3-the-views-as-tabs)), close; it is dragged by the bar), the tabs below, the resize handle at the bottom right with an addon icon.
+Since M6.12 the window is an addon frame without a Blizzard template ([`ui-style.md` §3](ui-style.md#3-the-views-as-tabs)): theme panel with radius 12 and shadow, 52 pt title bar (round logo, "AZEROTH ACCORD" in Orbitron, sync status below, *Guild window* (an icon with the name in its tooltip since 2026-12-27; before, *Pop in*; since 2026-11-30 always visible to those in a guild, opens the game's Guild window on click: [`ui-style.md`](ui-style.md#3-the-views-as-tabs)), close; it is dragged by the bar), the tabs below, the resize handle at the bottom right with an addon icon.
 
 ## 4. Commands
 
@@ -137,43 +137,7 @@ Test: `Tests/test_first_run.lua`. To verify in game: position and dragging of th
 
 ## 9. Global search (#486, review U-03)
 
-The window has about 48 pages for a member and 55 for an officer and the bar shows only icons. The global search is **a single place** to type to find anything.
-
-### 9.1 Where it is, and why
-
-A **separate button** with the magnifier (`search`), *Search all*, which opens a panel above the page. In the standalone window it is in the title bar, to the left of the globe (with the label; under 920 pt of width the magnifier alone); in the Guild window, which has no title bar, it is the icon at the end of the row at the top (the one that has the tabs or the arrow of the menu), between *Detach* and the globe. Reasons:
-
-- the search box of the tabs row **filters the open page** and every view remembers its text (UI-02): making it global would remove that filter, or give it two meanings depending on the page;
-- a second box in the tabs row would take space from the tabs, already tight;
-- the title bar already hosts the actions that hold for the whole addon (language, report a problem, Guild window), and the tabs row the same in the Guild window;
-- an entry in the navigation bar would be a new destination, which requires the owner's consent.
-
-### 9.2 The panel
-
-It covers the tabs row and the body; the navigation bar remains. It contains a title, the cross, a field (which takes the keyboard), a note row and a table of results. It closes with Esc (the first Esc closes the panel, not the window), with the cross, with a second click on the button, by choosing a page from the bar or by closing the window. The text is remembered until the guild changes or the session ends.
-
-The search starts **0.2 s after the last key** (`GlobalSearchView.DEBOUNCE`), from 2 bytes up (a Latin letter is little, a Chinese character is enough), without distinguishing case and accents; a pasted item or spell link counts as its name. **Enter** opens the first result.
-
-### 9.3 The results
-
-Grouped by type, in this order, **8 rows per group** and then *+N more*. The group title carries the total. Within a group: same name, then name that starts this way, then name that contains all the words, then the rest.
-
-| Group | What is found | Click |
-|---|---|---|
-| Pages | the translated name of the tab; then the name of its destination; then (from 3 bytes) the words of the page's help sentence, which act as **keywords** in the nine languages | opens the page |
-| Members and alts | the character's name, or that of its main (so its alts are found), also alts outside the guild | the Roster on its row, with the card open (for an alt outside the guild, the card of an account character that is in the guild). The Roster's search and filters are removed only if they hide the row. The right click gives card, whisper, invite |
-| Recipes | the recipes that someone in the guild knows (the *who can craft* index), with how many crafters | *Who can craft* with that name |
-| Guild bank | the items in the snapshots that one's rank can see, with the quantity | the Bank, requests list, filtered on that name |
-| Open orders | the ordered recipe, with who orders and who crafts | the Orders page on that order |
-| Wish lists | one row per item, with who wants it or how many | the Market, *Wishlist*, filtered on that name |
-
-**Who sees what.** The pages come from the same list as the navigation bar, so an officers' page never appears to a member. A group appears only while the page it opens is visible (switch off, no guild: nothing). Nothing is asked or sent.
-
-### 9.4 Performance
-
-Each type is read once and kept until its data changes (Bus events) or the panel reopens: a key only filters. Recipes use the index of `Data/Crafters.lua`; icons and names are asked only for the rows shown. **In combat only the pages are searched** (a note says so) and the rest returns at `PLAYER_REGEN_ENABLED`. Item names that the client has not yet loaded are requested and the search repeats when they arrive.
-
-Code: `Data/GlobalSearch.lua`, `UI/GlobalSearch.lua`. Test: `Tests/test_global_search.lua`. To verify in game: layout and widths in the nine languages, the title bar at the minimum width, the timings with a large guild. Choices to confirm: [SPEC-10 Q269](SPEC-10-risks-open-questions.md).
+**Removed by the owner on 2026-12-27.** It was a *Search all* button (the title bar; a magnifier at the end of the row at the top in the Guild window) that opened a panel over the page, with pages, members and alts, recipes, bank items, open orders and wish lists. The button, the panel, its code and its strings are gone; the search box of each page (UI-02), *Search all professions* (SPEC-06) and the page *Search* of Personal stay. The choices it asked about ([SPEC-10 Q269](SPEC-10-risks-open-questions.md)) are closed.
 
 ## 10. The side menu of pages (issue #755)
 
@@ -203,7 +167,7 @@ opens the first time (for Officers *To review* or *Queue*, today *To review* or 
 | Professions | none | Recipes `professions`, Orders `orders`, Shopping list `shopping`, Levelling `levelling` | 4 |
 | Economy | none | Bank `bank` (Tabs, Requests, Inbox for officers, Log, Donations, Money), Market `market` (Wishlist, Demand, Board), Goals `goals` | 3 |
 | Builds (`build`) | none | Builds `build`, Talent trees `talents`, Equipment `gear`, Stats `stats`, Guides `guides` | 5 |
-| Raid | none | Season `season`, Raid `raid`. *Events `events` went away with M32.7b (merged after M31.4 and `v1.0.0`): `events` is an alias of `schedule`* | 2 |
+| Raid | none | Season `season`, Raid `raid`. *Events `events` went away with M32.7b (merged after M31.4 and `v1.0.0`): `events` is an alias of `schedule`*. Both pages hidden since 2026-12-27: no entry in the rail | 2 |
 | Community | Guild life | Handbook `handbook`, Polls `polls`, Kudos `kudos`, Legacy `legacy`, Sightings `rares` | 8 |
 | | Games | Bingo `bingo`, Quiz `quiz`, Secret Santa `santa` | |
 | Officers | Open work | To review `officers:toreview` (new engine), Queue `officers:queue` | 8 (9 with the new engine), then 11 |
@@ -233,13 +197,13 @@ Pages that show only with a switch off keep their place: `builds` (Community, *G
 - **Counts.** A page has its own; a closed category the sum of the pages that it hides; a page whose views show leaves the
   count to the view (Bank: *Inbox*), and takes it back when they do not. The rail keeps its sum. The dot of a page never opened (§8.4) follows the same rule.
 - **The button** at the start of the row at the top closes the menu to icons and opens it; its tooltip says which.
-- **Over the page** (a narrow panel): the button opens the menu above the page, over its side panels and under the global search. It closes with a page
+- **Over the page** (a narrow panel): the button opens the menu above the page, over its side panels. It closes with a page
   chosen, but stays while the chosen page has views, so that *Bank → Requests* is one opening; with Esc (`Widgets.HoldEscape`: the first Esc closes the menu,
   not the window); with a click beside it, which does not reach the page; and by itself when the panel passes 1100 points,
-  moves to the other window or hides, when a page or another destination is opened from anywhere else and when the global search opens. A click on a category does not close it. The row at the top is covered too: a click there closes the menu first, and only its button answers.
+  moves to the other window or hides and when a page or another destination is opened from anywhere else. A click on a category does not close it. The row at the top is covered too: a click there closes the menu first, and only its button answers.
 - **A destination with one page and no views** shows no menu and no button. Today there is none.
 - The whole list scrolls if it is too long (wheel and bar, `opts.scroll`), after the gaps and then the rows got smaller, and the open page is brought into view.
-- The strip of the demo and the panel of the global search stay as they are; the global search covers the menu too, as it covers the tabs today.
+- The strip of the demo stays as it is.
 
 ### 10.3 What is remembered
 
@@ -258,7 +222,6 @@ New keys with a default; nothing is converted, and an older version ignores them
 | From | Today | With the menu |
 |---|---|---|
 | `/accord <page>` and its older words | `Shell:OpenView` | the same; ids and `Shell.ALIASES` unchanged |
-| global search (§9) | `Shell:PageList` | the same list; the name of the category is a word that finds the page, as those of its help sentence |
 | notices, toasts, Action Center, login summary, links in pages | `OpenView`, `View:Open(mode)`, `Shell:PageShown` | the same; a link to a view (Bank, *Requests*) moves the pill to that view |
 | rail | `Shell:SelectDest` | the same: the page seen last |
 | last page at login, an id of before M13.7 | `Shell:DefaultKey` | the same |
@@ -272,7 +235,7 @@ New keys with a default; nothing is converted, and an older version ignores them
 ### 10.5 Keyboard
 
 Nothing is added. A menu that took the arrows or Enter while the pointer is over it would take them from walking and
-from the chat. The global search (§9) is the way to reach any page with the keyboard alone, and Esc closes the menu over the page.
+from the chat. Esc closes the menu over the page.
 
 ### 10.6 Steps
 

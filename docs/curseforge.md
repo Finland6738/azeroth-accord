@@ -39,7 +39,6 @@ No website, no server, no telemetry. Guildmates who use the addon share data wit
 *   **Guild blacklist:** short notes about players outside the guild, shared one by one by their author.
 *   **Collections:** the mounts, pets and toys of your account.
 *   **A menu at the side** with the names of the pages, or a row of icons at the top: you choose.
-*   **Search all:** one search over pages, members and alts, recipes, bank items, orders and wishlists.
 *   **25 languages**, up from 9.
 *   **A new sync engine** that signs what each player writes and pauses in combat and inside instances.
 

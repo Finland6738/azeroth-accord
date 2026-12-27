@@ -185,17 +185,10 @@ describe("each name opens its page", function()
 		end
 	end)
 
-	it("the global search gets the pages the rail shows", function()
+	it("a layer below asks whether the interface offers a view", function()
 		guild()
-		local pages = Pages().Ask("search.pages")
-		local Shell, n = A().Shell, 0
-		for _, dest in ipairs(Shell:DestList()) do n = n + #Shell:PageList(dest.id) end
-		truthy(n > 0)
-		eq(#pages, n)
-		truthy(pages[1].key)
-		truthy(pages[1].dest)
-		eq(Pages().Ask("search.shows", "bank"), true)
-		eq(Pages().Ask("search.shows", "nowhere"), false)
+		eq(Pages().Ask("view.shows", "bank"), true)
+		eq(Pages().Ask("view.shows", "nowhere"), false)
 	end)
 end)
 

@@ -415,16 +415,12 @@ describe("the forms of the menu (SPEC-04 §10.2, ui-style §9.11.1)", function()
 		reopen()
 		row("personal:players"):Click()
 		truthy(over(), "a heading keeps it")
-		-- another destination, a way in, the global search, a wide panel, the window closed
+		-- another destination, a way in, a wide panel, the window closed
 		content().rail.items.guild:Click()
 		falsy(over(), "another destination")
 		reopen()
 		Shell():OpenView("roster")
 		falsy(over(), "a link to a page")
-		reopen()
-		A().GlobalSearchView:Open()
-		falsy(over(), "the global search")
-		A().GlobalSearchView:Close()
 		reopen()
 		panel(1300)
 		isNil(content().menuOver, "a wide panel"); truthy(words()); falsy(catcher:IsShown())
@@ -718,7 +714,7 @@ for _, where in ipairs({ "side", "top" }) do describe("every way in (SPEC-04 §1
 		else eq(menu().active:match("^[^/]+"), key, note) end
 	end
 
-	it("/accord <page>, by its id and by the older words; Shell:OpenView; the global search", function()
+	it("/accord <page>, by its id and by the older words; Shell:OpenView", function()
 		for _, d in ipairs(Shell():DestList()) do
 			for _, p in ipairs(Shell():PageList(d.id)) do
 				truthy(Shell():IsPageKey(p.key), p.key)
@@ -733,15 +729,6 @@ for _, where in ipairs({ "side", "top" }) do describe("every way in (SPEC-04 §1
 		Mock.Slash("/accord reputation") onScreen("reputation")
 		Shell():OpenView("builds") onScreen("talents", "an alias")
 		eq(#Mock.errors, 0)
-	end)
-
-	it("the name of a category finds its pages in the global search", function()
-		local result = A().GlobalSearch:Search("recruitment")
-		local found = {}
-		for _, g in ipairs(result.groups) do
-			if g.kind == "pages" then for _, r in ipairs(g.rows) do found[#found + 1] = r.key end end
-		end
-		for _, key in ipairs({ "officers:applications", "officers:trials", "officers:profile" }) do contains(found, key) end
 	end)
 
 	it("the rail opens the page seen last; the last page comes back at login, an old id too", function()

@@ -201,7 +201,6 @@ Data\Orders.lua
 Data\Wishlist.lua
 Data\Shopping.lua
 Data\ItemSearch.lua
-Data\GlobalSearch.lua
 Data\ProfTables.lua
 Data\ProfData.lua
 Data\ProfSkills.lua
@@ -387,7 +386,6 @@ UI\BuildsOverview.lua
 UI\LootPage.lua
 UI\MyCharacters.lua
 UI\ItemSearch.lua
-UI\GlobalSearch.lua
 UI\Timers.lua
 UI\Progress.lua
 UI\OverTime.lua

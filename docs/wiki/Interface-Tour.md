@@ -42,7 +42,7 @@ one line in the chat names these ways in, once for your whole account.
 *Design preview, not a screenshot.*
 
 - **Title bar**: the logo, the sync state (for example *3 guildmate(s) with Accord online · updated 2 min ago*),
-  **Search all**, the **language** globe, **Guild window** (goes to the game's guild window), the **bug icon**
+  the **language** globe, **Guild window** (an icon; goes to the game's guild window), the **bug icon**
   ([Send feedback](#send-feedback)) and the close button.
 - **Move** it by the title bar, **resize** it from the bottom-right corner. It opens at 1600 × 720 (smaller on a smaller
   screen), always stays on the screen, and remembers its place and size for each character.
@@ -87,11 +87,11 @@ icons.
 | **Professions** | [Recipes, Orders, Shopping list, Levelling](Professions-and-Recipes) |
 | **Economy** | [Bank](Guild-Bank), [Market](Professions-and-Recipes#the-market), [Goals](Guild-Bank#guild-goals) |
 | **Builds** | [Builds, Talent trees, Equipment, Stats, Guides](Guild-Builds) |
-| **Raid** | [Season](Season-Roster) (the page [Raid](Raid-and-Loot-Addons) is hidden for now) |
 | **Community** | *Guild life*: [Handbook](Guild-Handbook), [Polls](Polls), [Kudos](Kudos), [Legacy](Guild-Legacy), [Sightings](Rare-Sightings); *Games*: [Bingo](Bingo-and-Bounties), [Quiz and Secret Santa](Quiz-and-Secret-Santa) |
 | **Officers** | *Open work*: [To review](Two-Versions#for-officers-to-review), [Queue](Guild-Roster#cleanup-review-and-queue); *Members*: [Inactive, Timeline](Guild-Roster#the-officers-pages), [Attendance, Warnings](Events#attendance-and-warnings-officers), [Security](Guild-Security), [Account links](Guild-Security#account-links-to-check); *Recruitment*: [Applications](Guild-Applications), [Trials](Guild-Roster#trials-officers-only), [Public profile](Guild-Discovery#if-you-are-an-officer) |
 | **Settings** | [General](Settings), [What I share](Settings#what-i-share), [Key](Your-Key), [Community](Settings#community), [Info](About); officers also [Bring over](Bringing-Over), the Guild Master also [Officers' keys](Your-Key#for-the-guild-master-officers-keys) |
 
+- The destination **Raid** is hidden for now: its pages [Season roster](Season-Roster) and [Raid](Raid-and-Loot-Addons) do not show.
 - *Sightings* shows once you switch the rare sightings on, *Secret Santa* while an event is open (always for officers).
 - A character **without a guild** has a short rail: **Guilds** ([Guild discovery](Guild-Discovery)), **Personal** and
   **Settings**.
@@ -107,23 +107,6 @@ icons.
 
 A page whose data has not arrived yet shows what it already has, and the sync line says *loading this page from the
 guild*. If a page ever fails to draw, it shows a short message and the others keep working.
-
-## Search everywhere
-
-**Search all** (the magnifier in the title bar, or at the end of the row at the top in the guild window) searches the
-whole addon. Type at least two characters; the results come by kind, at most eight in each.
-
-| Group | Finds | A click opens |
-|---|---|---|
-| Pages | a page by its name, its place or the words of its **?** sentence | that page |
-| Members and alts | a member, or an alt by its own name or its main's | the [Roster](Guild-Roster) on that row, with the member card |
-| Recipes | a recipe somebody in the guild can craft, with how many | [who can craft it](Professions-and-Recipes) |
-| Guild bank | an item the bank holds, in the tabs your rank sees | the [Guild bank](Guild-Bank) list, filtered on it |
-| Open orders | a craft order still open | that order |
-| Wishlists | an item somebody wishes for | the Market's wishlists, filtered on it |
-
-**Enter** opens the first result; **Esc**, the cross or a second click on the button close the panel. You never see a
-page you may not open. In combat only pages are searched.
 
 ## Send feedback
 

@@ -58,7 +58,7 @@ Accord never moves gold or items, and never writes in the chat in your name.
 | Quests | the quests your guildmates have, and who has each one | [Quests](Quests) |
 | Guild builds | talent trees, equipment, stats and guides that the officers recommend | [Guild builds](Guild-Builds) |
 | Availability | when the guild usually plays, hour by hour | [Availability](Availability) |
-| Season roster | what each raider plays this season, and the roles that are missing | [Season roster](Season-Roster) |
+| Season roster | what each raider plays this season, and the roles that are missing | [Season roster](Season-Roster) (hidden for now) |
 
 ### Crafting, economy and guild life
 

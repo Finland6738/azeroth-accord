@@ -284,8 +284,11 @@ function H.boot(opts)
 		loadChunk((cfg.harnessPath:gsub("harness%.lua$", "engine_store.lua")), "Tests/lib/engine_store.lua")(Mock, E, ns)
 	end
 
-	-- The Raid tab is hidden from the interface for the moment (UI/Raid.lua View.HIDDEN); the tests of what it shows see it, test_features checks the hiding.
-	if ns.RaidView and not H.raidHidden then ns.RaidView.HIDDEN = false end
+	-- The pages Raid and Season are hidden from the interface for the moment (View.HIDDEN in UI/Raid.lua, UI/Season.lua);
+	-- the tests of what they show see them, test_features checks the hiding and the values the addon ships.
+	T.shipped = { raid = ns.RaidView and ns.RaidView.HIDDEN, season = ns.SeasonView and ns.SeasonView.HIDDEN }
+	if ns.RaidView then ns.RaidView.HIDDEN = false end
+	if ns.SeasonView then ns.SeasonView.HIDDEN = false end
 	-- The engine is on for everybody since M31.4. A test starts the real one by writing run = "on" in the vault file, as the
 	-- simulator does for its clients; the others feed it by hand, or have none (Mock.plain).
 	if ns.Engine and ns.Engine.Live then

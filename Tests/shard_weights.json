@@ -98,7 +98,7 @@
  "test_form_keys.lua": 4,
  "test_game_finder.lua": 9,
  "test_gathering.lua": 6,
- "test_global_search.lua": 13,
+ 
  "test_goals.lua": 46,
  "test_gold_history.lua": 8,
  "test_group_map.lua": 14,

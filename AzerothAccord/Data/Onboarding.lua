@@ -249,6 +249,8 @@ checks.season = function()
 	if not (on("season") and Season) then return nil end
 	local source = Season.Source()
 	if source == "accord" then
+		-- the declaration is made on the Season page: no item while the interface hides it
+		if ns.Pages.Ask("view.shows", "season") == false then return nil end
 		local cur = Season:Current()
 		if not cur then return nil end
 		return { done = Season:Own(cur.n) ~= nil, target = "accord" }

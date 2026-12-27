@@ -25,8 +25,7 @@
 --     (Officers: Inactive, Queue, Timeline...). A destination with one page (and no views) shows only its name. The pages,
 --     their order (Shell:PageList), the counts, the dots and the ways in are the same code for both forms;
 --   * at the right of the row at the top: the search box, while the selected view can search, the refresh button of the page
---     (#569, Shell:RefreshPage), the help button, and Pop out in the guild window; there the row ends with the button of
---     the global search (UI/GlobalSearch.lua, #486; in the standalone window it is in the title bar);
+--     (#569, Shell:RefreshPage), the help button, and Pop out in the guild window;
 --   * the body: the selected view, or a welcome text while no view exists;
 --   * in the guild window only, a line under the body with the sync state (the window has it in its title bar).
 -- There is no third row: what a view shows inside a page is chosen with filter chips or, for its views, in the menu.
@@ -80,7 +79,7 @@ Shell.MENU_OPEN_MIN = 1036     -- the menu stays open from this width at the rig
 Shell.MENU_BUTTON_X = 16       -- its button: 32 wide, so over the column of the menu's icons
 Shell.MENU_TITLE_X = 54        -- the destination's name after the button
 Shell.MENU_NAME = "AzerothAccordPageMenu"   -- what Esc closes while the menu is open over the page
-Shell.MENU_LEVEL = 60          -- of the frame under that menu: over the pages and their side panels, under the global search (80)
+Shell.MENU_LEVEL = 60          -- of the frame under that menu: over the pages and their side panels
 
 -- The destinations of the rail (owner, 2026-11-27, ui-style §9.11): id, icon of the atlas, name, order. A new
 -- milestone adds pages to one of them, never an icon (a new destination needs the owner's consent).
@@ -399,7 +398,7 @@ function Shell.SectionsOf(view)
 end
 
 -- The pages of destination `dest`: { { key, view, page?, text, category?, categoryText? } } in order: the one order of the
--- menu, of the tabs and of the global search. The first is the page that the destination opens the first time.
+-- menu and of the tabs. The first is the page that the destination opens the first time.
 function Shell:PageList(dest)
 	local list = {}
 	for _, v in ipairs(self:ViewList()) do
@@ -526,12 +525,7 @@ local function buildBar(content)
 	bar.feedback:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
 	bar.language = ns.Feedback.LanguageButton(bar)   -- the globe, left of the bug (M23.6b)
 	bar.language:SetPoint("RIGHT", bar.feedback, "LEFT", -4, 0)
-	-- search the whole addon (#486), left of the globe; in the window it is in the title bar
-	bar.find = Widgets.IconButton(bar, { icon = ns.Assets.ActionIcon("GSK_BUTTON"), dense = true,
-		onClick = function() if ns.GlobalSearchView then ns.GlobalSearchView:Toggle() end end })
-	bar.find:SetPoint("RIGHT", bar.language, "LEFT", -4, 0)
-	if Widgets.Tooltip then Widgets.Tooltip.Attach(bar.find, { L["GSK_TITLE"], L["GSK_TIP"] }, "BOTTOM") end
-	bar.popOut:SetPoint("RIGHT", bar.find, "LEFT", -8, 0)
+	bar.popOut:SetPoint("RIGHT", bar.language, "LEFT", -8, 0)   -- left of the globe
 	if Widgets.Tooltip then Widgets.Tooltip.Attach(bar.popOut, { L["POP_OUT"], L["POP_OUT_TIP"] }, "BOTTOM") end
 	-- read the page again, asking the guild at once (#569)
 	bar.refresh = Widgets.IconButton(bar, { icon = ns.Assets.ActionIcon("PAGE_REFRESH"), dense = true,
@@ -862,7 +856,6 @@ function Shell:Content()
 	content:SetScript("OnHide", function()
 		Shell:StopStatus()
 		Shell:CloseMenu(true)
-		if ns.GlobalSearchView then ns.GlobalSearchView:Close() end
 	end)
 	self.content = content
 	return content
@@ -903,7 +896,6 @@ local function buildTabs(content, list)
 	content.bar.refresh:SetFrameLevel(level)
 	content.bar.feedback:SetFrameLevel(level)
 	content.bar.language:SetFrameLevel(level)
-	content.bar.find:SetFrameLevel(level)
 	return tabs
 end
 
@@ -1236,7 +1228,6 @@ local function layout(content, mode)
 	bar.popOut:SetShown(tab)
 	bar.feedback:SetShown(tab)
 	bar.language:SetShown(tab)
-	bar.find:SetShown(tab)
 	local field = bar.searchField
 	field:SetWidth(Shell.SEARCH_WIDTH[tab and "tab" or "window"])
 	-- the help button ends the row (#381): at the right edge in the window, left of Pop out in the guild window (whose
@@ -1260,14 +1251,13 @@ local function layout(content, mode)
 end
 
 -- The room the tabs leave at the right of the row: the search box (also while the selected view has none, so that the
--- tabs do not move from one page to the next) and, in the guild window, Pop out, the global search, the language menu
--- and Send feedback.
+-- tabs do not move from one page to the next) and, in the guild window, Pop out, the language menu and Send
+-- feedback.
 function Shell.TabReserve(content)
 	local tab = content.mode == "tab"
 	local reserve = Shell.SEARCH_WIDTH[tab and "tab" or "window"] + 8 + (content.bar.help:GetWidth() or 0) + 4 + (content.bar.refresh:GetWidth() or 0)
 	if tab then
 		reserve = reserve + (content.bar.popOut:GetWidth() or 0) + 8 + (content.bar.feedback:GetWidth() or 0) + 4 + (content.bar.language:GetWidth() or 0) + 8
-			+ (content.bar.find:GetWidth() or 0) + 4
 	end
 	return reserve
 end
@@ -1425,7 +1415,6 @@ function Shell:Select(key, retry)
 	local view = id and self.views[id]
 	if not Shell.Visible(view) then return false end
 	if page and not hasPage(view, page) then return false end
-	if ns.GlobalSearchView then ns.GlobalSearchView:Close() end   -- a page chosen: the search over it goes (#486)
 	if not self.choosing then self:CloseMenu(true) end            -- and the menu open over it
 	if retry and view.failed and view.frame then
 		view.frame:Hide()
@@ -1807,20 +1796,8 @@ end
 
 -- asked by name by Data/ and Net/ (Core/Pages.lua)
 ns.Pages.Register("view", function(view) return ns.Shell and ns.Shell:OpenView(view) end)
-
--- The global search (Data/GlobalSearch.lua): the pages the rail shows now, and whether a view may be opened.
-ns.Pages.Register("search.pages", function()
-	local S, out = ns.Shell, {}
-	if not S then return out end
-	for _, dest in ipairs(S:DestList()) do
-		for _, p in ipairs(S:PageList(dest.id)) do
-			out[#out + 1] = { key = p.key, text = p.text, categoryText = p.categoryText, dest = dest.label, help = S.PAGE_HELP[p.key] }
-		end
-	end
-	return out
-end)
-
-ns.Pages.Register("search.shows", function(view)
+-- whether the interface offers the view now (not hidden, its switch on): asked before a way in is offered
+ns.Pages.Register("view.shows", function(view)
 	local S = ns.Shell
 	return S ~= nil and S.Visible(S.views[view])
 end)

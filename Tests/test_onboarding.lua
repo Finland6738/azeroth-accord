@@ -237,6 +237,9 @@ describe("ONB-04: the items", function()
 		settle()
 		eq(ids(), "read+ main+ discord- season-")
 		eq(rows()[1].title, "Welcome checklist: 2 of 4 done")
+		A().SeasonView.HIDDEN = true
+		eq(ids(), "read+ main+ discord-", "the Season page is hidden: no item to send there")
+		A().SeasonView.HIDDEN = false
 		truthy(A().Season:Declare({ unsure = true }))
 		settle()
 		eq(ids(), "read+ main+ discord- season+")

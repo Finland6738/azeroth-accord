@@ -58,7 +58,7 @@ Choose **You come with** (any character of your account), **As** (the role), a n
 | **Reserve** | only if needed: the organiser chooses | after all the others |
 | **Not coming** | also after the closing | no |
 
-- Character and role are proposed from your [[season declaration|Season-Roster]]; you can change both.
+- Character and role are proposed from your [[season declaration|Season-Roster]], if you made one; you can change both.
 - **The order of the sign-ups gives the places**, then the reserve. When somebody withdraws, the first on the reserve
   moves up.
 - A line under the answers says what *Save* will do when it is not plain: no place is free, the sign-ups are closed, or

@@ -778,3 +778,47 @@ describe("the Raid tab is hidden from the interface for the moment (owner, 2026-
 		truthy(A().Shell.Visible(A().Shell.views.raid))
 	end)
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+describe("the Raid destination is hidden from the interface for the moment (owner, 2026-12-27)", function()
+	before_boot(function(M) M.features = { season = true, raid = true, recruit = true, schedule = true } withFDCP(M) end)
+
+	local function asShipped()
+		A().RaidView.HIDDEN, A().SeasonView.HIDDEN = true, true
+		A().Shell:Refresh()
+	end
+
+	it("ships with both pages hidden: the rail has no Raid entry, the other pages of the switch stay", function()
+		eq(T.shipped.raid, true)
+		eq(T.shipped.season, true)
+		asShipped()
+		for _, d in ipairs(A().Shell:DestList()) do ne(d.id, "raid") end
+		truthy(A().Shell.Visible(A().Shell.views.availability))
+		truthy(A().Shell.Visible(A().Shell.views.schedule))
+		truthy(A().Features.On("season"), "the switch is as it was")
+		A().SeasonView.HIDDEN = false
+		truthy(A().Shell.Visible(A().Shell.views.season), "false brings it back")
+	end)
+
+	it("offers no way into the hidden pages", function()
+		asShipped()
+		local before = #Mock.chat
+		Mock.Slash("/accord help")
+		for i = before + 1, #Mock.chat do
+			falsy(tostring(Mock.chat[i]):find("/accord season ", 1, true), tostring(Mock.chat[i]))
+			falsy(tostring(Mock.chat[i]):find("/accord raid ", 1, true), tostring(Mock.chat[i]))
+		end
+		eq(A().Pages.Ask("view.shows", "season"), false)
+		falsy(A().Shell:OpenView("season"))
+		for _, step in ipairs(A().FirstRun.SETUP) do
+			if step.key == "season" then truthy(step.done(), "nothing to set up on a hidden page") end
+		end
+	end)
+
+	it("a saved last page that was Season opens another page", function()
+		asShipped()
+		A().Config:Set("char.ui.lastView", "season")
+		ne(A().Shell:DefaultKey(), "season")
+		notNil(A().Shell:DefaultKey())
+	end)
+end)

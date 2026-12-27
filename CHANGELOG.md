@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- **The Raid destination is hidden for now** (owner, 2026-12-27): the page *Season* is hidden as the page *Raid* already was, so the side menu has no Raid entry. `/accord season` and `/accord raid` have no help line and answer *coming soon*; the officers' setup row and the welcome checklist do not send anybody there; a handbook link to the season shows as text. The data, the sync and the switches are as they were. While it is hidden, nobody can declare for a season, open or close one or set the target composition; the recruitment text stays on `/accord recruit`. Not tried in the game.
+- **The *Guild window* button of the title bar is an icon**, with its name in the tooltip. Not tried in the game.
+
+### Removed
+
+- **The global search, *Search all*** (#486; owner, 2026-12-27): the button of the title bar, the magnifier of the guild window's row and the panel. The search field of each page, *Search all professions* and *Personal > Search* are as they were. Not tried in the game.
+
 ### Fixed
 
 - **A scan of the auction house shows its progress again** (players of `v1.0.x`). With the *Auction house* page switched off, as it is in every release, the square tab on the game's auction house window and the button of the *Shopping list* showed nothing on screen: not the waiting of up to 60 seconds, not the rows read, not the end or a refusal. Both now open the same small card with the reading part only: the seconds left, the rows read, then the prices kept, *refused*, or *closed before the end*. It has no *Cancel*; the cross closes it and the scan goes on. A press of the square tab closes its tooltip, which would cover the card. Nothing more is sent, written or kept. Not tried in the game.

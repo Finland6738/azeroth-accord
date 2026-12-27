@@ -67,11 +67,14 @@ ACC.commands = {
 	{ name = "quests", feature = "quests", help = L["HELP_QUESTS"],
 		handler = function(self, input) if ns.QuestsView then ns.QuestsView.Command(input) end end },
 	{ name = "schedule", feature = "schedule", help = L["HELP_SCHEDULE"], handler = viewCommand("schedule") },
-	{ name = "season", feature = "season", help = L["HELP_SEASON"], handler = viewCommand("season") },
+	-- the pages Season and Raid are hidden for now (View.HIDDEN): no help line, the command answers "coming soon"
+	{ name = "season", feature = "season", help = L["HELP_SEASON"], handler = viewCommand("season"),
+		hide = function() return ns.SeasonView ~= nil and ns.SeasonView.HIDDEN end },
 	-- no help line: the old command of the page Events, gone with M32.7b; it opens Schedule, like /accord schedule (SPEC-30 §12)
 	{ name = "events", feature = "schedule", handler = viewCommand("schedule") },
 	{ name = "availability", feature = "season", help = L["HELP_AVAILABILITY"], handler = viewCommand("availability") },
-	{ name = "raid", feature = "raid", help = L["HELP_RAID"], handler = viewCommand("raid") },
+	{ name = "raid", feature = "raid", help = L["HELP_RAID"], handler = viewCommand("raid"),
+		hide = function() return ns.RaidView ~= nil and ns.RaidView.HIDDEN end },
 	{ name = "handbook", feature = "raid", help = L["HELP_HANDBOOK"],
 		handler = function(self, input)
 			if ns.HandbookView then return ns.HandbookView.Command(input) end

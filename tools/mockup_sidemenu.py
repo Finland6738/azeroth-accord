@@ -191,10 +191,9 @@ def page_bar(dest, title, is_open=True, searchable=True, width=200, before="", a
 
 
 def title_bar(short=False):
-    find = (f'<span class="btn outlined dense" style="height:32px;padding:0 14px;gap:6px">{symbol("search", size=18)}{esc(T("GSK_BUTTON"))}</span>' if not short else icon_button("search"))
     status = f'<span class="sub">{esc(status_text(31, 1))}</span>' if not short else ""
     return (f'<div class="tbar">{logo(30)}<span class="ttl">{esc(T("WINDOW_TITLE"))}</span>{status}<span class="grow"></span>'
-            f'{find}{icon_button("language")}{icon_button("bug_report")}<span class="xbtn">{lib._X}</span></div>')
+            f'{icon_button("language")}{icon_button("bug_report")}<span class="xbtn">{lib._X}</span></div>')
 
 
 def window(width, height, dest, menu, bar, body, zoom=1, left=None, top=None, over="", officer=True, rail_badges=None, menu_w=OPEN_W, small=False, names=False):

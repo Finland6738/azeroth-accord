@@ -196,7 +196,8 @@ function View:Redraw()
 	f.list:SetShown(picked ~= nil)
 	f.count:SetText(picked and L["REV_COUNT"]:format(#items) or "")
 	f.status:SetText(self.error or "")
-	f.open:SetShown(picked ~= nil)
+	local where = picked and S().PageOf(picked.set)
+	f.open:SetShown(where ~= nil and ns.Pages.Ask("view.shows", (ns.Shell.SplitKey(where))) ~= false)   -- never a hidden page
 	for _, p in ipairs(f.panes) do p:SetShown(picked ~= nil) end
 	if not picked then f.prev:Hide() f.next:Hide() return end
 	local width = layout(f)

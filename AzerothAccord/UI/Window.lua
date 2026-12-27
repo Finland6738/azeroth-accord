@@ -1,6 +1,6 @@
 -- Window: the standalone Accord window (SPEC-04 §3, docs/specs/ui-style.md §3, ADR 0003 point 3). Lua 5.1.
 -- The same panel as the guild tab, in a window of the addon's own (no Blizzard window template): a Theme panel of radius
--- 12 with its shadow, the 52-point title bar of the kit (logo, "AZEROTH ACCORD", the sync state under it, Search all,
+-- 12 with its shadow, the 52-point title bar of the kit (logo, "AZEROTH ACCORD", the sync state under it,
 -- Pop in while the guild window can take the panel back, close) and the panel under it. Opened by /accord, the AddOn Compartment,
 -- the key binding or "Pop out"; movable by its title bar, resizable from the grip in the corner (1600 x 720 at first and
 -- 796 x 460 at least with the pages in the menu at the side, 1380 and 720 wide with the tabs: issue #755), always entirely on the screen and never larger than it (fix 2026-11-29; /accord resetwindow).
@@ -25,7 +25,6 @@ Window.SIZE_VERSION = 3       -- a size saved before the new default (no `v`) is
 Window.MIN_WIDTH, Window.MIN_HEIGHT = 720, 460
 Window.MAX_WIDTH, Window.MAX_HEIGHT = 1600, 1000
 Window.TITLE_BAR = 52
-Window.FIND_LABEL_WIDTH = 920   -- a narrower title bar shows the global search as its icon alone
 
 local function config() return ns.Config end
 
@@ -283,16 +282,9 @@ local function buildTitleBar(f)
 	-- the language menu (the globe), left of the bug (M23.6b)
 	bar.language = ns.Feedback.LanguageButton(bar)
 	bar.language:SetPoint("RIGHT", bar.feedback, "LEFT", -4, 0)
-	-- search the whole addon (#486), left of the globe: the label while there is room, else the magnifier alone
-	bar.find = ns.GlobalSearchView.Button(bar)
-	bar.find:SetPoint("RIGHT", bar.language, "LEFT", -8, 0)
-	bar:HookScript("OnSizeChanged", function(self)
-		local width = self:GetWidth() or 0
-		if width > 0 then self.find:SetIconOnly(width < Window.FIND_LABEL_WIDTH) end
-	end)
-	-- Guild window, left of the search button, for a character in a guild (Window:UpdatePopIn)
-	bar.popIn = Widgets.Button(bar, { icon = ns.Assets.ActionIcon("POP_IN"), text = L["POP_IN"], style = "text", dense = true, onClick = function() ns.Shell:PopIn() end })
-	bar.popIn:SetPoint("RIGHT", bar.find, "LEFT", -4, 0)
+	-- Guild window, left of the globe, for a character in a guild (Window:UpdatePopIn): an icon, its name in the tooltip
+	bar.popIn = Widgets.IconButton(bar, { icon = ns.Assets.ActionIcon("POP_IN"), dense = true, onClick = function() ns.Shell:PopIn() end })
+	bar.popIn:SetPoint("RIGHT", bar.language, "LEFT", -4, 0)
 	bar.popIn:Hide()
 	if Widgets.Tooltip then Widgets.Tooltip.Attach(bar.popIn, { L["POP_IN"], L["POP_IN_TIP"] }, "BOTTOM") end
 	f.titleBar = bar

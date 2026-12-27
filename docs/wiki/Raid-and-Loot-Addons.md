@@ -5,8 +5,8 @@ known ones, reads one of them, and never writes into any.
 
 > **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
-> **The page *Raid* is hidden for now.** The choices below still work: the source of the season roster is on the
-> [[Season|Season-Roster]] page, the loot addon on the handbook's *Loot management* page.
+> **The pages *Raid* and *Season* are hidden for now.** The loot addon is still chosen on the handbook's *Loot
+> management* page; the source of the season roster cannot be changed until a page comes back.
 
 ## Two rules
 

@@ -35,6 +35,7 @@ View.SEP = " · "
 View.NONE = "-"                 -- the "no spec" choice of the MS2 and OS pickers
 View.NAMES_PER_LINE = 8         -- names written in one line of the lists of names
 
+View.HIDDEN = true             -- the page is hidden from the interface for the moment (owner, 2026-12-27)
 local function on() return ns.Features ~= nil and ns.Features.On("season") end
 View.Enabled = on
 
@@ -693,7 +694,10 @@ function View:Changed()
 end
 
 if ns.Shell then
-	ns.Shell:RegisterView("season", { label = L["VIEW_SEASON"], order = 45, visible = on, build = function(f) View:Build(f) end })
+	-- Hidden for the moment (owner, 2026-12-27): no tab, no menu entry, and with the Raid page hidden too the rail has no
+	-- Raid destination. The data, the switch `season` and the code are as they were. Set View.HIDDEN to false to show it.
+	ns.Shell:RegisterView("season", { label = L["VIEW_SEASON"], order = 45, visible = function() return not View.HIDDEN and on() end,
+		build = function(f) View:Build(f) end })
 end
 
 if ns.addon then

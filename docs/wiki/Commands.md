@@ -30,7 +30,6 @@ nothing is posted to other players.
 | `/accord groups` | the [Group finder](Groups) |
 | `/accord quests` | the [Quests](Quests) of your guildmates; `/accord quests deadmines` searches |
 | `/accord availability` | [when the guild usually plays](Availability) |
-| `/accord season` | the [Season roster](Season-Roster) and your declaration |
 | `/accord professions` | the [guild recipes](Professions-and-Recipes) |
 | `/accord shopping` | your [shopping list](Professions-and-Recipes#shopping-list) |
 | `/accord level` | [Levelling](Professions-and-Recipes#levelling); `/accord level tailoring` opens it on a profession |

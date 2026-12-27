@@ -84,11 +84,13 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 local function profileFilled() return ns.GuildProfile ~= nil and ns.GuildProfile:Get() ~= nil end
 local function sourceChosen() return ns.Integrations ~= nil and ns.Integrations:SourcesRecord() ~= nil end
+-- the source is chosen on the Season page: while the interface hides that page there is nothing to set up there
+local function sourceSettled() return sourceChosen() or ns.Pages.Ask("view.shows", "season") == false end
 
 -- locale-key: OFF_PAGE_PROFILE VIEW_SEASON SET_PAGE_COMMUNITY
 FirstRun.SETUP = {
 	{ key = "officers:profile", feature = "discovery", label = "OFF_PAGE_PROFILE", done = profileFilled },
-	{ key = "season", feature = "season", label = "VIEW_SEASON", done = sourceChosen },
+	{ key = "season", feature = "season", label = "VIEW_SEASON", done = sourceSettled },
 	{ key = "settings:community", feature = "community", label = "SET_PAGE_COMMUNITY" },
 }
 
@@ -108,7 +110,7 @@ function FirstRun:SetupStep()
 	if not officerHere() then return nil end
 	local data = guildData()
 	if not data or data.setupDone then return nil end
-	if profileFilled() and sourceChosen() then return nil end   -- another officer did it
+	if profileFilled() and sourceSettled() then return nil end   -- another officer did it
 	for _, step in ipairs(FirstRun.SETUP) do
 		if ns.Features.On(step.feature) and not (step.done and step.done()) and not self:Opened(step.key) then
 			return step

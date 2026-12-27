@@ -60,7 +60,7 @@ Resize the standalone window to its smallest (drag the corner; the least is 796 
 | 6 | Open it again and click on the page beside the menu | the menu closes and the click does **not** reach the page |
 | 7 | Open it, then click a **heading** | the heading closes or opens, the menu stays |
 | 8 | Open it on **Bank** and click a mode | the menu stays open while the page has views (so a mode is one opening), and closes when you choose another page |
-| 9 | Open it, then press the magnifier (*Search all*) | the menu closes and the search opens over the page |
+| 9 | Open it, then press the magnifier (*Search all*) | (*Search all* was removed on 2026-12-27: skip this row) |
 | 10 | Open it, then widen the window past 1100 | the menu is a normal open menu again |
 
 ## 5. The guild window's panel

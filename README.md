@@ -133,7 +133,7 @@ everything you own. It stays on your computer, except your average item level an
 
 Also: an [Action Center](docs/wiki/Action-Center.md) with everything that waits for you, [announcements](docs/wiki/Announcements.md)
 and [polls](docs/wiki/Polls.md), a [group finder](docs/wiki/Groups.md) for the guild only, a [handbook](docs/wiki/Guild-Handbook.md),
-[guild quests](docs/wiki/Quests.md), a [season roster](docs/wiki/Season-Roster.md), a [shared blacklist](docs/wiki/Guild-Blacklist.md)
+[guild quests](docs/wiki/Quests.md), a [shared blacklist](docs/wiki/Guild-Blacklist.md)
 with the author's name on every note, [public guild pages](docs/wiki/Guild-Discovery.md) with
 [applications](docs/wiki/Guild-Applications.md) for players without a guild, and the officers'
 [security page](docs/wiki/Guild-Security.md), which observes and suggests but never acts.
