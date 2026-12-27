@@ -46,6 +46,14 @@ function Pins.CanPin()
 	return Pins.Enabled() and ns.Role ~= nil and ns.Role:IsOfficer() == true
 end
 
+ns.Store.Define("addonpins", {   -- the addons the officers pin for the guild (SPEC-13 §8.8): "pins", { l = { { folder, title } } }
+	feature = "census",
+	maxBytes = 3072,
+	authority = function() return true end,    -- written and passed on only by officers (NET-12)
+	authorAny = true,                          -- the list stays valid after its officer was demoted
+	owner = function(rec) return Pins.ValidRecord(rec) end,
+})
+
 -- The owner rule of the set (Net/Store.lua).
 function Pins.ValidRecord(rec)
 	local C = census()

@@ -100,6 +100,19 @@ local function onlyFields(rec, allowed)
 	return true
 end
 
+ns.Store.Define("handbook", {   -- the guild handbook (M11.2, SPEC-15 §3): "P:<slug>" a page, "seeded" the default pages' seeding
+	feature = "raid",                         -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+	maxBytes = 6144,
+	keepDeleted = true,                       -- a deleted page stays a `del` record for ever: it does not come back (§7.2)
+	writer = function(rec, member) return Handbook.IsWriter(member) end,   -- HBK-01
+	rate = function(rec) return Handbook.Within(rec) end,   -- HBK-05
+	replaced = function(held, rec, origin, beside) Handbook.Replaced(held, rec, origin, beside) end,
+	blank = function(rec) return Handbook.IsBlank(rec) end,   -- the new sync engine: nobody's text
+	-- never refuses: remembers another account's version of the same revision that lost here (RAID-04)
+	transition = function(held, rec) return Handbook.Rival(held, rec) end,
+	owner = function(rec) return Handbook.ValidRecord(rec) end,   -- HBK-02
+})
+
 -- The owner rule of the set (Net/Store.lua): true, or false and the reason ("size" for a title or body over its
 -- limit, "owner" for anything else).
 function Handbook.ValidRecord(rec)

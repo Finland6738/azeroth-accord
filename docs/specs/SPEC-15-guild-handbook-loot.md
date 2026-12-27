@@ -24,7 +24,7 @@ The owner's integration rules (2026-11-24, [M10](../roadmap/M10-calendar-raids.m
 All of M11 sits behind the **`raid`** switch of [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), **turned on** by M11.8 (2026-11-26); `raid` on also turns on `season` (`Features.IMPLIES`). In M11 `raid` covers:
 
 - what it already covers since M11.7: the *Raid* view, `/accord raid`, the choice of the `loot` source, *Loot (FDCP)* in the member card, the FDCP rules summary, the FDCP callbacks for the `loot` source;
-- the `handbook` set (M11.2): with `raid` off it is not written, not accepted and not sent (`feature = "raid"` in the `Net/Store.lua` definition), and its separate digest (§3.6) does not enter the `HELLO`s;
+- the `handbook` set (M11.2): with `raid` off it is not written, not accepted and not sent (`feature = "raid"` in the set's definition), and its separate digest (§3.6) does not enter the `HELLO`s;
 - the `handbook` and `loot` records of `guildcfg` (§3.3, §8.1): with `raid` off they are rejected (`owner`) as today, while `sources` and `target` stay accepted (they belong to `season`);
 - the *Handbook* view (M11.3, M11.4), `/accord handbook`, the default page templates (M11.5) and the loot page (M11.6), with their notice and the Action Center row (§3.5).
 
@@ -111,7 +111,7 @@ Without a record the officers and the Guild Master count: this is the default, i
 
 The rejection reason (`authority`, `owner`, `size`, `rate`) reaches the `/accord debug` counter through `Net/Store.lua`, as for `season`.
 
-How it is built (M11.2): the set definition in `Net/Store.lua` has three rules of its own, `writer` (HBK-01, checked first-hand after the relay rule: `Handbook.IsWriter` on the roster entry of the **author**), `rate` (HBK-05: counts only revisions with a `time` within the last hour, so the old pages of a first synchronisation do not count; the counter is in memory, per session) and `replaced` (the replaced record goes to `Data/Handbook.lua` before being overwritten: local revisions and conflicts, §3.5), plus `keepDeleted` (the 60-day cleanup does not remove the `del`s of `handbook`). The `handbook` record of `guildcfg` is accepted by `Integrations.ValidRecord` only with `raid` on; for it `guildcfg` goes from 256 to 768 estimated bytes per record (9 ranks with a 32-byte name).
+How it is built (M11.2): the set's definition has three rules of its own, `writer` (HBK-01, checked first-hand after the relay rule: `Handbook.IsWriter` on the roster entry of the **author**), `rate` (HBK-05: counts only revisions with a `time` within the last hour, so the old pages of a first synchronisation do not count; the counter is in memory, per session) and `replaced` (the replaced record goes to `Data/Handbook.lua` before being overwritten: local revisions and conflicts, §3.5), plus `keepDeleted` (the 60-day cleanup does not remove the `del`s of `handbook`). The `handbook` record of `guildcfg` is accepted by `Integrations.ValidRecord` only with `raid` on; for it `guildcfg` goes from 256 to 768 estimated bytes per record (9 ranks with a 32-byte name).
 
 ### 3.5 Revisions and conflicts
 

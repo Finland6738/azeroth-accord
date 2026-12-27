@@ -109,6 +109,16 @@ end
 -- A removal by an officer: the officer rule itself is the set's `authority` (Net/Store.lua).
 function Mentors.IsRemoval(rec) return type(rec) == "table" and rec.removed == true end
 
+ns.Store.Define("mentor", {   -- the mentor offers (M12.5, SPEC-16 §6): "M:<GUID>" { on, topics, note } or { off }
+	feature = "recruit",                       -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+	maxBytes = 384,
+	owner = function(rec, s) return Mentors.ValidRecord(rec, s) end,   -- MEN-01, MEN-02
+	authority = function(rec) return Mentors.IsRemoval(rec) end,   -- a removal: officers
+	authorAny = true,                          -- a removal stays valid after its officer was demoted
+	rate = function(rec) return Mentors.Within(rec) end,   -- MEN-04
+	expires = function(rec, t) return Mentors.Expired(rec, t) end,   -- an `off` after 60 days
+})
+
 function Mentors.ValidRecord(rec, s)
 	s = s or store()
 	local guid = type(rec) == "table" and Mentors.CharOf(rec.id)

@@ -191,6 +191,14 @@ local function validLog(rec)
 	return true
 end
 
+ns.Store.Define("quests", {   -- the quest logs (M16.2, SPEC-20 §4): id = character GUID, { q, zn, lc, t, part } or { del }
+	feature = "quests",                        -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+	maxBytes = 6144,                           -- Config.EstimateSize: a full log of 35 quests with headers (measured, §4.2)
+	owner = function(rec, s) return QuestLog.ValidRecord(rec, s) end,
+	quietWait = true,                          -- a record that arrives before the roster is read waits (QREC-03)
+	rate = function(rec) return QuestLog.Within(rec) end,   -- QREC-05
+})
+
 -- The owner rule of the set (Net/Store.lua): true, or false and the reason ("owner", "shape", "wait", "left").
 function QuestLog.ValidRecord(rec, s)
 	s = s or store()

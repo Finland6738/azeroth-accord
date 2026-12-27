@@ -148,6 +148,17 @@ local function validOrder(rec, s, buyer)
 	return type(rec.closed) == "number" and rec.closed >= rec.created and rec.closed <= rec.time
 end
 
+ns.Store.Define("orders", {   -- the craft orders (M13.2, SPEC-17 §3): "O:<buyer>:<n>" the buyer's order,
+	feature = "econ",                          -- "A:<buyer>:<n>" the crafter's side of it
+	maxBytes = 512,                            -- an order; a part is held to 384 bytes by Orders.ValidRecord
+	owner = function(rec, s) return Orders.ValidRecord(rec, s) end,   -- ORD-01, 02
+	transition = function(held, rec) return Orders.Transition(held, rec) end,   -- ORD-03, 04: "locked"
+	wait = function(rec, ctx) Orders.Wait(rec, ctx) end,   -- ORD-05
+	quietWait = true,                          -- a part before its order is an honest client's (no quarantine count)
+	rate = function(rec) return Orders.Within(rec) end,   -- ORD-06
+	expires = function(rec, t) return Orders.Expired(rec, t) end,   -- 30 days closed
+})
+
 function Orders.ValidRecord(rec, s)
 	s = s or store()
 	if type(rec) ~= "table" then return false, "owner" end

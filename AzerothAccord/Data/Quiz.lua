@@ -133,6 +133,18 @@ function Quiz.ValidRecord(rec)
 	return ns.Config.EstimateSize(rec) <= Quiz.BYTES
 end
 
+ns.Store.Define("quiz", {   -- the quiz results (M15.5, SPEC-19 §6.2): "R:<host GUID>:<n>", written once by the officer
+	feature = "community",                     -- who ran the quiz; the questions and the answers are in no record
+	active = function() return ns.Community ~= nil and (ns.Community.On("quiz") or Quiz.Hosts()) end,
+	maxBytes = 768,
+	authority = function() return true end,    -- written and passed on only by officers (NET-12, QUIZ-01)
+	authorAny = true,                          -- a result stays valid after its officer was demoted
+	owner = function(rec) return Quiz.Owner(rec) end,
+	transition = function(held, rec) return Quiz.Transition(held, rec) end,   -- "locked"
+	rate = function(rec) return Quiz.Within(rec) end,
+	expires = function(rec, t) return Quiz.Expired(rec, t) end,   -- 90 days
+})
+
 function Quiz.Owner(rec) return Quiz.ValidRecord(rec) end
 
 -- A result is written once and never changed.

@@ -55,12 +55,10 @@ The modules talk to each other only through `Bus` and the public interfaces.
 From the bottom: `Core`, then `Engine` and `Net`, then `Data`, then `UI`. A module names only modules of its own layer or of one below; what goes up goes as an event on the Bus, or through something the upper layer registered. A text, a format or a pure model without frames that `Data/` needs is in `Data/` or `Core/`, not in `UI/`. Outside the rule: `Core/Init.lua`, `Core/Demo.lua`, `Core/Diagnostics.lua` and `Core/DiagLog.lua`, which put the parts together or describe them; and the few names of `Net` and `Data` by which `Engine/Live.lua` and `Engine/Calls.lua` join the engine to the addon.
 
 A page is opened by name: a file of `UI/` says with `Pages.Register(name, fn)` how it opens, and `Data/` asks with `Pages.Ask(name, ...)`, which gives back the function's answer, or nothing when nobody registered the name (also how the quick actions and the pages of the global search are asked for).
+A data set is defined by the module that owns it, with one call of `Store.Define(set, rules)` made while its file is loaded; `Store.SETS` is the table of them all, which the engine and the modules read once the addon runs, never while files are loading. [Annex A of SPEC-29](SPEC-29-data-sets.md) says which module defines each set, and `tools/check_data_sets.py` compares it with the code.
 A view is told by an event of the Bus (`Core/Bus.lua` lists them): the notices, the count of the bank requests and the friend list; these are delivered also while Accord is paused, as the direct calls were.
 
-No automatic check: it comes with the kit ([ADR 0057](../adr/0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)). The rule is not true everywhere yet:
-
-- the rules of the data sets are in `Net/Store.lua`, which names the modules of `Data/` that own them ([M36.3](../roadmap/M36-code-structure.md));
-- no step is planned for these: `Core/Config.lua` and `Core/Role.lua` name `Data/`, `Core/Dates.lua` shows a tooltip with `UI/Widgets`, `Core/Locales.lua` asks `UI/Assets.lua` for the fonts, and `Net/AppDelivery.lua`, `Net/Discovery.lua`, `Net/Sync.lua`, `Net/Transport.lua` and `Net/Upgrade.lua` name modules of `Data/`.
+No automatic check: it comes with the kit ([ADR 0057](../adr/0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)). The rule is not true everywhere yet, and no step is planned for these: `Core/Config.lua` and `Core/Role.lua` name `Data/`, `Core/Dates.lua` shows a tooltip with `UI/Widgets`, `Core/Locales.lua` asks `UI/Assets.lua` for the fonts, and `Net/AppDelivery.lua`, `Net/Discovery.lua`, `Net/Store.lua` (the guild, the roster and who left), `Net/Sync.lua`, `Net/Transport.lua` and `Net/Upgrade.lua` name modules of `Data/`.
 
 ### 3.2 Calls to the game
 

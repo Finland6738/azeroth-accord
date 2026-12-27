@@ -364,6 +364,15 @@ local function maxLevel() return compat() and compat().Player.MaxLevel() or 60 e
 
 local function needSum(need) return (need.t or 0) + (need.h or 0) + (need.d or 0) end
 
+ns.Store.Define("groups", {   -- the guild group finder (M9.6): id = "<leader GUID>:<n>", one listing of a leader
+	feature = "groups",                        -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+	maxBytes = 384,
+	volatile = true,                           -- short-lived: nobody signs it, the engine only carries it (SPEC-13 GRP-03)
+	firstHandOnly = true,                      -- only its leader's account sends it; an officer cannot relay it (GRP-02)
+	owner = function(rec) return Groups.ValidRecord(rec) end,
+	expires = function(rec, t) return Groups.Expired(rec, t) end,
+})
+
 -- The owner rule of the set `groups` (SPEC-13 §6.2): the id starts with the author's GUID, every field as above.
 function Groups.ValidRecord(rec)
 	if type(rec) ~= "table" or type(rec.id) ~= "string" or type(rec.author) ~= "string" then return false end

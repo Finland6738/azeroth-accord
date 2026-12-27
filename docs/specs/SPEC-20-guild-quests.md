@@ -28,7 +28,7 @@ The trust rules of [ADR 0005](../adr/0005-trust-first-hand-records-and-officer-r
 
 All of M16 sits behind a new switch, **`quests`**, in [`Core/Features.lua`](../../AzerothAccord/Core/Features.lua), **off** in steps M16.2–M16.5 and turned on by M16.6. M16.1 writes it here and does not change code; M16.2 adds it, with the comment line at the top of `Core/Features.lua`.
 
-Off: nothing of M16 is visible (neither the *Quests* page nor the *What I share* row); `/accord quests` answers like an unknown command; the log is not read; the `quests` set is not written, not accepted and not sent (`feature = "quests"` in the `Net/Store.lua` definition); its digest field is not sent (§11.2).
+Off: nothing of M16 is visible (neither the *Quests* page nor the *What I share* row); `/accord quests` answers like an unknown command; the log is not read; the `quests` set is not written, not accepted and not sent (`feature = "quests"` in the set's definition); its digest field is not sent (§11.2).
 
 `quests` does **not** turn on other switches (no entry in `Features.IMPLIES` nor in `Features.REQUIRES`). *Find a group for this quest* (§9.3) also needs `groups`: without it, the button is absent. The modules ask `Features.On("quests")` when they act, never once only at load time; `Tests/test_features.lua` and the tests of each step turn it on and off (§13).
 

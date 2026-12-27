@@ -366,6 +366,20 @@ function BK.ValidGuide(rec)
 	return ns.Config.EstimateSize(rec) <= BK.GUIDE_BYTES
 end
 
+ns.Store.Define("buildkit", {   -- the Builds destination (M18.10, SPEC-24 §7): "S:<CLS>:<SPEC>:<ctx>" a gear set,
+	-- "P:<CLS>:<SPEC>:<ctx>" a stat priority (M18.11), "G:<n>" a guide (M18.12)
+	feature = "buildkit",                      -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+	active = function() return ns.Builds ~= nil and ns.Builds.Enabled() end,   -- the guild's switch of the builds
+	maxBytes = 4096,                           -- the largest kind (a guide, M18.12); BuildKit.Owner checks each kind's
+	keepDeleted = true,                        -- a removed set or priority stays a `del` record: it does not come back (BKT-12)
+	authority = function() return true end,    -- written and passed on only by officers (NET-12, BKT-09)
+	authorAny = true,                          -- any officer edits any record; it stays valid after its author was demoted
+	owner = function(rec) return BK.Owner(rec) end,   -- BKT-10
+	rate = function(rec) return BK.Within(rec) end,   -- BKT-14
+	transition = function(held, rec) return BK.Transition(held, rec) end,   -- BKT-11
+	expires = function(rec, t) return BK.Expired(rec, t) end,   -- a guide: 30 days removed
+})
+
 -- BKT-10: the shape of each kind.
 function BK.Owner(rec)
 	if type(rec) ~= "table" then return false end

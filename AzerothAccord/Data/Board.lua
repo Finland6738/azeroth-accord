@@ -131,6 +131,17 @@ local function validPost(rec, s, author)
 	return isGUID(rec.with) and not s:SameAccount(author, rec.with)
 end
 
+ns.Store.Define("board", {   -- the buy and sell board (M13.5, SPEC-17 §6): "P:<GUID>:<n>" a post of its author,
+	feature = "econ",                          -- "D:<author>:<n>:<GUID>" another character's answer to it
+	maxBytes = 448,                            -- a post; an answer is held to 320 bytes by Board.ValidRecord
+	owner = function(rec, s) return Board.ValidRecord(rec, s) end,   -- BRD-01
+	transition = function(held, rec) return Board.Transition(held, rec) end,   -- BRD-02: "locked"
+	wait = function(rec, ctx) Board.Wait(rec, ctx) end,   -- BRD-03
+	quietWait = true,                          -- an answer before its post is an honest client's
+	rate = function(rec) return Board.Within(rec) end,
+	expires = function(rec, t) return Board.Expired(rec, t) end,   -- 7 days after
+})
+
 function Board.ValidRecord(rec, s)
 	s = s or store()
 	if type(rec) ~= "table" then return false, "owner" end

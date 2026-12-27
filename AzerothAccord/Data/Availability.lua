@@ -174,6 +174,13 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 local FIELDS = { id = true, author = true, rev = true, time = true }
 
+ns.Store.Define("avail", {   -- when members usually play (M10.8, SPEC-14 §8): id = character GUID, { p, w } or { del }
+	feature = "season",                       -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+	maxBytes = 256,
+	owner = function(rec, s) return Availability.ValidRecord(rec, s) end,
+	expires = function(rec, t) return Availability.Expired(rec, t) end,   -- 30 days
+})
+
 -- The owner rule of the set (Net/Store.lua): a character of the author's account, and nothing but the levels and the
 -- weeks measured (or the withdrawal).
 function Availability.ValidRecord(rec, s)

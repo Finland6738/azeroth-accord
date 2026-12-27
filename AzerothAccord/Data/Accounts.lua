@@ -128,6 +128,12 @@ Accounts.MAX_RECORD_CHARS = 64   -- entries a received record may list (the own 
 Accounts.LEVEL_MAX = 1000
 Accounts.CLASS_MAX = 100
 
+ns.Store.Define("accounts", {   -- one record per character: id = its GUID, { token, chars = { { guid, ... }, ... }, main, addonVersion }
+	maxBytes = 4096,
+	character = function(rec) return rec.id end,   -- whose data it is: it goes after that character left (#473)
+	owner = function(rec) return Accounts.ValidRecord(rec) end,   -- the fields of `chars` are checked too (review DAT-01)
+})
+
 -- The owner rule of the set `accounts` (Net/Store.lua, review DAT-01): the record is the author's own (id = author), with
 -- a token, and lists the author; each entry of `chars` is a GUID or a table with a valid GUID, a name of at most 48 bytes
 -- without control characters or `|` (or none), `level` and `classID` whole numbers or nil. `realm`, `guild`, `seen` and `inGuild` are

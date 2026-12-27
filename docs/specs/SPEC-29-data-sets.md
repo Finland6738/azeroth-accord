@@ -1,6 +1,6 @@
 # SPEC-29, annex A: the data sets of the new engine
 
-**Status: 2026-12-13, step [M26.2](../roadmap/M26-engine-foundations.md), for [SPEC-29 §8.5](SPEC-29-sync-engine.md#85-concurrent-revisions).** One row for each set of `Net/Store.lua`. `tools/check_data_sets.py` (part of `tools/check_docs.py`) compares the table with the code: a set without a row, a row without a set, another largest size, or a shelf that contradicts the code fails. Who adds a set takes a number from 50 to 59, then from 65, and no line of `Engine/Sets.lua` is ever taken out ([SPEC-29 §9.8](SPEC-29-sync-engine.md#98-a-set-of-a-later-version-m321)).
+**Status: 2026-12-13, step [M26.2](../roadmap/M26-engine-foundations.md), for [SPEC-29 §8.5](SPEC-29-sync-engine.md#85-concurrent-revisions).** One row for each data set of the addon, with the module that defines it (M36.3). `tools/check_data_sets.py` (part of `tools/check_docs.py`) compares the table with the code: a set without a row, a row without a set, another module, another largest size, or a shelf that contradicts the code fails. Who adds a set takes a number from 50 to 59, then from 65, and no line of `Engine/Sets.lua` is ever taken out ([SPEC-29 §9.8](SPEC-29-sync-engine.md#98-a-set-of-a-later-version-m321)).
 
 The end dates come from what the modules do today. **Where a set has no end today, none was added**: the owner chose to proceed without questions (2026-12-13), and no end means that nothing is thrown away. An end can still be put before M27.4, set by set; §3 says what it would save.
 
@@ -14,62 +14,63 @@ The end dates come from what the modules do today. **Where a set has no end toda
 | **End** | the day after which a revision is valid for nobody. "After the last step" is counted from the stamp of the revision |
 | **Author left** | *stays*, *goes* some days after the officer's statement of the leaving, or *endorsement*: the rule of a former officer ([SPEC-29 §10.4](SPEC-29-sync-engine.md#104-officers-changes)) |
 | **Max** | the largest record, bytes (`maxBytes`) |
+| **Defined in** | the module that owns the set: its rules are there, in one call of `Store.Define` ([ADR 0058](../adr/0058-code-layers-rules-of-a-set-in-its-module-pages-opened-by-name.md)). `Store.SETS` is the table of them all while the addon runs |
 | **Today** | records / writers / largest, in the owner's saved file on 2026-12-13 (guild of 77 members, 63 with the addon). Sizes are estimates of the text form. Empty: none |
 
-| Set | Shelf | Writes | Policy | End | Author left | Max | Today |
-|---|---|---|---|---|---|---:|---|
-| `accounts` | `now` | the character | own | none | goes 30 days after the leaving | 4096 | 63 / 63 / 1336 |
-| `contacts` | `page` | the character's account | own | none | goes 30 days after the leaving | 512 | 63 / 63 / 166 |
-| `recipes` | `page` | the character's account | own | none | goes 30 days after the leaving | 8192 | 178 / 56 / 404 |
-| `recipecat` | `page` | any member who has the profession | union | none | stays | 12288 | 13 / 12 / 1007 |
-| `coplay` | `page` | the observer | own | 90 days | stays until its end | 8192 | 162 / 42 / 914 |
-| `likes` | `page` | officers, as notaries | append (stamp, then leaf) | none | endorsement | 512 | 15 / 1 / 214 |
-| `bank` | `page`; `officer` for an officer's restricted sheets | who opened the vault | own | 90 days; logs 365 | stays until its end; a restricted one by endorsement | 12288 | 96 / 26 / 4276 |
-| `bankreq` | `now` | the requester opens and cancels, officers decide | steps | 90 days after the last step | stays until its end; a decision by endorsement | 1536 | 9 / 3 / 417 |
-| `guildcfg` | `now` | officers | review | none | endorsement | 768 | 1 / 1 / 97 |
-| `timeline` | `officer` | the observing officer | own | none (owner, SPEC-10 Q14) | endorsement | 8192 | 36 / 5 / 6092 |
-| `absence` | `officer` | the member (handed to an officer), or an officer | own for `:self`, review for `:off` | 30 days after `until` | stays until its end | 256 |  |
-| `onotes` | `officer` | officers | review | none (owner, SPEC-10 Q14) | endorsement | 1280 |  |
-| `ocfg` | `officer` | officers | review | none | endorsement | 256 |  |
-| `groups` | none (Ephemeral) | the leader | – | the listing's own | dropped | 384 |  |
-| `addons` | `page` | the character's account | own | 60 days | stays until its end | 6144 | 63 / 63 / 4063 |
-| `addonpins` | `page` | officers | review | none | endorsement | 3072 |  |
-| `season` | `page` | officers the season, each member the own entry | review for `S:`, own for `E:` | 730 days after the last change; the view shows the current and three before | entry: stays until its end; season: endorsement | 512 |  |
-| `avail` | `page` | the character's account | own | 30 days | stays until its end | 256 | 57 / 57 / 137 |
-| `rally` | none (Ephemeral) | the caller, each member the own answer | – | the rally's own | dropped | 384 |  |
-| `handbook` | `page` | officers and the ranks they chose | review | none | endorsement | 6144 | 7 / 1 / 206 |
-| `trials` | `officer` | officers | steps for `T:`, review for notes | none (owner, SPEC-10 Q35) | endorsement | 1280 |  |
-| `mentor` | `page` | the member; officers remove | own; a removal is an officer's version, not a mark | 180 days, written again while the offer lasts | stays until its end (the page lists only members); a removal: endorsement | 384 | 2 / 2 / 159 |
-| `orders` | `now` | buyer the order, crafter the own part | steps | 90 days after the last step | stays until its end | 512 |  |
-| `wish` | `page` | the character's account | own | 30 days after the last entry ends | stays until its end | 2560 | 1 / 1 / 304 |
-| `board` | `now` | author the post, each member the own answer | steps | 7 days after `until` | stays until its end | 448 |  |
-| `auction` | `now` | seller the auction, each member the own bid | steps | 7 days after the end and the settling | stays until its end | 416 |  |
-| `goals` | `now` | officers | review | 90 days after the end of the goal | endorsement | 448 |  |
-| `news` | `now` | the ranks that the officers chose; officers remove | review | 7 days after `until`; `W` none | endorsement | 1024 |  |
-| `motd` | `now` | who sees the change first; officers hide | append; hiding is review | 180 days after the day in the id | stays until its end | 512 | 12 / 10 / 299 |
-| `polls` | `page` | officers | review | 30 days after the closing | endorsement | 768 |  |
-| `ballots` | `page` | officers, as notaries | append (stamp, then leaf) | with the poll | endorsement | 256 |  |
-| `community` | `now` | officers | review | none | endorsement | 256 |  |
-| `legacy` | `page` | a member the automatic entries; officers write and hide | append by the date of the event, then leaf; the rest review | none | automatic: stays; an officer's: endorsement | 3072 | 8 / 7 / 159 |
-| `bingo` | `page` | a member the own card and claim; officers bounties and awards | own for cards and claims, review for the rest | 30 days after the week; a bounty 180 days after the last change | own: stays until its end; officers': endorsement | 768 | 1 / 1 / 124 |
-| `quiz` | `page` | the officer who hosted | append | 90 days | endorsement | 768 |  |
-| `santa` | `page` | the organiser (an officer) the event, the draw and the pairs, each member the own joining | own for `J:`, append for the draw and its pairs `P:`, review for the event | as today: from the number of the event (at most 62 days) | own: stays until its end; officers': endorsement | 768 |  |
-| `builds` | `page` | officers | review | none | endorsement | 768 |  |
-| `quests` | `page` | the character's account | own | none | goes at the leaving | 6144 | 60 / 60 / 2896 |
-| `buildkit` | `page` | officers | review | none | endorsement | 4096 |  |
-| `gprofile` | `page` | officers | review | none | endorsement | 2560 | 1 / 1 / 809 |
-| `glogo` | `page` | officers | review | none | endorsement | 15360 | 1 / 1 / 7596 |
-| `gcat` | `page` | officers | review | none | endorsement | 128 |  |
-| `gstats` | `page` | the character | own | 60 days | stays until its end | 384 | 46 / 46 / 208 |
-| `secwatch` | `officer` | the observing officer; totals by any officer | own for the weeks, steps for the totals (§4) | 56 days after the week; totals none | endorsement | 8192 | 13 / 5 / 7681 |
-| `seclabel` | `officer` | officers | review | none | endorsement | 512 |  |
-| `gapp` | `officer` | the officer who received it; any officer decides | steps | 90 days after the last step; a decline none (owner, APP-04) | endorsement | 1536 |  |
-| `gblock` | `officer` | officers | review | none until *Unblock* | endorsement | 256 |  |
-| `events` | `now` | official events, their line-ups, repeats and templates: officers and the chosen ranks; a member's run and its line-up: the creator's account, or an officer who says so; a sign-up: the character's account; a mark of the counter: officers (M32.2, [SPEC-30 §6.1](SPEC-30-guild-events.md#61-two-new-sets)) | review; own for the sign-ups | 10 days after the first day of the event (in the name of its records) or the last of the repeat; template 400, mark 90 days | stays until its end; an official one, or an officer's change: endorsement | 2048 |  |
-| `eventlog` | `officer` | officers: the attendance of an official event; a warning, from M32.9 (M32.8, [SPEC-30 §6.1](SPEC-30-guild-events.md#61-two-new-sets)) | review | attendance: 180 days after the first day of the event (in its name); warning: 180 days after it was given | endorsement | 2048 |  |
-| `bnotes` | `now` | the member's account; officers take off (M33.1, [SPEC-31 §9.1](SPEC-31-shared-blacklist.md#91-one-new-set)) | own; taking off is an officer's version, not a mark | 180 days | goes at the leaving; a taking off by a former officer: endorsement | 512 |  |
-| `cdown` | `page` | the character's account, only a crafter who chose it (#522) | own | 14 days | goes at the leaving | 512 |  |
-| `ahscan` | `now` | the character that scanned an auction house; another character of its player may only take it back (M35.4, [SPEC-32 §7.2](SPEC-32-auction-house.md#72-where-it-travels-the-engine-carries-the-claim-a-lane-carries-the-payload-q404)) | own | 14 days after the scan | goes at the leaving | 160 |  |
+| Set | Shelf | Writes | Policy | End | Author left | Max | Defined in | Today |
+|---|---|---|---|---|---|---:|---|---|
+| `accounts` | `now` | the character | own | none | goes 30 days after the leaving | 4096 | `Data/Accounts.lua` | 63 / 63 / 1336 |
+| `contacts` | `page` | the character's account | own | none | goes 30 days after the leaving | 512 | `Data/Contacts.lua` | 63 / 63 / 166 |
+| `recipes` | `page` | the character's account | own | none | goes 30 days after the leaving | 8192 | `Data/Recipes.lua` | 178 / 56 / 404 |
+| `recipecat` | `page` | any member who has the profession | union | none | stays | 12288 | `Data/RecipeCatalogue.lua` | 13 / 12 / 1007 |
+| `coplay` | `page` | the observer | own | 90 days | stays until its end | 8192 | `Data/CoPlay.lua` | 162 / 42 / 914 |
+| `likes` | `page` | officers, as notaries | append (stamp, then leaf) | none | endorsement | 512 | `Data/Likes.lua` | 15 / 1 / 214 |
+| `bank` | `page`; `officer` for an officer's restricted sheets | who opened the vault | own | 90 days; logs 365 | stays until its end; a restricted one by endorsement | 12288 | `Data/Bank.lua` | 96 / 26 / 4276 |
+| `bankreq` | `now` | the requester opens and cancels, officers decide | steps | 90 days after the last step | stays until its end; a decision by endorsement | 1536 | `Data/BankRequests.lua` | 9 / 3 / 417 |
+| `guildcfg` | `now` | officers | review | none | endorsement | 768 | `Data/Integrations.lua` | 1 / 1 / 97 |
+| `timeline` | `officer` | the observing officer | own | none (owner, SPEC-10 Q14) | endorsement | 8192 | `Data/Timeline.lua` | 36 / 5 / 6092 |
+| `absence` | `officer` | the member (handed to an officer), or an officer | own for `:self`, review for `:off` | 30 days after `until` | stays until its end | 256 | `Data/Absence.lua` |  |
+| `onotes` | `officer` | officers | review | none (owner, SPEC-10 Q14) | endorsement | 1280 | `Data/OfficerNotes.lua` |  |
+| `ocfg` | `officer` | officers | review | none | endorsement | 256 | `Data/Inactivity.lua` |  |
+| `groups` | none (Ephemeral) | the leader | – | the listing's own | dropped | 384 | `Data/Groups.lua` |  |
+| `addons` | `page` | the character's account | own | 60 days | stays until its end | 6144 | `Data/Census.lua` | 63 / 63 / 4063 |
+| `addonpins` | `page` | officers | review | none | endorsement | 3072 | `Data/AddonPins.lua` |  |
+| `season` | `page` | officers the season, each member the own entry | review for `S:`, own for `E:` | 730 days after the last change; the view shows the current and three before | entry: stays until its end; season: endorsement | 512 | `Data/Season.lua` |  |
+| `avail` | `page` | the character's account | own | 30 days | stays until its end | 256 | `Data/Availability.lua` | 57 / 57 / 137 |
+| `rally` | none (Ephemeral) | the caller, each member the own answer | – | the rally's own | dropped | 384 | `Data/Rallies.lua` |  |
+| `handbook` | `page` | officers and the ranks they chose | review | none | endorsement | 6144 | `Data/Handbook.lua` | 7 / 1 / 206 |
+| `trials` | `officer` | officers | steps for `T:`, review for notes | none (owner, SPEC-10 Q35) | endorsement | 1280 | `Data/Trials.lua` |  |
+| `mentor` | `page` | the member; officers remove | own; a removal is an officer's version, not a mark | 180 days, written again while the offer lasts | stays until its end (the page lists only members); a removal: endorsement | 384 | `Data/Mentors.lua` | 2 / 2 / 159 |
+| `orders` | `now` | buyer the order, crafter the own part | steps | 90 days after the last step | stays until its end | 512 | `Data/Orders.lua` |  |
+| `wish` | `page` | the character's account | own | 30 days after the last entry ends | stays until its end | 2560 | `Data/Wishlist.lua` | 1 / 1 / 304 |
+| `board` | `now` | author the post, each member the own answer | steps | 7 days after `until` | stays until its end | 448 | `Data/Board.lua` |  |
+| `auction` | `now` | seller the auction, each member the own bid | steps | 7 days after the end and the settling | stays until its end | 416 | `Data/Auction.lua` |  |
+| `goals` | `now` | officers | review | 90 days after the end of the goal | endorsement | 448 | `Data/Goals.lua` |  |
+| `news` | `now` | the ranks that the officers chose; officers remove | review | 7 days after `until`; `W` none | endorsement | 1024 | `Data/News.lua` |  |
+| `motd` | `now` | who sees the change first; officers hide | append; hiding is review | 180 days after the day in the id | stays until its end | 512 | `Data/MotdHistory.lua` | 12 / 10 / 299 |
+| `polls` | `page` | officers | review | 30 days after the closing | endorsement | 768 | `Data/Polls.lua` |  |
+| `ballots` | `page` | officers, as notaries | append (stamp, then leaf) | with the poll | endorsement | 256 | `Data/Polls.lua` |  |
+| `community` | `now` | officers | review | none | endorsement | 256 | `Data/Community.lua` |  |
+| `legacy` | `page` | a member the automatic entries; officers write and hide | append by the date of the event, then leaf; the rest review | none | automatic: stays; an officer's: endorsement | 3072 | `Data/Legacy.lua` | 8 / 7 / 159 |
+| `bingo` | `page` | a member the own card and claim; officers bounties and awards | own for cards and claims, review for the rest | 30 days after the week; a bounty 180 days after the last change | own: stays until its end; officers': endorsement | 768 | `Data/Bingo.lua` | 1 / 1 / 124 |
+| `quiz` | `page` | the officer who hosted | append | 90 days | endorsement | 768 | `Data/Quiz.lua` |  |
+| `santa` | `page` | the organiser (an officer) the event, the draw and the pairs, each member the own joining | own for `J:`, append for the draw and its pairs `P:`, review for the event | as today: from the number of the event (at most 62 days) | own: stays until its end; officers': endorsement | 768 | `Data/Santa.lua` |  |
+| `builds` | `page` | officers | review | none | endorsement | 768 | `Data/Builds.lua` |  |
+| `quests` | `page` | the character's account | own | none | goes at the leaving | 6144 | `Data/QuestLog.lua` | 60 / 60 / 2896 |
+| `buildkit` | `page` | officers | review | none | endorsement | 4096 | `Data/BuildKit.lua` |  |
+| `gprofile` | `page` | officers | review | none | endorsement | 2560 | `Data/GuildProfile.lua` | 1 / 1 / 809 |
+| `glogo` | `page` | officers | review | none | endorsement | 15360 | `Data/GuildLogo.lua` | 1 / 1 / 7596 |
+| `gcat` | `page` | officers | review | none | endorsement | 128 | `Data/GuildCatalog.lua` |  |
+| `gstats` | `page` | the character | own | 60 days | stays until its end | 384 | `Data/GuildActivity.lua` | 46 / 46 / 208 |
+| `secwatch` | `officer` | the observing officer; totals by any officer | own for the weeks, steps for the totals (§4) | 56 days after the week; totals none | endorsement | 8192 | `Data/SecurityScore.lua` | 13 / 5 / 7681 |
+| `seclabel` | `officer` | officers | review | none | endorsement | 512 | `Data/SecurityScore.lua` |  |
+| `gapp` | `officer` | the officer who received it; any officer decides | steps | 90 days after the last step; a decline none (owner, APP-04) | endorsement | 1536 | `Data/AppInbox.lua` |  |
+| `gblock` | `officer` | officers | review | none until *Unblock* | endorsement | 256 | `Data/AppInbox.lua` |  |
+| `events` | `now` | official events, their line-ups, repeats and templates: officers and the chosen ranks; a member's run and its line-up: the creator's account, or an officer who says so; a sign-up: the character's account; a mark of the counter: officers (M32.2, [SPEC-30 §6.1](SPEC-30-guild-events.md#61-two-new-sets)) | review; own for the sign-ups | 10 days after the first day of the event (in the name of its records) or the last of the repeat; template 400, mark 90 days | stays until its end; an official one, or an officer's change: endorsement | 2048 | `Data/GuildEvents.lua` |  |
+| `eventlog` | `officer` | officers: the attendance of an official event; a warning, from M32.9 (M32.8, [SPEC-30 §6.1](SPEC-30-guild-events.md#61-two-new-sets)) | review | attendance: 180 days after the first day of the event (in its name); warning: 180 days after it was given | endorsement | 2048 | `Data/GuildEventLog.lua` |  |
+| `bnotes` | `now` | the member's account; officers take off (M33.1, [SPEC-31 §9.1](SPEC-31-shared-blacklist.md#91-one-new-set)) | own; taking off is an officer's version, not a mark | 180 days | goes at the leaving; a taking off by a former officer: endorsement | 512 | `Data/GuildBlacklist.lua` |  |
+| `cdown` | `page` | the character's account, only a crafter who chose it (#522) | own | 14 days | goes at the leaving | 512 | `Data/CooldownShare.lua` |  |
+| `ahscan` | `now` | the character that scanned an auction house; another character of its player may only take it back (M35.4, [SPEC-32 §7.2](SPEC-32-auction-house.md#72-where-it-travels-the-engine-carries-the-claim-a-lane-carries-the-payload-q404)) | own | 14 days after the scan | goes at the leaving | 160 | `Data/AuctionHouse/Share.lua` |  |
 
 In all 908 records, about 0.6 MB of text, no deletion mark. The lists of the engine would weigh about 27 KB.
 

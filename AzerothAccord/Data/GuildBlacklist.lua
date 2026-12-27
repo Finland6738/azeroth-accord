@@ -92,6 +92,17 @@ end
 
 function GB.IsTakenOff(rec) return type(rec) == "table" and rec.off ~= nil end
 
+ns.Store.Define("bnotes", {   -- the notes of the shared blacklist (M33.1, SPEC-31 §9.1): id = "<author GUID>:<listed GUID, or ~name>",
+	-- { n, r, g, w }, or { off, n, w } once an officer took the note off, or { del }
+	feature = "guildblacklist",                -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+	active = function() return ns.Store:OnEngine() end,   -- a set of the new engine alone: with today's sync it does not exist
+	maxBytes = 512,                            -- the longest there can be is 381, as Config.EstimateSize counts it
+	owner = function(rec, s) return GB.ValidRecord(rec, s) end,
+	authority = function(rec) return GB.IsTakenOff(rec) end,   -- taking off: officers
+	rate = function(rec) return GB.Within(rec) end,   -- 10 an hour
+	expires = function(rec, t) return GB.Expired(rec, t) end,   -- 180 days
+})
+
 -- The owner rule of the set. That the note is about somebody in the guild is no reason to refuse it here: the player may have joined later.
 function GB.ValidRecord(rec, s)
 	s = s or store()

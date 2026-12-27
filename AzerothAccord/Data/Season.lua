@@ -149,6 +149,17 @@ function Season.EntryChar(rec)
 	return type(id) == "string" and id:match("^E:%d+:(.+)$") or nil
 end
 
+ns.Store.Define("season", {   -- the season roster (M10.3, SPEC-14 §4): "S:<n>" a season (officers), "E:<n>:<GUID>" a declaration
+	feature = "season",                       -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+	maxBytes = 512,
+	authority = function(rec) return Season.KindOf(rec) == "S" end,   -- seasons: officers (Q21)
+	authorAny = true,                         -- a season stays valid after its officer was demoted
+	owner = function(rec, s) return Season.ValidRecord(rec, s) end,   -- SEA-01/03/04
+	transition = function(held, rec) return Season.Transition(held, rec) end,   -- SEA-02: "locked"
+	expires = function(rec, t) return Season.Expired(rec, t) end,   -- current + 3 previous (Q20)
+	wait = function(rec, ctx) Season.Wait(rec, ctx) end,   -- an entry before its season
+})
+
 -- The owner rule of the set (Net/Store.lua): true, or false and a reason ("owner", "class", "wait", "closed").
 function Season.ValidRecord(rec, store)
 	store = store or S()

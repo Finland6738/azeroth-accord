@@ -111,6 +111,16 @@ function Goals.Number(id)
 	return n and tonumber(n) or nil
 end
 
+ns.Store.Define("goals", {   -- the guild goals (M13.9, SPEC-17 §7): "G:<n>", one per goal; the progress is never written
+	feature = "econ",
+	maxBytes = 448,
+	authority = function() return true end,    -- written and passed on only by officers (NET-12)
+	authorAny = true,                          -- a goal stays valid after its officer was demoted
+	owner = function(rec) return Goals.ValidRecord(rec) end,
+	transition = function(held, rec) return Goals.Transition(held, rec) end,   -- "locked"
+	expires = function(rec, t) return Goals.Expired(rec, t) end,   -- 90 days after
+})
+
 function Goals.ValidRecord(rec)
 	if type(rec) ~= "table" or not Goals.Number(rec.id) then return false end
 	for k in pairs(rec) do if not FIELDS[k] then return false end end

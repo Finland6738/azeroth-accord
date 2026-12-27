@@ -122,6 +122,18 @@ function Builds.ValidRecord(rec)
 	return ns.Config.EstimateSize(rec) <= Builds.BYTES
 end
 
+ns.Store.Define("builds", {   -- the guild builds (M15.6, SPEC-19 §8.1): "T:<n>" a build, written by officers as the
+	feature = "community",                     -- handbook pages; its code is Accord's own (Data/TalentCode.lua)
+	active = function() return Builds.Enabled() end,   -- the guild's switch
+	maxBytes = 768,
+	authority = function() return true end,    -- written and passed on only by officers (NET-12, BLD-01)
+	authorAny = true,                          -- any officer edits any build; it stays valid after its author was demoted
+	owner = function(rec) return Builds.Owner(rec) end,   -- BLD-02
+	transition = function(held, rec) return Builds.Transition(held, rec) end,   -- BLD-03
+	rate = function(rec) return Builds.Within(rec) end,   -- BLD-04
+	expires = function(rec, t) return Builds.Expired(rec, t) end,   -- 30 days removed
+})
+
 -- BLD-02: a code of the trees this client knows must fit them; a code of other trees is kept (R28).
 function Builds.Owner(rec)
 	if not Builds.ValidRecord(rec) then return false end

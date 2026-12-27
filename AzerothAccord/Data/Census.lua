@@ -162,6 +162,13 @@ function Census.Fit(entries, guid)
 	return l, more > 0 and more or nil
 end
 
+ns.Store.Define("addons", {   -- the addon census (M9.9): id = character GUID, { l = { { folder, version, title } }, more } or { del }
+	feature = "census",                        -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+	maxBytes = 6144,
+	owner = function(rec, s) return Census.ValidRecord(rec, s) end,
+	expires = function(rec, t) return Census.Expired(rec, t) end,
+})
+
 -- The owner rule of the set (Net/Store.lua): a character of the author's account, and every entry well formed.
 function Census.ValidRecord(rec, s)
 	s = s or store()

@@ -261,6 +261,17 @@ local CHECK = {
 -- An officer's own version of a run or of its line-up: the right to write it is an officer's (Store.SETS.events `authority`).
 function GE.ByOfficer(rec) return type(rec) == "table" and rec.of ~= nil end
 
+ns.Store.Define("events", {   -- guild events, sign-ups, line-ups (M32.2, SPEC-30 §6.1), and the kinds of the second release
+	feature = "schedule",                      -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+	active = function() return ns.Store:OnEngine() end,   -- a set of the new engine alone, as `bnotes`
+	maxBytes = 2048,                           -- a line-up; the other kinds are held smaller by GuildEvents.ValidRecord
+	owner = function(rec, s) return GE.ValidRecord(rec, s) end,
+	authority = function(rec) return GE.ByOfficer(rec) end,   -- an officer's hand on a member's run
+	writer = function(_, member) return GE.IsWriter(member) end,   -- official ones: the chosen ranks too
+	rate = function(rec) return GE.Within(rec) end,
+	expires = function(rec, t) return GE.Expired(rec, t) end,   -- 10 days after the first day
+})
+
 -- The owner rule of the set. Who may write an official event, a repeat, a template or a mark is asked by the engine before.
 function GE.ValidRecord(rec, s)
 	s = s or store()

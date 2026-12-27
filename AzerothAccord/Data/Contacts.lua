@@ -33,6 +33,12 @@ Contacts.state = state
 local function compat() return ns.Compat end
 local function lower(s) return type(s) == "string" and s:lower() or "" end
 
+ns.Store.Define("contacts", {   -- one record per character: id = its GUID, { account = token, battleTag, discord }; the newest
+	maxBytes = 512, -- record of an account's characters is the account's contacts
+	character = function(rec) return rec.id end,
+	owner = function(rec, s) return s:SameAccount(rec.id, rec.author) end,
+})
+
 ---------------------------------------------------------------------------------------------------------------------
 -- Validation: nothing from another client is shown as it came
 ---------------------------------------------------------------------------------------------------------------------

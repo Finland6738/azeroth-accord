@@ -256,6 +256,20 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Trust: the rules Net/Store.lua applies (BNG-01..BNG-05)
 ---------------------------------------------------------------------------------------------------------------------
+ns.Store.Define("bingo", {   -- the weekly card and the bounties (M15.4, SPEC-19 §5): "K:" a chosen card, "P:" a
+	feature = "community",                     -- result, "Y:" a bounty, "C:" a claim, "A:" an award, "X:" a hidden record
+	active = function() return ns.Community ~= nil and ns.Community.On("bingo") end,   -- the guild's switch
+	maxBytes = 768,                            -- a bounty; the others are held smaller by Bingo.ValidRecord
+	authority = function(rec) return Bingo.Authority(rec) end,   -- NET-12
+	authorAny = true,                          -- an officer's record stays valid after its author was demoted
+	owner = function(rec, s) return Bingo.Owner(rec, s) end,
+	transition = function(held, rec) return Bingo.Transition(held, rec) end,   -- "locked" (BNG-04)
+	wait = function(rec, ctx) Bingo.Wait(rec, ctx) end,   -- an award before its claim
+	quietWait = true,
+	rate = function(rec) return Bingo.Within(rec) end,   -- BNG-05
+	expires = function(rec, t) return Bingo.Expired(rec, t) end,
+})
+
 -- The owner rule: the shape, and for an award its claim (BNG-03): not here yet, it waits; withdrawn before the award,
 -- it is refused.
 function Bingo.Owner(rec, s)

@@ -45,6 +45,13 @@ CoPlay.MAX_RECORD_PAIRS = 400    -- pairs one received record may hold (the size
 
 local GUID = "Player%-%d+%-%x+"
 
+ns.Store.Define("coplay", {   -- one record per observer and day: id = "<observer GUID>:<YYYYMMDD>", { day, pairs, observer }
+	maxBytes = 8192,
+	observation = true,
+	owner = function(rec) return CoPlay.ValidRecord(rec) end,   -- id, day, pairs (review DAT-02)
+	expires = function(rec, t) return (rec.time or 0) < t - 90 * 86400 end,
+})
+
 -- The owner rule of the set `coplay` (Net/Store.lua, review DAT-02): id "<author>:<day>[:<n>]" with n 1-MAX_CHUNK, `day` that
 -- day (YYYYMMDD, not after tomorrow), every key of `pairs` "<GUID>:<GUID>" in order, every value a whole number of minutes
 -- 1-1440. The records the addon has always written pass; a record with a key that is not text, minutes without a ceiling or

@@ -175,6 +175,18 @@ local function validPost(rec, author)
 	return true
 end
 
+ns.Store.Define("news", {   -- the board of announcements (M14.2, SPEC-18 §3): "N:<GUID>:<n>" an announcement of a
+	feature = "bulletin",                      -- writer, "W" the chosen ranks, "X:<id>" an officer's removal of one
+	maxBytes = 1024,                           -- an announcement; "W" and "X:" are held smaller by News.ValidRecord
+	authority = function(rec) return News.Authority(rec) end,   -- "W", "X:" (NET-12)
+	authorAny = true,                          -- a choice and a removal stay valid after their officer was demoted
+	writer = function(rec, member) return News.IsWriter(member) end,   -- NEWS-01
+	owner = function(rec) return News.ValidRecord(rec) end,   -- NEWS-02, 04
+	transition = function(held, rec) return News.Transition(held, rec) end,   -- NEWS-03: "locked"
+	rate = function(rec) return News.Within(rec) end,   -- NEWS-05
+	expires = function(rec, t) return News.Expired(rec, t) end,   -- 7 days after
+})
+
 function News.ValidRecord(rec)
 	if type(rec) ~= "table" then return false end
 	local kind, author = News.Parse(rec.id)

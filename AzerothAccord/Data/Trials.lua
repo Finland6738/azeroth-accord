@@ -138,6 +138,18 @@ local function validNote(rec)
 	return notes().Check(rec.text) == true
 end
 
+ns.Store.Define("trials", {   -- the trials of new members (M12.3, SPEC-16 §4): "T:<GUID>:<start>" a trial,
+	feature = "recruit",                       -- "N:<GUID>:<start>:<officer GUID>" an officer's note about it
+	maxBytes = 1280,                           -- a note; a trial is held to 256 bytes by Trials.ValidRecord
+	officerTool = true,
+	restricted = function() return true end,   -- TRI-01: officers only, the member on trial included
+	authority = function() return true end,
+	authorAny = true,                          -- a trial and a note stay valid after their author was demoted
+	owner = function(rec) return Trials.ValidRecord(rec) end,   -- TRI-03
+	transition = function(held, rec) return Trials.Transition(held, rec) end,   -- TRI-04: "locked"
+	expires = function(rec, t) return Trials.Expired(rec, t) end,   -- deleted notes only
+})
+
 function Trials.ValidRecord(rec)
 	if type(rec) ~= "table" then return false end
 	local kind = Trials.KindOf(rec)

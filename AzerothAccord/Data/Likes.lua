@@ -80,6 +80,14 @@ resetState()
 ---------------------------------------------------------------------------------------------------------------------
 local function hex(s, n) return type(s) == "string" and #s == n and s:find("^[0-9a-f]+$") ~= nil end
 
+ns.Store.Define("likes", {   -- the ledger: id = "<16 hex of the pseudonym>:<target GUID>", { pseudonym, tag, target, day }
+	maxBytes = 512, -- written by officers (the notaries) only, once, never changed
+	authority = function() return true end,
+	authorAny = true,
+	immutable = true,
+	owner = function(rec) return Likes.ValidEntry(rec) end,
+})
+
 -- true when `rec` is a well-formed ledger entry (the owner rule of the set `likes`).
 function Likes.ValidEntry(rec)
 	if type(rec) ~= "table" or rec.rev ~= 1 or rec.del ~= nil then return false end

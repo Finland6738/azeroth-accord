@@ -82,6 +82,16 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 local ALLOWED = { id = true, author = true, rev = true, time = true, char = true, text = true }
 
+ns.Store.Define("onotes", {   -- the officers' extended notes (M8.5): id = character GUID, { char, text }
+	maxBytes = 1280,
+	officerTool = true,
+	restricted = function() return true end,
+	authority = function() return true end,
+	authorAny = true,                          -- a note stays valid after its author was demoted
+	owner = function(rec) return Notes.ValidRecord(rec) end,
+	expires = function(rec, t) return Notes.Expired(rec, t) end,   -- deletions only
+})
+
 function Notes.ValidRecord(rec)
 	if type(rec) ~= "table" then return false end
 	for key in pairs(rec) do if not ALLOWED[key] then return false end end

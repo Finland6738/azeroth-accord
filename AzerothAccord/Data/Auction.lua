@@ -198,6 +198,18 @@ local function placed(s, rec)
 	return false
 end
 
+ns.Store.Define("auction", {   -- the guild auctions (M13.10, SPEC-17 §9): "A:<GUID>:<n>" an auction of its seller,
+	feature = "auctions",                      -- "B:<seller>:<n>:<GUID>" a character's bid on it
+	maxBytes = 416,                            -- an auction; a bid is held to 224 bytes by Auction.ValidRecord
+	owner = function(rec, s) return Auction.ValidRecord(rec, s) end,   -- AUC-01
+	transition = function(held, rec) return Auction.Transition(held, rec) end,   -- AUC-02, 03: "locked"
+	wait = function(rec, ctx) Auction.Wait(rec, ctx) end,   -- AUC-04
+	quietWait = true,                          -- a bid before its auction is an honest client's
+	arrived = function(rec, ctx, held) Auction.Arrived(rec, ctx, held) end,   -- AUC-05
+	rate = function(rec) return Auction.Within(rec) end,
+	expires = function(rec, t) return Auction.Expired(rec, t) end,   -- 7 days after
+})
+
 function Auction.ValidRecord(rec, s)
 	s = s or store()
 	if type(rec) ~= "table" then return false, "owner" end

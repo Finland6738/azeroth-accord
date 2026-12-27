@@ -71,6 +71,15 @@ end
 
 local ALLOWED = { id = true, author = true, rev = true, time = true, tiers = true }
 
+ns.Store.Define("ocfg", {   -- the officers' choices (M8.3): id = "tiers", { tiers = { n1, n2, n3, n4 } }
+	maxBytes = 256,
+	officerTool = true,
+	restricted = function() return true end,
+	authority = function() return true end,
+	authorAny = true,
+	owner = function(rec) return Inactivity.ValidConfig(rec) end,
+})
+
 -- The owner rule of the set `ocfg`.
 function Inactivity.ValidConfig(rec)
 	if type(rec) ~= "table" or rec.id ~= Inactivity.CONFIG_ID then return false end

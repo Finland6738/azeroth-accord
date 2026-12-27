@@ -191,6 +191,21 @@ function Legacy.ValidRecord(rec)
 	return ns.Config.EstimateSize(rec) <= size
 end
 
+ns.Store.Define("legacy", {   -- the guild's firsts (M15.3, SPEC-19 §4): "L:<type>:<key>" an automatic entry, written by
+	feature = "community",                     -- any member who saw it, "O:<n>" an officer's entry, "X:<id>" a hidden one
+	active = function() return ns.Community ~= nil and ns.Community.On("legacy") end,   -- the guild's switch
+	maxBytes = 3072,                           -- 40 names; an officer's entry and "X:" are held smaller by Legacy.ValidRecord
+	authority = function(rec) return Legacy.Authority(rec) end,   -- NET-12
+	authorAny = true,                          -- an officer's entry stays valid after its author was demoted
+	owner = function(rec, s) return Legacy.Owner(rec, s) end,
+	compare = function(a, b) return Legacy.Compare(a, b) end,   -- LEG-01: the first stays first
+	transition = function(held, rec) return Legacy.Transition(held, rec) end,   -- "locked"
+	rate = function(rec) return Legacy.Within(rec) end,   -- LEG-04
+	quietWait = true,                          -- a "max" entry whose account is not known yet comes again later
+	-- the new engine only: many see the same first at the same moment, and one or two of them write it
+	settle = function(rec, held) return Legacy.Settle(rec, held) end,
+})
+
 -- The owner rule: the shape, and for `max` that the key is of the author's own account (LEG-02). A client that does not
 -- know the account's characters yet lets the entry wait for a later exchange.
 function Legacy.Owner(rec, s)

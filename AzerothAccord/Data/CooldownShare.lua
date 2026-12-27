@@ -133,6 +133,14 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 local FIELDS = { id = true, author = true, rev = true, time = true }
 
+ns.Store.Define("cdown", {   -- the profession cooldowns of a crafter who chose to share them (#522, SPEC-17 §3.9):
+	-- id = character GUID, { c = "<end>:<recipe>,...;..." } or { del }, written by a character of the same account
+	feature = "personal",                      -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+	maxBytes = 512,                            -- 20 recipes with 20 different ends, estimated by Config.EstimateSize
+	owner = function(rec, s) return CooldownShare.ValidRecord(rec, s) end,
+	expires = function(rec, t) return CooldownShare.Expired(rec, t) end,   -- 14 days
+})
+
 -- The owner rule of the set (Net/Store.lua): a character of the author's account, and nothing but the text (or the
 -- withdrawal).
 function CooldownShare.ValidRecord(rec, s)

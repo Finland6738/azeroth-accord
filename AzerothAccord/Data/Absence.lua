@@ -80,6 +80,18 @@ end
 
 local ALLOWED = { id = true, author = true, rev = true, time = true, char = true, from = true, ["until"] = true }
 
+ns.Store.Define("absence", {   -- declared absences (M8.3): id = "<GUID>:self" | "<GUID>:off", { char, from, until }
+	maxBytes = 256,
+	officerTool = true,
+	restricted = function() return true end,
+	authority = function() return true end,
+	authorAny = true,
+	-- the one exception to "officers only" (OFF-02): a member's own declaration, first hand from its account, by WHISPER
+	firstHand = function(rec) return Absence.KindOf(rec) == "self" and rec.char or nil end,
+	owner = function(rec, s) return Absence.ValidRecord(rec, s) end,
+	expires = function(rec, t) return Absence.Expired(rec, t) end,
+})
+
 -- The owner rule of the set (OFF-03): the shape and the days; a `:self` record is written by the character's own account.
 function Absence.ValidRecord(rec, s)
 	if type(rec) ~= "table" then return false end

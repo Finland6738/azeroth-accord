@@ -419,7 +419,8 @@ local function sharedRowsFor(sim, i)
 	return list
 end
 
--- The files a lean client loads (Sim.new option `lean`): the libraries, Core, the guild key and the network layer.
+-- The files a lean client loads (Sim.new option `lean`): the libraries, Core, the guild key and the network layer. A data set is
+-- defined by its module of Data/ (Store.Define): a lean client knows only the sets of the modules that `only` adds.
 local LEAN = { "^AzerothAccord/Libs/", "^AzerothAccord/Locale/", "^AzerothAccord/Core/[^D]", "^AzerothAccord/Core/Diagnostics%.lua$",
 	"^AzerothAccord/Data/GuildKey%.lua$", "^AzerothAccord/Net/" }
 function Sim.lean(name)

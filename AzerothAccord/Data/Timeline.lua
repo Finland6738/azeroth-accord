@@ -157,6 +157,16 @@ end
 
 local ALLOWED = { id = true, author = true, rev = true, time = true, observer = true, day = true, ev = true }
 
+ns.Store.Define("timeline", {   -- the roster changes an officer observed (M8.2): id = "<observer GUID>:<day>:<part>", { observer, day, ev }
+	maxBytes = 8192,
+	officerTool = true,
+	restricted = function() return true end,
+	authority = function() return true end,
+	authorAny = true,                          -- the history stays valid after its observer was demoted
+	owner = function(rec) return Timeline.ValidRecord(rec) end,
+	publishEvery = 600,                        -- a record that grows every event goes out at most every 10 minutes
+})
+
 -- The owner rule of the set `timeline` (Store.SETS.timeline.owner): the observer wrote it itself, in the day and the part
 -- its id says, and every event is well-formed.
 function Timeline.ValidRecord(rec)

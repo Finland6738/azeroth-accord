@@ -100,6 +100,14 @@ local function validEntries(list, t)
 	return true
 end
 
+ns.Store.Define("wish", {   -- the wishlists (M13.3, SPEC-17 §4.2): "W:<GUID>", one per character
+	feature = "econ",
+	maxBytes = 2560,                           -- the estimated size of a record with 30 entries
+	owner = function(rec, s) return Wish.ValidRecord(rec, s) end,   -- WSH-01, 02
+	rate = function(rec) return Wish.Within(rec) end,   -- WSH-03
+	expires = function(rec, t) return Wish.Expired(rec, t) end,   -- empty after 30 days
+})
+
 function Wish.ValidRecord(rec, s)
 	s = s or store()
 	local guid = type(rec) == "table" and Wish.CharOf(rec.id)

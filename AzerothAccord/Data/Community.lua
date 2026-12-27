@@ -5,7 +5,7 @@
 -- no switch of a feature (owner, 2026-11-30, ADR 0031): a value an older version saved is ignored. What a member sends by
 -- choice keeps a switch (GuildKey:Data().community.me, per account): the rare sightings ("rares", "raresAuto") and the
 -- bingo results ("bingoShare"). Community.On(feature) is the only place that decides, for the interface, the writes and
--- the sync. A feature's own data set says so with `active` in Net/Store.lua: while the feature is off the set takes and
+-- the sync. A feature's own data set says so with `active` in its rules: while the feature is off the set takes and
 -- sends nothing and its summary field is not sent (SPEC-19 §2.2).
 --   G   { off = { names of the features switched off for the guild } }   officers (NET-12, `authorAny`); no record, or
 --       no `off`: every feature on. A name this client does not know is kept and ignored.
@@ -46,6 +46,14 @@ local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
 local function inGuild() return ns.GuildKey ~= nil and ns.GuildKey:Current() ~= nil end
 
 function Community.Enabled() return ns.Features ~= nil and ns.Features.On("community") end
+
+ns.Store.Define("community", {   -- the guild's switches of the community features (M15.2, SPEC-19 §2.2): "G"
+	feature = "community",
+	maxBytes = 256,
+	authority = function() return true end,    -- written and passed on only by officers (NET-12)
+	authorAny = true,                          -- the choice stays valid after its officer was demoted
+	owner = function(rec) return Community.ValidRecord(rec) end,
+})
 
 function Community.ValidRecord(rec)
 	if type(rec) ~= "table" or rec.id ~= Community.ID then return false end

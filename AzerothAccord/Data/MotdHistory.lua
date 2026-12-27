@@ -107,6 +107,18 @@ local function onlyFields(rec, fields)
 	return true
 end
 
+ns.Store.Define("motd", {   -- the history of the guild message (M14.3, SPEC-18 §4): "M:<hash>:<day>" a message
+	feature = "bulletin",                      -- a member saw, "X:<id>" an officer hid it
+	maxBytes = 512,                            -- an entry; "X:" is held smaller by MotdHistory.ValidRecord
+	authority = function(rec) return Motd.Authority(rec) end,   -- "X:" (NET-12)
+	authorAny = true,                          -- a hiding stays valid after its officer was demoted
+	owner = function(rec) return Motd.ValidRecord(rec) end,
+	transition = function(held, rec) return Motd.Transition(held, rec) end,   -- "locked"
+	rate = function(rec) return Motd.Within(rec) end,   -- MOTD-03
+	keepDeleted = true,                        -- "shown again" (del) lasts as long as its entry
+	expires = function(rec, t) return Motd.Expired(rec, t) end,   -- 180 days
+})
+
 function Motd.ValidRecord(rec)
 	if type(rec) ~= "table" then return false end
 	local kind = Motd.Parse(rec.id)

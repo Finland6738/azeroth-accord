@@ -178,6 +178,21 @@ local WATCH_KEYS = { id = true, author = true, rev = true, time = true, o = true
 	v = true, cd = true, pc = true, pb = true, tz = true }   -- the header of format 2 (SPEC-26 §4.2)
 local LIFE_KEYS = { id = true, author = true, rev = true, time = true, n = true, upto = true, r = true }
 
+ns.Store.Define("secwatch", {   -- the guild security (M21.4, SPEC-26 §6): "w:<observer GUID>:<YYYYWW>:<p>" one part of
+	-- a week seen by one observer { o, wk, p, cov, r = { [GUID] = row }, a = { [GUID] = candidates } },
+	-- "life:<n>" the lifetime totals of the characters of group n { n, upto, r = { [GUID] = row } }
+	feature = "security",                      -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+	maxBytes = 8192,
+	officerTool = true,                        -- OFF-01..OFF-09: officers only, on OFFICER once the channel is proven
+	restricted = function() return true end,
+	authority = function() return true end,
+	authorAny = true,                          -- an observation stays valid after its observer was demoted
+	owner = function(rec) return Score.ValidWatch(rec) end,
+	revision = function(rec) return Score.Revision(rec) end,   -- SEC-20: rev = upto
+	admit = function(rec, records) return Score.Admit(rec, records) end,   -- SEC-24
+	expires = function(rec, t) return Score.WatchExpired(rec, t) end,
+})
+
 -- The owner rule of a `secwatch` record: a part of a week written by its observer itself, or a lifetime record.
 function Score.ValidWatch(rec)
 	if type(rec) ~= "table" or type(rec.id) ~= "string" then return false end
@@ -1133,6 +1148,17 @@ function Score.CleanReason(text)
 end
 
 local LABEL_KEYS = { id = true, author = true, rev = true, time = true, l = true, r = true }
+
+ns.Store.Define("seclabel", {   -- the labels of the guild security (M21.4, SPEC-26 §7): id = character GUID, { l, r }
+	feature = "security",
+	maxBytes = 512,
+	officerTool = true,
+	restricted = function() return true end,
+	authority = function() return true end,
+	authorAny = true,                          -- a label stays valid after its officer was demoted
+	owner = function(rec) return Score.ValidLabel(rec) end,
+	expires = function(rec, t) return Score.LabelExpired(rec, t) end,
+})
 
 function Score.ValidLabel(rec)
 	if type(rec) ~= "table" or not guidOk(rec.id) then return false end

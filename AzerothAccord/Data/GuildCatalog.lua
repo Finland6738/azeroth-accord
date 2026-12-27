@@ -50,6 +50,16 @@ local function isDay(v)
 	return month >= 1 and month <= 12 and day >= 1 and day <= 31
 end
 
+ns.Store.Define("gcat", {   -- the officers' choice of the realm guild catalogue (M24.2, SPEC-25 §16.2):
+	-- "catalog", one record { on, since }
+	feature = "catalog",                       -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+	maxBytes = 128,                            -- GuildCatalog.BYTES
+	authority = function() return true end,    -- written and passed on only by officers (NET-12, as gprofile)
+	authorAny = true,                          -- the choice stays valid after its officer was demoted
+	owner = function(rec) return GC.ValidRecord(rec) end,
+	rate = function(rec) return GC.Within(rec) end,
+})
+
 -- The closed form of the record. A switch that is on says since when.
 function GC.ValidRecord(rec)
 	if type(rec) ~= "table" or rec.id ~= GC.ID then return false end

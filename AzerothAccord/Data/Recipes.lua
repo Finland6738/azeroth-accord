@@ -69,6 +69,16 @@ Recipes.NAME_MAX = 64              -- bytes of a profession's name in a record
 
 local function rankOf(v) return type(v) == "number" and v == floor(v) and v >= 0 and v <= Recipes.RANK_MAX end
 
+ns.Store.Define("recipes", {   -- one record per character and profession: id = "<GUID>:<skillLine>", { char, skillLine, ids, ... }
+	maxBytes = 8192,
+	character = function(rec) return rec.char end,
+	owner = function(rec, s)
+		return type(rec.char) == "string" and type(rec.skillLine) == "number" and rec.id == rec.char .. ":" .. rec.skillLine
+			and Recipes.ValidMeta(rec)            -- rank, maxRank and name (review DAT-01)
+			and s:SameAccount(rec.char, rec.author)
+	end,
+})
+
 -- Part of the owner rule of the set `recipes` (Net/Store.lua, review DAT-01): `rank` and `maxRank` whole numbers or nil,
 -- `name` a short text without control characters or `|`, or nil. The profession window gives exactly that, so the records
 -- of older clients pass.

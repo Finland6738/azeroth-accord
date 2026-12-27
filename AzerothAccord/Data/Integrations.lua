@@ -151,6 +151,14 @@ local function valid(datum, value)
 end
 Integrations.ValidChoice = valid
 
+ns.Store.Define("guildcfg", {   -- guild settings of officers: "sources" { raid, loot }, "target" (Data/Composition.lua),
+	feature = "season",                       -- "handbook" the writers' ranks (Data/Handbook.lua, only with "raid")
+	maxBytes = 768,                           -- Core/Features.lua (M10; also on with "raid"): off, neither written, accepted nor sent
+	authority = function() return true end,   -- written and passed on only by officers (NET-12)
+	authorAny = true,                         -- the choice stays valid after its officer left or was demoted
+	owner = function(rec) return Integrations.ValidRecord(rec) end,
+})
+
 -- The owner rule of the set `guildcfg` (Net/Store.lua): the record "sources", with a valid choice for every datum, the
 -- record "target", the target composition (Data/Composition.lua, M10.4), or (with "raid" on) the record "handbook", the
 -- ranks that write the handbook (Data/Handbook.lua, M11.2), and the record "loot" (Data/Loot.lua, M11.6).

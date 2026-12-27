@@ -353,6 +353,16 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 local KNOWN = { id = true, author = true, rev = true, time = true, v = true, c = true }
 
+ns.Store.Define("glogo", {   -- the guild's custom logo (issue #401, SPEC-25 §3.8, §5.1): "logo", one record
+	-- { v, c = the converter's code } or { v } (no logo)
+	feature = "discovery",                     -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+	maxBytes = 15360,                          -- GuildLogo.BYTES: a code of 15000 characters at most
+	authority = function() return true end,    -- written and passed on only by officers (NET-12, as gprofile)
+	authorAny = true,                          -- the logo stays valid after its officer was demoted
+	owner = function(rec) return GL.ValidRecord(rec) end,
+	rate = function(rec) return GL.Within(rec) end,
+})
+
 function GL.ValidRecord(rec)
 	if type(rec) ~= "table" or rec.id ~= GL.ID then return false end
 	for k in pairs(rec) do if not KNOWN[k] then return false end end

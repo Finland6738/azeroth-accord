@@ -256,6 +256,20 @@ local function countPairs(n, s, except)
 	return c
 end
 
+ns.Store.Define("santa", {   -- the Secret Santa (M15.5, SPEC-19 §7): "S:" an event, "J:" a join, "D:" the draw, "P:" a
+	feature = "community",                     -- sealed pair; D: and P: are written once (SANTA-02)
+	active = function() return Santa.Active() end,   -- the guild's switch
+	maxBytes = 768,                            -- an event; the others are held smaller by Santa.ValidRecord
+	authority = function(rec) return Santa.Authority(rec) end,   -- NET-12
+	authorAny = true,                          -- an event and its draw stay valid after the organizer was demoted
+	owner = function(rec, s) return Santa.Owner(rec, s) end,
+	transition = function(held, rec) return Santa.Transition(held, rec) end,   -- "locked"
+	wait = function(rec, ctx) Santa.Wait(rec, ctx) end,   -- before its event
+	quietWait = true,
+	rate = function(rec) return Santa.Within(rec) end,   -- SANTA-06
+	expires = function(rec, t) return Santa.Expired(rec, t) end,
+})
+
 -- The owner rule: the shape, who writes what, and what must be there first (an early record waits for it).
 function Santa.Owner(rec, s)
 	if not Santa.ValidRecord(rec) then return false end

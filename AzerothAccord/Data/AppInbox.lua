@@ -51,6 +51,19 @@ local function isOfficer() return ns.Role ~= nil and ns.Role:IsOfficer() end
 ---------------------------------------------------------------------------------------------------------------------
 local isInt = function(v, lo, hi) return type(v) == "number" and v == floor(v) and v >= lo and (hi == nil or v <= hi) end
 
+ns.Store.Define("gapp", {   -- the officers' copies of the guild applications (M22.1, SPEC-25 §15.4): id = the
+	-- application's id, { who, ac, c, lv, ro, il, lg, dy, t0, t1, m, at, st, su, y }
+	feature = "applications",                  -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+	maxBytes = 1536,                           -- a message of 300 accented characters and every field (measured, §15.6)
+	officerTool = true,                        -- OFF-01..OFF-09: officers only, on OFFICER once the channel is proven
+	restricted = function() return true end,
+	authority = function() return true end,
+	authorAny = true,                          -- a decision stays valid after its officer was demoted
+	owner = function(rec) return I.ValidRecord(rec) end,
+	transition = function(held, rec) return I.Transition(held, rec) end,   -- a closed one never opens: "locked"
+	expires = function(rec, t) return I.Expired(rec, t) end,
+})
+
 -- A `gapp` record of the store: the application's fields made safe again, a known state and times.
 function I.ValidRecord(rec)
 	local Ap = A()
@@ -65,6 +78,17 @@ function I.ValidRecord(rec)
 	end
 	return true
 end
+
+ns.Store.Define("gblock", {   -- the players the officers blocked (M22.1, SPEC-25 §15.4): id = "b:<form key>",
+	-- { who, ac } or { del = true } after Unblock; no expiry until Unblock (owner's decision 10)
+	feature = "applications",
+	maxBytes = 256,
+	officerTool = true,
+	restricted = function() return true end,
+	authority = function() return true end,
+	authorAny = true,
+	owner = function(rec) return I.ValidBlock(rec) end,
+})
 
 -- A `gblock` record: "b:<form key>" with the name, or a deletion.
 function I.ValidBlock(rec)

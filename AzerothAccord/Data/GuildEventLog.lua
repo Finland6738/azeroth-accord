@@ -89,6 +89,12 @@ local A = { n = true, s = true, p = true }
 local W = { c = true, k = true, n = true, d = true, e = true, h = true, s = true, b = true, z = true, y = true }
 local function only(rec, more) for k in pairs(rec) do if not (OWN[k] or more[k]) then return false end end return true end
 
+ns.Store.Define("eventlog", {   -- the officers' register of the guild events (M32.8, SPEC-30 §6.1): "A:<event key>" an attendance, "W:" a warning
+	feature = "schedule", active = function() return ns.Store:OnEngine() end, maxBytes = 2048, officerTool = true,
+	restricted = function() return true end, authority = function() return true end, authorAny = true,
+	owner = function(rec) return EL.ValidRecord(rec) end,
+	expires = function(rec, t) return EL.Expired(rec, t) end })
+
 -- The owner rule of the set: the shape. Who may write is asked by the engine before: officers of the roster of now.
 function EL.ValidRecord(rec)
 	if type(rec) ~= "table" or type(rec.id) ~= "string" or rec.del ~= nil then return false end

@@ -115,6 +115,12 @@ function Cat.HasProfession(guid, skillLine)
 	return false
 end
 
+ns.Store.Define("recipecat", {   -- every recipe of a profession (SPEC-03 §3.1): id = "<skillLine>", { skillLine, ids, lv, n, h }
+	maxBytes = 12288,
+	owner = function(rec) return Cat.ValidRecord(rec) end,
+	wait = function(rec, ctx) Cat.Wait(rec, ctx) end,   -- before its author's list
+})
+
 -- The shape of a catalogue record and its author's profession. Returns true, or false and "owner", "size" or "wait".
 function Cat.ValidRecord(rec)
 	if type(rec) ~= "table" or not isLine(rec.skillLine) or rec.id ~= Cat.Id(rec.skillLine) then return false, "owner" end

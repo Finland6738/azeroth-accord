@@ -104,6 +104,15 @@ local function only(rec, fields)
 	return true
 end
 
+ns.Store.Define("rally", {   -- PvP and world rallies (M10.9, SPEC-14 §9): "<caller GUID>:<n>" a rally,
+	feature = "season",                       -- "<rally id>:<GUID>" an answer to one
+	maxBytes = 384,
+	volatile = true,                          -- short-lived: nobody signs it, the engine only carries it
+	firstHandOnly = true,                     -- only the author's account sends it; an officer cannot relay it
+	owner = function(rec) return Rallies.ValidRecord(rec) end,
+	expires = function(rec, t) return Rallies.Expired(rec, t) end,
+})
+
 -- The owner rule of the set `rally`: the id carries the author's GUID, every field as above, and no other field.
 function Rallies.ValidRecord(rec)
 	if type(rec) ~= "table" or type(rec.id) ~= "string" or type(rec.author) ~= "string" or type(rec.rev) ~= "number" then

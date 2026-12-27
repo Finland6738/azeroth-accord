@@ -161,6 +161,14 @@ end
 local function int(v, lo, hi) return type(v) == "number" and v == floor(v) and v >= lo and v <= hi end
 local function text(v, max) return type(v) == "string" and #v <= max end
 
+ns.Store.Define("bank", {   -- snapshots of tabs, money and logs; id = "<author GUID>:t<tab>" | ":money" | ":log:<tab>"
+	maxBytes = 12288,
+	authority = function(rec) return rec.restricted == true end,   -- an officer's snapshot: officers only (NET-12)
+	restricted = function(rec) return rec.restricted == true end,  -- never on GUILD, never held by a member (SPEC-08 BANK-02)
+	owner = function(rec) return Bank.ValidRecord(rec) end,
+	expires = function(rec, t) return (rec.time or 0) < t - (rec.kind == "log" and 365 or 90) * 86400 end,
+})
+
 function Bank.ValidRecord(rec)
 	if type(rec) ~= "table" or type(rec.author) ~= "string" or type(rec.id) ~= "string" then return false end
 	if rec.restricted ~= nil and type(rec.restricted) ~= "boolean" then return false end

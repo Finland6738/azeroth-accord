@@ -406,6 +406,15 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The owner rule (Net/Store.lua) and the rate
 ---------------------------------------------------------------------------------------------------------------------
+ns.Store.Define("gprofile", {   -- the guild's public profile (M20.2, SPEC-25 §3-§5): "profile", one record
+	feature = "discovery",                     -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+	maxBytes = 2560,                           -- SPEC-25 §3.3 (GuildProfile.BYTES, Q158)
+	authority = function() return true end,    -- written and passed on only by officers (NET-12, DIS-05, Q141)
+	authorAny = true,                          -- the profile stays valid after its officer was demoted
+	owner = function(rec) return GP.ValidRecord(rec) end,
+	rate = function(rec) return GP.Within(rec) end,   -- Q155
+})
+
 -- true when `rec` is a profile record as Save writes it: the id, only known fields, `on`, `pub` and `v` present, every
 -- field already clean (Sanitize changes nothing), within BYTES.
 function GP.ValidRecord(rec)

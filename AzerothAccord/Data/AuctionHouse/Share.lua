@@ -132,6 +132,12 @@ end
 
 local OWN = { id = true, author = true, rev = true, time = true }
 
+ns.Store.Define("ahscan", {   -- who scanned which auction house and when (M35.4, SPEC-32 §7.2): id = "<GUID>:<house>", { c } or { del }
+	feature = "auctionhouse", active = function() return ns.Store:OnEngine() end, maxBytes = 160,   -- off: neither written, accepted nor sent
+	owner = function(rec, s) return Share.ValidRecord(rec, s) end,
+	rate = function(rec) return Share.Within(rec) end,   -- one of each house every 10 minutes
+	expires = function(rec, t) return Share.Expired(rec, t) end })   -- 14 days after the scan
+
 -- The owner rule of the set. A claim is its author's own word about what they scanned: not even another character of the same player
 -- writes it, but that one may take it back.
 function Share.ValidRecord(rec, s)

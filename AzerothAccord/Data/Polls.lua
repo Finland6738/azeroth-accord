@@ -179,6 +179,16 @@ local function validOptions(list)
 	return true
 end
 
+ns.Store.Define("polls", {   -- the officers' polls (M14.4, SPEC-18 §5.1): "Q:<n>", one per poll
+	feature = "bulletin",
+	maxBytes = 768,
+	authority = function() return true end,    -- written and passed on only by officers (NET-12, POLL-01)
+	authorAny = true,                          -- a poll stays valid after its officer was demoted
+	owner = function(rec) return Polls.ValidPoll(rec) end,
+	transition = function(held, rec) return Polls.Transition(held, rec) end,   -- "locked"
+	expires = function(rec, t) return Polls.Expired(rec, t) end,   -- 30 days after
+})
+
 function Polls.ValidPoll(rec)
 	if type(rec) ~= "table" or not onlyFields(rec, POLL_FIELDS) then return false end
 	local n = Polls.Number(rec.id)
@@ -221,6 +231,20 @@ local function pollOf(rec, s)
 	if poll and not poll.del and Polls.ValidPoll(poll) then return poll end
 	return nil
 end
+
+ns.Store.Define("ballots", {   -- the ballots of the polls (M14.4, SPEC-18 §5.3): "B:<n>:<a>", written by the notary
+	feature = "bulletin",                      -- with a pseudonym per poll, never a name or a GUID
+	maxBytes = 256,
+	authority = function() return true end,    -- written and passed on only by officers (NET-12, POLL-02)
+	authorAny = true,                          -- a ballot stays valid after its notary was demoted
+	owner = function(rec, s) return Polls.ValidBallot(rec, s) end,
+	transition = function(held, rec) return Polls.BallotTransition(held, rec) end,   -- "immutable"
+	wait = function(rec, ctx) Polls.Wait(rec, ctx) end,   -- POLL-04
+	quietWait = true,                          -- a ballot before its poll is an honest client's
+	stamp = function(rec, s) return Polls.Stamp(rec, s) or nil end,   -- the poll's time
+	publishDelay = { 60, 300 },                -- the notary publishes them collected, after a random pause
+	expires = function(rec, t) return Polls.Expired(rec, t) end,   -- with the poll
+})
 
 function Polls.ValidBallot(rec, s)
 	if type(rec) ~= "table" or rec.rev ~= 1 or rec.del ~= nil or not onlyFields(rec, BALLOT_FIELDS) then return false end

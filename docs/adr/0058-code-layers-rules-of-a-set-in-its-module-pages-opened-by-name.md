@@ -35,6 +35,6 @@ The long functions of the widgets, the event bus, the timers, part of `Compat` a
 
 ## Consequences
 
-- Positive: a module of data can be read and tested without the interface; a new set is written in one file, plus its line in `Engine/Sets.lua`.
+- Positive: a module of data can be read and tested without the interface; a new set is written in one file, plus its line in `Engine/Sets.lua` and its name in `Store.SET_ORDER`.
 - Negative: opening a page goes through one more call, and the rules of the sets are no longer on one screen; [annex A of SPEC-29](../specs/SPEC-29-data-sets.md) stays the list of them all.
 - No change for the player is wanted. Not checked in the game until the owner tries the next version.

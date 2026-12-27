@@ -193,6 +193,18 @@ function Req.SelfDecision(requester, officer)
 	return not isGuildMaster(officer) and provedSame(requester, officer)
 end
 
+ns.Store.Define("bankreq", {   -- requests: the author opens or cancels its own, officers decide; id = "<requester>:<n>"
+	maxBytes = 1536,
+	authority = function(rec) return rec.status ~= nil and rec.status ~= "open" and rec.status ~= "cancelled" end,
+	authorAny = true,   -- a decision stays valid after its officer was demoted or left (review DAT-03); the sender is an officer
+	owner = function(rec, s) return Req.ValidRecord(rec, s) end,
+	compare = function(a, b) return Req.Compare(a, b) end,   -- the highest status wins, not the highest rev
+	transition = function(held, rec) return Req.Transition(held, rec) end,   -- the content of a request never changes
+	expires = function(rec, t)
+		return (rec.status == "fulfilled" or rec.status == "rejected" or rec.status == "cancelled") and (rec.time or 0) < t - 60 * 86400
+	end,
+})
+
 -- The shape of a record, and its owner rule: a decision has to be well formed (its authority is checked by the Store:
 -- sender and author are officers) and an approval or a fulfilment not the requester's own account's; an opening or a cancel must be written by the account of the requester.
 function Req.ValidRecord(rec, store)

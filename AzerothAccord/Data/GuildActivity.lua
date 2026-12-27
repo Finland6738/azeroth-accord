@@ -128,6 +128,14 @@ function GA.Unpack(rec)
 	return { s = rec.s, d = rec.d, t = t, w = w }
 end
 
+ns.Store.Define("gstats", {   -- the activity numbers of the public profile (#400, SPEC-25 §3.7): id = character
+	-- GUID, { s, d, t = 5 totals, w = 7 days x 5 }, written only by that character
+	feature = "discovery",                     -- Core/Features.lua: with the switch off, neither written, accepted nor sent
+	maxBytes = 384,                            -- GuildActivity.BYTES (every counter at its cap, measured)
+	owner = function(rec) return GA.ValidRecord(rec) end,
+	expires = function(rec, t) return GA.Expired(rec, t) end,   -- 60 days unwritten
+})
+
 -- The set's rule (Net/Store.lua `owner`): written by its own character, the texts of the right length within their
 -- caps, the days in order and not after the record's time, within BYTES.
 function GA.ValidRecord(rec, s)
