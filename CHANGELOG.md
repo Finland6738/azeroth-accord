@@ -14,6 +14,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- **The description of the CurseForge page** ([`docs/curseforge.md`](docs/curseforge.md)), rewritten for `v1.0.1` and ready to paste: guild events, the 25 languages, the update from `v0.30.0`, and a privacy list that follows *What I share*. The owner publishes it by hand.
 - **Images for the CurseForge page** ([`docs/curseforge/`](docs/curseforge/README.md), `tools/make_curseforge.py`): the avatar, a header and eight images with their titles and captions, for the owner to upload by hand; and **an animated tour** of eleven pages, also in the README (`tools/make_animation.py`). `tools/check_docs.py` checks that they exist and that the index is current.
 
 ## [1.0.1] - 2026-12-27
