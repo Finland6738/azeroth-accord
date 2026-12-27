@@ -257,6 +257,7 @@ function View:AttachAuction()
 	if tab.SetMotionScriptsWhileDisabled then tab:SetMotionScriptsWhileDisabled(true) end   -- the tooltip says why
 	tab:SetScript("OnClick", function(self)
 		self:SetChecked(false)   -- a button, not a page: never left lit
+		Widgets.Tooltip.Hide()   -- it opens where the progress card does, and would cover it
 		View:Scan()
 	end)
 	Widgets.Tooltip.Attach(tab, function() return View.ScanTip() end, "RIGHT")

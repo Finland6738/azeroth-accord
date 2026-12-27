@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
-- **A scan of the auction house shows its progress again** (players of `v1.0.x`). With the *Auction house* page switched off, as it is in every release, the square tab on the game's auction house window and the button of the *Shopping list* showed nothing on screen: not the waiting of up to 60 seconds, not the rows read, not the end or a refusal. Both now open the same small card with the reading part only: the seconds left, the rows read, then the prices kept, *refused*, or *closed before the end*. It has no *Cancel*; the cross closes it and the scan goes on. Nothing more is sent, written or kept. Not tried in the game.
+- **A scan of the auction house shows its progress again** (players of `v1.0.x`). With the *Auction house* page switched off, as it is in every release, the square tab on the game's auction house window and the button of the *Shopping list* showed nothing on screen: not the waiting of up to 60 seconds, not the rows read, not the end or a refusal. Both now open the same small card with the reading part only: the seconds left, the rows read, then the prices kept, *refused*, or *closed before the end*. It has no *Cancel*; the cross closes it and the scan goes on. A press of the square tab closes its tooltip, which would cover the card. Nothing more is sent, written or kept. Not tried in the game.
 - **The square tab has its art** on a client without the game's own tab frame: the path had single backslashes, which Lua drops.
 
 ## [1.0.3] - 2026-12-27

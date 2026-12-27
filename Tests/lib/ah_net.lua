@@ -65,6 +65,7 @@ end
 
 local function storeOf(c)
 	local net, S = c.net, {}
+	function S.Define() end           -- the set's rules are the engine's matter: with `engine`, the real addon there has them
 	function S:OnEngine() return true end
 	function S:RosterReady() return true end
 	function S:SameAccount(a, b) return a == b end
