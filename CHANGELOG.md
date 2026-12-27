@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- **An error in the demo mode**: asking whether the data of a character are erased (`Departed:Erased`, `Departed:ErasedDay`) failed on a boolean while the demo is on. Now nothing is erased in the demo, as meant. Not tried in the game.
+
 ### Changed
 
 - **The structure of the code, third and last step** ([M36.3](docs/roadmap/M36-code-structure.md); nothing changes for the player): the rules of each data set are in the module that owns it, given with one call of `Store.Define`, and no longer in one table of `Net/Store.lua`. The 52 sets, their fields and their values are the same. [Annex A of SPEC-29](docs/specs/SPEC-29-data-sets.md) says where each one is; the rules still count for the 12,000 lines of the sync (11,996, as before), and `tools/check_data_sets.py` counts them. No new file. Not tried in the game.

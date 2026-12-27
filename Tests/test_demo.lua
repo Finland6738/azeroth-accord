@@ -229,6 +229,13 @@ describe("every view opens in demo mode with no guild and no network", function(
 		isNil(A().Shell.views.settings.failed)
 	end)
 
+	it("has nothing erased of who left the guild: both questions answer no, without an error", function()
+		enter()
+		truthy(A().Demo:IsActive())
+		eq(A().Departed:Erased("Player-1-00000B0B", 1), false)
+		eq(A().Departed:ErasedDay("Player-1-00000B0B", 20260101), false)
+	end)
+
 	it("keeps every record to the rules of the Store: the trust check accepts all of them", function()
 		enter()
 		local S, R = A().Store, A().Roster

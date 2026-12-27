@@ -53,7 +53,7 @@ end
 -- true when the data about `guid` from the server time `t` is erased.
 function Departed:Erased(guid, t)
 	if self:Gone(guid) then return true end
-	local b = not demo() and book()
+	local b = not demo() and book() or nil   -- never false: `e ~= nil` below
 	local e = b and b.gone and b.gone[guid]
 	return e ~= nil and type(t) == "number" and t <= e.t
 end
@@ -61,7 +61,7 @@ end
 -- The same for a realm day (YYYYMMDD), the unit of the co-play records.
 function Departed:ErasedDay(guid, day)
 	if self:Gone(guid) then return true end
-	local b = not demo() and book()
+	local b = not demo() and book() or nil   -- never false: `e ~= nil` below
 	local e = b and b.gone and b.gone[guid]
 	return e ~= nil and type(day) == "number" and day <= e.day
 end
