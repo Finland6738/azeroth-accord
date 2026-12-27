@@ -2,7 +2,28 @@
 
 The architecture and method decisions of Azeroth Accord, one per file, in the [MADR](https://adr.github.io/madr/) format in English: **context**, **decision**, **alternatives considered**, **consequences**.
 
-They record *why* the project is built a certain way. A decision that changes is not rewritten: a new ADR supersedes it, and the old one moves to the "superseded" status. The detailed design is in the [specification](../specs/README.md) (Italian).
+They record *why* the project is built a certain way. A decision that changes is not rewritten: a new ADR supersedes it, and the old one moves to the "superseded" status. The detailed design is in the [specification](../specs/README.md).
+
+[By theme](#by-theme) · [Index](#index) · [Writing a new ADR](#writing-a-new-adr)
+
+## By theme
+
+Each decision once, under its main theme. In italics: superseded.
+
+| Theme | What it covers | Decisions |
+|---|---|---|
+| **Scope and platform** | What the addon is, for which game, and where its data may go | [0001](0001-client-only-addon-guild-only-data.md), [0002](0002-wow-forever-target-and-api-dump.md), [0003](0003-accord-tab-in-the-guild-window.md) |
+| **Protocol and sync** | How members' addons talk, and why a record can be trusted | [0004](0004-guild-addon-channels-and-versioned-protocol.md), [0005](0005-trust-first-hand-records-and-officer-relays.md), *[0046](0046-sync-v2-any-member-transports-vouched-fingerprints.md)*, [0048](0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md) |
+| **Data, identity and storage** | Accounts, where a value comes from, saved files | [0006](0006-account-token-and-always-shared-character-list.md), [0010](0010-native-data-first-shared-data-as-fallback.md), [0011](0011-embedded-ace3-savedvariables-and-schema-versions.md) |
+| **Reputation and social** | Likes, the social index, group play | [0007](0007-likes-one-per-account-irreversible-anonymous.md), [0008](0008-social-breadth-index-from-co-play.md), [0056](0056-reputation-data-of-a-gone-account-is-deleted.md) |
+| **Bank and economy** | The guild bank, orders, the board, auctions, cooldowns | [0009](0009-guild-bank-snapshots-and-officer-approved-requests.md), [0028](0028-guild-economy-never-moves-gold-or-items-each-side-writes-its-own-record.md), [0052](0052-profession-cooldowns-shared-only-when-the-crafter-chooses.md), [0055](0055-auction-house-data-shared-with-the-guild-reverses-eco-06.md) |
+| **Officer tools and security** | What officers see, and why nothing acts by itself | [0023](0023-officer-tools-observe-and-suggest-officer-data-stays-among-officers.md), [0026](0026-recruitment-copied-by-hand-trials-among-officers-mentors-opt-in.md), [0037](0037-guild-security-officers-observe-compact-aggregates-never-chat-text.md), [0053](0053-guild-security-score-v2-heavy-session-signals-red-needs-two-families.md) |
+| **Guild life** | Handbook, announcements, community, groups, events, other addons | [0022](0022-integrations-with-raid-and-loot-addons.md), [0024](0024-guild-group-finder-short-lived-listings-private-game-listing.md), [0025](0025-guild-handbook-pages-shared-on-guild-revisions-local.md), [0029](0029-board-motd-history-polls-through-the-notary-kudos-kept-by-the-target.md), [0030](0030-community-opt-in-sets-with-own-summaries-builds-as-shared-codes.md), [0033](0033-pinned-addons-one-officer-record-requests-by-hand.md), [0049](0049-guild-events-in-accord-attendance-and-warnings-by-officers.md) |
+| **Personal and builds** | The player's own characters, the blacklist, guild builds | [0032](0032-personal-section-own-file-never-sent-except-item-level.md), [0034](0034-builds-destination-talent-builds-stay-kit-in-one-new-set.md), [0036](0036-personal-extra-blacklist-and-histories-stay-on-this-computer.md), [0051](0051-blacklist-notes-shared-with-the-guild-one-by-one.md) |
+| **Outside the guild** | Public page, catalogue, applications, guild logo | [0035](0035-public-guild-profile-only-on-request-only-by-whisper.md), [0038](0038-guild-applications-through-a-discovered-member-to-the-officers.md), [0041](0041-custom-guild-logo-web-converter-own-set-on-demand.md), *[0043](0043-opt-in-realm-guild-catalogue-on-a-hidden-channel.md)*, [0044](0044-realm-guild-catalogue-by-proximity-no-channel.md) |
+| **Interface** | Look, controls, player choices, design previews | [0019](0019-design-previews-original-art-invented-data.md), [0021](0021-interface-follows-the-ecosystem-style-of-fdcp.md), [0027](0027-material-3-rules-adapted-to-accord.md), [0031](0031-no-player-switches-for-features-and-sharing.md), [0040](0040-check-style-filters-and-one-tooltip-form.md), [0042](0042-flat-form-controls-and-teal-active-colour.md) |
+| **Languages and fonts** | Interface languages, documentation language, fonts | [0015](0015-interface-and-documentation-languages.md), [0039](0039-nine-interface-languages-client-language-or-account-setting.md), [0045](0045-bundled-noto-fonts-for-cyrillic-hangul-and-han.md), [0047](0047-documentation-in-english-only.md), [0050](0050-one-font-family-for-every-alphabet.md), [0054](0054-twenty-five-interface-languages-all-tables-complete.md) |
+| **Method, tests and releases** | Git, checks, wiki, versions, licence, shared code | [0012](0012-git-flow-and-automated-shipping.md), [0013](0013-github-wiki-generated-from-docs-wiki.md), [0014](0014-automatic-rules-ci-docs-rule-wiki-sync.md), [0016](0016-offline-tests-with-lupa-and-a-mock-client.md), [0017](0017-license-gpl-3.md), [0018](0018-reuse-azeroth-guild-finder-foundations.md), [0020](0020-one-version-per-milestone.md), [0057](0057-shared-code-comes-from-azeroth-lib-and-the-kit.md) |
 
 ## Index
 
@@ -65,3 +86,18 @@ They record *why* the project is built a certain way. A decision that changes is
 | [0055](0055-auction-house-data-shared-with-the-guild-reverses-eco-06.md) | Auction house data shared with the guild: reverses ECO-06 and Q76 for the new page only; a signed claim in the engine, a board of 2,500 items on a lane when a member asks, the whole list on each computer; Accord never buys, bids or posts, scans only on a click, one scan per 15 minutes (amends 0028, #880) | accepted (built in M35, switched off) |
 | [0056](0056-reputation-data-of-a-gone-account-is-deleted.md) | The reputation data of a gone account is deleted at once; likes it gave stay; a return starts from zero (amends 0007) | accepted |
 | [0057](0057-shared-code-comes-from-azeroth-lib-and-the-kit.md) | Shared code comes from azeroth-lib and the kit, embedded in the package (amends 0018 and 0021) | accepted (nothing adopted yet) |
+
+## Writing a new ADR
+
+1. **When.** Write one when a choice is hard to reverse, when it crosses modules, when it touches privacy, the data that
+   travels or the saved files, or when somebody will ask *why* in six months. A detail of one feature belongs in its
+   [specification](../specs/README.md).
+2. **File.** Take the next free number and a short name: `NNNN-what-was-decided.md`. A number is never used twice.
+3. **Content.** Status and date, then **Context**, **Decision**, **Alternatives considered** (with the reason each one was
+   left out) and **Consequences**, the unpleasant ones included. Say what is a fact, what was measured and what is assumed.
+4. **Who decides.** Licence, names, scope and anything that deletes people's data belong to the project's owner: write the
+   options in an issue and wait for the answer.
+5. **Changing a decision.** Do not rewrite the old one. Write a new ADR that says what it replaces or amends, and update the
+   status of the old one here and in its file.
+6. **In the same pull request**, add the row to the [Index](#index) and the number to [By theme](#by-theme), and update the
+   specifications that change. `tools/check_docs.py` fails when a decision is missing from the index.

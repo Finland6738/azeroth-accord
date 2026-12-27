@@ -1,101 +1,413 @@
 # Azeroth Accord
 
-<img src="assets/logo-source.webp" alt="Azeroth Accord logo" width="160" align="right">
+![Azeroth Accord: guild life on WoW Forever, in one window (design preview)](docs/curseforge/00-header.jpg)
 
-**A richer guild window for World of Warcraft: Forever.** Azeroth Accord adds an **Accord** tab to the game's guild window with what the default panel lacks: an extended roster with professions and recipes, all the characters of the same account, Battle.net and Discord contacts, likes between guildmates, a social index that shows whether the guild plays together or splits into cliques, and the guild bank with withdrawal, deposit and donation requests.
+<sub>*Design preview, not a screenshot: drawn by the project's own tools from the addon's layout and texts, with invented
+players and original art.*</sub>
 
-> **Status: milestones M1 (foundations), M2 (roster), M3 (professions), M4 (reputation), M5 (guild bank), M6 (settings, Italian, polish, diagnostics, packaging, images), M7 (data trust: provenance labels, the guild of alts, demo mode, personal backup, "What I share", hardening) M8 (officer tools: roster timeline, inactive accounts, cleanup queue to do by hand, officer notes, export; bank requests picked from the bank with an optional tip), M9 (Action Center: one inbox, notices, quiet hours, login digest; the guild group finder; guild addons) M10 (calendar, raids, season roster) M11 (loot and the guild handbook), M12 (recruitment, trials and mentors), M13 (guild economy) and M14 (announcements, MOTD history, polls, kudos) are complete in code. The current version is `v1.0.1`** (2026-12-27, a fix release that works together with `v1.0.0`: the account name stays out of error reports, the reputation data of who left the guild is deleted, and the Market shows your own auction prices; not tried in the game), after `v1.0.0` (2026-12-23: the new sync engine runs in every copy and the whole guild updates together, from zero; the guild events, the shared blacklist, the account's collections, the menu at the side and 25 interface languages; **tagged before the in-game checks**, which are the owner's and come after it: [the release check](docs/checklists/release.md), [the change-over](docs/checklists/M31.md), [the languages](docs/checklists/M34.md); the 16 new languages are first translations), after `v0.30.0` (the addon on the new sync engine, still off; [what to check in the game](docs/checklists/M30.md)), `v0.29.0` (discovery and transfer of that engine), `v0.28.0` (its keys and rights), `v0.27.0` (two fixes, and the foundations and the data part of that engine; `v0.26.0` was tagged and never published), `v0.25.3`, `v0.25.2`, `v0.25.1`, `v0.25.0`, `v0.24.1` and `v0.24.0` (both published as **pre-releases**), `v0.23.0`, `v0.22.0`, `v0.21.0`, `v0.20.0`, `v0.19.1`, `v0.19.0`, `v0.18.1`, `v0.18.0`, `v0.17.0`, `v0.16.0`, `v0.15.0`, `v0.14.0`, `v0.13.0`, `v0.12.0`, `v0.11.0`, `v0.10.0`, `v0.9.0` and `v0.8.0`: test versions published, by the owner's decision, before the in-game checks, which are still open ([M1](docs/checklists/M1.md), [M2](docs/checklists/M2.md), [M3](docs/checklists/M3.md), [M4](docs/checklists/M4.md), [M5](docs/checklists/M5.md), [M7](docs/checklists/M7.md), [M8](docs/checklists/M8.md), [M9](docs/checklists/M9.md), [M10](docs/checklists/M10.md), [release](docs/checklists/release.md)): the Accord tab, the standalone window, the guild sync, the **Roster** view (sortable, filterable, grouped by account), the **member card**, the characters of an account, **contacts** (BattleTag, Discord, friend request), the Settings view, the silent co-play recording, and now the **Professions** view exist: a member's recipe list opened from a profession cell, **who can craft** an item (online members first, grouped by player) and **Request craft**, a whisper with the recipe link that you send yourself. With M4 the **Reputation** view adds **likes** (from the member card or the view: anonymous, one per player, recorded by an online officer's addon), the **social index** (your own; officers see everyone's), the **group map** for officers and **Someone new** to play with; With M5 the **Bank** view shows the guild bank from the last visit of any member with the addon (tab by tab, the money, a searchable list of items; tabs your rank cannot see stay hidden), keeps the **bank log** beyond the game's (without duplicates), ranks the **donations** per player and draws the guild's money over time, and runs the **requests** (withdraw, deposit, donation: a member asks, officers approve, reject or mark as fulfilled; officers see a counter on the tab and an inbox, and everybody is told when their request is decided). The interface is also in **Italian**. Download it from the repository's *Releases* page and expect problems: nobody has verified it on WoW Forever yet. From M9 on, each completed milestone is released as `v0.<milestone>.0` (fixes raise the last number, as in `v0.8.1`). **M9 came with `v0.9.0`**, not yet checked in the game ([M9 checklist](docs/checklists/M9.md)): the **Action Center** (one list of what waits on you) with its **notification centre** (a history of notices, with chat line, on-screen box or sound), **quiet hours** (notices wait in combat, in instances and in the hours you choose) and a **summary at login** of what changed since your last session ([Action Center](docs/wiki/Action-Center.md)); a **group finder for the guild only** (listings with roles, applications to the leader by whisper, invitations, a **Groups** view, and the same group also listed **privately** in the game's own Group Finder with one click of the leader, if the game allows it: [Groups](docs/wiki/Groups.md)); and the **Guild addons** table (which addons the members use, with a count for each; who uses one is shown to officers only; your list is always shared: [Guild addons](docs/wiki/Guild-Addons.md)). **M14 (board and polls) came with `v0.14.0`**, with the in-game checks pending ([M14 checklist](docs/checklists/M14.md)): the [announcement board](docs/wiki/Announcements.md), the [history of the guild message](docs/wiki/MOTD-History.md), the [polls](docs/wiki/Polls.md) (one vote per account, only the totals shown) and the [kudos](docs/wiki/Kudos.md) (a short note with a like, kept only by the person liked). **Guild auctions (M13.10) are done in code for the next release, `v0.15.0`**, not yet checked in the game: an auction on the board for an unbound item from your bags, bids that only go up, the same winner worked out by every member's addon without a host, and a deal closed when the seller and the winner both confirm ([guild auctions](docs/wiki/Professions-and-Recipes.md#guild-auctions)). **M15 (community and fun) came with `v0.15.0`**, with the in-game checks pending ([M15 checklist](docs/checklists/M15.md)): opt-in [rare sightings](docs/wiki/Rare-Sightings.md) (only the zone name and the time), the [guild legacy](docs/wiki/Guild-Legacy.md), a weekly [bingo and bounties](docs/wiki/Bingo-and-Bounties.md), [quizzes and a Secret Santa](docs/wiki/Quiz-and-Secret-Santa.md) and the [guild builds](docs/wiki/Guild-Builds.md) (officers' talent builds, drawn read only and copied as Accord's own code). **M16 (guild quests) came with `v0.16.0`**, with the in-game checks pending ([M16 checklist](docs/checklists/M16.md)): the [Quests page](docs/wiki/Quests.md) lists the quests in the logs of your guildmates with Accord, online and offline, one row per quest, and who has each one, with Whisper and Invite. **M17 (professions assistant) came with `v0.17.0`**, with the in-game checks pending ([M17 checklist](docs/checklists/M17.md)): the [Levelling page](docs/wiki/Professions-and-Recipes.md#levelling) takes a crafting profession to 300 with the materials as owned/needed and the missing ones to the shopping list, a [tracker with *Create*](docs/wiki/Professions-and-Recipes.md#the-tracker-and-create) follows you while you craft, and [gathering, fishing and Forever skills](docs/wiki/Professions-and-Recipes.md#gathering-fishing-and-forever-skills) have their own pages. **M18 (guild group finder) came with `v0.18.0`**, with the in-game checks pending ([M18 checklist](docs/checklists/M18.md)): the [group finder](docs/wiki/Groups.md) is now as simple as the game's *Looking For Group*, one page with the guild's groups on the left and *Create group* (or your group and its join requests) on the right; the size and the roles wanted follow from the activity (5, 10, 20, 40 or Flex), a request and its answer can carry a message, and the leader and the player get a notice. The **Builds** destination, an extra of M18, came with `v0.18.1`, with the in-game checks pending ([Builds checklist](docs/checklists/M18-builds.md)): a rail destination with five pages where the officers publish, for every class, spec and content (Raid, PvP, Questing), the talent build drawn like the game's talent window, a gear set with the game's tooltips and a mark on what you have, the stat priority and guides written in Accord; a Wowhead talent-calculator link can be imported ([Guild builds](docs/wiki/Guild-Builds.md)). **M19 (personal) came with `v0.19.0`**, with the in-game checks pending ([M19 checklist](docs/checklists/M19.md)): a **Personal** destination with all the characters of your WoW account, on both factions and in any guild or none (gold, bags, professions, rested state, with the age of each part), a search over the bags, banks and mail of all of them and the guild bank, item tooltips that say who holds an item, profession cooldowns, lockouts, mail about to return and the resets, reputations, currencies and quest logs side by side, all kept on your computer only; your average item level is shared with the guild, and your full equipment only with a guildmate who asks, when you click Share ([Personal](docs/wiki/Personal.md)). **The Personal extra (M19.8–M19.15) came with `v0.19.1`**, with the in-game checks pending ([M19 extra checklist](docs/checklists/M19-extra.md)): five more Personal pages, all kept on your computer and never sent: **Over time** (your gold by week and by month and the hours played, read without a chat line), a **Diary** of each character, **Played with** (the guildmates your characters played with, as a list, a graph with you at the centre and your statistics), **To-do** (a list ticked once for the whole account, with reminders about full bags, characters not logged in, expiring mail and raid resets) and a private **Blacklist** with a required reason and a notice when a listed player whispers you, joins your group, asks to join it or is in your guild. **Guild discovery (M20) came with `v0.20.0`**, with the in-game checks pending ([M20 checklist](docs/checklists/M20.md)): a player **without a guild** right-clicks a member (*Discover guild*, or `/accord guild Name`) and a side panel shows the **public profile** the guild's officers wrote, with the requirements checked against the character; the guilds asked about stay in **Discovered guilds**; the officers write the profile in *Officers → Public profile* with a live preview, and members read it in *Guild → Public profile*. It travels only on request, in a whisper, with the parts the officers switched on and never a member's name ([Guild discovery](docs/wiki/Guild-Discovery.md)). **Guild security (M21) came with `v0.21.0`**, with the in-game checks pending ([M21 checklist](docs/checklists/M21.md)): while an officer with Accord is online, their addon notes the sessions, zones, levels and the number of guild chat messages (never the text) of every character, and gives the officers a **light and a 0–100 score** in *Officers → Security* and an optional roster column, with the facts in a tooltip and four manual labels. It is a hint, never proof: Accord never acts, and the wiki tells members what is observed ([Guild security](docs/wiki/Guild-Security.md)). **Guild applications (M22) came with `v0.22.0`**, with the in-game checks pending ([M22 checklist](docs/checklists/M22.md)): a player without a guild applies with a message from the guild's page, the officers answer from a table (Whisper, Invite, Reply, Decline, Archive, Block), see [Guild applications](docs/wiki/Guild-Applications.md). **25 languages (M23 and M34)**: nine came with `v0.23.0` and 16 more with `v1.0.0`, with the in-game checks pending ([M23 checklist](docs/checklists/M23.md), [M34 checklist](docs/checklists/M34.md)). Accord speaks **English, Italiano, Français, Deutsch, Español, Português (Brasil), Русский, 한국어 and 简体中文**, and the 16 of M34: **繁體中文, Українська, Ελληνικά, Tiếng Việt, Bahasa Indonesia, 日本語, Polski, Čeština, Română, Magyar, Türkçe, Nederlands, Svenska, Dansk, Norsk bokmål and Suomi**, by the game's language or by a choice in *Settings → General → Language* or from the **globe button** in the title bar, see [Languages](docs/wiki/Languages.md). The translations are a first version, and the 16 of M34 are first translations that no native speaker has read yet: they are open to corrections (the *Translation report* issue form). **M24 (realm guild catalogue) is complete in code** and came with `v0.24.0`, a pre-release published before the in-game checks, together with the fixes for the game at 2 fps after login ([M24 checklist](docs/checklists/M24.md)): guilds that choose it reach players without a guild on their own, when these meet one of their members, see [Guild discovery](docs/wiki/Guild-Discovery.md#find-a-guild). **M25 (sync v2) is complete in code** and comes with `v0.25.0` (2026-12-09), with the in-game checks pending ([M25 checklist](docs/checklists/M25.md)): any member carries the guild's data, with vouched fingerprints and work spread over frames ([SPEC-28](docs/specs/SPEC-28-sync-v2.md)). **The whole guild must update together: `v0.25.0` and older versions no longer exchange data.** A new sync engine replaces it: M26 to M30 built it, every officer makes their own key inside the addon (M31.0), the officers' page *Bring over* brings the handbook, the public profile and the blocked players over on the day (M31.1), and **the change-over (M31.4) is on `main`** (2026-12-22): the new engine runs in every copy, clients of `v0.30.0` and older are told that a newer version is used in the guild, and the whole guild moves together, from zero; **M25's sync is removed from the code (M31.5)**, while the old saved files stay on the players' computers. Neither step had a release of its own: both are in `v1.0.0` (2026-12-23), and the owner's checks in the game come after it ([the checklist](docs/checklists/M31.md), [SPEC-29](docs/specs/SPEC-29-sync-engine.md), [report](docs/specs/SPEC-29-m30-report.md); owner, 2026-12-22). **M12 (recruitment, trials and mentors) came with `v0.12.0`**, with the in-game checks pending ([M12 checklist](docs/checklists/M12.md)): a recruitment text for officers built from the season roster's gaps, to copy and post yourself; the trials of new members, seen by officers only; a welcome checklist for new members; and mentors who offer themselves, with suggested pairs for officers. **M13 (guild economy) came with `v0.13.0`**, with the in-game checks pending ([M13 checklist](docs/checklists/M13.md)): its craft orders (an order from *Request craft*, delivered only when both sides confirm; the addon never moves gold or items), a personal wishlist the guild can see, a **buy and sell board** (a deal is closed only when both players confirm it), the summed material demand of the open orders and a private **shopping list** (owned/needed from your bags, bank, mail and alts, kept on your computer only; prices from Accord's own auction house scan, no other addon), plus **guild goals** (targets in materials or gold, counted from the deposits in the guild bank logs), are switched on ([Professions](docs/wiki/Professions-and-Recipes.md), [Guild bank](docs/wiki/Guild-Bank.md)); auctions (M13.10) are not part of it. The navigation has two levels now: a **rail of icons** on the left (Home, Guild, Raid, Groups, Professions, Economy, Community, Officers, Settings) and **one row of pages** at the top of each place (M13.7, not yet checked in the game). The interface follows the Material 3 rules ([ADR 0027](docs/adr/0027-material-3-rules-adapted-to-accord.md)): colour roles, components, every view and the pictures are done (M12.6 to M12.8), not yet checked in the game. With M6 the **Settings** page (the **Appearance** card: theme Nebula, Aurora or Accord, colour vision for red-green or blue-yellow colour blindness, neon effects, animations and font; main character, bank notices, Roster columns, saved data and *Clear guild data*) is in the Accord panel and in the game's own settings window; see [Settings](docs/wiki/Settings.md). The manual now has pictures: design previews of every main view (not screenshots). M6 continued with steps M6.8 to M6.18 (M6.8 to M6.18 are done: the new look is complete): Accord takes the look of the owner's other addon, Finland Dragon Credit Points (themes, fonts, title bar and tabs; every view is drawn in it now, and so are the pictures; M6.18 dresses the guild window around the Accord panel in the theme too: its frame, the guild's name, the cross and the side tabs), and gains an About page with the credits and an Italian manual (done in M6.17: every wiki page has its Italian twin). **M10 (calendar, raids, season roster) came with `v0.10.0`**, with the in-game checks pending ([M10 checklist](docs/checklists/M10.md)): the detection of the raid and loot addons and the guild's choice of the source of the season roster; the **Season** view, where each raider declares MS1, MS2 and OS and everybody sees the role counts and gaps ([Season roster](docs/wiki/Season-Roster.md)); the **Events** view to sign up to the guild's events on the game calendar itself, with bench and composition and PvP and world rallies ([Events](docs/wiki/Events.md)); the **Raid-Helper** events of the guild's Discord brought into the game by pasting their export ([Raid-Helper events](docs/wiki/Raid-Helper.md)); and the **availability map** of when the guild usually plays ([Availability](docs/wiki/Availability.md)). **M11 (loot and the guild handbook) came with `v0.11.0`**, with the in-game checks pending ([M11 checklist](docs/checklists/M11.md)): the **guild handbook**, read and written in the game, with its revisions, writers by rank and default pages ([Guild handbook](docs/wiki/Guild-Handbook.md)); its **loot page**, with the guild's loot system and addon and who has it; and the **Raid** view reading FDCP ([Raid and Loot Addons](docs/wiki/Raid-and-Loot-Addons.md)). With M8.2 officers also see a **Timeline** on the member card: the joins, leaves, rank and level changes and public-note changes their addons observed in the roster, kept forever and shared only among officers (never with the guild); Accord only watches the roster and never changes it. With M8.3 officers get the **Officers** tab: the **inactive players** (counted per account, so somebody who only plays an alt is not inactive) in tiers the officers choose (14, 30, 60 and 90 days by default), and the Timeline of the whole guild; a member can **declare an absence** with a return date, seen only by the officers. With M8.4 a **cleanup review** fills a queue of actions the officer does by hand in the game window, and with M8.5 officers write longer **officer notes** on the member card (up to 500 characters, kept forever, shared only among officers and deleted from the computer of an officer who is demoted). With M8.6 officers **export** the roster, the inactive accounts and the timeline as CSV or as text for Discord, from a box to copy (never officer notes or account codes).
+[![Release](https://img.shields.io/github/v/release/Finland6738/azeroth-accord?sort=semver)](https://github.com/Finland6738/azeroth-accord/releases/latest)
+[![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
+[![WoW Forever, Interface 16001](https://img.shields.io/badge/WoW%20Forever-Interface%2016001-8a5cf6)](docs/adr/0002-wow-forever-target-and-api-dump.md)
+[![6,203 offline tests](https://img.shields.io/badge/offline%20tests-6%2C203-2ea44f)](#testing)
+[![25 interface languages](https://img.shields.io/badge/interface-25%20languages-8a5cf6)](docs/wiki/Languages.md)
 
-[Roadmap](ROADMAP.md) · [Specification](docs/specs/README.md) · [Decisions](docs/adr/README.md) · [User manual](docs/wiki/Home.md)
+**Know who can help. Plan together. Keep it in the guild.**
 
-## What it looks like
+Azeroth Accord is a guild addon for **World of Warcraft: Forever**. It adds an *Accord* tab to the guild window, with an
+extended roster, the recipes every member can craft, the guild bank readable from anywhere, events with sign-ups and
+line-ups, and the builds the officers recommend. The game gives an addon only part of this, so members' addons share the
+rest with each other. Shared values are labelled with their source and, when it is known, their age, and the data carried
+between members is signed by the player who wrote it. There is no server, no internet access and no telemetry; apart from a public guild
+page that officers can choose to show, what the addon shares stays in your guild.
 
-![A tour of the interface: the Roster, a member card, recipes, the bank, events, builds, bonds, your characters and the themes](docs/specs/mockups/tour.gif)
+[User manual](https://github.com/Finland6738/azeroth-accord/wiki) · [Installation](#installation) ·
+[Architecture](#architecture-at-a-glance) · [Specification](docs/specs/README.md) · [Decisions](docs/adr/README.md) ·
+[Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
-![The Accord tab in the guild window: the guild roster with professions and who runs the addon](docs/specs/mockups/previews/accord-tab-roster.webp)
+> [!IMPORTANT]
+> The latest release is **`v1.0.1`**. It is tested offline, and **no in-game checklist has been completed yet**: expect
+> problems and please [report them](https://github.com/Finland6738/azeroth-accord/issues). What is proven and what is not
+> is in [Status](#status).
 
-| | |
+## Contents
+
+- [A tour of the interface](#a-tour-of-the-interface) · [Features](#features)
+- [Installation](#installation) · [Quick start](#quick-start) · [User manual](#user-manual)
+- [Status](#status)
+- [Engineering](#engineering): [architecture](#architecture-at-a-glance), [where a value comes from](#where-a-value-comes-from),
+  [who wrote it](#who-wrote-it-who-carries-it-who-may-write-it), [the game's API](#one-door-to-the-game),
+  [privacy](#private-by-design), [testing](#testing), [budgets](#performance-budgets), [method](#how-the-work-is-run)
+- [Development](#development) · [Contributing](#contributing) · [Licence](#licence) · [Credits](#credits)
+
+## A tour of the interface
+
+![Eleven pages of Azeroth Accord one after the other: roster, member card, recipes, guild bank, events, builds, bonds, characters and themes (design preview)](docs/curseforge/09-tour.gif)
+
+*Design previews, not screenshots: drawn from the interface of `v1.0.1` with invented characters and items
+([ADR 0019](docs/adr/0019-design-previews-original-art-invented-data.md)). [See the whole gallery](docs/specs/mockups/previews/README.md).*
+
+## Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+![The guild roster with roles, ranks, professions and who runs Accord right now (design preview)](docs/curseforge/01-overview.jpg)
+
+**Guild roster.** Every member with level, zone, rank, both professions and role, sortable, filterable and grouped by
+player. A dot says whose Accord is running and up to date. Members without the addon show only what the game tells.
+[More](docs/wiki/Guild-Roster.md)
+
+</td>
+<td width="50%" valign="top">
+
+![A member card with professions, the other characters of the same account, contacts and likes (design preview)](docs/curseforge/02-member-card.jpg)
+
+**Member card.** A player's professions, contacts and other characters on one card, with a label for the source and the
+age of each value. An alt appears after it has logged in once with the addon; the list of alts cannot be hidden.
+[More](docs/wiki/Guild-Roster.md)
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+![The guild's recipes of one profession and who can craft each of them (design preview)](docs/curseforge/03-recipes.jpg)
+
+**Who can craft it?** Every recipe of a profession, with the characters who know it, online ones first, and a craft order
+from the same row. A crafter opens each profession window once so that the addon can read the recipes.
+[More](docs/wiki/Professions-and-Recipes.md)
+
+</td>
+<td width="50%" valign="top">
+
+![The contents of the guild bank with a request button on each item (design preview)](docs/curseforge/04-guild-bank.jpg)
+
+**Guild bank from anywhere.** What each tab held at the last visit of any member with the addon, the merged log, the
+donations, and requests that officers approve. Accord never moves an item or gold: the hand-over happens in the game.
+[More](docs/wiki/Guild-Bank.md)
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+![A guild event with its sign-ups by role and the line-up (design preview)](docs/curseforge/05-guild-events.jpg)
+
+**Events.** Official events and members' runs: sign up with a character and a role, see your place or the reserve, and
+let the organiser set the line-up. Events live in Accord, not in the game's calendar, so only members with the addon see
+them. [More](docs/wiki/Events.md)
+
+</td>
+<td width="50%" valign="top">
+
+![A talent build drawn as three talent trees, chosen by class and content (design preview)](docs/curseforge/06-builds.jpg)
+
+**Guild builds.** Talent trees, gear, stat priorities and guides that officers write for each class and for raids, PvP
+and questing, with the items you already own marked. Accord never changes your talents or equips an item.
+[More](docs/wiki/Guild-Builds.md)
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+![A map of which guild members play together (design preview)](docs/curseforge/07-bonds.jpg)
+
+**Who plays with whom.** Anonymous likes, and an index of how many different guildmates a player really groups with. It
+measures breadth, not skill. Members see their own index only; other people's, and this map, are for officers.
+[More](docs/wiki/Likes-and-Social-Index.md)
+
+</td>
+<td width="50%" valign="top">
+
+![All the characters of one account with gold, bags and professions (design preview)](docs/curseforge/08-characters.jpg)
+
+**All your characters.** Gold, bags, bank, mail, cooldowns and lockouts of the whole account, with one search over
+everything you own. It stays on your computer, except your average item level and the cooldowns you choose to share.
+[More](docs/wiki/Personal.md)
+
+</td>
+</tr>
+</table>
+
+Also: an [Action Center](docs/wiki/Action-Center.md) with everything that waits for you, [announcements](docs/wiki/Announcements.md)
+and [polls](docs/wiki/Polls.md), a [group finder](docs/wiki/Groups.md) for the guild only, a [handbook](docs/wiki/Guild-Handbook.md),
+[guild quests](docs/wiki/Quests.md), a [season roster](docs/wiki/Season-Roster.md), a [shared blacklist](docs/wiki/Guild-Blacklist.md)
+with the author's name on every note, [public guild pages](docs/wiki/Guild-Discovery.md) with
+[applications](docs/wiki/Guild-Applications.md) for players without a guild, and the officers'
+[security page](docs/wiki/Guild-Security.md), which observes and suggests but never acts.
+
+## Installation
+
+You need **World of Warcraft: Forever** (client `1.60.1`). Everything a member shares appears only for guildmates who also
+use the addon.
+
+1. Download the zip of the [latest release](https://github.com/Finland6738/azeroth-accord/releases/latest).
+2. Extract the `AzerothAccord` folder into `<WoW folder>/_forever_/Interface/AddOns/`.
+3. Start the game, check that the addon is enabled under *AddOns*, then open the guild window and its **Accord** tab, or
+   type `/accord`.
+
+Coming from `v0.30.0` or older? `v1.0.0` changed how members' addons talk to each other: the whole guild updates together
+and its shared data start from zero. Read [Installation](docs/wiki/Installation.md) and
+[Bringing the old data over](docs/wiki/Bringing-Over.md) first.
+
+## Quick start
+
+| Command | What it does |
 |---|---|
-| ![Member card](docs/specs/mockups/previews/member-card.webp) | ![Who can craft](docs/specs/mockups/previews/professions-who-can-craft.webp) |
-| ![Likes](docs/specs/mockups/previews/reputation-likes.webp) | ![Group map](docs/specs/mockups/previews/reputation-group-map.webp) |
-| ![Bank tabs](docs/specs/mockups/previews/bank-tabs.webp) | ![Bank requests](docs/specs/mockups/previews/bank-requests.webp) |
-| ![Guild events](docs/specs/mockups/previews/events-list.webp) | ![Builds, Talent trees](docs/specs/mockups/previews/builds-talent-trees.webp) |
-| ![Settings and the Appearance card](docs/specs/mockups/previews/settings.webp) | ![About and credits](docs/specs/mockups/previews/about.webp) |
-| ![The light theme Aurora](docs/specs/mockups/previews/roster-aurora.webp) | ![The theme Accord](docs/specs/mockups/previews/member-card-accord.webp) |
+| `/accord` | Opens the panel (`/acc` works too) |
+| `/accord demo` | Fills every page with an invented guild: nothing is sent or saved |
+| `/accord roster` | The members, their professions and their alts |
+| `/accord professions` | The guild's recipes and who can craft them |
+| `/accord bank` | The guild bank, its log and the requests |
+| `/accord events` | The guild's events and your sign-ups |
+| `/accord inbox` | The Action Center: what waits for you |
+| `/accord builds` | The talent trees and the officers' builds |
+| `/accord settings` | Language, theme, notices and *What I share* |
+| `/accord debug` | A report to paste in an issue, without names |
+| `/accord help` | Every command |
 
-> **Design previews, not screenshots.** They are drawn from the addon's own layout and texts, (Nebula, the default theme, and a few in Aurora and Accord), with invented characters and items and original art. [All previews](docs/specs/mockups/previews/README.md) · [how they are made](docs/specs/mockups/README.md) · [beside Finland Dragon Credit Points](docs/specs/mockups/compare/README.md).
+[All the commands](docs/wiki/Commands.md).
 
-## Planned features
+## User manual
 
-| Area | What you get |
-|---|---|
-| **Accord tab** | A fifth tab under Chat, Roster, Guild Benefits and Guild Info; the same panel can pop out in its own window (`/accord` or the minimap button) |
-| **Extended roster** | Sortable, filterable table: level, class, rank, zone, last online, profession 1 and 2, likes, social index, contacts; before each name an icon of the role (tank, damage, healer, from the public note or the season declaration) in the class colour |
-| **Sortable lists** *(from `v0.13.0`)* | Every list with columns is a table sorted by a click on its titles, lists without columns have a *Sort by* menu, and each list remembers its order for every character |
-| **Pages where you want them** *(from `v1.0.0`)* | The pages of a section in a menu at the side, with their names and categories (it closes to icons, and in a narrow window it opens over the page), or in a row of icons at the top: each player chooses in *Settings → Appearance*. The images below show the menu at the side |
-| **Search all** *(from `v1.0.0`)* | One search over the whole addon: pages, guild members and their alts, who can craft a recipe, and the items of the guild bank, open orders and wishlists; a click opens the page on that row |
-| **Alts** | Click a character to see every character of the same Battle.net account on the realm, without asking |
-| **Contacts** | BattleTag and Discord of every member using the addon, one click to copy, native "Add BattleTag friend" |
-| **Professions** | Guild recipes: every recipe of a profession, its required level and who in the guild can craft it; click a member's profession to open the guild's recipes of that profession; search "who can craft…"; send a craft request |
-| **Likes** | One like from each account to each other account, never to yourself, irreversible, anonymous totals |
-| **Social index** | How many different guildmates each player really groups with (effective partners), a map of the guild's groups, and "play with someone new" suggestions |
-| **Guild bank** | Bank contents from the last visit of any member, logs, donations, withdrawal requests made from the item's row (with an optional tip) and deposit requests, listed in an Inbox for everyone and approved by officers |
-| **Action Center** *(from `v0.9.0`)* | One list of what waits on you (bank and craft requests, officer actions, absences, applicants), with a quick action on some lines (accept, approve, open the poll; next version), a history of notices with chat line, on-screen box or sound (boxes on by default for what concerns you: bank, orders, board, auctions, groups, new versions), quiet hours, and a short summary at login |
-| **Guild group finder** *(from `v0.9.0`, simple like the game's from `v0.18.0`)* | Groups for dungeons, raids, quests or help, seen by the guild only, on one page: the groups on the left, *Create group* on the right; the size and the roles wanted set themselves, requests to join with a message, the leader's answer with a message, invitations on the leader's click, notices; optionally listed privately in the game's Group Finder |
-| **Guild addons** *(from `v0.9.0`)* | Which addons the members with Accord use, with counts and versions; names for officers only; always shared |
-| **Season roster** *(from `v0.10.0`)* | Each raider declares once per season MS1 with its role, MS2, OS and a note, or "not sure yet"; only their own entry, locked after 30 minutes; officers open the seasons and set a target composition; everybody sees the role counts, the gaps and who has not declared, officers export them as CSV or Discord text; with FDCP as the source, FDCP's pool instead |
-| **Events** *(from `v0.10.0`; guild events inside Accord from `v1.0.0`)* | **Schedule**: the guild's official events and members' runs, made and kept in Accord on the new sync engine; sign up with any character and a role, places in the order of the sign-ups with a reserve, a line-up of up to 8 groups (or FDCP's, where the officers chose it), notices, templates and repeats, a month view, and for officers the attendance and warnings ([Events](docs/wiki/Events.md)). Raid-Helper's export can be pasted to make an event ([Raid-Helper](docs/wiki/Raid-Helper.md)), and the line-up can invite and set the raid groups where the game allows it. The old Events page of the game calendar and its code are gone (M32.7b); nothing is written into the game calendar. The check in the game is [a checklist](docs/checklists/M32-guild-events.md) that comes after `v1.0.0` |
-| **Missing at an event** | Officers see, under an event's answers, the season members who have not answered it (or, without a season roster, the invited who have not) and who declared an absence covering that day; a player's characters count once; members see neither list |
-| **Raid-Helper events** *(from `v0.10.0`)* | An officer pastes the export (JSON or CSV) of a Raid-Helper event; sign-ups are matched to members by their Discord name across alts. From `v1.0.0` the paste makes an official guild event, and the matched sign-ups show as *From Discord* until each player answers in Accord (up to `v1.0.0`: an import compared with the game calendar and written into it after a confirmation). Accord never contacts Discord or Raid-Helper |
-| **Availability map** *(from `v0.10.0`)* | When the guild usually plays, by day and hour: each client counts only the time its account is online over the last 8 weeks (no raids, no attendance); counts for everybody, names for officers; always shared |
-| **PvP and world rallies** *(from `v0.10.0`)* | A quick call with a meeting point in words and a start time, answered *coming* or *not coming*; it expires by itself; no coordinates are ever shared |
-| **Raid and loot addons** *(detection and season source from `v0.10.0`; the rest from `v0.11.0`)* | Works with the guild's loot addon instead of replacing it: the known addons are detected and the officers can choose Finland Dragon Credit Points as the source; the handbook's loot page names the guild's loot system and addon (any loot addon on CurseForge), where to get it and who has it, with FDCP's loot rules beside it; the **Raid** view shows FDCP's season pool (MS1, MS2, OS) and the night's lineup and bench, and the member card shows a member's credits and place in the loot queue, all read-only; no loot engine and no attendance in Accord |
-| **Guild handbook** *(from `v0.11.0`)* | Text pages (guild info, rules, FAQ, raids, roster, loot) that officers and chosen ranks write in the game and every member reads, also offline, with updated pages marked, search, revisions and conflict handling |
-| **Recruitment text** *(from `v0.12.0`)* | An officer gets an advert built from the season roster's gaps and the guild's description, as a chat line or a Discord text, to copy and post by hand; the addon never posts it |
-| **Trials, welcome and mentors** *(from `v0.12.0`)* | Officers follow members on trial, with private notes and a reminder on the end day; a new member gets a short welcome checklist that ticks itself; members offer to mentor, and officers see suggested pairs |
-| **Craft orders and shopping** *(from `v0.13.0`)* | An order from *Request craft*, delivered only when both confirm it; a wishlist the guild sees, the summed material demand, and a private shopping list with owned/needed from your bags, bank, mail and alts (kept on your computer); the Market shows your own auction price beside each item (from `v1.0.1`) |
-| **Board and guild goals** *(from `v0.13.0`)* | Buy and sell posts, a deal closed only when both confirm it; targets in materials or gold counted from the guild bank logs. Accord never moves gold or items |
-| **Guild auctions** *(from `v0.15.0`)* | An auction on the board for an unbound item from your bags; the highest bid wins, worked out the same by every member's addon, no host; closed when seller and winner confirm. Accord never moves gold or items |
-| **Auction house** *(not available yet: built, switched off, not tried in the game)* | A page of Economy that shows what you read at an open auction house like the game's *Browse* window, with a list per house (Alliance, Neutral, Horde), search, categories and favourites; when you press the scan button the guild can get that house's list from you, with your name and no seller names. Accord never buys, bids or posts. Planned for `v1.1.0` ([SPEC-32](docs/specs/SPEC-32-auction-house.md)) |
-| **Rare sightings** *(from `v0.15.0`)* | Opt-in: a rare you see goes by whisper to the guildmates who chose it, with the zone name and the time, never coordinates; kept two hours, never saved |
-| **Guild legacy** *(from `v0.15.0`)* | A timeline of the guild's firsts from game events and officers' entries; an achievement many see is one entry |
-| **Bingo and bounties** *(from `v0.15.0`)* | A weekly card the same for the whole guild that ticks itself from game events, and bounties set by officers; recognition only, nothing staked |
-| **Quizzes and Secret Santa** *(from `v0.15.0`)* | Live quizzes run by an officer, answers by whisper to that officer only; a Secret Santa drawn once, where only the giver learns whom they give to |
-| **Guild builds** *(from `v0.15.0`; a **Builds** destination from `v0.18.1`)* | Talent builds per class, spec and content written by officers, drawn like the game's talent window and copied as Accord's own short code (a Wowhead link can be imported); gear sets with the game's tooltips and "you have it", stat priorities and guides; Accord never changes your talents or equips an item |
-| **Personal** *(from `v0.19.0`)* | All the characters of your WoW account in one place (both factions, in or out of the guild): gold, bags, professions, rested state, a search over every bag, bank and mail, item tooltips with who holds an item, profession cooldowns, lockouts, resets, reputations, currencies and quest logs; kept on your computer only, except the average item level shared with the guild; a guildmate's equipment on request, only after they click Share; *Over time* (from `v0.19.1`): the account's gold by week and by month, the total and each character, and the hours played per week and in all, read without a chat line, kept for a year; *Diary* (from `v0.19.1`): a time line of each character with levels, first raid boss kills, epic items, professions at their maximum and Exalted factions, from what Accord already reads and with no invented past; *Played with* (from `v0.19.1`): the guildmates your characters played with, as a list, a graph with you at the centre and your statistics, from the time together the guild already records; *To-do* (from `v0.19.1`): your own to-do list, ticked once for the whole account, with a notice on the chosen day, and reminders about full bags, characters not logged in, expiring mail and raid resets; *Collections* (new in `v1.0.0`): the mounts, pets and toys the account has collected, read from the game's journals with counts and a list, read-only and never sent (not shown on a client that has none of the journals); *Blacklist* (from `v0.19.1`): a private list with a required reason and a notice when a listed player whispers you, joins your group, asks to join it or is in your guild, never sent and never acting for you |
-| **Guild blacklist** *(from `v1.0.0`, not tried in the game)* | Members share a short note about a player outside the guild, **one by one, with their name**; what was written before stays private. The page *Guild blacklist* lists the players with their notes, and one box tells you when a listed player joins your group. Officers take a note off with a reason. Nobody checks the notes. [Manual](docs/wiki/Guild-Blacklist.md) |
-| **Guild applications** *(from `v0.22.0`)* | A player **without a guild** presses **Apply** on a discovered guild's page and sends one application with a message (one per guild; Withdraw, then a week's wait; never again after a decline or an expiry). The officers see a table with Whisper, Invite (the game's own invite, on your click), a ready-made and editable Reply, Decline, Archive, Block and Unblock, and a toast for each new application, plus a movable **icon on screen** with the guild emblem, a badge and a quick list (Invite, Decline) and an Action Center row; players without a guild get a **Guild Finder** icon with the answers to their applications; one that arrives while no officer is online is held and delivered to the first who logs in ([Guild applications](docs/wiki/Guild-Applications.md)) |
-| **Guild security** *(from `v0.21.0`, officers)* | A passive alt and spy detector: a light (shape, word) and a 0–100 score per character from sessions, levels per online hour, zones, group time and account, the **number** of guild chat messages (never the text), alternation with a member and raid time; the facts in a tooltip; labels *Suspected*, *Verified*, *Legitimate*, *Malicious*; compact weekly aggregates shared only among officers. Only officers' clients observe; a member's stores nothing and the wiki tells members what is observed ([Guild security](docs/wiki/Guild-Security.md)). *From `v1.0.0`* a read-only page of **account links to check** for officers (two account keys, a join by BattleTag only, a link one side does not confirm) |
-| **Guild discovery** *(from `v0.20.0`)* | A player **without a guild** right-clicks a member of a guild that uses Accord and reads the guild's **public profile** on Guild Finder's guild page in Accord's colours, with the guild's banner (emblem, languages, a green, yellow or red recruiting badge with the wanted specs, activity badges, a class histogram, the **raid progress** with the day of each first kill and the guild's **activity numbers**, requirements checked against the character), and keeps the guilds in **Find a guild** (*Discovered guilds* until `v0.23.0`). Officers write the profile in *Officers → Public profile* with a live preview and choose each part, and can put the guild's **own logo** in the emblem with the [guild logo converter](https://finland6738.github.io/en/tools/wow-guild-logo/) (a web page that turns an image into a code to paste); members read it. In a whisper, never a member's name; on request, or, from `v0.24.0`, on its own for guilds whose officers switch on **List in the realm catalogue**: meeting one of their members (target, mouse over, group) brings the guild to **Find a guild** ([Guild discovery](docs/wiki/Guild-Discovery.md)) |
-| **Personal backup** | `/accord backup` exports your own data (characters, main, settings, your own records, your to-do list and blacklist, the account token) to a text and imports it on another computer, after checking it and showing what changes; of other players, only what you wrote in your blacklist is in it, and a warning says so |
-| **Demo mode** | `/accord demo` fills every view with an invented guild, with no guild and no network: nothing is sent or saved, and your real data comes back untouched |
-| **Robust sync** | A damaged, oversized or forged message is refused, a guildmate's addon that floods the channel is ignored for 10 minutes, guilds of up to 1000 members with the addon sync with a compact block summary (tried in the network simulator), and Forever full names with a space ("Name Surname") work everywhere. Inside a dungeon, raid or battleground and in combat the sync pauses (always, from `v0.25.0`) and catches up afterwards, and its background work takes only a small part of each frame. **From `v0.25.0` (sync v2):** a new protocol that **the whole guild must install together** (officers see who is still on the old version); any guildmate may carry the guild's records, and your addon writes a carried record only when its fingerprint matches what the author or an officer vouched for themselves; nothing is pushed any more and each missing piece is asked of one guildmate, so the Guild Master's addon no longer sends everybody's data (in the network simulator it sends about 80% fewer messages); pages ask for their data when they open and say so while it comes |
+The manual is the [wiki](https://github.com/Finland6738/azeroth-accord/wiki), published from [`docs/wiki/`](docs/wiki/Home.md).
 
-Everything stays **inside your guild**: the addon talks only over the guild's hidden addon channels, with no server, no internet and no telemetry.
+- **Start here:** [Interface tour](https://github.com/Finland6738/azeroth-accord/wiki/Interface-Tour) ·
+  [Commands](https://github.com/Finland6738/azeroth-accord/wiki/Commands) ·
+  [Settings](https://github.com/Finland6738/azeroth-accord/wiki/Settings) ·
+  [Languages](https://github.com/Finland6738/azeroth-accord/wiki/Languages) ·
+  [FAQ](https://github.com/Finland6738/azeroth-accord/wiki/FAQ)
+- **For the guild:** [Events](https://github.com/Finland6738/azeroth-accord/wiki/Events) ·
+  [Groups](https://github.com/Finland6738/azeroth-accord/wiki/Groups) ·
+  [Guild bank](https://github.com/Finland6738/azeroth-accord/wiki/Guild-Bank) ·
+  [Professions](https://github.com/Finland6738/azeroth-accord/wiki/Professions-and-Recipes) ·
+  [Handbook](https://github.com/Finland6738/azeroth-accord/wiki/Guild-Handbook)
+- **For officers:** [Your key](https://github.com/Finland6738/azeroth-accord/wiki/Your-Key) ·
+  [Applications](https://github.com/Finland6738/azeroth-accord/wiki/Guild-Applications) ·
+  [Guild security](https://github.com/Finland6738/azeroth-accord/wiki/Guild-Security) ·
+  [Two versions in one guild](https://github.com/Finland6738/azeroth-accord/wiki/Two-Versions)
 
-## How it is built
+## Status
 
-- Target: WoW Forever, `## Interface: 16001` ([ADR 0002](docs/adr/0002-wow-forever-target-and-api-dump.md)); Lua 5.1 with embedded Ace3.
-- Guild-only peer-to-peer data with simple trust rules: you can only write your own data; likes and bank approvals come from officers ([ADR 0005](docs/adr/0005-trust-first-hand-records-and-officer-relays.md)).
-- Native game data first, data shared by members' addons as fallback ([ADR 0010](docs/adr/0010-native-data-first-shared-data-as-fallback.md)).
-- Offline tests with a mock client and a network simulator ([ADR 0016](docs/adr/0016-offline-tests-with-lupa-and-a-mock-client.md)).
+**Latest release:** [`v1.0.1`](https://github.com/Finland6738/azeroth-accord/releases/tag/v1.0.1), 2026-12-27, the first fix
+release of [`v1.0.0`](https://github.com/Finland6738/azeroth-accord/releases/tag/v1.0.0) (2026-12-26).
+
+> [!WARNING]
+> `v1.0.0` and `v1.0.1` were published **before** their checks in the game. Earlier versions ran in the author's own client,
+> which is how some real defects were found and fixed, but none of the [in-game checklists](docs/checklists) has been
+> completed. Offline tests imitate the game; they do not prove how the real client behaves.
+
+| Item | Offline tests | Real game |
+|---|---|---|
+| Pages, commands and saved data | Yes, on a mock client | Not checked page by page |
+| Sync engine (new in `v1.0.0`) | Yes, with up to 50 simulated clients | No completed check |
+| Cost of a signature check | Yes | Measured in the client: 15.2 ms, done in small steps |
+| Traffic between members | Simulated, five seeds for each case | Not measured for this engine |
+| Guild events and shared blacklist (new in `v1.0.0`) | Yes | Not tried |
+| Guild of 1,000 members | Yes, one crowded guild | Not tried |
+| 25 languages | Complete tables, layout measured | The 16 newest are first translations, not read by native speakers |
+| Auction house page | Yes | Switched off, planned for `v1.1.0` ([#880](https://github.com/Finland6738/azeroth-accord/issues/880)) |
+
+**What that means in practice**
+
+- Back up your `SavedVariables` folder before you update, and expect defects in pages that depend on what the game answers.
+- The guild must be on `v1.0.0` or newer together: older versions exchange nothing with it.
+- Nothing irreversible is done for you: Accord does not move gold or items, change talents, or remove a member by itself.
+  A like, on the other hand, cannot be taken back, by design.
+- Some limits are missed and written down: see [Performance budgets](#performance-budgets). The open questions and the
+  known risks are in [SPEC-10](docs/specs/SPEC-10-risks-open-questions.md).
+
+## Engineering
+
+The constraint that shapes everything: **an addon has no server and cannot reach the internet**. It can only send short
+messages to other players, not at all in some places, and it shares one thread with the game's picture. So a guild's data
+has to live on its members' computers, travel through people who may be modified clients, survive long absences, and cost
+almost nothing per frame.
+
+### Architecture at a glance
+
+```mermaid
+flowchart LR
+    Game["WoW Forever client"]
+    Compat["Core/Compat<br/>guarded API calls"]
+    Data["Data<br/>feature modules"]
+    Bus["Core/Bus<br/>internal events"]
+    UI["UI<br/>pages and their models"]
+    Exec["Core/Executor<br/>work in small slices"]
+    Store["Net/Store<br/>rules of each data set"]
+    Engine["Engine<br/>versions, keys, rights"]
+    Gate["Engine/Gate<br/>checks what arrives"]
+    Wire["Engine/Wire<br/>addon messages"]
+    Vault[("Saved files")]
+    Mates["Guildmates' addons"]
+
+    Game --> Compat --> Data
+    Data --> Bus --> UI
+    Data <--> Store <--> Engine
+    Engine <--> Vault
+    Engine --> Wire <--> Mates
+    Wire --> Gate --> Engine
+    Exec -.-> Data
+    Exec -.-> Engine
+```
+
+- **Layers.** Modules talk through an internal event bus, and each page keeps its model apart from its drawing, so the
+  models are tested without a screen ([SPEC-01](docs/specs/SPEC-01-platform-architecture.md)).
+- **Size.** 358 Lua files and about 165,000 lines, data tables included, plus 25 language tables of 6,211 texts. The sync engine has a size limit
+  of its own, 12,000 lines with everything it needs, and is at 11,996
+  ([SPEC-29 §7.2](docs/specs/SPEC-29-sync-engine.md#72-simpler-measured)).
+- **Feature switches.** Code that lands before its milestone is complete stays behind a switch in
+  [`Core/Features.lua`](AzerothAccord/Core/Features.lua): while it is off, nothing is shown, registered or sent.
+- **Saved data.** Guild data, the signed versions, diagnostics and the account's own characters are separate files with
+  schema versions ([ADR 0011](docs/adr/0011-embedded-ace3-savedvariables-and-schema-versions.md)). The file of your own
+  characters is never sent.
+- **Libraries.** Ace3, LibDataBroker and LibDBIcon, pinned to a version and never committed
+  ([third-party notices](docs/third-party.md)).
+
+### Where a value comes from
+
+A guild addon mixes facts from the game with things other people's computers said. Accord keeps the two apart: the game's
+own data always wins ([ADR 0010](docs/adr/0010-native-data-first-shared-data-as-fallback.md)), and a small label tells the
+source of what is shown, for example on the member card ([SPEC-11 §1](docs/specs/SPEC-11-data-trust.md#1-provenance-labels-m72)).
+
+| Label | Meaning | Example |
+|---|---|---|
+| `game` | Read from the game now | A member's level or rank |
+| `3 d ago` | Shared by another player's addon; last changed three days ago | A guildmate's recipes |
+| `guildmate` | Shared by another player's addon, with no date | A shared value without a time |
+| `your data` | Read from your own character | Your own professions |
+| `public note` | Declared in the member's public note; Accord cannot check it | *main: Brynn* |
+
+### Who wrote it, who carries it, who may write it
+
+The sync engine ([ADR 0048](docs/adr/0048-new-sync-engine-immutable-versions-lists-signed-by-each-writer.md),
+[SPEC-29](docs/specs/SPEC-29-sync-engine.md)) answers these as three separate questions:
+
+- **Who wrote it?** A version of a record never changes, and each computer signs the lists of its own valid versions
+  with Ed25519. One signature covers a whole list, not one record, because a check costs 15 ms in the game.
+- **Who carries it?** Anybody. A guildmate can pass on the data of somebody who is offline without gaining any authority.
+- **Who may write it?** The guild's roster of now decides. A change by a former officer needs a present officer to confirm it.
+
+Everything that arrives goes through [one gate](AzerothAccord/Engine/Gate.lua), which checks shape, need, signature, key,
+list and right, in that order, before anything is stored. A signature proves which key wrote a record, not that its content
+is true.
+
+### One door to the game
+
+Calls to the game's API go through [`Core/Compat.lua`](AzerothAccord/Core/Compat.lua), which turns a missing, failing or
+hidden answer into "unknown" instead of an error. [`test_compat.lua`](Tests/test_compat.lua) and
+[`test_states.lua`](Tests/test_states.lua) take APIs away and check that one feature stops and the addon does not.
+
+It is a rule of review, not yet a test: no check searches for calls outside that file, and a few exist, such as sending
+addon messages and the compression used by the engine.
+
+### Private by design
+
+- **Guild only.** Messages use the guild channel, the officer channel and whispers between addons
+  ([ADR 0001](docs/adr/0001-client-only-addon-guild-only-data.md)).
+- **Narrow exceptions, all written down.** A guild's public page, whose parts the officers choose
+  ([ADR 0035](docs/adr/0035-public-guild-profile-only-on-request-only-by-whisper.md)), an optional guild catalogue
+  ([ADR 0044](docs/adr/0044-realm-guild-catalogue-by-proximity-no-channel.md)), and an application that a player without a
+  guild sends ([ADR 0038](docs/adr/0038-guild-applications-through-a-discovered-member-to-the-officers.md)).
+- **You can read what you share.** *Settings → What I share* lists it. Some things, such as the list of your characters in
+  the guild, are always shared: the addon says so instead of offering a switch
+  ([ADR 0031](docs/adr/0031-no-player-switches-for-features-and-sharing.md)).
+- **Reports without names.** [`test_report.lua`](Tests/test_report.lua) fills a guild with names and checks that none reaches
+  the `/accord debug` report.
+- **Observe and suggest, never act.** The officers' tools show facts and leave every decision to a person
+  ([ADR 0023](docs/adr/0023-officer-tools-observe-and-suggest-officer-data-stays-among-officers.md)).
+
+### Testing
+
+There are **6,203 tests in 275 files**. They run the real addon code under Lua 5.1, outside the game, on a
+[mock client](Tests/mock) that imitates the game's API ([ADR 0016](docs/adr/0016-offline-tests-with-lupa-and-a-mock-client.md)).
+
+- **Last full run:** 5,969 tests, none failed, on 2026-12-26, on the code of `v1.0.0`. Since then only the test files that a
+  change touches are run, by hand, and each pull request says which ones. No GitHub workflow runs the tests
+  ([ADR 0014](docs/adr/0014-automatic-rules-ci-docs-rule-wiki-sync.md)).
+- **A guild in one process.** The [network simulator](Tests/sim/sim.lua) runs up to 20 complete copies of the addon on one
+  clock, with delay, lost messages, logouts and logins. The sync engine alone is measured with
+  [50 clients](Tests/test_engine_traffic.lua).
+- **Random histories.** [`test_engine_validity.lua`](Tests/test_engine_validity.lua) invents 300 histories per run, with
+  crashes, copied computers, old backups and demotions, and checks that no data is lost and nothing deleted comes back. Each
+  rule is also switched off, to prove that the test would notice.
+- **Published examples.** The signatures are checked against RFC 8032 and a second implementation
+  ([`test_ed25519.lua`](Tests/test_ed25519.lua)).
+- **Checks that stop a change.** A pull request that touches the addon without its changelog and documentation fails the
+  *Docs rule*; `check_docs.py` refuses broken links, unlisted decisions and personal data; the release workflow refuses a
+  package with the wrong contents.
+
+### Performance budgets
+
+Every number is measured offline, on a mock client or in the simulator. None is a promise about the real game.
+
+| What | Budget | Measured when set |
+|---|---|---|
+| Background work in a frame, out of combat | 2 ms | Enforced by [`Executor`](AzerothAccord/Core/Executor.lua) |
+| Background work in a frame, in combat | 0 ms | Enforced by the same |
+| Sent by each client while people come and go, average | 500 B/min | 235 to 460, by scenario; one run of 15 reached 513 |
+| Sent by each client at rest, average | 100 B/min | 1.5 |
+| A change reaches everybody, 1% of messages lost | 99% in 3 min | 99% in 95 s |
+| One login while the whole guild logs in | 10 KB | 2.9 KB |
+| Saved guild file, 1,000 members, 400 with the addon | 8 MB | 3.6 MB |
+| `/reload` with that file | 4 s | 0.85 s |
+| Building the roster of 1,000 members | 1.5 s | 0.12 s |
+
+Three goals are **missed**, and the limits were not raised to hide it: the engine uses 1.5 times the memory of the one it
+replaced, the first exchange of the officers' gear sets sends 666 B/min against 620, and a newcomer waits 280 s instead of
+120 s for the first pages. Sources: [SPEC-29 §9.5](docs/specs/SPEC-29-sync-engine.md#95-traffic),
+[its report](docs/specs/SPEC-29-m30-report.md#9-after-m317-2026-12-20) and
+[SPEC-09 §5](docs/specs/SPEC-09-quality-release.md#5-polish-and-performance-m63).
+
+### How the work is run
+
+- **Specification first.** [33 specifications](docs/specs/README.md) with numbered requirements come before the code.
+- **Decisions are recorded.** [57 decision records](docs/adr/README.md) keep the context, the alternatives and the
+  consequences. A decision that changes is superseded, not rewritten.
+- **Small steps.** [36 milestones](ROADMAP.md) are split into steps of one branch and one pull request each, more than 750
+  so far. The pull request template asks what was *not* verified.
+- **Releases from a tag.** A tag checks the package, builds it and publishes it ([Releasing](docs/RELEASING.md)); 30 releases
+  since November 2026.
+- **Documentation as code.** The manual, the changelog and the specification change in the same pull request as the code.
+  The images are drawn by scripts, and a check fails when one of this page's is missing.
+
+## Development
+
+You need Python 3 and Git. The game is not needed for the tests.
+
+```bash
+python -m pip install lupa==2.8                          # Lua 5.1 for the tests, once
+python -I -X utf8 tools/fetch_libs.py                    # the pinned libraries, into AzerothAccord/Libs
+python -X utf8 Tests/run_tests.py test_roster            # the tests whose name contains the text; none = all, slow
+python -I -X utf8 tools/check_docs.py                    # links, decision index, personal data, line endings
+python -I -X utf8 tools/check_addon.py                   # file list, media, icons and texts of the addon
+python -I -X utf8 tools/check_package.py --list          # what a release would contain
+python -I -X utf8 tools/install_addon.py                 # copy the addon into the game (set tools/local.ini first)
+python -X utf8 tools/make_mockups.py                     # draw the design previews again (needs Chrome or Edge)
+```
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Issues, pull requests and public docs are in English; the specification is in English too.
+Bug reports, results of the in-game checks and corrections of a translation are the most useful help. Read
+[CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md); report problems in the
+[issues](https://github.com/Finland6738/azeroth-accord/issues) and ideas in the
+[discussions](https://github.com/Finland6738/azeroth-accord/discussions). Never paste other players' names or messages.
+
+## Licence
+
+[GNU GPL v3.0](LICENSE). The fonts, icons and libraries keep their own licences, listed in
+[third-party notices](docs/third-party.md); the logos of Azeroth Accord and NEBULA are not covered by the GPL grant.
+
+Azeroth Accord is a fan-made addon, not made by and not affiliated with Blizzard Entertainment. World of Warcraft is a
+trademark of Blizzard Entertainment, Inc.
 
 ## Credits
 
 - **Created and designed by Finland.**
-- **Made with the Italian guild NEBULA** ([the guild's page](https://nebula-community.github.io/giochi/wow-forever/)). The NEBULA logo is used with the guild's permission.
-- Support the project on [Ko-fi](https://ko-fi.com/finland6738); report a problem or suggest something in the [issues](https://github.com/Finland6738/azeroth-accord/issues).
-- In the game the same credits are on the **Info** page of Settings (`/accord about`); `/accord about chat` prints them in the chat. The manual has them too: [About and credits](docs/wiki/About.md).
-- Azeroth Accord is a fan-made addon, not made by and not affiliated with Blizzard Entertainment.
-
-## Font credits
-
-The addon bundles these font families under the [SIL Open Font License 1.1](https://openfontlicense.org/) (the licence texts are next to the files in `AzerothAccord/Media/Fonts/`): **Noto Sans**, **Noto Sans KR** and **Noto Sans SC** (The Noto Project Authors and Adobe; Russian, Korean and Chinese), **Outfit** (The Outfit Project Authors), **JetBrains Mono** (The JetBrains Mono Project Authors) and **Orbitron** (Matt McInerney, shipped unmodified because it declares a Reserved Font Name). The icons of the interface are Google's [Material Symbols](https://github.com/google/material-design-icons) Rounded, under the Apache License 2.0. Every font, the icons, the textures, the logos and the libraries are listed with their licences in [docs/third-party.md](docs/third-party.md).
-
-## Licence
-
-[GNU GPL v3.0](LICENSE). Fan-made addon, not affiliated with Blizzard Entertainment.
+- **Made with the Italian guild [NEBULA](https://nebula-community.github.io/giochi/wow-forever/).** Its logo is used with the
+  guild's permission.
+- **Fonts:** Outfit, JetBrains Mono, Orbitron and the Noto Sans families, under the SIL Open Font License 1.1.
+  **Icons:** Google's [Material Symbols](https://github.com/google/material-design-icons) Rounded, under the Apache License 2.0.
+- If the addon is useful to your guild, you can support it on [Ko-fi](https://ko-fi.com/finland6738).

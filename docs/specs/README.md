@@ -5,7 +5,7 @@
 - Status: **Draft 1, to be reviewed** (2026-11-18)
 - Reference client: WoW Forever `1.60.1`, `## Interface: 16001`, `WOW_PROJECT_ID == WOW_PROJECT_CAMELOT`
 - Distribution: GitHub Releases (CurseForge optional), manual installation
-- Addon language: English and Italian from `v0.6.0` ([ADR 0015](../adr/0015-interface-and-documentation-languages.md))
+- Addon language: 25 languages from `v1.0.0` ([ADR 0054](../adr/0054-twenty-five-interface-languages-all-tables-complete.md)); English and Italian from `v0.6.0` ([ADR 0015](../adr/0015-interface-and-documentation-languages.md))
 - Language of these documents: English; code names, APIs and interface texts in English
 
 ## Index

@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Documentation
+
+- **The README and the top-level documents are written again.** The README says what the addon does, what is proven and what
+  is not, and how it is built, with a source for each number; the history of the releases stays in this file. The
+  [roadmap](ROADMAP.md) opens with where things stand and keeps its dated notes, unchanged, in a *Decision log*. The
+  [decisions](docs/adr/README.md) have an index by theme and a guide to write one; [CONTRIBUTING](CONTRIBUTING.md),
+  [Releasing](docs/RELEASING.md) and the [third-party notices](docs/third-party.md) have a summary or an index.
+  Corrected on the way: texts of the interface go in all 25 tables, the specification is in English, `v1.0.0` was published
+  on 2026-12-26, and only one of the three libraries carries a licence file. The addon itself does not change.
+
 ### Changed
 
 - **Every menu has one look:** the menus opened by a click (*Sort*, the right click on a player, the Roster columns) are now flat like the drop-down menus, with the same background, outline and chosen entry; before they were darker, rounded and with a shadow. A long entry stays on one line and is read in full in a tooltip. The boxes of the to-do list have the same tick as the filters and react to the mouse. The *Filter* panel of the Auction house page (switched off) follows too ([ui-style §9.6](docs/specs/ui-style.md)).

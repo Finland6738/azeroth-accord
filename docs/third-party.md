@@ -8,6 +8,23 @@ The files of `Media/` are made by `tools/make_icons.py` (the icons), `tools/make
 last two adapted from the sibling addon Finland
 Dragon Credit Points (FDCP, same owner, GPL-3.0; [ADR 0021](adr/0021-interface-follows-the-ecosystem-style-of-fdcp.md)).
 
+## Sections
+
+| Section | What it covers | Licence | In the package |
+|---|---|---|---|
+| [Fonts](#fonts-azerothaccordmediafonts) | Outfit, JetBrains Mono, Orbitron, the Noto Sans families | SIL OFL 1.1 | yes |
+| [Icons](#icons-mediasymbolstga) | Material Symbols Rounded, and one glyph of our own | Apache 2.0; GPL-3.0 | yes |
+| [Textures](#textures-mediatga) | shapes, rings, shadows | our own, GPL-3.0 | yes |
+| [The guild emblem](#the-guild-emblem-mediaemblem_tga-m203) | shield, borders, symbols, from Azeroth Guild Finder | same owner, GPL-3.0 | yes |
+| [The guild page](#the-guild-page-mediabanner_tga-mediapill_tga-m207) | banners and pill buttons | our own, GPL-3.0 | yes |
+| [The logos](#the-logos) | Azeroth Accord, Guild Finder, NEBULA | not covered by the GPL grant | yes |
+| [The images of the documentation](#the-images-of-the-documentation) | design previews, header, tour | our own drawings; fonts and logos as above | no |
+| [Talent tree data](#talent-tree-data-datatalenttreeslua-not-shipped-yet) | talentsforever.com | CC BY 4.0 | not yet |
+| [Profession tables](#profession-tables-dataproftableslua-m172) | CMaNGOS Classic-DB, only numbers and ids | GPL-3.0 | yes |
+| [Game art](#game-art) | none is copied | – | no |
+| [Libraries](#libraries-azerothaccordlibs-fetched-at-packaging-time) | Ace3, LibDataBroker, LibDBIcon | [see there](#libraries-azerothaccordlibs-fetched-at-packaging-time) | yes |
+| [Development tools](#development-tools) | what tests, draws and publishes the addon | each its own | no |
+
 ## Fonts (`AzerothAccord/Media/Fonts/`)
 
 | Family | Files | Licence | Notes |
@@ -104,7 +121,15 @@ that the theme tints. GPL-3.0 like the code.
   `assets/nebula-logo-light.png`, the logos of the Italian guild NEBULA, **used with the guild's permission** for the credits
   (dark one on dark themes, light one on the light theme). They are not covered by the GPL-3.0 grant for any other use.
 
-## The design previews
+## The images of the documentation
+
+None of them is in the package.
+
+| Where | What | Made by |
+|---|---|---|
+| `docs/specs/mockups/` | the design previews of the wiki and the specification, the comparison sheet | `tools/make_mockups.py`, `tools/make_compare.py` |
+| `docs/specs/mockups/tour.gif` | the animated tour | `tools/make_animation.py`, from the previews |
+| `docs/curseforge/` | the header, the eight feature images and the tour of the README, the avatar | `tools/make_curseforge.py`, from the same scenes |
 
 The pictures of `docs/specs/mockups/` (the wiki and README images) are drawings made by `tools/make_mockups.py` in a local browser: they show the glyphs of the fonts above (Outfit, JetBrains Mono and Orbitron, read from `AzerothAccord/Media/Fonts/`, SIL OFL 1.1), the addon's logo and the NEBULA logos (same permission as above). They contain no Blizzard art; the game's guild window in them is drawn in the theme with generic line icons. The comparison sheet also shows previews of Finland Dragon Credit Points (same owner, GPL-3.0).
 
@@ -172,4 +197,25 @@ time (for example the guild-window tab icon), never as files.
 ## Libraries (`AzerothAccord/Libs/`, fetched at packaging time)
 
 Ace3 (Release-r1403), LibDataBroker-1.1 (v1.1.4) and LibDBIcon-1.0 (v8.0.4) are embedded by the packager from the
-versions pinned in `.pkgmeta`; each is a whole repository at a tag and keeps its own licence file inside its folder.
+versions pinned in `.pkgmeta`; each is a whole repository at a tag, with whatever licence text that repository carries:
+
+| Library | Licence, as its repository states it |
+|---|---|
+| Ace3 | its own BSD-style licence, `LICENSE.txt` in its folder (a stand-alone copy of the library may not be redistributed without permission) |
+| LibDBIcon-1.0 | "GPLv2 or later", in its TOC; no licence file |
+| LibDataBroker-1.1 | none stated in the repository (checked 2026-12-27) |
+
+## Development tools
+
+Used to test, draw and publish the addon. None of them is in the package or in the repository.
+
+| Tool | Used for | Licence |
+|---|---|---|
+| [lupa](https://github.com/scoder/lupa) 2.8, with Lua 5.1 | the offline tests | MIT |
+| [Pillow](https://github.com/python-pillow/Pillow) | textures, banners and the images of the documentation | MIT-CMU |
+| [fontTools](https://github.com/fonttools/fonttools) | cutting the Noto fonts (`tools/make_script_fonts.py`) | MIT |
+| Chrome or Edge, without a window | drawing the design previews | each its own |
+| [BigWigs packager](https://github.com/BigWigsMods/packager) v2.7.0 | building the zip of a release | none stated in the repository (checked 2026-12-27) |
+| GitHub's own actions (`checkout`, `setup-python`, `upload-artifact`, `configure-pages`, `upload-pages-artifact`, `deploy-pages`) | the workflows | MIT |
+
+The packager and the actions are pinned to a commit in [`.github/workflows/`](../.github/workflows).
