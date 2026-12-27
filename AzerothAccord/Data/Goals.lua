@@ -8,7 +8,8 @@
 -- a goal stays valid after its officer was demoted). After the first write `kind`, `item`, `target` and `start` do not
 -- change, `ends` only moves later and a cancelled goal stays cancelled ("locked").
 -- The progress is never written: every client adds up the deposits of the merged bank logs it may see (Data/BankLog.lua)
--- from the first moment of `start` to the last of `ends` (UTC days; the log times are rounded, BANK-10). Withdrawals and
+-- from the first moment of `start` to the last of `ends` (UTC days; the log times are rounded, BANK-10). Only the deposits
+-- that count add up (BankLog:DepositCounter, SPEC-33 §6); what waits for a second witness is given apart. Withdrawals and
 -- repairs are not subtracted. A goal is REACHED when the progress gets to the target and ENDED after the day `ends`,
 -- both without a write. The game's logs are short (BankLog keeps 150 entries per record), so a client remembers, on this
 -- computer only, that it saw a goal reached: it does not open again when old entries leave the logs (Q56).
@@ -22,6 +23,7 @@
 --                                         KEEP_DAYS; Goals:Get(id), Goals:OpenCount()
 --       a row: { id, rec, kind, item, itemName, title, note, target, have, fraction, start, ends, daysLeft,
 --         state = open | reached | ended | cancelled, closedAt, reachedAt, contributors? = { { name, classFile, amount } },
+--         waiting (deposited and not counted yet), waitingBy? = { as contributors, the amounts that wait },
 --         tabsSeen, tabsTotal, logAt, stale, canEdit }
 --   Goals:Demand(t)                       { { id, item, missing, title } } of the open item goals (Data/Demand.lua)
 --   Goals:Create(spec)                    spec = { kind, item, target (units, or gold coins), days?, title, note? }
@@ -177,6 +179,7 @@ local function logs()
 	local Log, Bank = ns.BankLog, ns.Bank
 	if not (Log and Bank) then return ctx end
 	ctx.entries = Log:Entries()
+	ctx.counts = Log:DepositCounter()
 	local seen = {}
 	for _, rec in pairs(store():Records("bank")) do
 		if type(rec) == "table" and type(rec.tab) == "number" and rec.del ~= true then
@@ -196,7 +199,8 @@ local function logs()
 	return ctx
 end
 
--- The deposits that count for a goal: have, the time of the entry that reached the target (or nil), the amount by account.
+-- The deposits of a goal: have (those that count), the time of the entry that reached the target (or nil), the amount that
+-- counts by name, the amount that waits and the amount that waits by name.
 local function count(rec, ctx)
 	local Log = ns.BankLog
 	local from, to = Goals.DayStart(rec.start), Goals.DayStart(rec.ends)
@@ -212,13 +216,19 @@ local function count(rec, ctx)
 		end
 	end
 	local have, reachedAt, by = 0, nil, {}
+	local waiting, waitingBy = 0, {}
 	for i = #list, 1, -1 do   -- the entries come newest first
 		local e = list[i]
-		have = have + e.count
-		if not reachedAt and have >= rec.target then reachedAt = e.t end
-		by[e.name] = (by[e.name] or 0) + e.count
+		if ctx.counts(e) then
+			have = have + e.count
+			if not reachedAt and have >= rec.target then reachedAt = e.t end
+			by[e.name] = (by[e.name] or 0) + e.count
+		else
+			waiting = waiting + e.count
+			waitingBy[e.name] = (waitingBy[e.name] or 0) + e.count
+		end
 	end
-	return have, reachedAt, by
+	return have, reachedAt, by, waiting, waitingBy
 end
 
 -- The amounts by name as amounts by account, the largest first.
@@ -262,8 +272,9 @@ local function memory(rec, reachedAt)
 	local sig = concat({ rec.kind, tostring(rec.item), tostring(rec.target), tostring(rec.start) }, ":")
 	local held = e.reached[rec.id]
 	if held and held.sig ~= sig then held = nil end
-	if reachedAt then
-		if not held or reachedAt < held.at then e.reached[rec.id] = { at = reachedAt, sig = sig } end
+	-- the earliest time seen: what a later read counts never moves a goal that was reached to a later day
+	if reachedAt and (not held or reachedAt < held.at) then
+		e.reached[rec.id] = { at = reachedAt, sig = sig }
 		return reachedAt
 	end
 	return held and held.at or nil
@@ -276,7 +287,7 @@ local function itemName(item)
 end
 
 local function row(rec, t, ctx)
-	local have, reachedAt, by = count(rec, ctx)
+	local have, reachedAt, by, waiting, waitingBy = count(rec, ctx)
 	local state
 	if rec.state == "cancelled" then
 		state, reachedAt = "cancelled", nil
@@ -295,14 +306,14 @@ local function row(rec, t, ctx)
 	local out = {
 		id = rec.id, rec = rec, kind = rec.kind, item = rec.item, title = rec.title, note = rec.note,
 		itemName = rec.kind == "items" and itemName(rec.item) or nil,
-		target = rec.target, have = have, fraction = min(1, have / rec.target), start = rec.start, ends = rec.ends,
+		target = rec.target, have = have, waiting = waiting, fraction = min(1, have / rec.target), start = rec.start, ends = rec.ends,
 		daysLeft = max(0, last - today), state = state, reachedAt = reachedAt,
 		closedAt = state == "reached" and reachedAt or (state ~= "open" and recordEnd(rec)) or nil,
 		tabsSeen = ctx.tabsSeen, tabsTotal = ctx.tabsTotal, logAt = logAt,
 		stale = logAt == nil or t - logAt > Goals.STALE,
 		canEdit = state == "open" and Goals.CanWrite(),
 	}
-	if ns.BankLog and ns.BankLog.DonationsVisible() then out.contributors = contributors(by) end
+	if ns.BankLog and ns.BankLog.DonationsVisible() then out.contributors, out.waitingBy = contributors(by), contributors(waitingBy) end
 	return out
 end
 
@@ -525,7 +536,28 @@ function Goals:Changed()
 	if not (compat() and compat().After(Goals.DELAY, fire)) then fire() end
 end
 
-function Goals:Reset() pending, epoch = false, epoch + 1 end
+function Goals:Reset() pending, epoch, Goals.officers = false, epoch + 1, nil end
+
+-- Who is an officer now decides which deposits count (BankLog:DepositCounter): true when that changed since the last look.
+-- The characters only, without their accounts: the accounts have their own records, and reading them here would group
+-- the whole guild again.
+function Goals:OfficersChanged()
+	local R, C = ns.Roster, compat()
+	if not (R and C) then return false end
+	local ranks, list = {}, {}
+	for _, m in ipairs(R:Members()) do
+		local rank = m.rankIndex
+		if m.guid and not m.notInGuild and rank then
+			if ranks[rank] == nil then ranks[rank] = C.Guild.RankIsOfficer(rank) == true end
+			if ranks[rank] then list[#list + 1] = m.guid end
+		end
+	end
+	sort(list)
+	local sig = concat(list, " ")
+	if sig == Goals.officers then return false end
+	Goals.officers = sig
+	return true
+end
 
 if ns.Notify then
 	ns.Notify:Register("goals", { label = "ACT_PROVIDER_GOALS", order = 23, feature = "econ",
@@ -541,6 +573,13 @@ if ns.addon then
 				emit("GOALS_CHANGED", id)
 				Goals:Changed()
 			elseif set == "bank" then
+				Goals:Changed()
+			elseif (set == "accounts" or set == "contacts") and next(store():Records(Goals.SET)) then
+				Goals:Changed()   -- who is one player
+			end
+		end)
+		ns.Bus:On("ROSTER_UPDATED", function()
+			if Goals.Enabled() and inGuild() and next(store():Records(Goals.SET)) and Goals:OfficersChanged() then
 				Goals:Changed()
 			end
 		end)

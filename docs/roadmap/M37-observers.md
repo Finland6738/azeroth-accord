@@ -10,7 +10,10 @@ The counts of a real guild were read on 2026-12-27; the owner chose to go on.
 
 ## Release
 
-No version of its own for M37.1 and M37.2: they go out with the next one.
+No version of its own: M37.1 to M37.4 go out with the next one.
+
+**The release step sets `BankLog.CONFIRM_FROM`** (`AzerothAccord/Data/BankLog.lua`) to the day of the release, at 00:00 UTC.
+Until then it holds 2026-12-28. The tests that name the date are in `Tests/test_bank_log.lua`.
 
 ## Steps
 
@@ -37,7 +40,15 @@ No version of its own for M37.1 and M37.2: they go out with the next one.
 - Done (2026-12-27). Not tried in the game.
 
 ### M37.3 — Deposits in the guild bank
-- Which deposits count in the donations and in the goals. Branch: `step/m37-3-deposits`.
+- Branch: `step/m37-3-deposits`. Size: medium.
+- Depends on: M37.1.
+- Spec: [SPEC-33 §6](../specs/SPEC-33-minutes-that-count.md#6-deposits-in-the-guild-bank), [ADR 0060](../adr/0060-a-bank-deposit-counts-when-two-accounts-or-an-officer-saw-it.md).
+- Scope: a deposit counts in the donations and in the goals when two accounts saw it, or an officer; what waits is given apart by the same functions; deposits before the fixed day count as before; the hints to officers say when only one player saw the entry; the demo has two readers of the open logs. No new data, message or text.
+- Done when: [x] every case of SPEC-33 §6 is a test; [x] one deposit that one player saw moves neither the donations nor a goal; [x] a goal reached or ended before the fixed day does not go back.
+- Tests: `Tests/test_bank_log.lua`, `Tests/test_goals.lua`, `Tests/test_bank_inbox.lua`, `Tests/test_demo.lua`.
+- Docs: SPEC-33, ADR 0060, SPEC-07, SPEC-08, SPEC-17, SPEC-10 Q450 and Q451, the wiki page *Guild bank*, `CHANGELOG.md`.
+- Real client: the donations and the goals of a real guild before and after, as a member and as an officer.
+- Done (2026-12-27). Not tried in the game.
 
 ### M37.4 — Texts and manual
 - What the pages say about the minutes and the deposits, in the 25 languages, and the manual. Branch: `step/m37-4-texts`.

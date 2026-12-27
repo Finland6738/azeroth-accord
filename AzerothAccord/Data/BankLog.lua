@@ -27,6 +27,12 @@
 -- Donations (BANK-11): the deposits of money and of items per ACCOUNT (the characters of a player together, Accounts:
 -- AccountKey), over the last 30 days, the last 365 days and all the entries held.
 --
+-- Which deposits count (M37.3, SPEC-33 §6, ADR 0060): one player alone cannot raise what the others see. A deposit of a
+-- time from CONFIRM_FROM on counts in the donations and in the guild goals when the records of two accounts have it, or
+-- when the one account that has it is an officer's in the roster of now. Any other deposit stays in the log as it is, and
+-- is given apart as the amount that waits; it counts by itself when a second log arrives. Older deposits count as before.
+-- The answer is worked out from the records held, at every read: nothing is written or sent.
+--
 -- Money over time (BANK-12): the money records that arrive (from any author) are kept as a short local history,
 -- { time, money } at most every HISTORY_MIN seconds or when the amount changes, 500 points; MoneySeries gives it as bars.
 local ADDON_NAME, ns = ...
@@ -45,6 +51,10 @@ Log.RETENTION = 365 * 86400
 Log.HISTORY_MAX = 500
 Log.HISTORY_MIN = 6 * 3600
 Log.DONATIONS_VISIBLE_TO = "everyone"      -- SPEC-10 Q5: "everyone" (proposal) or "officers"
+-- A deposit needs a second witness from this server time on (M37.3): 2026-12-28 00:00 UTC, the same on every client. The
+-- release step sets it to the day of the release (docs/roadmap/M37-observers.md). An entry's time is rounded DOWN
+-- (BANK-10), so a deposit made before this day is never asked for a second witness.
+Log.CONFIRM_FROM = 1798416000
 
 local function compat() return ns.Compat end
 local function ownGUID() return compat() and compat().Player.GUID() or nil end
@@ -371,44 +381,81 @@ function Log.SeenBy(e)
 	return { n = n, names = names, more = more }
 end
 
+-- How an entry of Log:Entries was seen: "two" (the records of two or more accounts have it), "officer" (one account, an
+-- officer's), "one" (one other account) or nil (no record is named). The one definition of a witness (M37.1, M37.3).
+-- Pure. `accountOf(guid)` -> account key, `isOfficer(account)` -> true or false.
+function Log.WitnessOf(e, accountOf, isOfficer)
+	local by = e.by
+	if not (by and by[1]) then return nil end
+	local account = accountOf(by[1])
+	for i = 2, #by do
+		if accountOf(by[i]) ~= account then return "two" end
+	end
+	return isOfficer(account) and "officer" or "one"
+end
+
 -- How many players saw each deposit (M37.1), for /accord debug only. Of the deposits in `entries` (Log:Entries) from
 -- server time `from` on: `two` seen by two or more accounts, `officer` by one account, an officer's, `one` by one other
--- account; `total` the three together. Pure. `accountOf(guid)` -> account key, `isOfficer(account)` -> true or false.
+-- account; `total` the three together. Pure.
 function Log.Witnessed(entries, from, accountOf, isOfficer)
 	local counts = { total = 0, two = 0, officer = 0, one = 0 }
 	for _, e in ipairs(entries) do
-		local by = e.by
-		if e.kind == "deposit" and e.count > 0 and e.t >= from and by and by[1] then
-			local account, field = accountOf(by[1]), nil
-			for i = 2, #by do
-				if accountOf(by[i]) ~= account then field = "two" break end
+		if e.kind == "deposit" and e.count > 0 and e.t >= from then
+			local how = Log.WitnessOf(e, accountOf, isOfficer)
+			if how then
+				counts.total = counts.total + 1
+				counts[how] = counts[how] + 1
 			end
-			field = field or (isOfficer(account) and "officer" or "one")
-			counts.total = counts.total + 1
-			counts[field] = counts[field] + 1
 		end
 	end
 	return counts
 end
 
--- The counts of the last 30 days, from the logs this client may see. An account is an officer's when one of its
--- characters has an officer's rank in the roster of now.
-function Log:WitnessCounts()
-	local R, A, C = ns.Roster, ns.Accounts, compat()
-	local keys = {}
+-- The `accountOf` and `isOfficer` of now, for one pass over the entries. An account is an officer's when one of its
+-- characters has an officer's rank in the roster of now; the roster is read only when an entry asks.
+function Log:Witnesses()
+	local keys, officers = {}, nil
 	local function accountKey(guid)
 		local k = keys[guid]
-		if k == nil then k = A and A:AccountKey(guid) or guid keys[guid] = k end
+		if k == nil then
+			local A = ns.Accounts
+			k = A and A:AccountKey(guid) or guid
+			keys[guid] = k
+		end
 		return k
 	end
-	local officers = {}
-	for _, m in ipairs(R and R:Members() or {}) do
-		if m.guid and not m.notInGuild and m.rankIndex and C and C.Guild.RankIsOfficer(m.rankIndex) == true then
-			officers[accountKey(m.guid)] = true
+	local function isOfficer(account)
+		if not officers then
+			officers = {}
+			local R, C, ranks = ns.Roster, compat(), {}
+			for _, m in ipairs(R and R:Members() or {}) do
+				local rank = m.rankIndex
+				if m.guid and not m.notInGuild and rank and C then
+					if ranks[rank] == nil then ranks[rank] = C.Guild.RankIsOfficer(rank) == true end
+					if ranks[rank] then officers[accountKey(m.guid)] = true end
+				end
+			end
 		end
+		return officers[account] == true
 	end
-	return Log.Witnessed(self:Entries(), serverTime() - Log.WINDOWS.d30, accountKey,
-		function(account) return officers[account] == true end)
+	return accountKey, isOfficer
+end
+
+-- For one pass over the entries: a function that is true for a deposit that counts in the donations and in the goals.
+function Log:DepositCounter()
+	local accountKey, isOfficer
+	return function(e)
+		if e.t < Log.CONFIRM_FROM then return true end
+		if not accountKey then accountKey, isOfficer = self:Witnesses() end
+		local how = Log.WitnessOf(e, accountKey, isOfficer)
+		return how == "two" or how == "officer"
+	end
+end
+
+-- The counts of the last 30 days, from the logs this client may see.
+function Log:WitnessCounts()
+	local accountKey, isOfficer = self:Witnesses()
+	return Log.Witnessed(self:Entries(), serverTime() - Log.WINDOWS.d30, accountKey, isOfficer)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -442,41 +489,60 @@ end
 
 Log.AccountOf = accountOf   -- also the contributors of the guild goals (Data/Goals.lua)
 
--- { windows = ..., rows } : rows = { { key, name, classFile, gold (copper), items (units), deposits, place }, ... } for one
--- window ("d30", "d365", "all"), sorted by opts.sort ("gold" or "items"), ties sharing a place. Only deposits count.
+-- The donors of one window ("d30", "d365", "all") as two lists of rows { key, name, classFile, gold (copper), items
+-- (units), deposits, waitingGold, waitingItems, waitingDeposits }. `gold`, `items` and `deposits` are what counts
+-- (Log:DepositCounter), the `waiting` ones what waits for a second witness. Only deposits count.
+--   rows     the players with a deposit that counts, sorted by opts.sort ("gold" or "items"), each with `place`, ties
+--            sharing one
+--   waiting  the players whose deposits all wait: no place, sorted the same way by what waits
 function Log:Donations(opts)
 	opts = opts or {}
 	local window = Log.WINDOWS[opts.window or "d30"]
 	if window == nil then window = Log.WINDOWS.d30 end
 	local cutoff = window and (serverTime() - window) or nil
-	local byKey, list = {}, {}
+	local counts = self:DepositCounter()
+	local byKey, all = {}, {}
 	for _, e in ipairs(self:Entries()) do
 		if e.kind == "deposit" and (cutoff == nil or e.t >= cutoff) and e.count > 0 then
 			local key, name, classFile = accountOf(e.name)
 			local row = byKey[key]
 			if not row then
-				row = { key = key, name = name, classFile = classFile, gold = 0, items = 0, deposits = 0 }
+				row = { key = key, name = name, classFile = classFile, gold = 0, items = 0, deposits = 0,
+					waitingGold = 0, waitingItems = 0, waitingDeposits = 0 }
 				byKey[key] = row
-				list[#list + 1] = row
+				all[#all + 1] = row
 			end
-			if e.tab == Log.MONEY_TAB then row.gold = row.gold + e.count else row.items = row.items + e.count end
-			row.deposits = row.deposits + 1
+			local money = e.tab == Log.MONEY_TAB
+			if counts(e) then
+				if money then row.gold = row.gold + e.count else row.items = row.items + e.count end
+				row.deposits = row.deposits + 1
+			else
+				if money then row.waitingGold = row.waitingGold + e.count else row.waitingItems = row.waitingItems + e.count end
+				row.waitingDeposits = row.waitingDeposits + 1
+			end
 		end
 	end
+	local list, waiting = {}, {}
+	for _, row in ipairs(all) do
+		if row.deposits > 0 then list[#list + 1] = row else waiting[#waiting + 1] = row end
+	end
 	local byItems = opts.sort == "items"
-	sort(list, function(a, b)
-		local pa, pb = byItems and a.items or a.gold, byItems and b.items or b.gold
-		if pa ~= pb then return pa > pb end
-		local sa, sb = byItems and a.gold or a.items, byItems and b.gold or b.items
-		if sa ~= sb then return sa > sb end
-		local c = ns.Normalize.Collate(a.name, b.name) if c ~= 0 then return c < 0 end
-		return a.key < b.key
-	end)
+	local function order(gold, items)
+		return function(a, b)
+			local first, second = byItems and items or gold, byItems and gold or items
+			if a[first] ~= b[first] then return a[first] > b[first] end
+			if a[second] ~= b[second] then return a[second] > b[second] end
+			local c = ns.Normalize.Collate(a.name, b.name) if c ~= 0 then return c < 0 end
+			return a.key < b.key
+		end
+	end
+	sort(list, order("gold", "items"))
+	sort(waiting, order("waitingGold", "waitingItems"))
 	for i, row in ipairs(list) do
 		local v, p = byItems and row.items or row.gold, list[i - 1]
 		if p and v == (byItems and p.items or p.gold) then row.place = p.place else row.place = i end
 	end
-	return list
+	return list, waiting
 end
 
 ---------------------------------------------------------------------------------------------------------------------

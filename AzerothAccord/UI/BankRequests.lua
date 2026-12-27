@@ -164,15 +164,18 @@ Mode.BADGE_ROOM, Mode.BADGE_SIZE = 24, 18
 Mode.RANKS = { new = "eco", occasional = "back_hand", regular = "redeem", frequent = "savings", greeder = "money_bag" }
 
 -- Gives each row its requester's `classFile` and, for an officer, `standing` = { rank, asked, received, rejected, last,
--- donated = the player's row of the donations of the same days, nil when it gave nothing or the list is not shown }.
+-- donated = the player's row of the donations of the same days, nil when nothing it gave counts or the list is not shown,
+-- waiting = the row of a player whose deposits all wait for a second witness (SPEC-33 §6) }.
 local function addStandings(rows)
 	local Req = ns.BankRequests
 	local officer = ns.Role ~= nil and ns.Role:IsOfficer()
 	local standings = officer and Req:Standings() or {}
-	local donated = {}
+	local donated, waiting = {}, {}
 	local Log = ns.BankLog
 	if officer and Log and Log.DonationsVisible() then
-		for _, d in ipairs(Log:Donations({ window = "d90" })) do donated[d.key] = d end
+		local rows, waits = Log:Donations({ window = "d90" })
+		for _, d in ipairs(rows) do donated[d.key] = d end
+		for _, d in ipairs(waits) do waiting[d.key] = d end
 	end
 	for _, r in ipairs(rows) do
 		local e = ns.Roster and ns.Roster:ByGUID(r.requester)
@@ -181,7 +184,7 @@ local function addStandings(rows)
 			local key = Req.AccountOf(r.requester)
 			local s = standings[key] or { asked = 0, received = 0, rejected = 0 }
 			r.standing = { rank = Req.RankOf(s.received), asked = s.asked, received = s.received, rejected = s.rejected,
-				last = s.last, donated = donated[key] }
+				last = s.last, donated = donated[key], waiting = waiting[key] }
 		end
 	end
 	return rows
@@ -197,7 +200,7 @@ function Mode.RankLines(d)
 	local g = s.donated
 	if g then
 		lines[#lines + 1] = L["BANKRANK_DONATED"]:format(g.deposits, g.items, View.MoneyText(g.gold))
-	elseif ns.BankLog and ns.BankLog.DonationsVisible() then
+	elseif ns.BankLog and ns.BankLog.DonationsVisible() and not s.waiting then   -- not "nothing": its deposits wait
 		lines[#lines + 1] = L["BANKRANK_NO_DONATION"]
 	end
 	if s.last then

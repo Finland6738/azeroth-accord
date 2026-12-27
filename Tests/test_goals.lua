@@ -481,3 +481,103 @@ describe("the goals between clients", function()
 	end
 
 end)
+
+---------------------------------------------------------------------------------------------------------------------
+describe("M37.3: the deposits of a goal", function()
+	before_boot(setup(1))
+
+	-- noon: the deposits of "an hour ago" are of the same day as the goal
+	local function later() Mock.SetServerTime(A().BankLog.CONFIRM_FROM + 10 * DAY + 12 * HOUR) end
+	local function account(guid, chars, token)
+		local list = {}
+		for i, g in ipairs(chars) do list[i] = { guid = g, name = "C" .. i } end
+		S():Records("accounts")[guid] = { id = guid, author = guid, rev = 1, time = now(), token = token, chars = list, main = chars[1] }
+		A().Accounts:MarkDirty()
+		A().Bus:Emit("STORE_CHANGED", "accounts", guid, "remote")
+	end
+	local function ranks(officerRank)
+		Mock.guild.Set{ name = "Accord", myRank = 1, members = {
+			{ name = "Officer", rank = officerRank, guid = OFF, level = 60, class = "PRIEST", online = true },
+			{ name = "Bob", rank = 3, guid = BOB, level = 60, class = "MAGE", online = true },
+		} }
+		Mock.Advance(30)
+	end
+
+	it("does not move for one player's deposit, moves and tells when a second player saw it", function()
+		A().Features.actions = false
+		later()
+		local rec = create({ target = 10, title = "Quick" })
+		local linen = entry("deposit", "Ann", LINEN, 10)
+		logRec(BOB, 1, { linen })
+		local row = G():Get(rec.id)
+		eq(row.have, 0); eq(row.waiting, 10); eq(row.state, "open"); isNil(row.reachedAt)
+		eq(#row.contributors, 0, "no place for what waits")
+		eq(#row.waitingBy, 1); eq(row.waitingBy[1].name, "Ann"); eq(row.waitingBy[1].amount, 10)
+		eq(G():Demand()[1].missing, 10)
+		eq(G():Notices(), 0)
+		logRec(ANN, 1, { linen })
+		row = G():Get(rec.id)
+		eq(row.have, 10); eq(row.waiting, 0); eq(row.state, "reached")
+		eq(row.contributors[1].amount, 10); eq(#row.waitingBy, 0)
+		eq(G():Notices(), 1)
+	end)
+
+	it("counts money the same way: an alt is no second witness, an officer is enough", function()
+		later()
+		account(BOB, { BOB, ALT }, "T"); account(ALT, { ALT, BOB }, "T")
+		local rec = create({ kind = "gold", target = 5 })
+		local gold = entry("deposit", "Ann", 0, 5 * GOLD)
+		logRec(BOB, 0, { gold }); logRec(ALT, 0, { gold })
+		eq(G():Get(rec.id).have, 0); eq(G():Get(rec.id).waiting, 5 * GOLD)
+		logRec(OFF, 0, { gold })
+		eq(G():Get(rec.id).have, 5 * GOLD); eq(G():Get(rec.id).waiting, 0)
+	end)
+
+	it("a goal reached or ended before the fixed day does not go back", function()
+		Mock.SetServerTime(A().BankLog.CONFIRM_FROM - 5 * DAY)
+		local reached = create({ target = 10, title = "Reached", days = 2 })
+		local ended = create({ target = 100, title = "Ended", days = 2 })
+		logRec(BOB, 1, { entry("deposit", "Ann", LINEN, 10) })
+		local before = G():Get(reached.id)
+		eq(before.state, "reached")
+		eq(G():Get(ended.id).have, 10)
+		later()
+		local after = G():Get(reached.id)
+		eq(after.state, "reached"); eq(after.have, 10); eq(after.reachedAt, before.reachedAt); eq(after.waiting, 0)
+		local closed = G():Get(ended.id)
+		eq(closed.state, "ended"); eq(closed.have, 10); eq(closed.waiting, 0)
+	end)
+
+	it("a goal seen reached stays so, with its day, when the officer who saw the deposit is not one any more", function()
+		later()
+		local rec = create({ target = 10 })
+		local first = entry("deposit", "Ann", LINEN, 10, now() - HOUR)
+		logRec(OFF, 1, { first })
+		local before = G():Get(rec.id)
+		eq(before.state, "reached"); eq(before.reachedAt, first.t)
+		ranks(3)
+		local row = G():Get(rec.id)
+		eq(row.state, "reached"); eq(row.reachedAt, first.t); eq(row.have, 10); eq(row.waiting, 10)
+		-- a later deposit that counts does not move the day forward
+		local second = entry("deposit", "Bob", LINEN, 10, now())
+		logRec(ANN, 1, { second }); logRec(BOB, 1, { second })
+		eq(G():Get(rec.id).reachedAt, first.t)
+	end)
+
+	it("is told again when the officers or the accounts change, and only then by the roster", function()
+		later()
+		create({ target = 10 })
+		Mock.Advance(10)
+		local told = 0
+		A().Bus:On("GOALS_CHANGED", function() told = told + 1 end)
+		A().Bus:Emit("ROSTER_UPDATED", 4); Mock.Advance(5)
+		told = 0
+		A().Bus:Emit("ROSTER_UPDATED", 4); Mock.Advance(5)
+		eq(told, 0, "the same officers: nothing to work out")
+		ranks(3)
+		truthy(told >= 1, "an officer lost the rank")
+		told = 0
+		account(BOB, { BOB, ALT }, "T"); Mock.Advance(5)
+		truthy(told >= 1, "who is one player changed")
+	end)
+end)

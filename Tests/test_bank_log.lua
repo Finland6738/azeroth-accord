@@ -419,6 +419,152 @@ describe("M37.1: how many players saw each deposit", function()
 		falsy(table.concat(Log():DebugLines(), "\n"):find("deposits", 1, true))
 	end)
 end)
+describe("M37.3: which deposits count", function()
+	before_boot(function() guild(3) end)
+
+	local function later() Mock.SetServerTime(Log().CONFIRM_FROM + 30 * DAY) end
+	local function at(hoursAgo) return math.floor((GetServerTime() - hoursAgo * HOUR) / HOUR) * HOUR end
+	local function donations(sort) return Log():Donations({ window = "all", sort = sort }) end
+	local function named(rows)
+		local out = {}
+		for _, r in ipairs(rows) do out[r.name] = r end
+		return out
+	end
+	local function dep(name, copper, t) return entry("deposit", name, 0, copper, t) end
+
+	it("the fixed day is the start of 2026-12-28, UTC", function()
+		eq(Log().CONFIRM_FROM, 1798416000)
+		eq(Log().CONFIRM_FROM % DAY, 0)
+	end)
+
+	it("a deposit seen by one player who is no officer waits: money and items, and the log keeps it", function()
+		later()
+		logRec(BOB, 1, { entry("deposit", "Bob", LINEN, 20, at(10)) })
+		logRec(BOB, 0, { dep("Bob", 5000, at(10)) })
+		local rows, waiting = donations()
+		eq(#rows, 0, "no place in the ranking")
+		eq(#waiting, 1)
+		local w = waiting[1]
+		eq(w.name, "Bob"); eq(w.waitingGold, 5000); eq(w.waitingItems, 20); eq(w.waitingDeposits, 2)
+		eq(w.gold, 0); eq(w.items, 0); eq(w.deposits, 0); isNil(w.place)
+		eq(#Log():Entries(), 2)
+		eq(Log().SeenBy(Log():Entries()[1]).n, 1)
+	end)
+
+	it("a second player's log makes it count, money and items", function()
+		later()
+		local linen, money = entry("deposit", "Bob", LINEN, 20, at(10)), dep("Bob", 5000, at(10))
+		logRec(BOB, 1, { linen }); logRec(BOB, 0, { money })
+		logRec(ANN, 1, { linen }); logRec(ANN, 0, { money })
+		local rows, waiting = donations()
+		eq(#waiting, 0); eq(#rows, 1)
+		eq(rows[1].gold, 5000); eq(rows[1].items, 20); eq(rows[1].deposits, 2); eq(rows[1].place, 1)
+		eq(rows[1].waitingGold, 0); eq(rows[1].waitingItems, 0); eq(rows[1].waitingDeposits, 0)
+	end)
+
+	it("two characters of one account are one witness", function()
+		later()
+		account(BOB, { BOB, BOBALT }, "BOBTOKEN"); account(BOBALT, { BOBALT, BOB }, "BOBTOKEN")
+		logRec(BOB, 0, { dep("Ann", 700, at(10)) })
+		logRec(BOBALT, 0, { dep("Ann", 700, at(10)) })
+		local rows, waiting = donations()
+		eq(#rows, 0); eq(waiting[1].waitingGold, 700)
+	end)
+
+	it("an officer alone is enough, and no longer once the rank is gone", function()
+		later()
+		logRec(OFF, 0, { dep("Bob", 900, at(10)) })
+		eq(donations()[1].gold, 900)
+		Mock.guild.Set{ name = "Accord", myRank = 3, members = {
+			{ name = "Bob", level = 60, class = "MAGE", rank = 3, guid = BOB },
+			{ name = "Boss", level = 60, class = "PRIEST", rank = 3, guid = OFF },
+		} }
+		Mock.Advance(30)
+		local rows, waiting = donations()
+		eq(#rows, 0); eq(waiting[1].waitingGold, 900)
+	end)
+
+	it("a character of an account with an officer's character is an officer's witness", function()
+		later()
+		account(OFF, { OFF, BOBALT }, "OFFTOKEN"); account(BOBALT, { BOBALT, OFF }, "OFFTOKEN")
+		logRec(BOBALT, 0, { dep("Bob", 900, at(10)) })
+		eq(donations()[1].gold, 900)
+	end)
+
+	it("a deposit of before the fixed day counts as before; from that day on it needs a second witness", function()
+		later()
+		logRec(BOB, 0, { dep("Bob", 100, Log().CONFIRM_FROM - HOUR), dep("Ann", 200, Log().CONFIRM_FROM) })
+		local rows, waiting = donations()
+		eq(#rows, 1); eq(rows[1].name, "Bob"); eq(rows[1].gold, 100)
+		eq(#waiting, 1); eq(waiting[1].name, "Ann"); eq(waiting[1].waitingGold, 200)
+	end)
+
+	it("the ranking is of what counts: what waits gives no place and breaks no tie", function()
+		later()
+		local counted = { dep("Bob", 100, at(10)), dep("Ann", 100, at(11)), dep("Cat", 50, at(12)) }
+		logRec(ANN, 0, counted)
+		logRec(BOB, 0, { counted[1], counted[2], counted[3], dep("Cat", 900, at(20)), dep("Dan", 1000, at(21)), dep("Eve", 2000, at(22)) })
+		local rows, waiting = donations("gold")
+		eq(#rows, 3)
+		eq(rows[1].place, 1); eq(rows[2].place, 1); eq(rows[3].place, 3)
+		eq(rows[1].name, "Ann"); eq(rows[2].name, "Bob")
+		eq(rows[3].name, "Cat"); eq(rows[3].gold, 50); eq(rows[3].waitingGold, 900); eq(rows[3].deposits, 1); eq(rows[3].waitingDeposits, 1)
+		eq(#waiting, 2); eq(waiting[1].name, "Eve"); eq(waiting[2].name, "Dan")
+	end)
+
+	it("gives the same answer in every order of the witnesses and of the records", function()
+		local function perms(list)
+			if #list <= 1 then return { list } end
+			local out = {}
+			for i = 1, #list do
+				local rest = {}
+				for j = 1, #list do if j ~= i then rest[#rest + 1] = list[j] end end
+				for _, p in ipairs(perms(rest)) do table.insert(p, 1, list[i]); out[#out + 1] = p end
+			end
+			return out
+		end
+		local function key(g) return g == "a2" and "a" or g end
+		local function officer(k) return k == "o" end
+		for _, case in ipairs({ { { "a" }, "one" }, { { "a", "a2" }, "one" }, { { "a", "a2", "b" }, "two" }, { { "o" }, "officer" },
+			{ { "a2", "o", "a" }, "two" } }) do
+			for _, p in ipairs(perms(case[1])) do
+				eq(Log().WitnessOf({ by = p }, key, officer), case[2], table.concat(p, ","))
+			end
+		end
+		isNil(Log().WitnessOf({}, key, officer))
+
+		later()
+		account(BOB, { BOB, BOBALT }, "BOBTOKEN"); account(BOBALT, { BOBALT, BOB }, "BOBTOKEN")
+		local t = at(10)
+		local records = { { BOB, { dep("Ann", 100, t), dep("Cat", 50, t) } }, { BOBALT, { dep("Ann", 100, t) } },
+			{ ANN, { dep("Cat", 50, t), dep("Bob", 70, t) } }, { OFF, { dep("Dan", 30, t) } } }
+		local reference
+		for _, p in ipairs(perms({ 1, 2, 3, 4 })) do
+			local bank = S():Records("bank")
+			for id in pairs(bank) do bank[id] = nil end
+			for _, i in ipairs(p) do logRec(records[i][1], 0, records[i][2]) end
+			local rows, waiting = donations()
+			local text = {}
+			for _, r in ipairs(rows) do text[#text + 1] = r.name .. r.gold .. "#" .. r.place end
+			for _, r in ipairs(waiting) do text[#text + 1] = r.name .. "?" .. r.waitingGold end
+			text = table.concat(text, " ")
+			reference = reference or text
+			eq(text, reference)
+		end
+		eq(reference, "Cat50#1 Dan30#2 Ann?100 Bob?70")
+	end)
+
+	it("the donations page draws with deposits that all wait", function()
+		later()
+		logRec(BOB, 0, { dep("Bob", 5000, at(10)) })
+		eq(#A().BankLogView.DonationRows(), 0)
+		Mock.Slash("/accord bank")
+		V():SetMode("donations")
+		Mock.Advance(2)
+		eq(#Mock.errors, 0)
+	end)
+end)
+
 describe("the money over time", function()
 	before_boot(function() guild(3) end)
 

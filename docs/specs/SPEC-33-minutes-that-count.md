@@ -1,9 +1,9 @@
-# SPEC-33. The minutes that count
+# SPEC-33. Minutes and deposits that count
 
-**Status: approved by the owner (2026-12-27), built in M37.2, not tried in the game.** It replaces the *maximum among the
-observers* of [ADR 0008](../adr/0008-social-breadth-index-from-co-play.md) point 2 and of NET-13
-([ADR 0059](../adr/0059-time-together-counts-what-a-second-account-confirms.md)). The deposits of the guild bank are
-counted as before: their step is [M37.3](../roadmap/M37-observers.md).
+**Status: approved by the owner (2026-12-27), not tried in the game.** The minutes (§§1–5) are built in M37.2: they
+replace the *maximum among the observers* of [ADR 0008](../adr/0008-social-breadth-index-from-co-play.md) point 2 and of
+NET-13 ([ADR 0059](../adr/0059-time-together-counts-what-a-second-account-confirms.md)). The deposits of the guild bank
+(§6) are built in M37.3 ([ADR 0060](../adr/0060-a-bank-deposit-counts-when-two-accounts-or-an-officer-saw-it.md)).
 
 ## 1. Goal
 
@@ -83,7 +83,57 @@ rest is seen by one player; `CoPlay.Counted` gives the minutes that count. Every
 - Accounts are those each client has proved; a client knows its own characters at first hand.
 - A client of an older version goes on showing its own numbers until it is updated.
 
-## 6. Tests
+## 6. Deposits in the guild bank
+
+A deposit of the bank logs ([SPEC-08 §8](SPEC-08-guild-bank.md#8-logs-donations-and-money-databankloglua-uibankloglua-m54))
+adds to the donations and to the guild goals ([SPEC-17 §7](SPEC-17-guild-economy.md#7-guild-goals-m139)) under the common
+rules of §2, read on the bank logs: a witness is an account, nothing is written or sent, what is not confirmed stays in the
+log and counts when a second log arrives. The rule of who uses Accord (MET-13) has no part in it.
+
+| ID | Rule |
+|---|---|
+| MET-20 | A deposit **counts** when the records that have it are of two accounts or more, or of one account that is an officer's: one of its characters has an officer's rank in the roster of now |
+| MET-21 | Any other deposit stays in the log as before and **waits**: the donations and the goals give what waits apart from what counts. A player whose deposits all wait has no place in the ranking |
+| MET-22 | The rule holds for deposits of a time from a **fixed day** on, one constant, the same on every client (`BankLog.CONFIRM_FROM`, set by the release). Older ones count as before |
+| MET-23 | The hints to officers (*looks delivered*, *looks paid*) are offered as before; their data say when only one player saw the entry. An officer decides anyway |
+| MET-24 | The bingo square for deposits does not change: a client counts its own |
+
+| A deposit is in the records of | Counts |
+|---|---|
+| one player who is not an officer | no, it waits |
+| two characters of one account | no, it waits |
+| two players | yes |
+| one officer | yes |
+
+**Readers** (`BankLog:DepositCounter`, `Data/BankLog.lua`):
+
+| Reader | The rule |
+|---|---|
+| Donations (`BankLog:Donations`), with the ranking and the officers' *Gave* line of a requester | applies; returns the ranked players, each with what waits, and apart those whose deposits all wait |
+| Guild goals (`Goals:List`, `Goals:Get`): progress, *reached*, contributors, and from the progress the demand | applies; a row gives what waits (`waiting`) and by whom (`waitingBy`) |
+| The hints of the inbox (`BankInbox:Rows`) | does not apply; `suggestionByOne`, `paidByOne` |
+| Bank log and money pages, the summary since the last session, the bingo square | do not apply: they tell what the logs say |
+
+- The results are worked out at every read. The pages and the notices are told again when the bank logs, the accounts, the
+  contacts or the officers of the roster change.
+- A goal that was seen reached stays reached on that computer, with its day ([SPEC-17 §7.2](SPEC-17-guild-economy.md#72-the-progress-from-the-bank-logs)).
+
+**Known limits:**
+
+- Two players who agree, and a second account not proved to be the same player, count as two players.
+- The witnesses are the records **a client may show**. An item log that an officer read goes to officers only
+  ([SPEC-08 §6](SPEC-08-guild-bank.md)): a member's computer cannot see that the officer saw a deposit of items, and there
+  it counts when a second player's log has it. So officers and members can see different amounts waiting, as they can
+  already see different entries. The money log is for everybody ([SPEC-10 Q450](SPEC-10-risks-open-questions.md)).
+- A record keeps its 150 newest entries. When an entry leaves all the records but one, it waits again unless that one is an
+  officer's ([SPEC-10 Q451](SPEC-10-risks-open-questions.md)).
+- A deposit that only its own player read waits until another player opens the vault while the game's log still has it.
+- A client of an older version goes on counting every deposit until it is updated.
+
+## 7. Tests
 
 `Tests/test_coplay.lua`: every row of §3, both halves of MET-13, the same answer in every order, the same minutes for every
 reader, and one record that moves neither the index nor the group time of the security score.
+
+Deposits: `Tests/test_bank_log.lua` (the cases of §6, the fixed day, the ranking, every order of the records),
+`Tests/test_goals.lua`, `Tests/test_bank_inbox.lua` and `Tests/test_demo.lua`.

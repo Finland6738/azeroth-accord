@@ -541,7 +541,8 @@ if ns.addon then
 	pcall(View.RegisterEvent, View, "GET_ITEM_INFO_RECEIVED", function() View:Changed() end)
 	if ns.Bus then
 		local function changed() View:Changed() end
-		ns.Bus:On("STORE_CHANGED", function(set) if set == "bank" then changed() end end)
+		-- "accounts", "contacts": who is one player, so which deposits count (SPEC-33 §6)
+		ns.Bus:On("STORE_CHANGED", function(set) if set == "bank" or set == "accounts" or set == "contacts" then changed() end end)
 		ns.Bus:On("BANK_CAPTURED", changed)
 		ns.Bus:On("ROSTER_UPDATED", changed)
 		ns.Bus:On("ROLE_CHANGED", changed)

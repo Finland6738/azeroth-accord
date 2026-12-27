@@ -254,6 +254,26 @@ describe("every view opens in demo mode with no guild and no network", function(
 	end)
 end)
 
+describe("M37.3: the demo after the fixed day of the deposits", function()
+	it("counts every deposit of the invented guild, in the donations and in the goals", function()
+		Mock.SetServerTime(AzerothAccord.BankLog.CONFIRM_FROM + 100 * 86400)
+		enter()
+		local rows, waiting = A().BankLog:Donations({ window = "all" })
+		truthy(#rows > 0); eq(#waiting, 0)
+		for _, r in ipairs(rows) do eq(r.waitingDeposits, 0, r.name) end
+		local goals = A().Goals:List()
+		truthy(#goals > 0, "the invented guild has goals")
+		for _, g in ipairs(A().Goals:List({ closed = true })) do goals[#goals + 1] = g end
+		local given = 0
+		for _, g in ipairs(goals) do
+			eq(g.waiting, 0, g.title)
+			given = given + g.have
+		end
+		truthy(given > 0)
+		leave()
+	end)
+end)
+
 describe("nothing is sent", function()
 	it("refuses every message with the reason demo and leaves the queue as it was", function()
 		Mock.guild.Set{ name = "Real Guild", myRank = 3, members = { { name = "Someone", level = 20, class = "MAGE", rank = 3, guid = "Player-1-0000AAAA" } } }

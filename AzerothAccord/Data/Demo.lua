@@ -371,9 +371,12 @@ function DemoData.Build(now)
 	for _, g in ipairs({ { 7, 60, 4 }, { 12, 80, 9 }, { 3, 40, 15 } }) do
 		logItems[2][#logItems[2] + 1] = format("deposit,%s,2589,%d,%d", members[g[1]].name, g[2], now - g[3] * DAY)
 	end
-	logRecord(0, reader, logMoney)
-	logRecord(1, reader, logItems[1])
-	logRecord(2, reader, logItems[2])
+	-- two players read the open logs: a deposit counts with two witnesses (M37.3)
+	for _, who in ipairs({ reader, officer }) do
+		logRecord(0, who, logMoney)
+		logRecord(1, who, logItems[1])
+		logRecord(2, who, logItems[2])
+	end
 	logRecord(3, officer, { format("deposit,%s,12662,3,%d", members[1].name, now - 5 * DAY), format("withdraw,%s,7078,2,%d", officer.name, now - 9 * DAY) }, true)
 	-- the requests: one in every state, the player's own among them
 	local function request(requester, n, fields, history, status, decider)

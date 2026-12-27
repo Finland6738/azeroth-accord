@@ -80,7 +80,7 @@ for its history. You can **cancel** your own request while it is open.
   without listing the same event twice. The column with the **eye** says how many guildmates' addons saw an entry; one
   is normal for a fresh one.
 - **Donations**: gold and items deposited, all the characters of a player together. Withdrawals and repairs do not
-  count. Every member sees it.
+  count. Every member sees it. [Which deposits count](#which-deposits-count) is below.
 - **Money**: a chart of the last 30 days, and the money log.
 
 ![Bank, Log: the merged bank log without duplicates](../specs/mockups/previews/bank-log.webp)
@@ -94,12 +94,26 @@ for its history. You can **cancel** your own request while it is open.
 The game rounds the times of its log, and old entries can drop out of it before an addon reads them: open the vault now
 and then.
 
+## Which deposits count
+
+A deposit adds to the donations and to the guild goals when **two players'** addons saw it in the bank log, or when an
+**officer's** did. All the characters of one player count as one player.
+
+- A deposit that only one other player saw stays in the log and **waits**. Nobody has to do anything special: it counts
+  as soon as a second player with Accord opens the vault while the game still lists it.
+- So it helps when more than one of you opens the vault from time to time.
+- The **items** an officer read in the log are passed on to officers only. On a member's screen a deposit of items may
+  need a second member, and an officer can see more counted than you do. Gold is read the same way by everybody.
+- Deposits made before this rule arrived count as before, and a goal that was reached stays reached.
+
+The addon does not say that a deposit is false: only that not enough players saw it yet.
+
 ## Guild goals
 
 *Economy → Goals*, or `/accord goals`: collective targets, such as *500 linen for the guild bags*.
 
 - The **progress** is never typed by anybody: every addon adds up the **deposits** in the bank logs between the first
-  and the last day. Withdrawals are not subtracted.
+  and the last day, those that [count](#which-deposits-count). Withdrawals are not subtracted.
 - The page says how old the newest log is. If your rank cannot see some tabs, your numbers can be lower than an
   officer's.
 - A goal closes when it is reached, with one notice to everybody, or after its last day. Click it for its first

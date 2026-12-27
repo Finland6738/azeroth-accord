@@ -147,7 +147,7 @@ Implementation (`UI/Suggest.lua`, M4.7): *Someone new* mode of the Reputation vi
 
 ### 3.5 How many players saw each minute and each deposit (M37.1)
 
-The counts of `/accord debug` ([M37](../roadmap/M37-observers.md)). Since M37.2 the minutes of the interface are worked out from the same rule ([SPEC-33](SPEC-33-minutes-that-count.md)); the deposits are still only counted here. Nothing new is written or sent.
+The counts of `/accord debug` ([M37](../roadmap/M37-observers.md)). Since M37.2 the minutes of the interface are worked out from the same rule, and since M37.3 the donations and the goals count the deposits by their witnesses ([SPEC-33](SPEC-33-minutes-that-count.md)). Nothing new is written or sent.
 
 **Minutes** (`CoPlay.Witnessed`, `Data/CoPlay.lua`, pure):
 
@@ -162,7 +162,7 @@ The counts of `/accord debug` ([M37](../roadmap/M37-observers.md)). Since M37.2 
 - The second value of two clients that saw the same group is a little lower than the first (their minutes start at different seconds): that difference is part of *not confirmed* or *seen by one player*.
 - A record that has not arrived yet is not counted, so the newest days are not settled.
 
-**Deposits** (`BankLog.Witnessed`; the logs of [SPEC-08](SPEC-08-guild-bank.md)): of the deposits of the last 30 days in the logs this client may see, those seen by two or more accounts, by one officer only (an account with a character of an officer's rank in the roster of now) and by one other player only.
+**Deposits** (`BankLog.Witnessed`; the logs of [SPEC-08](SPEC-08-guild-bank.md)): of the deposits of the last 30 days in the logs this client may see, those seen by two or more accounts, by one officer only (an account with a character of an officer's rank in the roster of now) and by one other player only. The first two count in the donations and the goals, and the third waits, from the fixed day of [SPEC-33 §6](SPEC-33-minutes-that-count.md#6-deposits-in-the-guild-bank); the function that tells them apart (`BankLog.WitnessOf`) is the one of the donations.
 
 The counts are worked out in one go, only when the report is asked for, never in the background, and **not in combat**. Offline, on an invented guild of 100 with two raid days a week (3,100 records, 217,000 pair entries), the minutes take about 0.1 s; the real client is not measured.
 

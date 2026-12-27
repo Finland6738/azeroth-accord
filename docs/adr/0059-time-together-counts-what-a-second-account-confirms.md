@@ -41,4 +41,4 @@ from before players had Accord. The owner was told and chose to go on, with the 
 - Negative: honest time that a companion with Accord did not record no longer counts, and the totals of a group are a
   little lower than before. An agreement between two accounts is not covered. Sums of *Played with* already saved are not
   worked out again.
-- The deposits of the guild bank are not touched by this decision.
+- The deposits of the guild bank are not touched by this decision: they have their own, [ADR 0060](0060-a-bank-deposit-counts-when-two-accounts-or-an-officer-saw-it.md).

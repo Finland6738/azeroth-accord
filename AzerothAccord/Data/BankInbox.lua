@@ -6,7 +6,8 @@
 -- Inbox       the list of the requests, for every member: the open and approved ones (or the closed ones too, or only the
 --             player's own), oldest first, or newest first or highest tip first (BankInbox.Sort). An officer also gets, next
 --             to a request, the movement of the bank that looks like its delivery (BankInbox:Suggest) and the deposit that
---             looks like the payment of its tip (BankInbox:Payments).
+--             looks like the payment of its tip (BankInbox:Payments). Each of the two says when only one player saw the
+--             entry (SPEC-33 §6): the officer decides anyway, so it is offered all the same.
 -- Notices     one chat line when a request arrives that an officer has not seen ("New bank request from Bob: Linen Cloth
 --             x20"), and one to the requester when an officer moves one of their requests ("Your bank request ... was
 --             approved by Boss"). What a character has been told is kept per guild in GuildKey:Data().bank.seen
@@ -70,8 +71,14 @@ end
 
 -- The requests of the guild, sorted by opts.sort (Inbox.Sort): the open and approved ones, the closed ones too with
 -- opts.showClosed, only those of the player's account with opts.own. { request row..., suggestion = entry | nil (officers,
--- open and approved), paid = entry | nil (officers) }.
+-- open and approved), paid = entry | nil (officers), suggestionByOne = true | nil, paidByOne = true | nil (the entry is in
+-- the records of one player only) }.
 local WAITING = { open = true, approved = true }
+
+local function byOne(e)
+	local Log = ns.BankLog
+	return e ~= nil and Log ~= nil and Log.SeenBy(e).n == 1 or nil
+end
 
 function Inbox:Rows(opts)
 	opts = opts or {}
@@ -83,6 +90,8 @@ function Inbox:Rows(opts)
 	for _, r in ipairs(rows) do
 		if officer and WAITING[r.status] then r.suggestion = self:Suggest(r) end
 		r.paid = paid[r.id]
+		r.suggestionByOne = byOne(r.suggestion)
+		r.paidByOne = byOne(r.paid)
 	end
 	return rows
 end

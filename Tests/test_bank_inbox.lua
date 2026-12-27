@@ -560,3 +560,48 @@ describe("the requesters' ranks (BANK-28)", function()
 		isNil(A().BankRequestsView.RankLines(row.data))
 	end)
 end)
+
+describe("M37.3: what the officers are told when one player saw the entry", function()
+	before_boot(function() guild(1) names() end)
+
+	local function later()
+		Mock.SetServerTime(A().BankLog.CONFIRM_FROM + 10 * 86400)
+		A().Role:Refresh()
+	end
+
+	it("offers the hints all the same, and says which were seen by one player only", function()
+		later()
+		arrive(BOB, 1, "approved", { kind = "donation", tip = 10000 }, 5 * HOUR)
+		local t = GetServerTime() - HOUR
+		log(BOB, 1, { entry("deposit", "Bob", LINEN, 20, t) })
+		log(BOB, 0, { entry("deposit", "Bob", 0, 20000, t) })
+		local row = Inbox():Rows()[1]
+		notNil(row.suggestion); notNil(row.paid)
+		eq(row.suggestionByOne, true); eq(row.paidByOne, true)
+		log(OFF, 1, { entry("deposit", "Bob", LINEN, 20, t) })
+		log(OFF, 0, { entry("deposit", "Bob", 0, 20000, t) })
+		row = Inbox():Rows()[1]
+		notNil(row.suggestion); notNil(row.paid)
+		isNil(row.suggestionByOne); isNil(row.paidByOne)
+	end)
+
+	it("does not say a requester gave nothing when what they gave waits", function()
+		later()
+		arrive(BOB, 1, "open")
+		local nothing = "Gave: nothing in the bank log"
+		local function lines()
+			local d = A().BankRequestsView.Rows()[1]
+			local out = {}
+			for _, line in ipairs(A().BankRequestsView.RankLines(d)) do out[#out + 1] = type(line) == "table" and line.text or line end
+			return table.concat(out, "\n"), d
+		end
+		contains((lines()), nothing)
+		log(BOB, 0, { entry("deposit", "Bob", 0, 20000, GetServerTime() - HOUR) })
+		local text, d = lines()
+		falsy(text:find(nothing, 1, true))
+		isNil(d.standing.donated); eq(d.standing.waiting.waitingGold, 20000)
+		log(OFF, 0, { entry("deposit", "Bob", 0, 20000, GetServerTime() - HOUR) })
+		text, d = lines()
+		eq(d.standing.donated.gold, 20000); isNil(d.standing.waiting)
+	end)
+end)
