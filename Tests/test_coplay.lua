@@ -1,5 +1,6 @@
 -- CoPlay (M2.6; SPEC-07 §3.1 SOC-01..03, ADR 0008): one minute every 60 s to every pair of guild members in the group,
--- per realm day, published hourly in chunks, merged with the maximum, kept 90 days. No view: only /accord debug counts.
+-- per realm day, published hourly in chunks, kept 90 days. No view: only /accord debug counts. The minutes that count are
+-- what a second account confirms (SPEC-33).
 local function A() return AzerothAccord end
 local function P() return AzerothAccord.CoPlay end
 local function S() return AzerothAccord.Store end
@@ -252,10 +253,10 @@ describe("SOC-03: publishing", function()
 	end)
 end)
 
-describe("ADR 0008: observers are combined with the maximum", function()
+describe("ADR 0008 and 0059: observers are never summed; what a second one confirms counts", function()
 	before_boot(function() guild() end)
 
-	it("two observers of the same group give the maximum, not the sum", function()
+	it("two observers of the same group give what both saw, not the sum", function()
 		local key = P().PairKey(g(1), g(2))
 		local function obs(observer, name, minutesSeen)
 			return S():Accept("coplay", { id = observer .. ":" .. day() .. ":1", author = observer, observer = observer, rev = 1, time = GetServerTime(),
@@ -263,11 +264,13 @@ describe("ADR 0008: observers are combined with the maximum", function()
 		end
 		truthy(obs(g(1), "G1", 30))
 		truthy(obs(g(2), "G2", 45))
-		eq(P():Merged(day())[key], 45)
-		-- the player's own observation of the same pair joins the maximum
+		eq(P():Merged(day())[key], 30)
+		-- the player's own observation of the same pair is a third witness: the second highest stays
 		S():Records("coplay")[ME .. ":" .. day() .. ":1"] = { id = ME .. ":" .. day() .. ":1", author = ME, observer = ME, rev = 1,
 			time = GetServerTime(), day = day(), pairs = { [key] = 20, [P().PairKey(ME, g(1))] = 3 } }
-		eq(P():Merged(day())[key], 45)
+		eq(P():Merged(day())[key], 30)
+		-- G1 wrote a record that day and did not see ME with them: ME alone says it, so nothing counts
+		isNil(P():Merged(day())[P().PairKey(ME, g(1))])
 	end)
 
 	it("an observer who was not in the pair is refused", function()
@@ -340,7 +343,7 @@ describe("review DAT-02: the owner rule of a received co-play record", function(
 	end)
 end)
 
-describe("M37.1: how many players saw each minute", function()
+describe("SPEC-33: how many players saw each minute, and what counts", function()
 	before_boot(function() guild() end)
 
 	local A1, A2, B1, C1, D1 = g(1), g(2), g(3), g(4), g(5)
@@ -363,13 +366,17 @@ describe("M37.1: how many players saw each minute", function()
 		return P().Witnessed(records, accountOf, users, FROM, nil, nil, skip)
 	end
 
+	local function counted(records, users, only)
+		return P().Counted(records, accountOf, users, FROM, nil, nil, nil, only)
+	end
+
 	-- the pair A1-B1 today: the highest value, what a second witness saw, whether the rest is seen by one player, and
-	-- the minutes that are either confirmed or seen by one player
+	-- the minutes that count
 	local function pair(records, users)
 		local days = run(records, users)
 		local d, key = days[TODAY], P().PairKey(A1, B1)
 		local high, confirmed, byOne = d.high[key], d.confirmed[key] or 0, d.byOne[key] == true
-		return high, confirmed, byOne, confirmed + (byOne and high - confirmed or 0)
+		return high, confirmed, byOne, counted(records, users)[TODAY][key] or 0
 	end
 
 	it("classifies every case of the two-player table", function()
@@ -407,11 +414,38 @@ describe("M37.1: how many players saw each minute", function()
 		eq(t.all, 0); eq(t.unconfirmed, 0)
 	end)
 
-	it("sees an account that wrote a record in the days read as one that uses Accord, and no other day", function()
+	it("an account uses Accord from the day of its oldest record held, not before", function()
 		local other = P().PairKey(B1, C1)
-		eq(select(3, pair({ obs(A1, 100) })), true)
-		eq(select(3, pair({ obs(A1, 100), obs(B1, 5, other, TODAY - 3) })), false)
-		eq(select(3, pair({ obs(A1, 100), obs(B1, 5, other, FROM - 1) })), true)
+		eq(select(4, pair({ obs(A1, 100) })), 100)
+		-- it wrote before that day, or that day: silent about this pair, so one player's word does not count
+		eq(select(4, pair({ obs(A1, 100), obs(B1, 5, other, TODAY - 3) })), 0)
+		eq(select(4, pair({ obs(A1, 100), obs(B1, 5, other, TODAY) })), 0)
+		-- its oldest record is older than the days read: still found
+		eq(select(4, pair({ obs(A1, 100), obs(B1, 5, other, FROM - 1) })), 0)
+		-- its first record is later than the minutes: nobody could contradict them then
+		local d = TODAY - 3
+		local days = counted({ obs(A1, 100, nil, d), obs(B1, 5, other, TODAY) })
+		eq(days[d][P().PairKey(A1, B1)], 100)
+		-- no record of that day is asked: a friend who was offline cannot be claimed
+		eq(select(4, pair({ obs(A1, 100), obs(B1, 5, other, TODAY - 20) })), 0)
+	end)
+
+	it("the census counts only for an account that never wrote a record", function()
+		local other = P().PairKey(B1, C1)
+		eq(select(4, pair({ obs(A1, 100) }, uses(B1))), 0)
+		local d = TODAY - 3
+		eq(counted({ obs(A1, 100, nil, d), obs(B1, 5, other, TODAY) }, uses(B1))[d][P().PairKey(A1, B1)], 100,
+			"it wrote its first record later: the census of now says nothing about that day")
+		eq(counted({ obs(A1, 100, nil, d) }, uses(B1))[d][P().PairKey(A1, B1)], nil)
+	end)
+
+	it("gives only the pairs asked, and every day with a record", function()
+		local key = P().PairKey(A1, B1)
+		local days = counted({ obs(A1, 100), obs(B1, 80), obs(A1, 40, P().PairKey(A1, C1), TODAY - 1) }, nil,
+			function(a, b) return a == B1 or b == B1 end)
+		deepEq(days, { [TODAY] = { [key] = 80 }, [TODAY - 1] = {} })
+		-- the pairs left out change nothing of who uses Accord
+		eq(counted({ obs(A1, 100), obs(B1, 5, P().PairKey(B1, C1)) }, nil, function(a) return a == A1 end)[TODAY][key], nil)
 	end)
 
 	local function permutations(list)
@@ -441,9 +475,11 @@ describe("M37.1: how many players saw each minute", function()
 			{ obs(A1, 20), obs(C1, 20), obs(D1, 600), obs(A2, 10) },
 		}) do
 			local want, wantTotals = run(records, uses(B1))
+			local wantCounted = counted(records, uses(B1))
 			for _, order in ipairs(permutations(records)) do
 				local days, totals = run(order, uses(B1))
 				deepEq(days, want); deepEq(totals, wantTotals)
+				deepEq(counted(order, uses(B1)), wantCounted)
 			end
 		end
 		local high, confirmed, byOne = pair({ obs(A1, 600), obs(C1, 600) }, uses(B1))
@@ -503,7 +539,7 @@ describe("M37.1: how many players saw each minute", function()
 		eq(select(3, pair({ obs(A1, 100) }, P().CensusUsers({ census(B1, 1) }, accountOf, now))), false)
 	end)
 
-	it("has as its highest value what the index, the merge, the group time and Played with count today", function()
+	it("gives every reader the same minutes: the index, the merge, the group time and Played with", function()
 		local seed = 37   -- its own numbers: the game has no randomseed
 		local function random(lo, hi)
 			seed = (seed * 16807) % 2147483647
@@ -521,12 +557,15 @@ describe("M37.1: how many players saw each minute", function()
 			records[r.id], list[#list + 1] = r, r
 		end
 		local cutoff = A().Social.CutoffDay(day())
-		local days = P().Witnessed(records, accountOf, nil, cutoff)
+		local function itself(guid) return guid end
+		local days = P().Counted(records, itself, nil, cutoff)
 		local graph, held = {}, S().Records
-		S().Records = function() return records end
+		S().Records = function(_, set) return set == "coplay" and records or {} end
+		local less = false
 		for d, x in pairs(days) do
-			deepEq(x.high, S():MergeMax(d))
-			for key, m in pairs(x.high) do
+			deepEq(P():Merged(d), x)
+			for key, m in pairs(x) do
+				less = less or m < P().Witnessed(records, itself, nil, cutoff)[d].high[key]
 				local a, b = key:match("^([^:]+):([^:]+)$")
 				graph[a], graph[b] = graph[a] or {}, graph[b] or {}
 				graph[a][b] = (graph[a][b] or 0) + m
@@ -534,10 +573,16 @@ describe("M37.1: how many players saw each minute", function()
 			end
 		end
 		S().Records = held
-		local function itself(guid) return guid end
+		truthy(less, "the case has minutes that do not count")
 		deepEq(A().Social.Build(list, itself, cutoff).graph, graph)
 		local minutes = A().SecurityCross.GroupIndex(records, itself, cutoff, day())
 		local played = A().Partners.Collect(records, { [A1] = true })
+		for d in pairs(days) do
+			for other, m in pairs(graph[A1] or {}) do
+				local x = days[d][P().PairKey(A1, other)]
+				eq(played[other] and played[other][d] and played[other][d][A1], x)
+			end
+		end
 		for who, row in pairs(graph) do
 			local total = 0
 			for _, m in pairs(row) do total = total + m end
@@ -550,6 +595,57 @@ describe("M37.1: how many players saw each minute", function()
 			end
 			eq(total, graph[A1][other] or 0)
 		end
+	end)
+
+	it("one false record moves neither the social index nor the group time of the security score", function()
+		local d, yesterday = day(), A().Social.AddDays(day(), -1)
+		local honest = {
+			obs(A1, 400, P().PairKey(A1, C1), d), obs(C1, 400, P().PairKey(A1, C1), d),
+			obs(B1, 400, P().PairKey(B1, C1), yesterday), obs(C1, 400, P().PairKey(B1, C1), yesterday),
+			obs(D1, 300, P().PairKey(D1, C1), d), obs(C1, 300, P().PairKey(D1, C1), d),
+		}
+		local cutoff = A().Social.CutoffDay(d)
+		local function itself(guid) return guid end
+		local index = A().Social.Build(honest, itself, cutoff)
+		local minutes = A().SecurityCross.GroupIndex(honest, itself, cutoff, d)
+		for name, false_ in pairs({
+			["with a player who was offline that day"] = obs(A1, 1440, P().PairKey(A1, B1), d),
+			["more than the other player saw"] = obs(A1, 1440, P().PairKey(A1, C1), d),
+		}) do
+			local list = { false_ }
+			for _, r in ipairs(honest) do list[#list + 1] = r end
+			local after = A().Social.Build(list, itself, cutoff)
+			deepEq(after.graph, index.graph, name)
+			deepEq(after.accounts, index.accounts, name)
+			deepEq(A().SecurityCross.GroupIndex(list, itself, cutoff, d), minutes, name)
+		end
+	end)
+
+	it("works the results out again when the census changes what counts", function()
+		local d, key = day(), P().PairKey(A1, B1)
+		local records = S():Records("coplay")
+		records["x"] = { id = "x", author = A1, rev = 1, time = GetServerTime(), day = d, observer = A1, pairs = { [key] = 400 } }
+		A().Social:ComputeNow()
+		A().Partners.state.stale = false
+		eq(A().Social:MinutesBetween(A1, B1), 400)
+		eq(A().SecurityCross:GroupMinutes(A1, d, d), 400)
+		eq(P():Merged(d)[key], 400)
+		S():Records("addons")[B1] = { id = B1, author = B1, rev = 1, time = GetServerTime(), l = { { "AzerothAccord" } } }
+		A().Bus:Emit("STORE_CHANGED", "addons", B1, "remote")
+		truthy(A().Social.state.stale, "the index")
+		truthy(A().Partners.state.stale, "Played with")
+		A().Social:ComputeNow()
+		eq(A().Social:MinutesBetween(A1, B1), 0)
+		eq(A().SecurityCross:GroupMinutes(A1, d, d), 0, "the group time is read again")
+		isNil(P():Merged(d)[key])
+	end)
+
+	it("has in the demo every minute confirmed by a second player", function()
+		local data = A().DemoData.Build(GetServerTime())
+		local function itself(guid) return guid end
+		local _, t = P().Witnessed(data.sets.coplay, itself, nil, 19700101)
+		truthy(t.all > 0)
+		eq(t.confirmed, t.all)
 	end)
 
 	it("counts in /accord debug only when it is asked for, in numbers", function()

@@ -78,7 +78,7 @@ Since M14 ([SPEC-18](SPEC-18-board-polls-kudos.md)) the same notary also counts 
 
 - SOC-01: every 60 s, if the player is in a party or raid (`IsInGroup`, `GetNumGroupMembers`, `UnitGUID("party1..4"/"raid1..40")`, `UnitIsInMyGuild`) with at least one other guild member, it adds 1 minute to **every pair** of guild members present in the group **[to verify]** S7.
 - SOC-02: it also counts inside instances and raids; sending the data waits for the end of the lockdown.
-- SOC-03: the data are published once an hour and at disconnection, per day; they are merged with the **maximum** per pair and day.
+- SOC-03: the data are published once an hour and at disconnection, per day; observers are never summed, and what counts per pair and day is what a second account confirms ([SPEC-33](SPEC-33-minutes-that-count.md)).
 
 Implementation (`Data/CoPlay.lua`, M2.6; no view, only `/accord debug` with the counts):
 
@@ -86,7 +86,7 @@ Implementation (`Data/CoPlay.lua`, M2.6; no view, only `/accord debug` with the 
 - The day is that of the realm calendar (`C_DateAndTime.GetCurrentCalendarTime`, otherwise the UTC date of `GetServerTime`), as a `YYYYMMDD` number. A pair does not exceed 1440 minutes a day.
 - **Publication**: once an hour, at disconnection (`PLAYER_LOGOUT`) and at the first count of the next day (for yesterday). The minutes are kept in memory and go out only when they change; the lockdown delays the sending (Transport), not the counting (SOC-02). After a `/reload` the count restarts from what had been published.
 - **Record in pieces**: id = `<observer>:<day>:<n>`, at most 100 pairs per record (a raid of 40 has 780 pairs: 8 pieces, each under the 8 KB limit), each piece with at least one pair of the observer (rule NET-13). Only the changed pieces are rewritten.
-- Several observers of the same group give the **maximum** per pair and day (`Store:MergeMax`), not the sum: proven with three simulator clients in the same group (10 minutes, not 30). Retention 90 days (`Store:Prune`).
+- Several observers of the same group are never summed (`CoPlay.Counted`, [SPEC-33](SPEC-33-minutes-that-count.md)): three simulator clients in the same group give 10 minutes, not 30. Retention 90 days (`Store:Prune`).
 
 ### 3.2 Calculation
 
@@ -111,11 +111,11 @@ For each account `a` in the window of the last 30 days:
 Implementation (`Data/Social.lua`, M4.4; the three examples above are numeric tests in `Tests/test_social.lua`):
 
 - **Window**: the 30 realm days ending today, today included (`Social.CutoffDay`, date arithmetic without `time()`).
-- **Observers**: per day and pair of characters the **maximum** among the observers counts, never the sum (NET-13).
+- **Observers**: per day and pair of characters the minutes that count of [SPEC-33](SPEC-33-minutes-that-count.md) (`CoPlay.Counted`, since M37.2; before, the maximum among the observers), never the sum.
 - **Accounts**: characters become accounts with `Accounts:AccountKey` (the characters **proven** by the reciprocal list; a `main:`/`alt:` note joins nothing, as for likes); a pair of two characters of the same account is left out; minutes are summed over the days and the characters.
 - **Minutes**: `M` = Σ `m_b` counts the minutes **per companion**: an hour with four guild companions is worth four hours. The pairs do not say how long the player was in a group, only with whom; "5 hours" (SOC-04) and "60 minutes" (for `A`) are measured this way.
 - **A** = the accounts with at least 60 minutes in the window; the index exists only with at least 5 hours and `A ≥ 2`.
-- **In pieces** (SOC-06): a coroutine that stops every 40 records (or days, or accounts) and restarts the next frame with `C_Timer.After(0)`; it is recalculated only if the data have changed and the last calculation is older than 10 minutes (or if explicitly asked), the first time 90 s after login. Offline measurement: 200 accounts and 30 days (about 3000 pairs) in about 10 ms. The result also keeps the graph of the accounts (minutes per pair of accounts) for the group map and the suggested companions.
+- **In pieces** (SOC-06): a coroutine that stops after about 2,000 pairs (at most 40 records), and every 40 accounts, and restarts the next frame with `C_Timer.After(0)`; it is recalculated only if the data (co-play records, accounts, contacts, addon census) have changed and the last calculation is older than 10 minutes (or if explicitly asked), the first time 90 s after login. Offline measurement: 200 accounts and 30 days (about 3000 pairs) in about 10 ms. The result also keeps the graph of the accounts (minutes per pair of accounts) for the group map and the suggested companions.
 
 Interface (`UI/Social.lua`, M4.5):
 
@@ -147,17 +147,17 @@ Implementation (`UI/Suggest.lua`, M4.7): *Someone new* mode of the Reputation vi
 
 ### 3.5 How many players saw each minute and each deposit (M37.1)
 
-Counts for `/accord debug` only ([M37](../roadmap/M37-observers.md)): no number, page or text of the interface uses them, and nothing new is written or sent.
+The counts of `/accord debug` ([M37](../roadmap/M37-observers.md)). Since M37.2 the minutes of the interface are worked out from the same rule ([SPEC-33](SPEC-33-minutes-that-count.md)); the deposits are still only counted here. Nothing new is written or sent.
 
 **Minutes** (`CoPlay.Witnessed`, `Data/CoPlay.lua`, pure):
 
 - A **witness** is an account (`Accounts:AccountKey`), not a character: the records of the characters of one account are one witness, with the highest of their values.
-- For a pair of characters and a day: the **highest** value among the records (what §3.2 counts); **confirmed**, the second highest among the witnesses (0 with one witness; equal to the highest when two witnesses give it); the **rest**, highest − confirmed.
-- The rest is **seen by one player** when, apart from the witness of the highest value, no character of the pair belongs to an account that uses Accord; otherwise it is **not confirmed**.
-- An account **uses Accord** when its census record (`addons`, [SPEC-13 §8](SPEC-13-action-center-notices.md)) holds a list and has not expired (60 days), or when it wrote a co-play record in the days read.
+- For a pair of characters and a day: the **highest** value among the records; **confirmed**, the second highest among the witnesses (0 with one witness; equal to the highest when two witnesses give it); the **rest**, highest − confirmed.
+- The rest is **seen by one player** when, apart from the witness of the highest value, no character of the pair belongs to an account that uses Accord on that day; otherwise it is **not confirmed**. What counts is the confirmed value, plus the rest when it is seen by one player.
+- An account **uses Accord** on a day when it wrote a co-play record on or before that day (among all the records held), or, if it never wrote one, when its census record (`addons`, [SPEC-13 §8](SPEC-13-action-center-notices.md)) holds a list and has not expired (60 days).
 - The answer does not depend on the order of the records. With a `yield` function it runs in steps of about 2,000 pairs.
 
-`/accord debug` shows, for the last 30 realm days, the minutes of every pair and day in all, those confirmed by a second player, those seen by one player and those not confirmed, with their share of all. Pairs of two characters of one account and erased characters (§4) are left out, as in §3.2.
+`/accord debug` shows, for the last 30 realm days, the minutes of every pair and day in all, those confirmed by a second player, those seen by one player and those not confirmed, with their share of all. Pairs of two characters of one account and erased characters (§4) are left out, as in §3.2; the minutes of the social index are the confirmed ones plus those seen by one player.
 
 - The second value of two clients that saw the same group is a little lower than the first (their minutes start at different seconds): that difference is part of *not confirmed* or *seen by one player*.
 - A record that has not arrived yet is not counted, so the newest days are not settled.

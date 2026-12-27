@@ -1,6 +1,6 @@
 # 0008. The social breadth index, computed from minutes played together
 
-- Status: Accepted
+- Status: Accepted. Point 2 is amended by [ADR 0059](0059-time-together-counts-what-a-second-account-confirms.md) (2026-12-27): what counts is what a second account confirms, not the highest value
 - Date: 2026-11-18 ([SPEC-07 §3](../specs/SPEC-07-reputation-social.md#3-social-index))
 - Update 2026-11-30 ([ADR 0031](0031-no-player-switches-for-features-and-sharing.md)): the switch *Record time played together* (M7.6) is removed: co-play is always recorded and shared.
 
@@ -26,7 +26,7 @@ Recording starts in M2, before any view exists (owner decision D6). `Data/CoPlay
 
 ## Implementation note (M4.4)
 
-`Data/Social.lua` computes the index exactly as decided, over the last 30 realm days (today included): the maximum over the observers per day and pair, characters merged into accounts by the proved characters of `Accounts` (note hints merge nothing, pairs inside one account are left out), `M` counted per partner (the pair records say with whom, not for how long the player was grouped, so an hour with four guildmates counts four), `A` = accounts with at least 60 minutes, and no index below 5 hours or with fewer than two active accounts. It runs locally in steps of a coroutine (one step per frame), at most once every ten minutes when the data changed. The three worked examples of SPEC-07 §3.2 (index 10, 22 and 75 with A = 41) are numeric tests.
+`Data/Social.lua` computes the index exactly as decided, over the last 30 realm days (today included): the maximum over the observers per day and pair (since [ADR 0059](0059-time-together-counts-what-a-second-account-confirms.md) the minutes that count), characters merged into accounts by the proved characters of `Accounts` (note hints merge nothing, pairs inside one account are left out), `M` counted per partner (the pair records say with whom, not for how long the player was grouped, so an hour with four guildmates counts four), `A` = accounts with at least 60 minutes, and no index below 5 hours or with fewer than two active accounts. It runs locally in steps of a coroutine (one step per frame), at most once every ten minutes when the data changed. The three worked examples of SPEC-07 §3.2 (index 10, 22 and 75 with A = 41) are numeric tests.
 
 ## Consequences
 

@@ -208,12 +208,12 @@ describe("NET-13: co-play observations", function()
 		eq(select(2, obs(BOB, { [BOB .. ":" .. MAL] = 30 }, 20260101, "Mallory")), "relay")
 	end)
 
-	it("combines observers with the maximum, never the sum", function()
+	it("combines observers into what the second one confirms, never the sum (SPEC-33)", function()
 		local pair = BOB .. ":" .. MAL
 		truthy(obs(BOB, { [pair] = 30 }, 20260101, "Bob"))
 		truthy(obs(MAL, { [pair] = 45 }, 20260101, "Mallory"))
 		truthy(obs(MAL, { [pair] = 99 }, 20260102, "Mallory"))
-		deepEq(S():MergeMax(20260101), { [pair] = 45 })
+		deepEq(AzerothAccord.CoPlay:Merged(20260101), { [pair] = 30 })
 	end)
 end)
 

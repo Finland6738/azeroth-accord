@@ -1,7 +1,7 @@
 -- The guild security's cross signals (M21.3; SPEC-26 §3.8, SPEC-10 Q213, Q214, Q219, ADR 0037): the alternation of two
 -- characters of one player becomes a suggestion, a one-off coincidence does not, a pair seen online together or in one
 -- proved account is discarded; a character online during a mock guild raid and not in it is counted; the group time is
--- read from the co-play records with the maximum over the observers and folds into the lifetime totals once; the account
+-- read from the co-play records as the minutes that count (SPEC-33) and folds into the lifetime totals once; the account
 -- link; the byte budget with full candidates; a member's client keeps nothing of it.
 local function A() return AzerothAccord end
 local function Sec() return AzerothAccord.Security end
@@ -249,14 +249,14 @@ describe("SPEC-26 §3.8: group time and the account", function()
 		A().Bus:Emit("STORE_CHANGED", "coplay", id, "remote")
 	end
 
-	it("reads the group time with the maximum over the observers, never twice, and folds it once", function()
+	it("reads the group time that counts, never twice, and folds it once", function()
 		truthy(start())
 		coplay(BOB, 20261201, { { CAT, DAN, 60 }, { SHADE, SHADOW, 90 } })
-		coplay(DAN, 20261201, { { CAT, DAN, 45 } })      -- the same group seen by a second observer
+		coplay(DAN, 20261201, { { CAT, DAN, 45 } })      -- the same group seen by a second observer: 45 is what both saw
 		coplay(DAN, 20261202, { { CAT, DAN, 30 } })
 		bobAccount(SHADE, SHADOW)                         -- one account: its pair is no group time
-		eq(X():GroupMinutes(CAT, 20261130, 20261206), 90, "60 (the maximum of 60 and 45) + 30")
-		eq(X():GroupWindow(CAT, MONDAY + 3 * DAY), 90)
+		eq(X():GroupMinutes(CAT, 20261130, 20261206), 75, "45 (of 60 and 45) + 30 (Cat records nothing: one player's word)")
+		eq(X():GroupWindow(CAT, MONDAY + 3 * DAY), 75)
 		eq(X():GroupMinutes(SHADE, 20261130, 20261206), 0, "two characters of one account")
 		for _, f in ipairs(Sec().FIELDS) do truthy(f ~= "gm", "no group field in the weekly row") end
 		play(1, 5, function(k) return k >= 1 and k <= 3 and { [CAT] = true } or {} end)
@@ -264,10 +264,10 @@ describe("SPEC-26 §3.8: group time and the account", function()
 		read({})
 		local sec = Sec():Peek()
 		isNil(sec.w[WEEK], "the week is folded")
-		eq(Sec():Life(CAT).gm, 90)   -- M21.4: the shared lifetime record
+		eq(Sec():Life(CAT).gm, 75)   -- M21.4: the shared lifetime record
 		Mock.StepClock(60) read({})
 		Sec():Roll(GetServerTime())
-		eq(Sec():Life(CAT).gm, 90, "folded once")
+		eq(Sec():Life(CAT).gm, 75, "folded once")
 	end)
 
 	it("tells a note link from a proved one", function()

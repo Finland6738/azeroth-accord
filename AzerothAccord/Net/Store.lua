@@ -526,19 +526,6 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Derived helpers and retention
 ---------------------------------------------------------------------------------------------------------------------
--- NET-13: the co-play minutes per pair over every observer of `day`, taking the maximum, never the sum.
-function Store:MergeMax(day)
-	local out = {}
-	for _, rec in pairs(self:Records("coplay")) do
-		if rec.day == day and type(rec.pairs) == "table" then
-			for pair, minutes in pairs(rec.pairs) do
-				if type(minutes) == "number" and minutes > (out[pair] or 0) then out[pair] = minutes end
-			end
-		end
-	end
-	return out
-end
-
 -- Drops what the retention rules expire in the current guild. Returns the number removed.
 function Store:Prune()
 	local r = root(false)

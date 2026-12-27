@@ -1,6 +1,6 @@
 -- Played with (M19.9; SPEC-23 §2.6; SPEC-10 Q172, Q182, Q183). Its done-when: two characters of the account with
 -- different partners show one list and one graph that add them up; nothing new is sent (a traffic test). Also: a pair
--- inside the account is left out; the maximum over the observers; the sum beyond 30 days added once; the graph with the
+-- inside the account is left out; what two observers confirm (SPEC-33); the sum beyond 30 days added once; the graph with the
 -- player pinned at the centre and at most 40 partners; the statistics without who gave the likes; without a guild; the
 -- demo; the switch.
 local function A() return AzerothAccord end
@@ -69,8 +69,9 @@ end
 local function today() return A().Compat.ServerDay() end
 local function day(n) return So().AddDays(today(), -n) end
 
--- Aria played with Bob (two observers saw it: the maximum counts) and Cat; Grom with Bob's alt and with Dan; Aria and
--- Grom were once in one group (a pair inside the account).
+-- Aria played with Bob (two observers saw it: 60 is what both saw, and Bob, who records too, does not confirm the other
+-- 30 of Cat) and with Cat; Grom with Bob's alt and with Dan; Aria and Grom were once in one group (a pair inside the
+-- account).
 local function playedTogether()
 	bobAccount()
 	observe(BOB, day(2), { { ME, BOB, 60 } })
@@ -102,10 +103,10 @@ describe("the done-when of M19.9", function()
 		eq(#rows, 3, "Bob's account, Dan and Cat; never Aria or Grom")
 		local bob = rowOf(rows, BOB)
 		notNil(bob, "Bob and Bobalt are one row")
-		eq(bob.minutes, 90 + 120, "the maximum of the two observers (90), plus Grom with Bobalt")
+		eq(bob.minutes, 60 + 120, "what both observers saw (60), plus Grom with Bobalt")
 		eq(bob.days, 2)
 		eq(bob.last, day(2))
-		eq(bob.chars[BOB], 90); eq(bob.chars[BOBALT], 120)
+		eq(bob.chars[BOB], 60); eq(bob.chars[BOBALT], 120)
 		eq(P().WithText(bob), "Grom · Aria", "both characters of this account, the most time first")
 		eq(rowOf(rows, DAN).minutes, 45)
 		eq(rowOf(rows, CAT).minutes, 30)
@@ -114,8 +115,8 @@ describe("the done-when of M19.9", function()
 		-- the graph adds them up too: the player in the middle, one line to each
 		local g = P().Graph(rows)
 		eq(#g.nodes, 4); eq(#g.edges, 3); eq(g.pinned, 1)
-		eq(g.nodes[1].minutes, 210 + 45 + 30)
-		eq(g.edges[1].minutes, 210)
+		eq(g.nodes[1].minutes, 180 + 45 + 30)
+		eq(g.edges[1].minutes, 180)
 		local layout = A().GroupMap.ForceLayout(g)
 		eq(layout.x[1], 0); eq(layout.y[1], 0, "the player stays at the centre")
 		truthy(layout.done)
@@ -283,13 +284,13 @@ describe("the statistics", function()
 		A().Likes:Invalidate()
 		P():ComputeNow()
 		local s = P():Stats()
-		eq(s.m30, 285); eq(s.m90, 285)
+		eq(s.m30, 255); eq(s.m90, 255)
 		eq(s.partners30, 3)
 		eq(s.likesReceived, 1)
 		eq(s.likesGiven, 0)
 		local text = tipText(V().StatLines(s))
 		contains(text, "Likes given: 0. Likes received: 1")
-		contains(text, "4.8 h in the last 30 days")
+		contains(text, "4.3 h in the last 30 days")
 		falsy(text:find(pseudonym, 1, true)); falsy(text:find("Cat", 1, true), "never who gave the likes")
 		truthy(V():Open("stats"))
 		Mock.Advance(1)
@@ -316,10 +317,10 @@ describe("the page", function()
 			eq(#V().rows, 3)
 		end
 		local tip = tipText(V().TipLines(rowOf(V().rows, BOB)))
-		contains(tip, "3.5 h together on 2 days")
+		contains(tip, "3.0 h together on 2 days")
 		contains(tip, "Bobalt: 2.0 h")
 		contains(tip, "Grom: 2.0 h")
-		contains(tip, "Aria: 1.5 h")
+		contains(tip, "Aria: 1.0 h")
 		V():SetSearch("dan")
 		eq(#V().rows, 1)
 		V():SetSearch("grom")

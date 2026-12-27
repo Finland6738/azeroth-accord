@@ -76,7 +76,8 @@ While an officer with Accord is online, that officer's addon notes for every cha
 - when it comes online and goes offline, and for how long;
 - its level and the **kind** of zone: capital, starting zone, instance, open world;
 - how many messages it writes in guild chat, **never the text**;
-- the time in groups with other players, and whether it alternates with another character.
+- the time in groups with other players, and whether it alternates with another character. The time grouped is the one
+  every member's addon records, and it is counted [[as for the social index|Likes-and-Social-Index#what-counts]].
 
 Only **weekly totals** are kept: the days with logins, how long they last and the time of day in 15-minute slots. Never
 a list of logins, a position or the zones visited.

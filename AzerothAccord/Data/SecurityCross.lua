@@ -4,7 +4,7 @@
 -- stateful part runs only on an officer's client while Security runs (SEC-02): a member's client counts and saves nothing.
 --
 --   Group time   the minutes a character played in a group with characters of OTHER accounts, read from the co-play
---                records (SPEC-07 §3, the maximum over the observers per day and pair, NET-13). It is READ when it is
+--                records (SPEC-07 §3, the minutes that count per day and pair: CoPlay.Counted, SPEC-33). It is READ when it is
 --                needed and never recorded a second time (decision 5.4): the weekly rows have no group field. Only at the
 --                fold of a week (SPEC-26 §4.4) the minutes of that week go once into the lifetime `gm`.
 --   Account      the character shares a PROVED account (ADR 0006: mutual listing, the BattleTag, the own account) with
@@ -116,19 +116,10 @@ end
 -- Group time (SPEC-07 §3, NET-13): read, never recorded twice
 ---------------------------------------------------------------------------------------------------------------------
 -- Minutes per character with characters of other accounts, from `records` (co-play records) for the realm days
--- from..to (YYYYMMDD, both included): per day and pair the maximum over the observers, then summed. Pure.
-function Cross.GroupIndex(records, accountOf, from, to)
-	local days = {}
-	for _, rec in pairs(records) do
-		local day = type(rec) == "table" and tonumber(rec.day)
-		if day and day >= from and day <= to and type(rec.pairs) == "table" then
-			local d = days[day]
-			if not d then d = {} days[day] = d end
-			for pair, minutes in pairs(rec.pairs) do
-				if type(minutes) == "number" and minutes > (d[pair] or 0) then d[pair] = minutes end
-			end
-		end
-	end
+-- from..to (YYYYMMDD, both included): per day and pair the minutes that count (CoPlay.Counted), then summed. Pure.
+-- `usesAccord`: from the addon census, nil for none.
+function Cross.GroupIndex(records, accountOf, from, to, usesAccord)
+	local days = ns.CoPlay.Counted(records, accountOf, usesAccord, from, to)
 	local out, acc, per = {}, {}, {}
 	local function account(guid)
 		local k = acc[guid]
@@ -138,7 +129,7 @@ function Cross.GroupIndex(records, accountOf, from, to)
 	for _, d in pairs(days) do
 		for pair, minutes in pairs(d) do
 			local a, b = pair:match("^([^:]+):([^:]+)$")
-			if a and b and account(a) ~= account(b) then
+			if account(a) ~= account(b) then
 				out[a] = (out[a] or 0) + minutes
 				out[b] = (out[b] or 0) + minutes
 				-- per companion ACCOUNT, for the caps of the score v2 (SPEC-26 §5.1, Q344)
@@ -156,12 +147,12 @@ end
 local function accountOf(guid) return ns.Accounts and ns.Accounts:AccountKey(guid) or guid end
 
 -- Minutes `guid` played with other accounts in the realm days from..to (YYYYMMDD). The index of one range is kept until
--- the co-play records or the accounts change.
+-- the co-play records, the accounts or the addon census change.
 function Cross:GroupMinutes(guid, from, to)
 	local c = state.groupCache
 	if not (c and c.from == from and c.to == to) then
 		local records = ns.Store and ns.Store:Records("coplay") or {}
-		local minutes, per = Cross.GroupIndex(records, accountOf, from, to)
+		local minutes, per = Cross.GroupIndex(records, accountOf, from, to, ns.CoPlay.AccordUsers(accountOf))
 		c = { from = from, to = to, minutes = minutes, per = per }
 		state.groupCache = c
 	end
@@ -483,7 +474,9 @@ end
 
 if ns.addon then ns.addon.SecurityCross = Cross end
 if ns.Bus then
-	ns.Bus:On("STORE_CHANGED", function(set) if set == "coplay" or set == "accounts" then Cross:Invalidate() end end)
+	ns.Bus:On("STORE_CHANGED", function(set)
+		if set == "coplay" or set == "accounts" or set == "contacts" or set == "addons" then Cross:Invalidate() end
+	end)
 	ns.Bus:On("ACCOUNTS_UPDATED", function() Cross:Invalidate() end)
 	ns.Bus:On("GUILD_CHANGED", function() resetState() end)
 	ns.Bus:On("OFFICER_PURGED", function() resetState() end)

@@ -2,7 +2,8 @@
 --
 -- From the co-play records (Data/CoPlay.lua: minutes per pair of characters and realm day, one record per observer), for
 -- the last WINDOW_DAYS days:
---   1. per day and pair of characters, the MAXIMUM over the observers (NET-13: never the sum);
+--   1. per day and pair of characters, the minutes that count (CoPlay.Counted, SPEC-33: what a second account confirms,
+--      never the sum of the observers);
 --   2. characters become accounts (Accounts:AccountKey: the proved characters of an account, ADR 0006; a hint from a note
 --      merges nothing); a pair inside one account (two of its characters in one group) is left out; minutes are summed over
 --      the days and over the characters: m[a][b] = minutes account a played with account b;
@@ -29,8 +30,7 @@ Social.WINDOW_DAYS = 30
 Social.ACTIVE_MINUTES = 60        -- an account counts in A with at least this many minutes in the window
 Social.ENOUGH_MINUTES = 300       -- SOC-04: 5 hours
 Social.MIN_INTERVAL = 600         -- SOC-06: at most once every 10 minutes
-Social.STEP = 40                  -- records (or days of pairs) per frame
-Social.MAX_DAY_MINUTES = 1440     -- a pair cannot have more than a day of minutes (CoPlay.MAX_MINUTES)
+Social.STEP = 40                  -- accounts per frame (records and pairs: CoPlay.STEP_PAIRS)
 Social.TOP = 5                    -- SOC-05
 Social.START_DELAY = 90           -- seconds after login before the first computation
 
@@ -107,34 +107,20 @@ function Social.IndexOf(n, active)
 	return min(100, floor(100 * n / (active - 1) + 0.5))
 end
 
--- The whole computation. `records`: a list of co-play records; `accountOf(guid)` -> account key; `cutoff`: the first day
--- (YYYYMMDD) of the window; `yield`: called every STEP items when the computation runs in steps (nil: in one go).
+-- The whole computation. `records`: the co-play records held; `accountOf(guid)` -> account key; `cutoff`: the first day
+-- (YYYYMMDD) of the window; `yield`: called between two parts of the computation when it runs in steps (nil: in one go);
+-- `usesAccord(account)`: from the addon census (CoPlay.CensusUsers), nil for none.
 -- Returns { accounts = { [key] = { key, minutes, partners, effective, enough, index, top = { { key, minutes, share } } } },
 --           graph = { [a] = { [b] = minutes } }, active, cutoff, days }.
 -- `skip(guid, day)`: true for minutes that are erased (#886, Data/Departed.lua); nil when there are none.
-function Social.Build(records, accountOf, cutoff, yield, skip)
+function Social.Build(records, accountOf, cutoff, yield, skip, usesAccord)
 	local step = 0
 	local function tick()
 		step = step + 1
 		if yield and step % Social.STEP == 0 then yield() end
 	end
-	-- 1. the maximum over the observers, per day and pair
-	local days, dayCount = {}, 0
-	for _, rec in ipairs(records) do
-		local day = type(rec) == "table" and tonumber(rec.day)
-		if day and day >= cutoff and type(rec.pairs) == "table" then
-			local d = days[day]
-			if not d then d = {} days[day] = d dayCount = dayCount + 1 end
-			for pair, minutes in pairs(rec.pairs) do
-				-- a record held from before the owner rule of DAT-02 may carry a key that is not text or minutes without a ceiling
-				if type(pair) == "string" and type(minutes) == "number" and minutes > 0 then
-					if minutes > Social.MAX_DAY_MINUTES then minutes = Social.MAX_DAY_MINUTES end
-					if minutes > (d[pair] or 0) then d[pair] = minutes end
-				end
-			end
-		end
-		tick()
-	end
+	-- 1. the minutes that count, per day and pair
+	local days = ns.CoPlay.Counted(records, accountOf, usesAccord, cutoff, nil, yield, skip)
 	-- 2. accounts, summed over days and characters
 	local keyOf = {}
 	local function acc(guid)
@@ -151,15 +137,16 @@ function Social.Build(records, accountOf, cutoff, yield, skip)
 		if not row then row = {} graph[a] = row end
 		row[b] = (row[b] or 0) + minutes
 	end
-	for day, d in pairs(days) do
+	local dayCount, summed = 0, 0
+	for _, d in pairs(days) do
+		dayCount = dayCount + 1
 		for pair, minutes in pairs(d) do
 			local ga, gb = pair:match("^([^:]+):([^:]+)$")
-			if ga and gb and not (skip and (skip(ga, day) or skip(gb, day))) then
-				local a, b = acc(ga), acc(gb)
-				if a ~= b then add(a, b, minutes) add(b, a, minutes) end
-			end
+			local a, b = acc(ga), acc(gb)
+			if a ~= b then add(a, b, minutes) add(b, a, minutes) end
+			summed = summed + 1
+			if yield and summed >= ns.CoPlay.STEP_PAIRS then summed = 0 yield() end
 		end
-		tick()
 	end
 	-- 3. per account
 	local accounts, active = {}, 0
@@ -202,14 +189,14 @@ end
 local function inputs()
 	local list = {}
 	for _, rec in pairs(ns.Store and ns.Store:Records("coplay") or {}) do list[#list + 1] = rec end
-	return list, Social.CutoffDay(compat().ServerDay())
+	return list, Social.CutoffDay(compat().ServerDay()), ns.CoPlay.AccordUsers(accountOf)
 end
 
 -- Computes now, in one go (tests, /accord debug). Returns the result.
 function Social:ComputeNow()
-	local records, cutoff = inputs()
+	local records, cutoff, users = inputs()
 	local started = debugprofilestop and debugprofilestop() or nil
-	local result = Social.Build(records, accountOf, cutoff, nil, ns.Departed and ns.Departed:Skip())
+	local result = Social.Build(records, accountOf, cutoff, nil, ns.Departed and ns.Departed:Skip(), users)
 	state.lastMs = started and (debugprofilestop() - started) or nil
 	state.result, state.computedAt, state.stale = result, now(), false
 	state.runs = state.runs + 1
@@ -233,8 +220,10 @@ function Social:Refresh(force)
 		return "recent"
 	end
 	if not (ns.GuildKey and ns.GuildKey:Current()) then return "recent" end
-	local records, cutoff = inputs()
-	local co = coroutine.create(function() return Social.Build(records, accountOf, cutoff, coroutine.yield, ns.Departed and ns.Departed:Skip()) end)
+	local records, cutoff, users = inputs()
+	local co = coroutine.create(function()
+		return Social.Build(records, accountOf, cutoff, coroutine.yield, ns.Departed and ns.Departed:Skip(), users)
+	end)
 	local job = { co = co, steps = 0 }
 	state.job = job
 	local function step()
@@ -343,7 +332,9 @@ if ns.addon then
 	ns.addon.Social = Social
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Social", function() return Social:DebugLines() end) end
 	if ns.Bus then
-		ns.Bus:On("STORE_CHANGED", function(set) if set == "coplay" or set == "accounts" or set == "contacts" then state.stale = true end end)
+		ns.Bus:On("STORE_CHANGED", function(set)   -- "addons": who uses Accord decides what counts (SPEC-33)
+			if set == "coplay" or set == "accounts" or set == "contacts" or set == "addons" then state.stale = true end
+		end)
 		ns.Bus:On("REPUTATION_ERASED", function()   -- #886: what is shown is worked out again at once
 			if state.result or state.job then
 				state.job, state.stale = nil, true

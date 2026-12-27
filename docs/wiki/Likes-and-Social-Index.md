@@ -123,7 +123,22 @@ mentors, from the time played together, shared teammates and usual hours. Neithe
 
 Every minute you are in a party or raid with a guildmate, also inside instances, Accord adds one minute to each pair of
 guildmates in the group. The minutes are kept day by day, shared with the guild once an hour and discarded after 90
-days. When several addons saw the same group, the largest count is used, never the sum.
+days.
+
+### What counts
+
+Each addon in the group keeps its own count, and counts are never added together. **What counts is what a second
+player's addon confirms**: of two counts, the lower one.
+
+- Time that only one addon saw counts too when the other player of the pair does not use Accord.
+- When the other player uses Accord and their addon has nothing for that time, it does not count. It counts as soon as
+  their record arrives, for example when they were offline.
+- A guildmate who had Accord switched off that evening, or whose game closed before the hourly save, confirms nothing.
+
+Two addons start their minutes at different seconds, so the totals of a group are a little lower than the longest count.
+The same rule gives the minutes of the index, the map, *Someone new*, the suggested mentors and
+[[Played with|Personal#played-with]]. A player uses Accord from the first day their addon recorded time with the guild;
+one whose addon never recorded any, when it is in the list of [[Guild addons|Guild-Addons]].
 
 These minutes reach every member's addon. That only officers see the others' index, the map and the suggested pairs is a
 rule of the interface.

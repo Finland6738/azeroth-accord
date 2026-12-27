@@ -134,14 +134,14 @@ describe("from the co-play records", function()
 
 	local function today() TODAY = A().Compat.ServerDay() return TODAY end
 
-	it("takes the maximum over observers, never the sum", function()
+	it("takes what a second observer confirms, never the sum (SPEC-33)", function()
 		local d = today()
 		observe(ME, d, { { ME, CAT, 200 }, { ME, DAN, 200 } })
 		observe(CAT, d, { { ME, CAT, 180 }, { CAT, DAN, 150 } })
 		observe(DAN, d, { { ME, CAT, 210 }, { ME, DAN, 190 }, { CAT, DAN, 150 } })
 		local r = So():ComputeNow()
-		eq(r.graph[ME][CAT], 210); eq(r.graph[ME][DAN], 200); eq(r.graph[CAT][DAN], 150)
-		eq(So():MinutesBetween(CAT, ME), 210)
+		eq(r.graph[ME][CAT], 200); eq(r.graph[ME][DAN], 190); eq(r.graph[CAT][DAN], 150)
+		eq(So():MinutesBetween(CAT, ME), 200)
 		eq(r.active, 3)
 	end)
 

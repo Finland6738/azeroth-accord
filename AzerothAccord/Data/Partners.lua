@@ -2,8 +2,8 @@
 -- Accord's own code: no other addon is read or copied (SPEC-19 COM-09).
 --
 -- What it reads   the guild's co-play records (Data/CoPlay.lua, SPEC-07 §3.1), which every client already holds: minutes
---                 per pair of characters and realm day. Per day and pair the MAXIMUM over the observers (NET-13, as the
---                 social index; never the sum). Only the pairs with one character of THIS account (the Personal registry,
+--                 per pair of characters and realm day. Per day and pair the minutes that count (CoPlay.Counted, SPEC-33,
+--                 as the social index; never the sum of the observers). Only the pairs with one character of THIS account (the Personal registry,
 --                 the account's own list and the logged-in character) and one of another account; a pair inside the
 --                 account does not count. The other side's characters become their account (Accounts:AccountKey,
 --                 ADR 0006), so a guildmate with three alts is one row. Only guildmates: strangers are never recorded.
@@ -88,34 +88,20 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Pure: reading the records
 ---------------------------------------------------------------------------------------------------------------------
--- From the co-play records: per partner character, per day, per own character, the minutes (the maximum over the
--- observers per pair and day). `own`: { [GUID] = true }; `mine(guid)`: true for a character of this account that the
--- registry does not list (an alt proved by the accounts records); `yield`: called every STEP records (nil: in one go).
+-- From the co-play records: per partner character, per day, per own character, the minutes that count (CoPlay.Counted).
+-- `own`: { [GUID] = true }; `mine(guid)`: true for a character of this account that the registry does not list (an alt
+-- proved by the accounts records); `yield`: called between two parts of the reading (nil: in one go); `accountOf`,
+-- `usesAccord`: as CoPlay.Counted (nil: every character its own account, nobody from the census).
 -- Returns { [partner] = { [day] = { [own] = minutes } } }.
-function Partners.Collect(records, own, mine, yield, skip)
+function Partners.Collect(records, own, mine, yield, skip, accountOf, usesAccord)
 	local step = 0
 	local function tick()
 		step = step + 1
 		if yield and step % Partners.STEP == 0 then yield() end
 	end
-	-- the maximum over the observers, only for the pairs of this account
-	local days = {}
-	for _, rec in pairs(records) do
-		local day = type(rec) == "table" and tonumber(rec.day)
-		if day and isDay(day) and type(rec.pairs) == "table" then
-			for pair, minutes in pairs(rec.pairs) do
-				if type(minutes) == "number" and minutes > 0 and type(pair) == "string" then
-					local a, b = pair:match("^([^:]+):([^:]+)$")
-					if a and (own[a] or own[b]) and not (own[a] and own[b]) and not (skip and (skip(a, day) or skip(b, day))) then
-						local d = days[day]
-						if not d then d = {} days[day] = d end
-						if minutes > (d[pair] or 0) then d[pair] = min(minutes, 1440) end
-					end
-				end
-			end
-		end
-		tick()
-	end
+	-- only the pairs of this account with another
+	local days = ns.CoPlay.Counted(records, accountOf or function(guid) return guid end, usesAccord, 19700101, 99991231,
+		yield, skip, function(a, b) return (own[a] or own[b]) and not (own[a] and own[b]) end)
 	local out = {}
 	for day, d in pairs(days) do
 		for pair, minutes in pairs(d) do
@@ -255,7 +241,7 @@ local function inputs()
 	if me then myKey = accountOf(me) end
 	local function mine(guid) return myKey ~= nil and accountOf(guid) == myKey end
 	local records = ns.Store and ns.Store:Records("coplay") or {}
-	return records, own, mine
+	return records, own, mine, ns.CoPlay.AccordUsers(accountOf)
 end
 
 local function finish(collected, key)
@@ -278,8 +264,10 @@ function Partners:Refresh(force)
 		and (not state.stale or now() - (state.computedAt or 0) < Partners.MIN_INTERVAL) then
 		return "recent"
 	end
-	local records, own, mine = inputs()
-	local co = coroutine.create(function() return Partners.Collect(records, own, mine, coroutine.yield, ns.Departed and ns.Departed:Skip()) end)
+	local records, own, mine, users = inputs()
+	local co = coroutine.create(function()
+		return Partners.Collect(records, own, mine, coroutine.yield, ns.Departed and ns.Departed:Skip(), accountOf, users)
+	end)
 	local job = { co = co }
 	state.job = job
 	local function step()
@@ -309,9 +297,9 @@ function Partners:ComputeNow()
 	if not Partners.Enabled() or demo() then return nil end
 	local key = ns.GuildKey and ns.GuildKey:Current()
 	if not key then return nil end
-	local records, own, mine = inputs()
+	local records, own, mine, users = inputs()
 	state.job = nil
-	finish(Partners.Collect(records, own, mine, nil, ns.Departed and ns.Departed:Skip()), key)
+	finish(Partners.Collect(records, own, mine, nil, ns.Departed and ns.Departed:Skip(), accountOf, users), key)
 	return state.result
 end
 
@@ -580,7 +568,9 @@ if ns.addon then
 	ns.addon.Partners = Partners
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Partners", function() return Partners:DebugLines() end) end
 	if ns.Bus then
-		ns.Bus:On("STORE_CHANGED", function(set) if set == "coplay" or set == "accounts" then state.stale = true end end)
+		ns.Bus:On("STORE_CHANGED", function(set)   -- "addons", "contacts": who is who and who uses Accord (SPEC-33)
+			if set == "coplay" or set == "accounts" or set == "contacts" or set == "addons" then state.stale = true end
+		end)
 		ns.Bus:On("REPUTATION_ERASED", function()   -- #886
 			if state.result or state.job then
 				state.job, state.stale = nil, true

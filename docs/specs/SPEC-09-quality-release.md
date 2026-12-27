@@ -26,7 +26,7 @@ Results in `docs/spike/M0-results.md`, with a **go / revise** decision for each 
 
 - account and alts: merge, renamed characters, forged author rejected;
 - likes: double vote, vote for oneself or for an alt, ledger from a non-officer rejected, votes queued without officers, merge after the alts are linked;
-- social index: the examples in the SPEC-07 §3.2 table as numeric tests; maximum and not sum across observers;
+- social index: the examples in the SPEC-07 §3.2 table as numeric tests; observers never summed, and only what a second account confirms ([SPEC-33](SPEC-33-minutes-that-count.md));
 - bank: most recent snapshot, tab permissions, duplicates in the logs, request state changes only by officers;
 - simulator: 50 clients converge after random logins and disconnections, with lockdown.
 

@@ -64,7 +64,8 @@ local function sameAccount(a, b)
 	A().Accounts:MarkDirty()
 end
 
--- Minutes played together, as an observer recorded them today, and the graph computed from them.
+-- Minutes played together, as both players recorded them today (so they count: SPEC-33), and the graph computed from
+-- them.
 local function played(list)
 	local day = GetServerTime()
 	local n = 0
@@ -72,9 +73,11 @@ local function played(list)
 		n = n + 1
 		local a, b = p[1], p[2]
 		if a > b then a, b = b, a end
-		local id = a .. ":x:" .. n
-		S():Records("coplay")[id] = { id = id, author = a, rev = 1, time = day, day = tonumber(date("!%Y%m%d", day)),
-			observer = a, pairs = { [a .. ":" .. b] = p[3] } }
+		for _, who in ipairs({ a, b }) do
+			local id = who .. ":x:" .. n
+			S():Records("coplay")[id] = { id = id, author = who, rev = 1, time = day, day = tonumber(date("!%Y%m%d", day)),
+				observer = who, pairs = { [a .. ":" .. b] = p[3] } }
+		end
 	end
 	A().Social:ComputeNow()
 end

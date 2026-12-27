@@ -278,6 +278,20 @@ function DemoData.Build(now)
 				end
 				local id = observer.guid .. ":" .. day .. ":1"
 				sets.coplay[id] = { id = id, author = observer.guid, rev = 1, time = t, day = day, observer = observer.guid, pairs = pairs_ }
+				-- a second player of the group saw the same minutes: what counts is what two accounts confirm (SPEC-33)
+				for k = 1, #group - 1 do
+					local second = members[group[((d + k) % #group) + 1]]
+					local theirs, mine = {}, false
+					for key, minutes in pairs(pairs_) do
+						theirs[key] = minutes
+						if key:find(second.guid, 1, true) then mine = true end
+					end
+					if mine then
+						local sid = second.guid .. ":" .. day .. ":1"
+						sets.coplay[sid] = { id = sid, author = second.guid, rev = 1, time = t, day = day, observer = second.guid, pairs = theirs }
+						break
+					end
+				end
 			end
 		end
 	end

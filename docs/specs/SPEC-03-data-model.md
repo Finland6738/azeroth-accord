@@ -76,6 +76,8 @@ Record id: `<observer GUID>:<day>:<n>`; a day with more than 100 pairs is split 
 
 **Check on receipt** (review DAT-02, `CoPlay.ValidRecord`): the id is `<author>:<day>` or `<author>:<day>:<n>` with n from 1 to 64, `day` is the id's day and is not after tomorrow, each key of `pairs` is `"<GUID>:<GUID>"` with the two GUIDs in order, each value an integer number of minutes from 1 to 1440, at most 400 pairs. The index calculation in any case skips keys that are not text and limits the minutes to 1440 (records held from before).
 
+What counts of the minutes several observers give for a pair and day is in [SPEC-33](SPEC-33-minutes-that-count.md); the record holds one observer's own count.
+
 ## 5. Likes (`likes`)
 
 | Element | Fields | Who writes it |
