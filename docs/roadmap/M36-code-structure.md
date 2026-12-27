@@ -14,7 +14,7 @@ The widgets and their long functions, the theme, the bus, the timers, the guarde
 
 ## Release
 
-No version of its own: the steps go out with the next release. New and moved files need a restart of the game, not a `/reload`. `v1.0.1` stays the version to try first; a fix for it can start from its tag.
+No version of its own: the steps went out with `v1.0.2` (2026-12-27). New and moved files need a restart of the game, not a `/reload`. `v1.0.1` stays the version to try first; a fix for it can start from its tag.
 
 ## Rules of the steps
 

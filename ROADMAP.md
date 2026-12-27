@@ -11,8 +11,8 @@ Where the project stands, what each milestone brought, and the rules every step 
 
 *As of 2026-12-27.*
 
-- **Released:** [`v1.0.1`](https://github.com/Finland6738/azeroth-accord/releases/tag/v1.0.1) (2026-12-27), the first fix
-  release of `v1.0.0` (2026-12-26). `v1.0.0` carries M31 to M34: the new sync engine for everybody, the guild events, the
+- **Released:** [`v1.0.2`](https://github.com/Finland6738/azeroth-accord/releases/tag/v1.0.2) (2026-12-27), the second
+  fix release of `v1.0.0` (2026-12-26), with the structure of the code of M36. `v1.0.0` carries M31 to M34: the new sync engine for everybody, the guild events, the
   shared blacklist and 25 interface languages.
 - **Built, switched off:** M35, the Auction house page. It waits for the owner's test in the game, then for `v1.1.0`
   ([#880](https://github.com/Finland6738/azeroth-accord/issues/880)).

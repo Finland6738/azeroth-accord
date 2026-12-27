@@ -15,7 +15,7 @@ Accord never moves gold or items, and never writes in the chat in your name.
 
 *Design preview, not a screenshot: drawn from the addon's own layout and texts, with invented characters and items.*
 
-> **Current version: [`v1.0.1`](https://github.com/Finland6738/azeroth-accord/releases/latest).** Every feature is
+> **Current version: [`v1.0.2`](https://github.com/Finland6738/azeroth-accord/releases/latest).** Every feature is
 > tested offline, on a simulated client. **No in-game checklist has been completed yet**: expect problems. See
 > [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 

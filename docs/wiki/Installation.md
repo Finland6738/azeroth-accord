@@ -3,7 +3,7 @@
 Azeroth Accord runs on **World of Warcraft: Forever** only (interface `16001`). It is one folder, with everything it
 needs inside.
 
-> **Not verified in the game yet.** The current version, `v1.0.1`, is tested offline on a simulated client only
+> **Not verified in the game yet.** The current version, `v1.0.2`, is tested offline on a simulated client only
 > ([[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]]).
 
 ## Install from a release
@@ -33,8 +33,8 @@ Next: the [[interface tour|Interface-Tour]].
 ## Update
 
 Replace the `AzerothAccord` folder with the one from the new zip, then **close the game and start it again**: a
-`/reload` does not read new files. Your settings and your data are kept. `v1.0.1` works together with `v1.0.0`: nobody
-has to update on the same day.
+`/reload` does not read new files. Your settings and your data are kept. `v1.0.2` works together with `v1.0.0` and
+`v1.0.1`: nobody has to update on the same day.
 
 ### From `v0.30.0` or older: the whole guild together
 

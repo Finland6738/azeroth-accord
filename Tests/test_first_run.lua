@@ -104,9 +104,9 @@ describe("what is new after an update", function()
 
 	it("counts a build installed from a checkout like its release", function()
 		A().Config:Set("account.seenVersion", nil)
-		runs(Mock, "v0.30.0+dev")
+		runs(Mock, "v1.0.0+dev")
 		truthy(U():WhatsNew())
-		eq(A().Config:Get("account.seenVersion"), "0.30.0")
+		eq(A().Config:Get("account.seenVersion"), "1.0.0")
 		truthy(window():IsShown())
 	end)
 

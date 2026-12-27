@@ -23,9 +23,20 @@ end
 
 local function settle() Mock.Advance(Notify().LOGIN_MAX + Notify().TICK + 10) end
 
+-- The releases of these tests: 1.0.1 and 1.0.0 as they are, and an older one of four pieces, whatever the addon keeps today.
+local function releases()
+	local list, kept = A().ReleaseNews.RELEASES, {}
+	for _, release in ipairs(list) do kept[release.version] = release end
+	local five = kept["1.0.0"].items
+	local older = { version = "0.30.0", items = { five[2], five[3], five[1], five[1] } }
+	for i = #list, 1, -1 do list[i] = nil end
+	list[1], list[2], list[3] = kept["1.0.1"], kept["1.0.0"], older
+end
+
 -- The state of an account that updates: `seen` was the last release whose news it learned, `version` runs now.
 local function updated(seen, version)
 	settle()
+	releases()
 	A().Config:Set("account.seenVersion", seen)
 	runs(version or "v1.0.0")
 end
@@ -315,7 +326,7 @@ describe("the window", function()
 		Mock.RunScript(f.next, "OnClick")
 		eq(f.page, 2)
 		eq(f.eyebrow:GetText(), "AZEROTH ACCORD · 0.30.0")
-		deepEq(titles(f), { "A dot in the Addon column", "Controller or mouse", "The new sync engine", "One day, all together" })
+		deepEq(titles(f), { "Pages in a menu at the side", "Groups is now Events", "Everyone updates, from zero", "Everyone updates, from zero" })
 		truthy(f.prev:IsEnabled())
 		falsy(f.next:IsShown())
 		truthy(f.done:IsShown(), "the last page ends with Done")
@@ -364,7 +375,7 @@ describe("the window", function()
 		truthy(f.rows[1].open:IsShown())
 		falsy(f.rows[3].open:IsShown())
 		falsy(f.rows[4].open:IsShown())
-		eq(tip(f.rows[1].open), "Open Roster")
+		eq(tip(f.rows[1].open), "Open Settings")
 	end)
 
 	it("opens by hand with every kept release, whatever was seen, the newest first", function()
@@ -570,17 +581,16 @@ describe("the card of the Info page", function()
 	it("lists the title of each piece of the newest release with its icon, and the release", function()
 		local i = info()
 		eq(i.newsTitle:GetText(), L()["ABOUT_WHATSNEW"])
-		eq(#i.news, 2)
-		eq(i.news[1].label:GetText(), "Auction prices in the Market")
-		eq(i.news[2].label:GetText(), "Likes of who left are deleted")
-		eq(i.newsVersion:GetText(), "Version 1.0.1")
+		eq(#i.news, 1)
+		eq(i.news[1].label:GetText(), "One look for every menu")
+		eq(i.newsVersion:GetText(), "Version 1.0.2")
 		for _, row in ipairs(i.news) do falsy(row.label:GetText():find("[%.]$"), "titles, not lines of words") end
 	end)
 
 	it("opens the window with the kept releases from a click on a row and from the icon, and names the icon", function()
 		local i = info()
 		falsy(shown())
-		Mock.RunScript(i.news[2], "OnClick")
+		Mock.RunScript(i.news[1], "OnClick")
 		truthy(shown())
 		eq(#frame().releases, 3)
 		esc()

@@ -41,7 +41,8 @@ def load_news():
 
 
 ITEMS = load_news()   # one piece of news: the icon of what it talks about (docs/specs/ui-icons.md), the keys of its words, the page it opens (or None)
-VERSIONS = list(ITEMS)
+DRAWN = "1.0.1"   # the release that the pictures show; raise it when they are drawn again
+VERSIONS = list(ITEMS)[list(ITEMS).index(DRAWN):]
 
 
 def words(item, field, lang):

@@ -4,12 +4,24 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-27
+
+### Read first
+
+- **It works together with `v1.0.0` and `v1.0.1`**: same sync, nothing starts again, and nobody has to update on the same day. **Restart the game** after the update: files were added and moved, a `/reload` is not enough.
+- **Most of this release is inside the addon**: the code is put in order (M36) and a player sees only the look of the menus.
+- **Nothing of this release was checked in the real client before the tag.** The checks of `v1.0.0` and `v1.0.1` are still open too ([the release check](docs/checklists/release.md)). If something that worked in `v1.0.1` does not work here, please report it: `v1.0.1` can be installed again, with the same data.
+- **The Auction house page is still switched off** (switch `auctionhouse`): it is planned for `v1.1.0`, after the owner's test.
+- **Tests.** Only the test files that each change touched were run, by hand, before and after each step; the traffic of the sync is the same, message by message, for the same simulations. The full offline suite was last green on `v1.0.0`.
+
 ### Fixed
 
 - **An error in the demo mode**: asking whether the data of a character are erased (`Departed:Erased`, `Departed:ErasedDay`) failed on a boolean while the demo is on. Now nothing is erased in the demo, as meant. Not tried in the game.
 
 ### Changed
 
+- **Every menu has one look:** the menus opened by a click (*Sort*, the right click on a player, the Roster columns) are now flat like the drop-down menus, with the same background, outline and chosen entry; before they were darker, rounded and with a shadow. A long entry stays on one line and is read in full in a tooltip. The boxes of the to-do list have the same tick as the filters and react to the mouse. The *Filter* panel of the Auction house page (switched off) follows too ([ui-style §9.6](docs/specs/ui-style.md)).
+- **The news of `v1.0.2`** in the window after an update, in the 25 languages: one piece, the look of the menus. The news of `v0.30.0` leave the addon (three releases stay).
 - **The structure of the code, third and last step** ([M36.3](docs/roadmap/M36-code-structure.md); nothing changes for the player): the rules of each data set are in the module that owns it, given with one call of `Store.Define`, and no longer in one table of `Net/Store.lua`. The 52 sets, their fields and their values are the same. [Annex A of SPEC-29](docs/specs/SPEC-29-data-sets.md) says where each one is; the rules still count for the 12,000 lines of the sync (11,996, as before), and `tools/check_data_sets.py` counts them. No new file. Not tried in the game.
 - **The structure of the code, second step** ([M36.2](docs/roadmap/M36-code-structure.md); nothing changes for the player): the data and the sync no longer name the interface. A page, a quick action of the Action Center and the pages of the global search are asked for by name (`Core/Pages.lua`, where the interface registers them); the notices, the count of the bank requests and the friend list reach their views as events of the Bus, delivered also while the addon has paused itself. A new file: restart the game, not `/reload`. Not tried in the game.
 - **The structure of the code, first step** ([M36.1](docs/roadmap/M36-code-structure.md); nothing changes for the player): what the data modules used from the interface is now below them. `Data/Provenance.lua` and `Data/SettingsModel.lua` (moved from `UI/`), `Data/AttendanceModel.lua` (the five states), and the texts of money, bank items and requests, inactivity tiers, time left and the day of a guild event are in `Data/` and `Core/Dates.lua`. The addon's version is read by `Compat.AddonVersion()` alone and the atlas check by `Compat.HasAtlas()`. [SPEC-01 §3](docs/specs/SPEC-01-platform-architecture.md#3-modules) says the layers and the calls to the game that go past `Compat`. New and moved files: restart the game, not `/reload`. Not tried in the game.
@@ -36,17 +48,7 @@ All notable changes to this project are documented here. The format follows [Kee
   [Privacy](docs/wiki/Privacy.md) what is shared, with whom, where it is saved and how long it is kept, and
   [Limits](docs/wiki/Limits.md) what is not verified, what depends on the game or on guildmates, and the numbers. They take
   over what was spread over the FAQ, the settings and the pages of the features.
-
-### Changed
-
-- **Every menu has one look:** the menus opened by a click (*Sort*, the right click on a player, the Roster columns) are now flat like the drop-down menus, with the same background, outline and chosen entry; before they were darker, rounded and with a shadow. A long entry stays on one line and is read in full in a tooltip. The boxes of the to-do list have the same tick as the filters and react to the mouse. The *Filter* panel of the Auction house page (switched off) follows too ([ui-style §9.6](docs/specs/ui-style.md)).
-
-### Changed
-
 - **The pictures of the README, the wiki and the specification are drawn again** from the interface of `v1.0.1`: the menu of pages, the names in the side bar, the role before each name in the Roster, the new controls, Settings and Info in two columns, the news of the release. They are still design previews, not screenshots, with invented data ([ADR 0019](docs/adr/0019-design-previews-original-art-invented-data.md)). The addon itself does not change.
-
-### Added
-
 - **The description of the CurseForge page** ([`docs/curseforge.md`](docs/curseforge.md)), rewritten for `v1.0.1` and ready to paste: guild events, the 25 languages, the update from `v0.30.0`, and a privacy list that follows *What I share*. The owner publishes it by hand.
 - **Images for the CurseForge page** ([`docs/curseforge/`](docs/curseforge/README.md), `tools/make_curseforge.py`): the avatar, a header and eight images with their titles and captions, for the owner to upload by hand; and **an animated tour** of eleven pages, also in the README (`tools/make_animation.py`). `tools/check_docs.py` checks that they exist and that the index is current.
 

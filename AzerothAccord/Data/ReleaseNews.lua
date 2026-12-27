@@ -31,10 +31,13 @@ ReleaseNews.MAX_ITEMS = 5   -- pieces of news on a page
 ReleaseNews.MAX_TITLE, ReleaseNews.MAX_TEXT = 34, 100               -- English (SPEC-04 §11.2)
 ReleaseNews.MAX_TITLE_OTHER, ReleaseNews.MAX_TEXT_OTHER = 38, 135   -- the other eight languages
 
+-- locale-key: RN_V1002_MENUS_T RN_V1002_MENUS
 -- locale-key: RN_V1001_PRICE_T RN_V1001_PRICE RN_V1001_LEFT_T RN_V1001_LEFT
 -- locale-key: RN_V1000_ENGINE_T RN_V1000_ENGINE RN_V1000_MENU_T RN_V1000_MENU RN_V1000_EVENTS_T RN_V1000_EVENTS RN_V1000_AVAIL_T RN_V1000_AVAIL RN_V1000_NARROW_T RN_V1000_NARROW
--- locale-key: RN_V0300_DOT_T RN_V0300_DOT RN_V0300_INPUT_T RN_V0300_INPUT RN_V0300_ENGINE_T RN_V0300_ENGINE RN_V0300_NEXT_T RN_V0300_NEXT
 ReleaseNews.RELEASES = {
+	{ version = "1.0.2", items = {
+		{ icon = "palette", title = "RN_V1002_MENUS_T", text = "RN_V1002_MENUS" },
+	} },
 	{ version = "1.0.1", items = {
 		{ icon = "storefront", title = "RN_V1001_PRICE_T", text = "RN_V1001_PRICE", open = "market", name = "VIEW_MARKET" },
 		{ icon = "person_off", title = "RN_V1001_LEFT_T", text = "RN_V1001_LEFT" },
@@ -45,12 +48,6 @@ ReleaseNews.RELEASES = {
 		{ icon = "calendar_month", title = "RN_V1000_EVENTS_T", text = "RN_V1000_EVENTS", open = "groups", name = "NAV_GROUPS" },
 		{ icon = "schedule", title = "RN_V1000_AVAIL_T", text = "RN_V1000_AVAIL", open = "availability", name = "VIEW_AVAILABILITY" },
 		{ icon = "list_alt", title = "RN_V1000_NARROW_T", text = "RN_V1000_NARROW", open = "professions", name = "PAGE_RECIPES" },
-	} },
-	{ version = "0.30.0", items = {
-		{ icon = "fiber_manual_record", title = "RN_V0300_DOT_T", text = "RN_V0300_DOT", open = "roster", name = "VIEW_ROSTER" },
-		{ icon = "sports_esports", title = "RN_V0300_INPUT_T", text = "RN_V0300_INPUT", open = "roster", name = "VIEW_ROSTER" },
-		{ icon = "info", title = "RN_V0300_ENGINE_T", text = "RN_V0300_ENGINE" },
-		{ icon = "groups", title = "RN_V0300_NEXT_T", text = "RN_V0300_NEXT" },
 	} },
 }
 
