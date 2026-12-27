@@ -12,7 +12,8 @@ All notable changes to this project are documented here. The format follows [Kee
   [decisions](docs/adr/README.md) have an index by theme and a guide to write one; [CONTRIBUTING](CONTRIBUTING.md),
   [Releasing](docs/RELEASING.md) and the [third-party notices](docs/third-party.md) have a summary or an index.
   Corrected on the way: texts of the interface go in all 25 tables, the specification is in English, `v1.0.0` was published
-  on 2026-12-26, and only one of the three libraries carries a licence file. The addon itself does not change.
+  on 2026-12-26 (its section below said 2026-12-23), and only one of the three libraries carries a licence file. The addon
+  itself does not change.
 - **The wiki is written again**, all its pages, at about half the length. The home page says what the addon is and where to
   start, with a table for officers; the side menu follows the places of the addon. A page says what it is for, that it has
   not been verified in the game, and then what to do, with tables in place of long paragraphs; the notes on past versions
@@ -88,7 +89,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - **The GitHub workflows that ran the tests** (owner, 2026-12-26; nothing changes in the addon): `CI` and `Long tests` no longer exist, so no push, pull request or timer starts the addon tests. They are run by hand, the files that a change touches; the documentation and package checks run before every push in `tools/ship_step.py` ([ADR 0014](docs/adr/0014-automatic-rules-ci-docs-rule-wiki-sync.md)).
 
-## [1.0.0] - 2026-12-23
+## [1.0.0] - 2026-12-26
 
 ### Read first
 
