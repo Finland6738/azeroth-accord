@@ -89,7 +89,7 @@ A request never expires: it lasts until it is cancelled or answered. When the pl
 
 ![Bank, Inbox: the requests with the officers' buttons, the counter and one chat line per new request](../specs/mockups/previews/bank-inbox.webp)
 
-*Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items, because the addon has not been run in the game yet ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
+*Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
 
 - A red badge with a number appears on the Accord tab of the guild window (and on the panel's Bank tab) when requests are waiting for you. Members never see it.
 - When the bank log shows the matching movement (the requester took the item out, or deposited it, or the gold), the row says *Looks delivered*; you still mark it yourself, because handing over stays manual.

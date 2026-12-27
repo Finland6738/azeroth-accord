@@ -10,6 +10,8 @@
 
 ## What it looks like
 
+![A tour of the interface: the Roster, a member card, recipes, the bank, events, builds, bonds, your characters and the themes](docs/specs/mockups/tour.gif)
+
 ![The Accord tab in the guild window: the guild roster with professions and who runs the addon](docs/specs/mockups/previews/accord-tab-roster.webp)
 
 | | |
@@ -17,10 +19,11 @@
 | ![Member card](docs/specs/mockups/previews/member-card.webp) | ![Who can craft](docs/specs/mockups/previews/professions-who-can-craft.webp) |
 | ![Likes](docs/specs/mockups/previews/reputation-likes.webp) | ![Group map](docs/specs/mockups/previews/reputation-group-map.webp) |
 | ![Bank tabs](docs/specs/mockups/previews/bank-tabs.webp) | ![Bank requests](docs/specs/mockups/previews/bank-requests.webp) |
+| ![Guild events](docs/specs/mockups/previews/events-list.webp) | ![Builds, Talent trees](docs/specs/mockups/previews/builds-talent-trees.webp) |
 | ![Settings and the Appearance card](docs/specs/mockups/previews/settings.webp) | ![About and credits](docs/specs/mockups/previews/about.webp) |
 | ![The light theme Aurora](docs/specs/mockups/previews/roster-aurora.webp) | ![The theme Accord](docs/specs/mockups/previews/member-card-accord.webp) |
 
-> **Design previews, not screenshots.** They are drawn from the addon's own layout and texts, in the new look (Nebula, the default theme, and a few in Aurora and Accord), with invented characters and items and original art, because the addon has not been run in the game yet. [All previews](docs/specs/mockups/previews/README.md) · [how they are made](docs/specs/mockups/README.md) · [beside Finland Dragon Credit Points](docs/specs/mockups/compare/README.md).
+> **Design previews, not screenshots.** They are drawn from the addon's own layout and texts, (Nebula, the default theme, and a few in Aurora and Accord), with invented characters and items and original art. [All previews](docs/specs/mockups/previews/README.md) · [how they are made](docs/specs/mockups/README.md) · [beside Finland Dragon Credit Points](docs/specs/mockups/compare/README.md).
 
 ## Planned features
 

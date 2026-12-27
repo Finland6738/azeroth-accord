@@ -178,6 +178,8 @@ def main():
     check_optional("check_package", problems)
     check_optional("release_notes", problems)
     check_optional("make_mockups", problems)
+    check_optional("make_curseforge", problems)
+    check_optional("make_animation", problems)
     check_optional("check_colour_vision", problems)
     check_optional("check_data_sets", problems)
     for p in problems:

@@ -76,7 +76,8 @@ CurseForge is **optional and off** ([SPEC-09 §4](specs/SPEC-09-quality-release.
 2. Copy the **Project ID** (a number, on the project's *About* panel) into the TOC: in `AzerothAccord/AzerothAccord.toc` replace the commented line `# ## X-Curse-Project-ID: 0` with `## X-Curse-Project-ID: 12345` (your number, two `#` signs, no space in front). Ship that in a normal pull request.
 3. Create an API token at <https://www.curseforge.com/account/api-tokens>.
 4. Add it in the GitHub repository: **Settings → Secrets and variables → Actions → New repository secret**, name `CF_API_KEY`, value the token. Do this yourself; never paste the token in an issue, a pull request or a chat.
-5. Push a `-beta` tag (a pre-release) before the first real version, and look at the CurseForge file: its game version and release type (*Beta*).
+5. Upload by hand the images of [`docs/curseforge/`](curseforge/README.md), each with its title and its caption (the index says where each one goes). They are design previews: keep the sentence that says so. After a change of the interface make them again (`make_mockups.py`, `make_animation.py`, `make_curseforge.py` in `tools/`) and replace those that changed.
+6. Push a `-beta` tag (a pre-release) before the first real version, and look at the CurseForge file: its game version and release type (*Beta*).
 
 Until steps 2 and 4 are both done, tags only publish on GitHub.
 

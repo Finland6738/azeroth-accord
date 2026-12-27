@@ -8,10 +8,10 @@ from mockup_scenes import scene
 from mockup_scenes2 import symbol
 from mockup_sidemenu import ECONOMY, light, open_menu, page_bar, window
 
-BUILT = "built, switched off until the owner turns it on"
+BUILT = "built, switched off"
 PAGE = T("VIEW_AUCTIONHOUSE")
 MENU = [(None, ECONOMY[0][1][:2] + [("auctionhouse", ("=", PAGE), "gavel")] + ECONOMY[0][1][2:])]
-QUALITY = {1: "var(--text-1)", 2: "#1eff00", 3: "#3f9bff", 4: "#c07cf5"}
+QUALITY = {1: "#ffffff", 2: "#1eff00", 3: "#3f9bff", 4: "#c07cf5"}
 # (name, price in copper, level, available, quality)
 LIST = [("Coarse Thread", 12, 0, 1840, 1), ("Duskcap Spore", 85, 12, 604, 1), ("Moonpetal", 240, 20, 388, 1), ("Ashen Ore", 1190, 30, 212, 1),
         ("Silverweave Bolt", 3450, 35, 96, 1), ("Emberfall Band", 18200, 28, 3, 2), ("Greater Tide Potion", 25500, 45, 57, 1),
@@ -42,8 +42,8 @@ def price(c, odd=False):
 
 
 def item(i, text, quality, loaded=True):
-    colour = QUALITY[quality] if loaded else "var(--text-3)"
-    return f'{pic(i + 1, quality)}<span style="margin-left:8px;color:{colour}">{esc(text)}</span>'
+    paint = f'class="tint" style="margin-left:8px;{tint(QUALITY[quality])}"' if loaded else 'style="margin-left:8px;color:var(--text-3)"'
+    return f'{pic(i + 1, quality)}<span {paint}>{esc(text)}</span>'
 
 
 def number(v):

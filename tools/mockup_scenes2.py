@@ -1,29 +1,16 @@
 """Every case of the interface as a design preview, part 2: Reputation (likes, social index, group map, someone new), the guild
 bank, Settings, Info and diagnostics, the standalone window and the Italian interface, in the new look. Registered after the scenes
 of part 1 (tools/mockup_scenes.py). The data is invented; every text is read from the addon's locale tables."""
-import base64
 import math
-import os
-import struct
-import zlib
-
-import make_icons
 
 from mockup_lib import *  # noqa: F401,F403
 import mockup_lib as lib
-from mockup_scenes import (scene, MEMBERS, ranks, roster_cols, roster_row, roster_toolbar, zone_of, loc_prof, PROF_IT)  # noqa: F401
-
-
-def mode_bar(labels, on, extra=""):
-    """The "Show" menu of a view's modes (Widgets.ModeMenu, M13.7: no third row of navigation): its label and the mode chosen."""
-    return tools(f'<span style="font:500 13px/1 var(--body);color:var(--text-2)">{esc(T("NAV_SHOW"))}</span>', select(labels[on], 200, value=True), right=extra)
+from mockup_scenes import (scene, MEMBERS, ranks, roster_body, roster_row, zone_of, loc_prof, PROF_IT)  # noqa: F401
 
 
 # =====================================================================================================================
 # Reputation
 # =====================================================================================================================
-REP_MODES = [("likes", "REP_MODE_LIKES", "favorite"), ("social", "REP_MODE_SOCIAL", "forum"), ("groups", "REP_MODE_GROUPS", "hub"),
-             ("new", "REP_MODE_NEW", "person_search")]
 # the badge of a number of likes (View.BADGES), here out of 40 players
 REP_BADGES = ((0, "heart_broken"), (4, "kid_star"), (10, "military_tech"), (20, "workspace_premium"), (30, "emoji_events"), (10 ** 6, "crown"))
 
@@ -66,7 +53,7 @@ def likes_body(limit=22, scroll=True):
             f'<div style="position:relative"><table class="tbl tall"><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>{scrollbar(70, 90) if scroll else ""}</div>')
 
 
-@scene("reputation-likes", "Reputation: the modes in a menu at the left; likes with a badge in the class colour, the shared contacts, and the heart")
+@scene("reputation-likes", "Reputation: its views under the open page; likes with a badge in the class colour, the shared contacts, and the heart")
 def s_likes():
     return rep_frame("likes", likes_body(13), search_text="", peers=9)
 
@@ -219,9 +206,9 @@ def s_new():
         together = T("NEW_NEVER") if mins == 0 else T("NEW_MINUTES", mins)
         rows += (f'<tr><td style="width:190px">{badge(c)}{name(n, c)}</td><td class="mono" style="width:60px;text-align:right">{lv}</td>'
                  f'<td class="muted">{esc(z)}</td><td class="muted" style="width:120px">{esc(together)}</td>'
-                 f'<td style="width:206px;text-align:right">{btn(T("NEW_WHISPER"), "outlined", small=True, extra="style=width:90px")} {btn(T("NEW_INVITE"), small=True, extra="style=width:90px")}</td></tr>')
+                 f'<td style="text-align:right">{btn(T("NEW_WHISPER"), "outlined", small=True, icon="chat")} {btn(T("NEW_INVITE"), small=True, icon="person_check")}</td></tr>')
     head = (f'<th style="text-align:left">{esc(T("COL_NAME"))}</th><th style="text-align:right">{esc(T("COL_LEVEL"))}</th>'
-            f'<th style="text-align:left">{esc(T("COL_ZONE"))}</th><th class="sorted asc" style="text-align:left">{esc(T("NEW_COL_TOGETHER"))}</th><th></th>')
+            f'<th style="text-align:left">{esc(T("COL_ZONE"))}</th><th class="sorted asc" style="text-align:left">{esc(T("NEW_COL_TOGETHER"))}</th><th style="width:270px"></th>')
     body = (f'<div class="muted small" style="margin:0 0 8px 2px">{esc(T("NEW_EXPLAIN", 5, 30))}</div>'
             f'<table class="tbl tall"><thead><tr class="small muted">{head}</tr></thead><tbody>{rows}</tbody></table>')
     return rep_frame("new", body, peers=9)
@@ -236,39 +223,6 @@ ITEMS = [("Linen Cloth", 1), ("Wool Cloth", 1), ("Silk Cloth", 2), ("Mageweave C
          ("Major Mana Potion", 3), ("Elixir of the Mongoose", 3), ("Flask of the Titans", 4), ("Black Lotus", 4), ("Arcane Crystal", 3), ("Righteous Orb", 3), ("Large Brilliant Shard", 3)]
 
 
-# the modes of the Bank in the order of the menu: (id, text key, icon of the atlas)
-BANK_MODES = [("tabs", "BANK_MODE_TABS", "grid_view"), ("requests", "BANK_MODE_REQUESTS", "assignment"), ("inbox", "BANK_MODE_INBOX", "inbox"),
-              ("log", "BANK_MODE_LOG", "receipt_long"),
-              ("donations", "BANK_MODE_DONATIONS", "volunteer_activism"), ("money", "BANK_MODE_MONEY", "paid")]
-
-
-def symbol(glyph, filled=False, size=20):
-    """An icon of the addon's own atlas (Media/symbols.tga) in the colour of the text around it. Standard library only:
-    tools/check_docs.py builds the scenes without Pillow."""
-    filled = filled and glyph in make_icons.FILLED   # an icon without a filled form stays as it is, as in the addon
-    index = len(make_icons.GLYPHS) + make_icons.FILLED.index(glyph) if filled else make_icons.GLYPHS.index(glyph)
-    col, row, cell = index % make_icons.PER_ROW, index // make_icons.PER_ROW, make_icons.CELL
-    with open(os.path.join(make_icons.MEDIA, make_icons.ATLAS_NAME), "rb") as f:
-        data = f.read()
-    # an uncompressed 32-bit TGA: an 18-byte header, then BGRA rows, from the bottom unless bit 5 of the descriptor is set
-    width, height, top_down = struct.unpack_from("<H", data, 12)[0], struct.unpack_from("<H", data, 14)[0], data[17] & 0x20
-    lines = b""
-    for y in range(row * cell, (row + 1) * cell):
-        at = 18 + data[0] + ((y if top_down else height - 1 - y) * width + col * cell) * 4
-        px = bytearray(data[at:at + cell * 4])
-        px[0::4], px[2::4] = px[2::4], px[0::4]
-        lines += b"\0" + bytes(px)
-
-    def chunk(kind, body):
-        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
-
-    png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", cell, cell, 8, 6, 0, 0, 0))
-           + chunk(b"IDAT", zlib.compress(lines)) + chunk(b"IEND", b""))
-    url = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
-    mask = f"url({url}) center/contain no-repeat"
-    return f'<span style="flex:none;display:inline-block;width:{size}px;height:{size}px;background:currentColor;-webkit-mask:{mask};mask:{mask}"></span>'
-
-
 # the icons of a request row's buttons (Assets.ACTIONS)
 REQ_ICONS = {"BANKREQ_CANCEL": "cancel", "BANKREQ_APPROVE": "check", "BANKREQ_REJECT": "close", "BANKREQ_FULFILL": "done_all"}
 
@@ -276,23 +230,6 @@ REQ_ICONS = {"BANKREQ_CANCEL": "cancel", "BANKREQ_APPROVE": "check", "BANKREQ_RE
 def req_button(key):
     return (f'<span class="btn tonal sm" style="padding:0 8px;gap:4px;display:inline-flex;align-items:center;vertical-align:middle">'
             f'{symbol(REQ_ICONS[key], size=16)}{esc(T(key))}</span>')
-
-
-def side_menu(modes, on, badge_n=None):
-    """The side menu of a view's modes (Widgets.SideMenu, ui-style §9.11): 188 wide, rows of 40, the open one in a pill."""
-    rows = ""
-    for mode, key, icon in modes:
-        sel = mode == on
-        paint = "background:var(--secondary-container);color:var(--on-secondary-container)" if sel else "color:var(--text-2)"
-        count = (f'<span style="margin-left:auto;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--err);color:var(--on-error);'
-                 f'font:500 11px/16px var(--body);text-align:center">{badge_n}</span>') if mode == "inbox" and badge_n else ""
-        rows += (f'<div style="display:flex;align-items:center;gap:12px;height:40px;margin-bottom:6px;padding:0 10px 0 14px;border-radius:20px;'
-                 f'font:500 14px/1 var(--body);{paint}">{symbol(icon, sel)}<span>{esc(T(key))}</span>{count}</div>')
-    return f'<div class="card" style="position:absolute;left:0;top:0;bottom:0;width:188px;padding:8px;box-sizing:border-box">{rows}</div>'
-
-
-def bank_menu(on, badge_n=None):
-    return side_menu(BANK_MODES, on, badge_n)
 
 
 def bank_frame(on, inner, badge_n=None, **kw):
@@ -319,9 +256,9 @@ def bank_tabs_body(tabs_lang=None):
                 row += slot()
         grid += f'<div style="display:flex;gap:4px;margin-bottom:4px">{row}</div>'
     tabbtns = "".join(chip(t, "sel" if i == 0 else "", small=True) + " " for i, t in enumerate(TABS[:4]))
-    tipbox = tip(600, 150, '<div class="gold" style="font-size:14px">Flask of the Titans</div><div class="small" style="margin-top:2px">Binds when picked up</div>'
-                 '<div class="green small" style="margin-top:4px">Use: Increases your maximum health by 1200 for 2 hours.</div>'
-                 f'<div class="muted small" style="margin-top:6px">{esc(T("BANK_TAB_COUNT", TABS[0], 4))}</div>', 280)
+    tipbox = tip(566, 150, '<div class="gold" style="font-size:14px">Flask of the Titans</div><div class="small" style="margin-top:2px">Binds when picked up</div>'
+                 '<div class="green small" style="margin-top:4px">Use: Increases your maximum health for 2 hours.</div>'
+                 f'<div class="muted small" style="margin-top:6px">{esc(T("BANK_TAB_COUNT", TABS[0], 4))}</div>', 230)
     return (f'<div style="display:flex;gap:8px;margin-bottom:10px">{tabbtns}</div>'
             f'<div style="margin-bottom:4px"><b>{esc(T("BANK_MONEY", "", T("BANK_SEEN_BY", T("AGO_HOURS", 3), "Brynn")).replace("  ", " "))}</b>'
             f'<span style="margin-left:6px">{coins(2845610)}</span></div>'
@@ -348,12 +285,15 @@ def items_body(panel=False, chosen=8):
         where = ", ".join(f"{TABS[(i + k) % 4]} x{max(1, total // (k + 2))}" for k in range(1 + i % (1 if panel else 3)))
         ask = f'{symbol("assignment", size=16)}' + ("" if panel else esc(T("BANKREQ_ASK")))
         rows += (f'<tr class="{"sel" if panel and i == chosen else ""}" style="{"background:var(--secondary-container)" if panel and i == chosen else ""}">'
-                 f'<td style="width:30px">{pic(i + 1, q)}</td><td style="color:{QUALITY_COLOR[q]};white-space:nowrap">{esc(names[i])}</td>'
-                 f'<td style="width:56px" class="mono">{total}</td><td class="muted small" style="white-space:nowrap">{esc(where)}</td>'
+                 f'<td>{pic(i + 1, q)}</td><td><span class="tint" style="{tint(QUALITY_COLOR[q])}">{esc(names[i])}</span></td>'
+                 f'<td class="mono" style="text-align:right;color:var(--accent-text)">{total}</td><td class="muted small">{esc(where)}</td>'
                  f'<td style="text-align:right"><span class="btn tonal sm" style="padding:0 8px;gap:4px;display:inline-flex;align-items:center">{ask}</span></td></tr>')
     new = f'<span class="btn tonal sm" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap">{symbol("add", size=16)}{esc(T("BANKREQ_NEW"))}</span>'
+    head = (f'<th colspan="2" class="sorted asc" style="width:{42 if panel else 34}%">{esc(T("BANK_COL_ITEM"))}</th><th style="width:{17 if panel else 10}%;text-align:right">{esc(T("BANK_COL_TOTAL"))}</th>'
+            f'<th>{esc(T("BANK_COL_WHERE"))}</th><th style="width:{64 if panel else 112}px"></th>')
+    cols = f'<colgroup><col style="width:38px"><col style="width:{36 if panel else 29}%"><col style="width:{17 if panel else 10}%"><col><col style="width:{64 if panel else 112}px"></colgroup>'
     page = (f'<div style="display:flex;gap:12px;align-items:center;margin:0 0 8px 2px"><span class="muted small" style="flex:1">{esc(T("BANK_ITEMS_EXPLAIN"))}</span>{new}</div>'
-            f'<div style="position:relative"><table class="tbl"><tbody>{rows}</tbody></table>{scrollbar(0, 120)}</div>')
+            f'<div style="position:relative"><table class="tbl">{cols}<thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>{scrollbar(34, 120)}</div>')
     if not panel:
         return page
     return f'<div style="position:absolute;left:14px;right:326px;top:14px;bottom:14px;overflow:hidden">{page}</div>{request_panel(names[chosen])}'
@@ -396,9 +336,11 @@ def s_bank_log():
     for n, c, kind, item, cnt, tab, when in LOG:
         what = (esc(item) + f" x{cnt}") if item else coins(cnt)
         tabname = T("BANKLOG_MONEY") if tab == 0 else TABS[tab - 1]
-        rows += (f'<tr><td style="width:80px" class="muted mono small">{esc(when)}</td><td style="width:140px" class="muted">{esc(tabname)}</td>'
-                 f'<td style="width:160px">{badge(c)}{name(n, c)}</td><td style="width:130px" class="{KIND_COLOR[kind]}">{esc(T("BANKLOG_KIND_" + kind.upper()))}</td><td>{what}</td></tr>')
-    body = f'<div style="position:relative"><table class="tbl"><tbody>{rows}</tbody></table>{scrollbar(0, 150)}</div>'
+        rows += (f'<tr><td class="muted mono small">{esc(when)}</td><td class="muted">{esc(tabname)}</td><td>{esc(n)}</td>'
+                 f'<td class="{KIND_COLOR[kind]}">{esc(T("BANKLOG_KIND_" + kind.upper()))}</td><td>{what}</td><td class="mono muted" style="text-align:right">{1 + len(n) * 7 % 5}</td></tr>')
+    head = (f'<th class="sorted" style="width:96px">{esc(T("BANKLOG_COL_WHEN"))}</th><th style="width:120px">{esc(T("BANKLOG_COL_TAB"))}</th><th style="width:150px">{esc(T("BANKLOG_COL_WHO"))}</th>'
+            f'<th style="width:120px">{esc(T("BANKLOG_COL_WHAT"))}</th><th>{esc(T("BANKLOG_COL_DETAIL"))}</th><th style="width:56px;text-align:right">{symbol("visibility", size=16)}</th>')
+    body = f'<div style="position:relative"><table class="tbl"><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>{scrollbar(34, 150)}</div>'
     return bank_frame("log", body, badge_n=3, search_text="")
 
 
@@ -406,16 +348,13 @@ def s_bank_log():
 def s_bank_donations():
     data = [("Aldric", "WARRIOR", 1250000, 240), ("Lyra", "MAGE", 640000, 410), ("Brynn", "MAGE", 420000, 188), ("Cora", "PRIEST", 380000, 52), ("Dunstan", "PALADIN", 210000, 96),
             ("Hollis", "SHAMAN", 160000, 133), ("Zephyr", "DRUID", 95000, 120), ("Ulric", "WARRIOR", 60000, 41), ("Wren", "HUNTER", 42000, 77), ("Orrin", "PALADIN", 18000, 22)]
-    top = data[0][2]
-    rows = ""
-    for i, (n, c, g, items) in enumerate(data):
-        rows += (f'<tr><td style="width:46px" class="muted">{i + 1}</td><td style="width:170px">{badge(c)}{name(n, c)}</td>'
-                 f'<td style="width:200px">{coins(g)}</td><td style="width:230px" class="muted small">{esc(T("BANKLOG_DEPOSITS", items // 6))} · {esc(T("BANKLOG_ITEMS_N", items))}</td>'
-                 f'<td><div class="bar" style="width:260px;height:4px"><i style="width:{g * 100 // top}%"></i></div></td></tr>')
+    rows = "".join(f'<tr><td class="muted mono" style="text-align:right">{i + 1}</td><td>{badge(c)}{name(n, c)}</td><td style="text-align:right">{coins(g)}</td>'
+                   f'<td class="mono" style="text-align:right">{esc(T("BANKLOG_ITEMS_N", items))}</td><td class="muted" style="text-align:right">{esc(T("BANKLOG_DEPOSITS", items // 6))}</td></tr>'
+                   for i, (n, c, g, items) in enumerate(data))
     bar = tools(chip(T("BANKLOG_D30"), "sel", True), chip(T("BANKLOG_D365"), "", True), chip(T("BANKLOG_ALL"), "", True))
-    head = (f'<table class="tbl"><thead><tr><th style="width:46px">#</th><th style="width:170px">{esc(T("BANKLOG_COL_WHO"))}</th><th style="width:200px" class="sorted">{esc(T("BANKLOG_COL_GOLD"))}</th>'
-            f'<th style="width:230px">{esc(T("BANKLOG_COL_DEPOSITS"))}</th><th></th></tr></thead></table>')
-    return bank_frame("donations", f'{bar}{head}<table class="tbl"><tbody>{rows}</tbody></table>', badge_n=3)
+    head = (f'<th style="width:40px;text-align:right">#</th><th>{esc(T("BANKLOG_COL_WHO"))}</th><th style="width:150px;text-align:right" class="sorted">{esc(T("BANKLOG_COL_GOLD"))}</th>'
+            f'<th style="width:130px;text-align:right">{esc(T("BANKLOG_COL_ITEMS"))}</th><th style="width:150px;text-align:right">{esc(T("BANKLOG_COL_DEPOSITS"))}</th>')
+    return bank_frame("donations", f'{bar}<table class="tbl"><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>', badge_n=3)
 
 
 @scene("bank-money", "Bank, Money: the guild's money over the last 30 days, from the money records that reached this client")
@@ -497,7 +436,7 @@ def s_bank_inbox():
             f'<div><span style="color:#d4af37">{esc(T("ADDON_TITLE"))}</span> {esc(T("BANKNOTE_NEW", "Fenwick", "Thorium Bar x20"))}</div>'
             f'<div><span style="color:#d4af37">{esc(T("ADDON_TITLE"))}</span> {esc(T("BANKNOTE_NEW", "Lyra", "Runecloth x200"))}</div></div>')
     body = (f'<div class="muted small" style="margin:0 0 8px 2px">{esc(T("BANKREQ_INBOX_EXPLAIN"))}</div>'
-            f'<div style="display:flex;gap:8px;margin-bottom:10px">{chk(T("BANKREQ_ONLY_MINE"))}{chk(T("BANKREQ_SHOW_CLOSED"))}</div>'
+            f'<div style="display:flex;gap:8px;margin-bottom:10px">{chk(T("BANKREQ_ONLY_MINE"), icon="person")}{chk(T("BANKREQ_SHOW_CLOSED"), icon="inventory_2")}</div>'
             f'<style>.tbl td, .tbl th {{ padding-left: 5px !important; padding-right: 5px !important }}</style><table class="tbl"><thead><tr class="small muted">{head}</tr></thead><tbody>{rows}</tbody></table>')
     return bank_frame("inbox", body, badge_n=3) + chat
 
@@ -505,105 +444,140 @@ def s_bank_inbox():
 # =====================================================================================================================
 # Settings and Info
 # =====================================================================================================================
-PAGE = 520
+COLUMN = 524   # a column of the cards in the window of these previews: two of them (SettingsView.Grid: at least 420 each, up to three)
 
 
-def srow(label, control, note=""):
-    return (f'<div style="display:flex;align-items:center;gap:12px;height:32px"><span style="flex:1">{esc(label)}</span>{control}</div>')
+def srow(label, control):
+    return f'<div style="display:flex;align-items:center;gap:12px;min-height:32px"><span style="flex:1">{esc(label)}</span>{control}</div>'
 
 
-def scard(inner):
-    return card(inner, f"width:{PAGE}px;margin-bottom:16px")
+def scard(inner, title="", icon=None):
+    """A card of the Settings and Info pages: padding 24, its title with the icon in the accent."""
+    mark = f'<span style="color:var(--accent-text);display:inline-flex">{symbol(icon, False, 20)}</span>' if icon else ""
+    top = f'<div style="display:flex;align-items:center;gap:8px;font:600 15px/1.2 var(--body);margin-bottom:8px">{mark}{esc(title)}</div>' if title else ""
+    return card(top + inner, "padding:20px 24px;margin-bottom:16px")
 
 
-def pager(on):
-    """The pages of Settings are tabs of the shell's row since M13.7: nothing in the page."""
-    return ""
+def eyebrow(text):
+    return f'<div style="margin:14px 0 4px;font:500 11px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--accent-text)">{esc(text)}</div>'
+
+
+def quiet(text, tone="text-3"):
+    return f'<div class="small" style="color:var(--{tone});margin-top:6px">{esc(text)}</div>'
 
 
 def settings_cards():
-    look = scard(f'<h2>{esc(T("SET_LOOK_TITLE"))}</h2><div class="small muted" style="margin-top:6px">{esc(T("SET_LOOK_TEXT"))}</div>'
-                 f'<div style="margin-top:14px">{srow(T("SET_LOOK_THEME"), seg([T("THEME_NEBULA"), T("THEME_AURORA"), T("THEME_ACCORD")], 0))}'
-                 f'<div style="margin-top:8px">{srow(T("SET_LOOK_EFFECTS"), switch(True))}</div><div style="margin-top:8px">{srow(T("SET_LOOK_ANIMATIONS"), switch(True))}</div>'
-                 f'<div style="margin-top:8px">{srow(T("SET_LOOK_FONT"), seg([T("SET_LOOK_FONT_ADDON"), T("SET_LOOK_FONT_GAME")], 0))}</div></div>'
-                 f'<div class="small muted" style="margin-top:6px">{esc(T("SET_LOOK_FONT_NOTE"))}</div>')
-    contacts = scard(f'<h2>{esc(T("SET_CONTACTS"))}</h2><div class="muted" style="margin-top:8px;color:var(--text-2)">{esc(T("SET_CONTACTS_TEXT"))}</div>'
-                     f'<div style="margin-top:14px;font-weight:500">{esc(T("SET_BATTLETAG", "Fenwick#6082"))}</div>'
-                     f'<div class="eyebrow" style="margin-top:14px;color:var(--text-3)">{esc(T("SET_DISCORD"))}</div>'
-                     f'<div style="display:flex;gap:10px;margin-top:8px">{edit("fenwick_clockwork", 240, extra="height:40px")}{btn(T("SET_SAVE"))}</div>'
-                     f'<div class="green small" style="margin-top:8px">{esc(T("SET_SAVED"))}</div><div class="muted small" style="margin-top:6px">{esc(T("SET_DISCORD_NATIVE"))}</div>')
-    main = scard(f'<h2>{esc(T("SET_MAIN_TITLE"))}</h2><div class="muted" style="margin-top:8px;color:var(--text-2)">{esc(T("SET_MAIN_TEXT"))}</div>'
-                 f'<div style="margin-top:12px;font-weight:500">{esc(T("SET_MAIN_CURRENT", "Fenwick", 60))}</div><div style="margin-top:8px">{btn(T("SET_MAIN_CHOOSE"))}</div>')
-    notify = scard(f'<h2>{esc(T("SET_NOTIFY_TITLE"))}</h2><div style="margin-top:8px">{srow(T("SET_NOTIFY_OFFICER"), switch(True))}<div style="margin-top:6px">{srow(T("SET_NOTIFY_DECISION"), switch(True))}</div></div>'
-                   f'<div class="small muted" style="margin-top:6px">{esc(T("SET_NOTIFY_NOTE"))}</div>')
+    """The cards of Settings, General, in the order of UI/Settings.lua, by name."""
+    language = {"enUS": "English", "itIT": "Italiano"}[lib.LANG[0]]
+    out = {}
+    out["look"] = scard(quiet(T("SET_LOOK_TEXT")) + '<div style="display:grid;gap:8px;margin-top:12px">'
+                        + srow(T("SET_LANG"), select(T("SET_LANG_AUTO"), 250)) + quiet(T("SET_LANG_NOW", language, language) + " " + T("SET_LANG_NAMES"))
+                        + srow(T("SET_LOOK_THEME"), seg([T("THEME_NEBULA"), T("THEME_AURORA"), T("THEME_ACCORD")], 0))
+                        + srow(T("SET_LOOK_SCALE"), select(T("SET_LOOK_SCALE_VALUE", 100), 110)) + srow(T("SET_LOOK_VISION"), select(T("SET_LOOK_VISION_NORMAL"), 250))
+                        + srow(T("SET_LOOK_EFFECTS"), switch(True)) + srow(T("SET_LOOK_ANIMATIONS"), switch(True))
+                        + srow(T("SET_LOOK_PAGES"), seg([T("SET_LOOK_PAGES_SIDE"), T("SET_LOOK_PAGES_TOP")], 0))
+                        + srow(T("SET_LOOK_RAIL_LABELS"), switch(False)) + srow(T("SET_LOOK_MINIMAP"), switch(True)) + srow(T("SET_LOOK_GUILD_PANEL"), switch(False))
+                        + srow(T("SET_LOOK_LOGOS"), switch(True)) + srow(T("SET_LOOK_FONT"), seg([T("SET_LOOK_FONT_ADDON"), T("SET_LOOK_FONT_GAME")], 0))
+                        + quiet(T("SET_LOOK_FONT_NOTE")) + f'<div>{btn(T("SET_RESTORE"), "text", dense=True, icon="refresh")}</div></div>', T("SET_LOOK_TITLE"), "palette")
+    out["contacts"] = scard(f'<div style="color:var(--text-2)">{esc(T("SET_CONTACTS_TEXT"))}</div><div style="margin-top:12px;font-weight:500">{esc(T("SET_BATTLETAG", "Fenwick#6082"))}</div>'
+                            f'{quiet(T("SET_DISCORD"))}<div style="display:flex;gap:10px;margin-top:6px">{edit("fenwick_clockwork", 240)}{btn(T("SET_SAVE"), dense=True, icon="save")}</div>'
+                            f'{quiet(T("SET_DISCORD_NATIVE"))}', T("SET_CONTACTS"), "contacts")
+    out["main"] = scard(f'<div style="color:var(--text-2)">{esc(T("SET_MAIN_TEXT"))}</div><div style="margin:12px 0 10px;font-weight:500">{esc(T("SET_MAIN_CURRENT", "Fenwick", 60))}</div>'
+                        f'{btn(T("SET_MAIN_CHOOSE"), dense=True, icon="star")}', T("SET_MAIN_TITLE"), "star")
+    out["absence"] = scard(f'<div style="color:var(--text-2)">{esc(T("SET_ABSENCE_TEXT"))}</div><div style="margin:12px 0 10px">{esc(T("ABS_NONE"))}</div>'
+                           f'<div style="display:flex;gap:10px">{edit(T("ABS_DATE_HINT"), 150, muted=True)}{btn(T("ABS_SAVE"), dense=True, icon="save")}{btn(T("ABS_CLEAR"), "outlined", dense=True)}</div>', T("ABS_TITLE"), "event_busy")
+    modules = [("NOTICE_MODULE_OFFICER", (True, True, False), []), ("ACT_PROVIDER_GROUPS", (True, True, True), ["SET_NOTICE_GROUPS_APPLICANT", "SET_NOTICE_GROUPS_ANSWER", "SET_NOTICE_GROUPS_MATCH"]),
+               ("VIEW_SCHEDULE", (True, True, False), ["SET_NOTICE_EVT_NEW", "SET_NOTICE_EVT_CHANGED", "SET_NOTICE_EVT_PLACE", "SET_NOTICE_EVT_SOON"])]
+    lines = ""
+    for key, outs, kinds in modules:
+        lines += eyebrow(T(key)) + "".join(srow(T("SET_NOTICE_" + o), switch(on)) for o, on in zip(("CHAT", "TOAST", "SOUND"), outs)) + "".join(srow(T(k), switch(True)) for k in kinds)
+    lines += eyebrow(T("SET_QUIET")) + srow(T("SET_QUIET"), switch(False)) + srow(T("SET_QUIET_FROM"), select("22:00", 110)) + srow(T("SET_QUIET_TO"), select("08:00", 110)) + srow(T("SET_QUIET_INSTANCES"), switch(True))
+    out["notices"] = scard(lines + quiet(T("SET_NOTIFY_NOTE_CENTRE")), T("SET_NOTIFY_TITLE"), "notifications")
+    out["words"] = scard(f'<div style="color:var(--text-2)">{esc(T("CW_TEXT"))}</div><div style="margin:8px 0">{srow(T("CW_NAME"), switch(True))}</div>'
+                         f'<div style="display:flex;gap:10px">{edit(T("CW_HINT"), 200, muted=True)}{btn(T("CW_ADD"), dense=True, icon="add")}</div>', T("CW_TITLE"), "forum")
     cols = [("COL_NAME", True, True), ("COL_LEVEL", True, False), ("COL_CLASS", True, False), ("COL_RANK", True, False), ("COL_ZONE", False, False), ("COL_LAST_ONLINE", True, False),
             ("COL_PROF1", True, False), ("COL_PROF2", True, False), ("COL_ADDON", True, False)]
-    chips = "".join(chip(T(k), ("sel " if on else "") + ("lock" if always else ""), small=True) for k, on, always in cols)
-    columns = scard(f'<h2>{esc(T("SET_COLUMNS_TITLE"))}</h2><div style="margin-top:8px;color:var(--text-2)">{esc(T("SET_COLUMNS_TEXT"))}</div>'
-                    f'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">{chips}</div><div style="margin-top:10px">{btn(T("COLUMNS_RESET"), "text")}</div>')
+    out["columns"] = scard(f'<div style="color:var(--text-2)">{esc(T("SET_COLUMNS_TEXT"))}</div><div style="display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:10px">{"".join(chk(T(k), on, always) for k, on, always in cols)}</div>'
+                           f'<div style="margin-top:8px">{btn(T("SET_RESTORE"), "text", dense=True, icon="refresh")}</div>', T("SET_COLUMNS_TITLE"), "view_column")
     sizes = [T("SET_DATA_ACCOUNT", "412.8 KB", 1), T("SET_DATA_CHAR", "1.9 KB"), T("SET_DATA_GUILD", "1.8 MB"),
              "   " + T("SET_DATA_PART_RECORDS", "coplay", "1.3 MB", 980), "   " + T("SET_DATA_PART_RECORDS", "likes", "212.4 KB", 790),
              "   " + T("SET_DATA_PART_RECORDS", "recipes", "176.0 KB", 312), "   " + T("SET_DATA_PART_RECORDS", "accounts", "88.2 KB", 164), "   " + T("SET_DATA_PART_RECORDS", "bank", "31.5 KB", 37)]
-    data = scard(f'<h2>{esc(T("SET_DATA_TITLE"))}</h2><div style="margin-top:8px;color:var(--text-2)">{esc(T("SET_DATA_TEXT"))}</div>'
-                 f'<div class="small mono muted" style="line-height:1.6;white-space:pre;margin-top:10px">{esc(chr(10).join(sizes))}</div>')
-    return [look, contacts, main, notify, columns, data]
+    out["data"] = scard(f'<div style="color:var(--text-2)">{esc(T("SET_DATA_TEXT"))}</div><div class="small mono" style="color:var(--text-2);line-height:1.6;white-space:pre;margin-top:10px">{esc(chr(10).join(sizes))}</div>'
+                        f'{quiet(T("SET_SYNC_PAUSE_NOTE"))}', T("SET_DATA_TITLE"), "database")
+    out["backup"] = scard(f'<div style="color:var(--text-2)">{esc(T("SET_BACKUP_TEXT"))}</div><div class="small" style="color:var(--warn);margin:10px 0">{esc(T("BACKUP_WARNING"))}</div>'
+                          f'<div style="display:flex;gap:10px">{btn(T("SET_BACKUP_EXPORT"), dense=True, icon="file_export")}{btn(T("SET_BACKUP_IMPORT"), "outlined", dense=True)}</div>', T("SET_BACKUP_TITLE"), "backup")
+    return out
 
 
-def settings_page(offset=0):
-    return (f'<div class="rel">{pager(0)}<div style="position:absolute;left:0;top:0;bottom:0;overflow:hidden;width:{PAGE}px">'
-            f'<div style="margin-top:-{offset}px">{"".join(settings_cards())}</div></div></div>')
+def settings_window(page, left, right, offset=0):
+    """The Settings destination in the window of its own, with the cards in two columns; `offset`: how far the page is scrolled."""
+    import mockup_sidemenu as sm
+    title = dict((pid, T(key)) for _, pages in sm.SETTINGS for pid, key, _ in pages)[page]
+    cols = "".join(f'<div style="width:{COLUMN}px;margin-top:-{offset}px">{"".join(c)}</div>' for c in (left, right))
+    return sm.light(sm.window(1380, 760, "settings", sm.open_menu(sm.pages_of("settings", page), page), sm.page_bar(T("NAV_SETTINGS"), title, searchable=False),
+                              f'<div style="display:flex;gap:16px;align-items:flex-start">{cols}</div>', zoom=0.85))
 
 
-@scene("settings", "Settings: the Appearance card (theme, effects, animations, font), contacts and main character")
+def settings_top():
+    c = settings_cards()
+    return settings_window("settings", [c["look"], c["words"]], [c["contacts"], c["main"], c["absence"], c["notices"]])
+
+
+@scene("settings", "Settings: the appearance (language, theme, size, colour vision, menu of pages), your contacts, your main and your absence")
 def s_settings():
-    return full("settings", settings_page(0), peers=9, searchable=False)
+    return settings_top()
 
 
-@scene("settings-saved-data", "Settings, lower part: notices, Roster columns, the saved data sizes")
+@scene("settings-saved-data", "Settings, lower part: the notices by subject and the quiet hours, the Roster columns, the saved data and the backup")
 def s_settings_data():
-    return full("settings", settings_page(760), peers=9, searchable=False)
+    c = settings_cards()
+    return settings_window("settings", [c["notices"]], [c["words"], c["columns"], c["data"], c["backup"]])
 
 
 NEBULA_LOGO = {"nebula": "nebula-logo-dark.png", "accord": "nebula-logo-dark.png", "aurora": "nebula-logo-light.png"}
 
 
 def about_cards(theme="nebula"):
-    """The Info page: four cards in a column, as UI/About.lua builds them (the logo of the guild follows the theme)."""
+    """The Info page: its cards, as UI/About.lua builds them (the logo of the guild follows the theme); the news of the release are the second
+    one (mockup_news.about_news)."""
     logo_img = f'<img src="{lib.ASSETS}/logo-source.webp" alt="" width="72" height="72" style="border-radius:50%;box-shadow:0 0 18px var(--glow-accent)">'
     c1 = scard(f'<div style="display:flex;gap:16px;align-items:flex-start">{logo_img}<div><div style="font:700 15px/1 var(--display);letter-spacing:.1em;color:var(--accent-text);margin-top:10px;text-transform:uppercase">{esc(T("ADDON_TITLE"))}</div>'
-               f'<div class="small muted" style="margin-top:8px">{esc(T("ABOUT_VERSION", "0.12.0"))}</div></div></div>'
+               f'<div class="small muted" style="margin-top:8px">{esc(T("ABOUT_VERSION", "1.0.1"))}</div></div></div>'
                f'<div style="margin-top:16px;color:var(--text-2)">{esc(T("ABOUT_PURPOSE"))}</div><div style="margin-top:8px;color:var(--text-2)">{esc(T("ABOUT_PURPOSE2"))}</div>')
     nebula = f'<img src="{lib.ASSETS}/{NEBULA_LOGO[theme]}" alt="" width="64" height="64">'
-    c2 = scard(f'<h2>{esc(T("ABOUT_CREDITS"))}</h2><div style="margin-top:10px">{esc(T("ABOUT_MADE_BY", "Finland"))}</div>'
-               f'<div style="display:flex;gap:16px;align-items:flex-start;margin-top:12px">{nebula}<div style="width:380px"><div style="margin-top:4px">{esc(T("ABOUT_GUILD", "NEBULA"))}</div>'
-               f'<div class="small muted" style="margin-top:6px">{esc(T("ABOUT_PERMISSION", "NEBULA"))}</div></div></div>')
+    source = lambda text: f'<div style="margin-top:10px;color:var(--text-2)">{esc(text)}</div>'  # noqa: E731
+    c2 = scard(f'<div style="margin-top:4px">{esc(T("ABOUT_MADE_BY", "Finland"))}</div>'
+               f'<div style="display:flex;gap:16px;align-items:flex-start;margin-top:12px">{nebula}<div style="flex:1"><div style="margin-top:4px">{esc(T("ABOUT_GUILD", "NEBULA"))}</div>'
+               f'<div class="small muted" style="margin-top:6px">{esc(T("ABOUT_PERMISSION", "NEBULA"))}</div></div></div>'
+               + source(T("ABOUT_ICONS", "Apache-2.0", "github.com/google/material-design-icons")), T("ABOUT_CREDITS"))
     links = [("repo", "https://github.com/Finland6738/azeroth-accord"), ("issues", "https://github.com/Finland6738/azeroth-accord/issues"),
              ("kofi", "https://ko-fi.com/finland6738")]
-    lb = "".join(f'<div style="margin-top:14px;color:var(--text-2)" class="small">{esc(T("ABOUT_LINK_" + k.upper()))}</div><div style="margin-top:4px">{edit(u, 488, extra="height:40px")}</div>' for k, u in links)
-    c3 = scard(f'<h2>{esc(T("ABOUT_LINKS"))}</h2><div class="small muted" style="margin-top:4px">{esc(T("ABOUT_LINKS_HINT"))}</div>{lb}')
-    c4 = scard(f'<h2>{esc(T("ABOUT_LEGAL"))}</h2><div style="margin-top:8px;color:var(--text-2)">{esc(T("ABOUT_LICENSE", "GPL-3.0"))}</div>'
-               f'<div style="margin-top:8px;color:var(--text-2)">{esc(T("ABOUT_THIRD"))}</div><div class="small muted" style="margin-top:12px">{esc(T("ABOUT_DISCLAIMER"))}</div>')
+    lb = "".join(f'<div style="margin-top:12px;color:var(--text-2)" class="small">{esc(T("ABOUT_LINK_" + k.upper()))}</div><div style="margin-top:4px">{edit(u, 476)}</div>' for k, u in links)
+    c3 = scard(f'<div class="small muted">{esc(T("ABOUT_LINKS_HINT"))}</div>{lb}', T("ABOUT_LINKS"))
+    c4 = scard(f'<div style="color:var(--text-2)">{esc(T("ABOUT_LICENSE", "GPL-3.0"))}</div>'
+               f'<div style="margin-top:8px;color:var(--text-2)">{esc(T("ABOUT_THIRD"))}</div><div class="small muted" style="margin-top:12px">{esc(T("ABOUT_DISCLAIMER"))}</div>', T("ABOUT_LEGAL"))
     return [c1, c2, c3, c4]
 
 
-def about_page(theme="nebula", offset=0):
-    return (f'<div class="rel">{pager(1)}<div style="position:absolute;left:0;top:0;bottom:0;overflow:hidden;width:{PAGE}px">'
-            f'<div style="margin-top:-{offset}px">{"".join(about_cards(theme))}</div></div></div>')
+def about_window(theme="nebula", tip=False):
+    from mockup_news import about_news   # it imports this module, so only here
+    c1, c2, c3, c4 = about_cards(theme)
+    return settings_window("info", [c1, c2, c4], [about_news(lib.LANG[0], tip=tip), c3])
 
 
-@scene("about", "Settings, Info: the logo, who made it and with whom (the dark NEBULA logo), then the links to copy and the licence")
+@scene("about", "Settings, Info: the version and what is new in it, who made the addon and with whom, the links to copy and the licence")
 def s_about():
-    return full("settings:info", about_page("nebula"), peers=9, searchable=False)
+    return about_window()
 
 
-@scene("about-aurora", "Settings, Info in the light theme Aurora: the credits with the light NEBULA logo, the links and the notices", theme="aurora")
+@scene("about-aurora", "Settings, Info in the light theme Aurora, with the light NEBULA logo in the credits", theme="aurora")
 def s_about_aurora():
-    return full("settings:info", about_page("aurora", 214), peers=9, searchable=False)
+    return about_window("aurora")
 
 
 @scene("diagnostics-box", "/accord debug: the report in a box, already selected, to paste into a bug report (no names)")
 def s_diag():
-    lines = ["Azeroth Accord diagnostics", "addon: 1.0.0", "client: 1.60.1 (build 70170)", "interface: 16001", "project id: 99 (WoW Forever)", "locale: enUS", "role: officer", "guild size: 214", "",
+    lines = ["Azeroth Accord diagnostics", "addon: 1.0.1", "client: 1.60.1 (build 70170)", "interface: 16001", "project id: 99 (WoW Forever)", "locale: enUS", "role: officer", "guild size: 214", "",
              "== Sending ==", "sending: allowed", "", "== Last errors ==", "no addon errors recorded this session", "", "== Compat ==", "Client: 1.60.1 (build 70170), interface 16001, project id 99 (Forever)",
              "Features:", "  [available] guildTab - Blizzard layout recognised", "  [available] clubProfessions", "  [unknown] guildRecipesNative - not asked yet", "  [available] officerAddonChannel",
              "APIs: 78 available, 0 missing, 0 restricted, 0 error", "", "== Saved data ==", "AzerothAccordDB: schema found 2, current 2, about 1.8 MB", "AzerothAccordCharDB: schema found 2, current 2, about 1.9 KB",
@@ -613,11 +587,11 @@ def s_diag():
            f'<div style="display:flex;align-items:center"><span style="font:600 18px/1 var(--body)">{esc(T("DIAG_TITLE"))}</span></div>'
            f'<div class="small muted" style="margin:8px 0 10px">{esc(T("DIAG_HINT"))}</div>'
            f'<div class="edit" style="display:block;height:456px;padding:10px 12px;overflow:hidden"><pre class="mono" style="margin:0;font-size:11.5px;line-height:1.45;color:var(--text-1);background:color-mix(in srgb, var(--accent) 28%, transparent);display:inline-block;padding:0 3px;white-space:pre-wrap">{text}</pre></div>'
-           f'<div style="position:absolute;left:24px;right:24px;bottom:24px;display:flex;align-items:center">{btn(T("DIAG_SELECT"), "outlined")}<span class="grow" style="text-align:center"><span class="muted small">{esc(T("DIAG_SIZE", len(lines), len(chr(10).join(lines))))}</span></span>{btn(T("DIAG_CLOSE"), "filled", extra="style=width:110px")}</div></div>')
+           f'<div style="position:absolute;left:24px;right:24px;bottom:24px;display:flex;align-items:center">{btn(T("DIAG_SELECT"), "outlined", icon="select_all")}<span class="grow" style="text-align:center"><span class="muted small">{esc(T("DIAG_SIZE", len(lines), len(chr(10).join(lines))))}</span></span>{btn(T("DIAG_CLOSE"), "filled", extra="style=width:110px")}</div></div>')
     return f'<div style="position:absolute;inset:0;background:var(--scrim)"></div>{box}'
 
 
-@scene("window-standalone", "The standalone window (/accord, Pop out): the same panel in a window you can move and resize, with its title bar")
+@scene("window-standalone", "The window of its own (/accord, the minimap button, Pop out): you can move it and resize it, and it has a title bar")
 def s_window():
     return rep_frame("likes", likes_body(14), peers=9)
 
@@ -638,9 +612,8 @@ class it_guild:
 def s_it_roster():
     ms = sorted(MEMBERS, key=lambda m: -m[1])
     rows = [roster_row(m, i) for i, m in enumerate(ms)]
-    body = (f'<div class="rel">{roster_toolbar()}<div style="position:relative">{table(roster_cols(), rows, sort=1, desc=True, sel=(2,))}{scrollbar(4, 110)}</div></div>')
     with it_guild():
-        return full("roster", body, peers=9, ago=1)
+        return full("roster", roster_body(rows, sort=1, desc=True, sel=(2,)), peers=9, ago=1)
 
 
 @scene("it-bank-requests", "Interfaccia italiana: la pagina Richieste della banca con il pannello aperto su un oggetto", lang="itIT")
@@ -652,10 +625,10 @@ def s_it_bank():
 @scene("it-settings", "Interfaccia italiana: la pagina Impostazioni con la scheda Aspetto", lang="itIT")
 def s_it_settings():
     with it_guild():
-        return full("settings", settings_page(0), peers=9, searchable=False)
+        return settings_top()
 
 
 @scene("it-about", "Interfaccia italiana: la pagina Info con i crediti, i link da copiare e la licenza", lang="itIT")
 def s_it_about():
     with it_guild():
-        return full("settings:info", about_page("nebula"), peers=9, searchable=False)
+        return about_window()

@@ -14,11 +14,11 @@
 
 The same credits are on the **Info** page of Settings: open it with `/accord about`, or with the **Info** button at the top of the Settings view (also in the game's own settings window, under *Options → AddOns → Azeroth Accord*). Its second card, **What is new**, lists the titles of what changed with the latest release; the megaphone beside it opens the window with the news of the last three releases. The page shows the addon's logo and version, the credits with the NEBULA logo (the dark one on the Nebula and Accord themes, the light one on Aurora), the links, the licence and the notices.
 
-![The Info page in the theme Nebula: the logo, the version, who made it and with whom, with the dark NEBULA logo](../specs/mockups/previews/about.webp)
+![The Info page in the theme Nebula: the version, what is new in it, who made it and with whom, the links and the licence](../specs/mockups/previews/about.webp)
 
-![The Info page in the light theme Aurora, scrolled to the credits with the light NEBULA logo, the links and the notices](../specs/mockups/previews/about-aurora.webp)
+![The Info page in the light theme Aurora, with the light NEBULA logo in the credits](../specs/mockups/previews/about-aurora.webp)
 
-*Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items, because the addon has not been run in the game yet ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
+*Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
 
 `/accord about chat` prints the credits and the links in the chat instead.
 

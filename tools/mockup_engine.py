@@ -7,7 +7,7 @@ from mockup_lib import *  # noqa: F401,F403
 from mockup_scenes import scene
 from mockup_scenes2 import symbol
 
-ON = "new sync engine, on since v1.0.0"
+ON = "since v1.0.0"
 
 
 def _kind(kind, token):
@@ -41,7 +41,7 @@ def s_two_versions():
     tip_text = f'<b>{esc(T("STATE_CONFLICT"))}</b><div class="small" style="color:var(--text-2);margin-top:4px">{esc(T("STATE_CONFLICT_TIP"))}</div>'
     body = (f'<div class="rel" style="height:100%"><div style="position:absolute;left:0;top:8px;width:230px">{rows}</div>'
             f'<div style="position:absolute;left:262px;top:0;right:0">{reader}</div>{strip([("conflict", 1), ("missing", 1)])}</div>')
-    return full("handbook", body, peers=6) + tip(612, 520, tip_text, 300)
+    return full("handbook", body, peers=6) + tip(612, 520, tip_text, 300, own=True)
 
 
 def version(title, who, lines, button, kind, extra=""):

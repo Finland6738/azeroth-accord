@@ -29,6 +29,15 @@ The previews are drawn again in the new look, with the style sheet and the compo
 - Rule 5 (files): WebP quality 80 as before; `docs/specs/mockups/html/accord.css` is generated from `tools/mockup_lib.py`, and `tools/check_docs.py` fails when a preview, the style sheet or an annotated page is missing or out of date, or an image has no scene.
 - New: a comparison sheet, `docs/specs/mockups/compare/accord-vs-fdcp.webp` (`tools/make_compare.py`), puts Accord's previews beside FDCP's to check that the two addons look like one family.
 
+## Update (2026-12-27)
+
+The previews are redrawn from the interface of `v1.0.1`, and two sets are made from the same scenes, as Azeroth Threatwarden does (same owner):
+
+- **The CurseForge page** (`docs/curseforge/`, `tools/make_curseforge.py`): an avatar, a header, eight images of 1920 × 1080 with a title and a caption, and an index that says which file goes where. CurseForge takes no WebP, so they are PNG and JPEG. Rule 1 holds there too: each image of the interface says it is not a screenshot, and so does its caption. The owner uploads them by hand.
+- **The tour** (`docs/specs/mockups/tour.gif`, `tools/make_animation.py`): eleven previews one after the other, for the README and CurseForge.
+- `tools/check_docs.py` fails when one of these files is missing or the index is out of date. The folder is under `docs/`, so it is not in the addon's package.
+- The strip no longer says that nothing has run in the game: the addon has. The previews stay drawings, and rule 6 (screenshots may replace them) stands.
+
 ## Consequences
 
 - Positive: a manual with pictures before the first run in the game; no licensing question about game art; reproducible, light and translatable (the Italian previews come from the Italian locale).

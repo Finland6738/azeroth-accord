@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- **The pictures of the README, the wiki and the specification are drawn again** from the interface of `v1.0.1`: the menu of pages, the names in the side bar, the role before each name in the Roster, the new controls, Settings and Info in two columns, the news of the release. They are still design previews, not screenshots, with invented data ([ADR 0019](docs/adr/0019-design-previews-original-art-invented-data.md)). The addon itself does not change.
+
+### Added
+
+- **Images for the CurseForge page** ([`docs/curseforge/`](docs/curseforge/README.md), `tools/make_curseforge.py`): the avatar, a header and eight images with their titles and captions, for the owner to upload by hand; and **an animated tour** of eleven pages, also in the README (`tools/make_animation.py`). `tools/check_docs.py` checks that they exist and that the index is current.
+
 ## [1.0.1] - 2026-12-27
 
 ### Read first

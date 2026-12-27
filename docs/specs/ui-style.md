@@ -369,16 +369,13 @@ drawn in the new look, with FDCP's tools adapted (`tools/make_mockups.py`, `mock
   colour, 32 point rows, chosen row in `secondary-container`), class square, bank slot. The class name is in the class colour
   on the dark themes and in the text colour in Aurora, as in the addon. The fonts are those of the addon (`Media/Fonts/`, SIL OFL 1.1): no
   game font and no resource from the network.
-- **What is drawn.** The real layout: tabs along the top edge (with the count on the Bank), search and Pop out on the right, status row
-  at the bottom in the Guild window, title bar with logo, name in Orbitron and status in the standalone window (920 × 600), the
-  Settings page and the About page as a column of cards 520 wide with the segmented selector at the top. All the texts are read from the
-  language files (English, and Italian for the previews in Italian). The Guild window is drawn as the addon dresses it (§3, M6.18): themed frame, guild name, cross and tabs as tiles, with generic line icons in place of those of the game (no Blizzard art).
-- **Which previews.** The 24 of M6.6 redrawn in Nebula (the Accord tab, Roster as a table and grouped, member card, recipes and
-  *who can craft*, likes, social index, map of the groups, *someone new*, the seven modes of the Bank, Settings in two parts with the
-  Appearance tab, the diagnostics box, the standalone window, three in Italian) plus: the **About** page in Nebula (dark NEBULA logo) and
-  in Aurora (light logo), one in Italian; the Roster and the Bank requests in **Aurora**; the member card and the Bank items
-  in **Accord**. The four annotated pages (`mockups/img/`) show the Accord tab, the member card, the requests and the
-  design system (the three themes and the kit).
+- **What is drawn** (redrawn from `v1.0.1`, 2026-12-27). The real layout: the rail, the bar of the page with its name, search, refresh and help, the menu
+  of pages (open in the standalone window, as icons in the guild window, §9.11.1), and Settings and Info as cards in two columns. All the texts are read from the
+  language files. The Guild window is drawn as the addon dresses it (§3, M6.18): themed frame, guild name, cross and tabs as tiles, with generic line icons in place of those of the game (no Blizzard art).
+- **Which previews.** The [index](mockups/previews/README.md) lists them all: every main page and state in Nebula, some again in **Aurora** and in **Accord**, four in
+  Italian. The four annotated pages (`mockups/img/`) show the Accord tab, the member card, the requests and the design system (the three themes and the kit).
+- **From the same scenes** (2026-12-27): the images of the CurseForge page ([`docs/curseforge/`](../curseforge/README.md), `tools/make_curseforge.py`) and the
+  animated tour (`mockups/tour.gif`, `tools/make_animation.py`).
 - **Comparison.** `mockups/compare/accord-vs-fdcp.webp` (`tools/make_compare.py`) puts the Accord previews next to those of FDCP
   for the same kind of screen (table, card and switches, About page, light theme, logo theme, tokens): it serves to see at a
   glance whether the two addons are still a family. It is a committed image; it is redone by hand when the previews of either change.
@@ -998,6 +995,7 @@ pointer is on are in the orange of the rail (2026-12-20).
 
 ![The choice in Settings, and the two forms (design preview)](mockups/previews/side-menu-choice.webp)
 ![The side menu, open: Personal (design preview)](mockups/previews/side-menu-personal.webp)
+![The bar at the left with the names of the sections (design preview)](mockups/previews/side-menu-rail-names.webp)
 
 **The setting**: *Pages of a section*, a segmented choice *At the side* / *At the top* in the Appearance card, beside *Names in the side bar* (the rail's own setting, #845); `account.settings.pageMenu`, `"side"` or `"top"`.
 It shows at once and holds for the whole account, in the window and in the guild window. Before anybody chooses it is *At the side*, also for who updates (Q304).
@@ -1079,8 +1077,8 @@ column of the menu's icons, with a tooltip that says *Close the menu* or *Open t
    Diary and in the public profile in a row at the top of the card; the menu does not show and the card takes the whole page.
 
 ![The views of the Bank under its page (design preview)](mockups/previews/side-menu-bank.webp)
-![The professions stay in the page (design preview)](mockups/previews/side-menu-recipes.webp)
-![Under 700 points the professions are a field in the toolbar (design preview)](mockups/previews/side-menu-narrow.webp)
+![The professions are rows under the open page (design preview)](mockups/previews/side-menu-recipes.webp)
+![With the pages at the top, under 700 points the professions are a field in the place of the title (design preview)](mockups/previews/side-menu-narrow.webp)
 
 **The page beside the menu.** Bank, Recipes and Progress sit in a `surface-1` card; the Roster, My characters and others lie on
 the bare background, and beside the card of the menu they look unfinished. Decided (Q303): the Bank's card (radius 12, 14

@@ -15,8 +15,12 @@ Original art only: the class squares, guild emblem, tab icons and item pictures 
 are the addon's own logo and the NEBULA logos of assets/. The fonts are the ones the addon ships (Outfit, JetBrains Mono,
 Orbitron: SIL OFL 1.1, AzerothAccord/Media/Fonts/); nothing is loaded from the network. No Blizzard art.
 """
+import base64
+import functools
 import os
 import re
+import struct
+import zlib
 
 import make_icons
 
@@ -170,22 +174,7 @@ p { margin: 0 0 8px; }
 .gw-tab img { width: 30px; height: 30px; border-radius: 50%; }
 .inset { position: absolute; left: 0; right: 0; top: 44px; bottom: 0; background: var(--bg); border-radius: 0 0 12px 12px; overflow: hidden; }
 .pn { position: absolute; inset: 0; background: var(--bg); color: var(--text-1); }
-/* the navigation rail (ui-style §9.11, M13.7): 80 wide, 56-point items, the active icon in the accent, no background */
-.rail { position: absolute; left: 0; top: 0; bottom: 0; width: 80px; border-right: 1px solid var(--border-subtle); }
-.rail .ri { position: absolute; left: 0; width: 80px; height: 56px; display: grid; place-items: center; color: var(--text-2); }
-.rail .ri svg { position: relative; width: 24px; height: 24px; }
-.rail .ri.on { color: var(--accent-text); }
-.rail .ri .n { position: absolute; left: 44px; top: 8px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--err); color: var(--on-error);
-  font: 500 10px/16px var(--body); text-align: center; }
-.tabbar { position: absolute; left: 96px; right: 16px; top: 4px; height: 48px; display: flex; align-items: stretch; gap: 4px; border-bottom: 1px solid var(--border); }
-.tabbar .dest { display: flex; align-items: center; font: 600 18px/1 var(--body); color: var(--text-1); padding-right: 12px; white-space: nowrap; }
-.tabbar .tab { position: relative; display: flex; align-items: center; gap: 6px; font: 600 14px/1 var(--body); color: var(--text-2); padding: 0 12px; white-space: nowrap; }
-.tabbar .tab.on { color: var(--accent-text); }
-.tabbar .tab.on::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
-.tabbar .tab .n { display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; font: 500 10px/1 var(--body); background: var(--err); color: var(--on-error); }
-.tabbar .right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.pbody { position: absolute; left: 96px; right: 16px; top: 64px; bottom: 36px; overflow: hidden; }
-.pfoot { position: absolute; left: 96px; right: 16px; bottom: 0; height: 32px; display: flex; align-items: center; font: 400 11px/1 var(--mono); color: var(--text-3); }
+.pfoot { position: absolute; left: 80px; right: 16px; bottom: 0; height: 32px; display: flex; align-items: center; font: 400 11px/1 var(--mono); color: var(--text-3); }
 .rel { position: relative; height: 100%; }
 
 /* ---- the standalone window (/accord, Pop out): title bar, tabs, body; 920 x 600 --------------------------------------------------------- */
@@ -211,41 +200,51 @@ p { margin: 0 0 8px; }
 .btn.dense.text { padding: 0 12px; }
 .btn.sm { height: 32px; padding: 0 14px; }
 .btn.icon { width: 32px; height: 32px; padding: 0; }
-.chip { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 32px; padding: 0 16px; border-radius: 8px; font: 500 13px/1 var(--body); white-space: nowrap;
+/* a yes/no filter: a square box and a label, no fill and no outline (#390); the box is filled and ticked while on */
+.flt { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 8px; font: 500 13px/1 var(--body); white-space: nowrap; color: var(--text-2); }
+.flt i { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border: 2px solid var(--text-3); color: var(--surface-1); }
+.flt.sel { color: var(--control-active); }
+.flt.sel i { background: var(--control-active); border-color: var(--control-active); }
+.flt.lock { opacity: .38; }
+/* one choice among several: a flat box; the chosen one in the colour of the active controls, with a tick (#436, #437) */
+.chip { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 32px; padding: 0 16px; font: 500 13px/1 var(--body); white-space: nowrap;
   background: transparent; border: 1px solid var(--outline); color: var(--text-2); }
-.chip.sel { background: var(--secondary-container); border-color: transparent; color: var(--on-secondary-container); padding-left: 8px; }
-.chip.sel::before, .seg span.on::before { content: ""; flex: none; width: 10px; height: 5px; margin: -2px 3px 0 4px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); }
-.chip.lock { opacity: .38; }
+.chip.sel { background: var(--control-active); border-color: transparent; color: var(--surface-1); padding-left: 8px; }
+.chip.pic { padding-left: 8px; }
+.chip.sel:not(.pic)::before, .seg span.on::before { content: ""; flex: none; width: 10px; height: 5px; margin: -2px 3px 0 4px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); }
 .seg { display: inline-flex; height: 32px; border-radius: 16px; border: 1px solid var(--outline); overflow: hidden; }
 .seg span { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; font: 500 13px/1 var(--body); color: var(--text-1); white-space: nowrap; }
 .seg span + span { border-left: 1px solid var(--outline); }
-.seg span.on { background: var(--secondary-container); color: var(--on-secondary-container); }
-.dd { display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; height: 32px; padding: 0 10px 0 12px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--outline);
-  font: 400 13px/1 var(--body); color: var(--text-3); }
-.dd i { width: 7px; height: 7px; border-right: 1.5px solid var(--text-2); border-bottom: 1.5px solid var(--text-2); transform: translateY(-2px) rotate(45deg); }
-.dd.val { color: var(--text-1); }
-.edit { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--outline); color: var(--text-1); font: 400 13px/1 var(--body); white-space: nowrap; overflow: hidden; }
+.seg span.on { background: var(--control-active); color: var(--surface-1); }
+.dd { display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; height: 32px; padding: 0 12px; background: var(--surface-2); border: 1px solid var(--outline);
+  font: 400 13px/1 var(--body); color: var(--text-1); white-space: nowrap; }
+.dd span { overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+.dd i { flex: none; width: 7px; height: 7px; border-right: 1.5px solid var(--text-2); border-bottom: 1.5px solid var(--text-2); transform: translateY(-2px) rotate(45deg); }
+.edit { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; background: var(--surface-2); border: 1px solid var(--outline); color: var(--text-1); font: 400 13px/1 var(--body); white-space: nowrap; overflow: hidden; }
 .edit.tall { height: 40px; }
 .edit.muted { color: var(--text-3); }
 .edit.url { font: 400 12px/1 var(--mono); color: var(--text-1); }
-.search { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--outline); color: var(--text-3); font: 400 13px/1 var(--body); }
+.search { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--outline); color: var(--text-3); font: 400 13px/1 var(--body); white-space: nowrap; overflow: hidden; }
 .search.typed { color: var(--text-1); }
-.sw { display: inline-block; flex: none; width: 52px; height: 32px; border-radius: 16px; background: var(--raised); border: 2px solid var(--outline); position: relative; }
-.sw::after { content: ""; position: absolute; top: 6px; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--border-strong); }
-.sw.on { background: var(--accent); border-color: var(--accent); }
-.sw.on::after { top: 2px; left: 22px; width: 24px; height: 24px; background: var(--on-accent); }
+.sw { display: inline-block; flex: none; width: 40px; height: 20px; border-radius: 10px; background: var(--raised); border: 2px solid var(--outline); position: relative; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--text-2); }
+.sw.on { background: var(--control-active); border-color: var(--control-active); }
+.sw.on::after { top: 1px; left: 21px; width: 14px; height: 14px; background: var(--surface-1); }
 .pill { display: inline-flex; align-items: center; gap: 6px; height: 16px; padding: 0 8px; border-radius: 8px; font: 500 10px/1 var(--body); white-space: nowrap;
   background: color-mix(in srgb, var(--text-2) 16%, transparent); color: var(--text-2); }
 .pill.accent { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); }
 .pill.ok { background: color-mix(in srgb, var(--ok) 16%, var(--surface-1)); color: var(--ok); }
 .pill.warn { background: color-mix(in srgb, var(--warn) 16%, var(--surface-1)); color: var(--warn); }
 .pill.err { background: var(--err); color: var(--on-error); padding: 0 4px; min-width: 16px; justify-content: center; }
-.menu { position: absolute; background: var(--surface-2); border-radius: 4px; box-shadow: 0 12px 30px -8px rgba(0,0,0,.6); padding: 4px 0; z-index: 20; }
-.menu div { height: 32px; line-height: 32px; padding: 0 12px; font-size: 13px; position: relative; color: var(--text-1); }
-.menu div.on { background: var(--secondary-container); color: var(--on-secondary-container); }
+.menu { position: absolute; background: var(--surface-3); border: 1px solid var(--outline); z-index: 20; }
+.menu div { height: 32px; line-height: 32px; padding: 0 12px; font-size: 13px; position: relative; color: var(--text-1); white-space: nowrap; }
+.menu div.on { background: color-mix(in srgb, var(--control-active) 24%, transparent); }
+.menu div.on::after { content: ""; position: absolute; right: 14px; top: 11px; width: 10px; height: 5px; border-left: 2px solid var(--control-active); border-bottom: 2px solid var(--control-active); transform: rotate(-45deg); }
 .menu div.head { color: var(--text-3); font: 500 11px/32px var(--body); text-transform: uppercase; }
 .tip { position: absolute; background: rgba(10, 10, 16, .96); color: #fff; padding: 8px 10px; border-radius: 4px; box-shadow: 0 0 0 1px #5a5a66, 0 8px 22px rgba(0,0,0,.6); z-index: 30; font: 400 13px/1.35 'Segoe UI', Arial, sans-serif; }
 .tip .gold { color: #ffd100; } .tip .green { color: #1eff00; } .tip .muted { color: #9d9d9d; }
+.tip.own { background: var(--surface-3); color: var(--text-1); border: 1px solid var(--border); border-radius: 8px; padding: 12px; box-shadow: 0 8px 22px rgba(0,0,0,.6); font: 400 13px/1.4 var(--body); }
+.tip.own .gold { color: var(--text-1); font-weight: 500; } .tip.own .green { color: var(--text-1); } .tip.own .muted { color: var(--text-2); }
 
 /* ---- cards: filled, radius 12, no outline ----------------------------------------------------------------------------------------------- */
 .card { background: var(--surface-1); border-radius: 12px; padding: 16px; box-shadow: inset 0 1px 0 var(--highlight); }
@@ -263,10 +262,12 @@ p { margin: 0 0 8px; }
 .sq.lg { width: 22px; height: 22px; border-radius: 6px; margin-right: 0; }
 :root[data-theme="aurora"] .cn { color: var(--text-1) !important; }
 .cn { font-weight: 500; }
+.tint { color: var(--c); }   /* a mark or a name in a colour of the game: a darker shade on the light theme (Theme.Readable) */
+:root[data-theme="aurora"] .tint { color: var(--cl); }
 
 /* ---- the DataTable ---------------------------------------------------------------------------------------------------------------------- */
 .tbl { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
-.tbl th { height: 32px; padding: 0 10px; text-align: left; font: 500 11px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); background: var(--surface-2); white-space: nowrap; overflow: hidden; }
+.tbl th { height: 32px; padding: 0 10px; text-align: left; font: 500 11px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); background: var(--surface-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tbl th:first-child { border-radius: 8px 0 0 8px; } .tbl th:last-child { border-radius: 0 8px 8px 0; }
 .tbl th.sorted { color: var(--accent-text); }
 .tbl th.sorted::after { content: ""; display: inline-block; margin-left: 6px; border: 3.5px solid transparent; border-top: 5px solid var(--accent-text); border-bottom: 0; vertical-align: 2px; }
@@ -274,14 +275,15 @@ p { margin: 0 0 8px; }
 .tbl td { height: 32px; padding: 0 10px; font: 400 13px/1 var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid var(--border-subtle); color: var(--text-1); }
 .tbl tr:first-child td { border-top: 0; }
 .tbl tr.sel td { background: var(--secondary-container); color: var(--on-secondary-container); }
-.tbl tr.sel td span:not(.cn):not(.sq) { color: var(--on-secondary-container); }
+.tbl tr.sel td span:not(.cn):not(.sq):not(.tint):not(.tint *) { color: var(--on-secondary-container); }
 .tbl tr.sel td:first-child { border-radius: 4px 0 0 4px; } .tbl tr.sel td:last-child { border-radius: 0 4px 4px 0; }
 .tbl tr.alt td { color: var(--text-2); }
 .tbl tr.hover td { background: color-mix(in srgb, var(--text-1) 8%, transparent); }
 .tbl td.num { text-align: right; }
+.tbl.tight th, .tbl.tight td { padding: 0 4px; }   /* many columns in the smallest window */
 .tbl.tall td { height: 36px; }   /* a list whose rows hold a button */
-.sb { position: absolute; right: 0; top: 40px; bottom: 0; width: 4px; border-radius: 2px; background: var(--border-subtle); }
-.sb::after { content: ""; position: absolute; left: 0; right: 0; top: var(--t, 6px); height: var(--h, 70px); border-radius: 2px; background: var(--border-strong); }
+.sb { position: absolute; right: 0; top: 40px; bottom: 0; width: 6px; border-radius: 3px; background: var(--border-subtle); }
+.sb::after { content: ""; position: absolute; left: 0; right: 0; top: var(--t, 6px); height: var(--h, 70px); border-radius: 3px; background: var(--text-3); }
 
 /* ---- bank ------------------------------------------------------------------------------------------------------------------------------- */
 .slot { position: relative; width: 34px; height: 34px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border-subtle); }
@@ -325,6 +327,21 @@ def color_of(c):
     return CLASSES[c][0]
 
 
+def tint(color, minimum=4.5):
+    """The style of a `.tint` element: the game's colour, and the shade of it that is readable on Aurora's selection (Theme.Readable: `minimum` 3 for a mark)."""
+    def lum(rgb):
+        return sum(k * (v / 12.92 if v <= .03928 else ((v + .055) / 1.055) ** 2.4) for k, v in zip((.2126, .7152, .0722), rgb))
+    def rgb_of(h):
+        return [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    rgb = rgb_of(color)
+    if minimum > 3 and min(rgb) >= .9:
+        return f"--c:{color};--cl:var(--text-1)"
+    k, limit = 1.0, (lum(rgb_of(THEMES["aurora"]["secondary-container"])) + .05) / minimum - .05
+    while k > 0 and lum([v * k for v in rgb]) > limit:
+        k -= .02
+    return f"--c:{color};--cl:#" + "".join(f"{round(max(v * k, 0) * 255):02x}" for v in rgb)
+
+
 def badge(c, big=False):
     """The class square that goes before a name (the Roster's ClassMark)."""
     return f'<span class="sq{" lg" if big else ""}" style="--c:{color_of(c)}"></span>'
@@ -336,11 +353,53 @@ def name(n, c, cls=""):
 
 
 # ---- small pieces -----------------------------------------------------------------------------------------------------------------------
-def btn(text, kind="tonal", small=False, extra="", dense=False):
+@functools.lru_cache(maxsize=None)
+def _atlas():
+    with open(os.path.join(make_icons.MEDIA, make_icons.ATLAS_NAME), "rb") as f:
+        return f.read()
+
+
+@functools.lru_cache(maxsize=None)
+def symbol(glyph, filled=False, size=20):
+    """An icon of the addon's own atlas (Media/symbols.tga) in the colour of the text around it. Standard library only:
+    tools/check_docs.py builds the scenes without Pillow."""
+    filled = filled and glyph in make_icons.FILLED   # an icon without a filled form stays as it is, as in the addon
+    index = len(make_icons.GLYPHS) + make_icons.FILLED.index(glyph) if filled else make_icons.GLYPHS.index(glyph)
+    col, row, cell = index % make_icons.PER_ROW, index // make_icons.PER_ROW, make_icons.CELL
+    data = _atlas()
+    # an uncompressed 32-bit TGA: an 18-byte header, then BGRA rows, from the bottom unless bit 5 of the descriptor is set
+    width, height, top_down = struct.unpack_from("<H", data, 12)[0], struct.unpack_from("<H", data, 14)[0], data[17] & 0x20
+    lines = b""
+    for y in range(row * cell, (row + 1) * cell):
+        at = 18 + data[0] + ((y if top_down else height - 1 - y) * width + col * cell) * 4
+        px = bytearray(data[at:at + cell * 4])
+        px[0::4], px[2::4] = px[2::4], px[0::4]
+        lines += b"\0" + bytes(px)
+
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+    png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", cell, cell, 8, 6, 0, 0, 0))
+           + chunk(b"IDAT", zlib.compress(lines)) + chunk(b"IEND", b""))
+    url = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+    mask = f"url({url}) center/contain no-repeat"
+    return f'<span style="flex:none;display:inline-block;width:{size}px;height:{size}px;background:currentColor;-webkit-mask:{mask};mask:{mask}"></span>'
+
+
+def btn(text, kind="tonal", small=False, extra="", dense=False, icon=None):
     """A button: `kind` "filled" (one per view or dialog), "tonal", "outlined" or "text"; 40 high, 36 with `dense` (toolbars
-    and lines of a form), 32 with `small` (inside a row of a list)."""
+    and lines of a form), 32 with `small` (inside a row of a list); `icon` is the icon of its action."""
     size = " sm" if small else " dense" if dense else ""
-    return f'<span class="btn {kind}{size}" {extra}>{esc(text)}</span>'
+    mark = symbol(icon, size=16 if small else 18) if icon else ""
+    return f'<span class="btn {kind}{size}" {extra}>{mark}{esc(text)}</span>'
+
+
+def icon_btn(icon, kind="tonal"):
+    """A round button with an icon alone: 28 in a row of a list, `kind` "" without a fill (32, in a toolbar)."""
+    if not kind:
+        return f'<span style="flex:none;display:inline-grid;place-items:center;width:32px;height:32px;color:var(--text-2)">{symbol(icon)}</span>'
+    return (f'<span style="flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:14px;vertical-align:middle;'
+            f'background:var(--secondary-container);color:var(--on-secondary-container)">{symbol(icon, size=16)}</span>')
 
 
 def heart(small=True):
@@ -349,15 +408,16 @@ def heart(small=True):
             'c0 5.8-8 11-8 11z"/></svg></span>')
 
 
-def chip(text, kind="", small=False, extra=""):
-    """A filter chip: `kind` "sel" is the selected one (tonal, with a check). Every chip is 32 high (`small` is kept for
-    the callers)."""
-    return f'<span class="chip {kind}" {extra}>{esc(text)}</span>'
+def chip(text, kind="", small=False, extra="", icon=None):
+    """One choice of a row of choices: `kind` "sel" is the chosen one (a tick, or its own `icon` filled). 32 high (`small` is kept for the callers)."""
+    mark = symbol(icon, "sel" in kind, 18) if icon else ""
+    return f'<span class="chip {kind}{" pic" if icon else ""}" {extra}>{mark}{esc(text)}</span>'
 
 
-def chk(text, on=False, off=False):
-    """A yes/no filter: a filter chip (selected = tonal with a check); `off` is a choice that cannot be changed."""
-    return chip(text, ("sel " if on else "") + ("lock" if off else ""))
+def chk(text, on=False, off=False, icon=None):
+    """A yes/no filter: a square box, its icon and its name; `off` is a choice that cannot be changed."""
+    tick = symbol("check", size=14) if on else ""
+    return f'<span class="flt{" sel" if on else ""}{" lock" if off else ""}"><i>{tick}</i>{symbol(icon, on, 18) if icon else ""}{esc(text)}</span>'
 
 
 def seg(options, on, extra=""):
@@ -377,7 +437,7 @@ def pill(text, tone=""):
 
 
 def search(text="", width=190):
-    return f'<span class="search{" typed" if text else ""}" style="width:{width}px">{esc(text or T("SEARCH_PLACEHOLDER"))}</span>'
+    return f'<span class="search{" typed" if text else ""}" style="width:{width}px">{symbol("search", size=18)}{esc(text or T("SEARCH_PLACEHOLDER"))}</span>'
 
 
 def edit(text, width=180, muted=False, extra=""):
@@ -390,9 +450,9 @@ def menu(x, y, items, width=190):
     return f'<div class="menu" style="left:{x}px;top:{y}px;width:{width}px">{rows}</div>'
 
 
-def tip(x, y, inner, width=260):
-    """The game's own tooltip (GameTooltip: Blizzard's dark frame, not themed)."""
-    return f'<div class="tip" style="left:{x}px;top:{y}px;width:{width}px">{inner}</div>'
+def tip(x, y, inner, width=260, own=False):
+    """The game's own tooltip (GameTooltip, for items and spells: Blizzard's dark frame, not themed); `own` is the addon's (every other one)."""
+    return f'<div class="tip{" own" if own else ""}" style="left:{x}px;top:{y}px;width:{width}px">{inner}</div>'
 
 
 def coins(copper):
@@ -485,111 +545,29 @@ def guild_window(inner, active="accord", badge=None, title=None, sub=None):
             f'<div class="gw-tabs">{t}</div><div class="inset">{inner}</div></div>')
 
 
-# The destinations of the rail and their pages (UI/Shell.lua, ui-style §9.11) with the switches as they ship (econ off).
-# Generic line icons of our own (the addon draws Material Symbols; these previews keep original art, ADR 0019). Raid
-# is the addon's own dragon, from the polygons of tools/make_icons.py.
-DESTS = [("home", "NAV_HOME"), ("guild", "NAV_GUILD"), ("raid", "NAV_RAID"), ("groups", "NAV_GROUPS"), ("professions", "NAV_PROFESSIONS"),
-         ("economy", "NAV_ECONOMY"), ("community", "NAV_COMMUNITY"), ("officers", "NAV_OFFICERS"), ("settings", "NAV_SETTINGS")]
-DEST_PAGES = {
-    "home": [("actions", "VIEW_ACTIONS"), ("notices", "NOTICE_PAGE")],
-    "guild": [("roster", "VIEW_ROSTER"), ("reputation", "VIEW_REPUTATION"), ("mentors", "REP_MODE_MENTORS"), ("addons", "VIEW_ADDONS")],
-    "raid": [("season", "VIEW_SEASON"), ("raid", "VIEW_RAID")],
-    "groups": [("groups", "GRP_PAGE_LIST"), ("form", "GRP_PAGE_FORM"), ("mine", "GRP_PAGE_MINE"), ("rallies", "EVENTS_PAGE_RALLIES"), ("availability", "VIEW_AVAILABILITY")],
-    "professions": [("professions", "PAGE_RECIPES")],
-    "economy": [("bank", "VIEW_BANK")],
-    "community": [("handbook", "VIEW_HANDBOOK")],
-    "officers": [("inactive", "OFF_PAGE_INACTIVE"), ("queue", "OFF_PAGE_QUEUE"), ("timeline", "OFF_PAGE_TIMELINE"), ("trials", "OFF_PAGE_TRIALS")],
-    "settings": [("settings", "SET_PAGE_GENERAL"), ("share", "SHARE_TAB"), ("info", "ABOUT_TAB")],
-}
-# The pages that are there only with the new sync engine (M30.4): shown in the previews that open one of them.
-# the pages of the new sync engine (off in the published addon): a view shows those up to the active one (Officers' keys is the Guild Master's,
-# Bring over every officer's)
-ENGINE_PAGES = {"officers": [("toreview", "OFF_PAGE_REVIEW", 0)], "settings": [("key", "SET_PAGE_KEY", 2), ("officerkeys", "SET_PAGE_OFFICERKEYS", 3), ("changeover", "SET_PAGE_CHANGEOVER", 4)]}
-
-
-def _polygon(points):
-    return "M" + "L".join(f"{x:g} {y:g}" for x, y in points) + "z"
-
-
-_DRAGON = make_icons.OWN_GLYPHS["dragon"]
-_RAIL_SVG = {
-    "home": '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
-    "guild": '<circle cx="9" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="1.6"/>'
-             '<path d="M3 19c0-3.3 2.7-5 6-5s6 1.7 6 5M15 14.5c3 0 6 1.3 6 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-    "raid": f'<path d="{_polygon(_DRAGON["shape"])}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
-            f'<path d="{_polygon(_DRAGON["holes"][0])}" fill="currentColor"/>',
-    "groups": '<rect x="4" y="5" width="16" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 10h16M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-    "professions": '<path d="M14 6l4 4-9 9-4-4zM14 6l2-2 4 4-2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
-    "economy": '<path d="M3 9l9-5 9 5zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>',
-    "community": '<path d="M12 3l2.6 5.6 6 .6-4.5 4 1.3 6L12 16.2 6.6 19.2l1.3-6-4.5-4 6-.6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
-    "officers": '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
-    "settings": '<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-}
-
-
 def dest_of(view):
-    """The destination and the page of `view` ("bank", or "settings:info" for a page of a view with pages)."""
+    """The destination and the page of `view` ("bank", or "settings:info" for a page of a view with pages): the lists of tools/mockup_sidemenu.py."""
+    import mockup_sidemenu as sm   # at the call: the module needs this one loaded first
     page = view.split(":")[-1]
-    for d, pages in DEST_PAGES.items():
-        for pid, _ in pages:
-            if pid == page:
-                return d, pid
-    for d, extras in ENGINE_PAGES.items():
-        for pid, _, _ in extras:
-            if pid == page:
-                return d, pid
-    return "guild", page
-
-
-def rail(view, badges=None, officer=False):
-    """The navigation rail: one icon per destination, Settings at the bottom, the active one in the accent."""
-    active, _ = dest_of(view)
-    out, y = "", 8
-    for d, _ in DESTS:
-        if d == "officers" and not officer:
+    page = "list" if page == "groups" else page
+    for dest, (_, groups) in sm.NAV.items():
+        if ":" in view and view.split(":")[0] != dest:
             continue
-        n = (badges or {}).get(d)
-        badge = f'<span class="n">{n}</span>' if n else ""
-        top = "bottom:8px" if d == "settings" else f"top:{y}px"
-        out += f'<div class="ri{" on" if d == active else ""}" style="{top}"><svg viewBox="0 0 24 24">{_RAIL_SVG[d]}</svg>{badge}</div>'
-        if d != "settings":
-            y += 56
-    return f'<div class="rail">{out}</div>'
+        if any(pid == page for _, pages in groups for pid, _, _ in pages):
+            return dest, page
+    return "guild", page
 
 
 def status_text(peers=7, ago=2):
     return T("STATUS_PEERS", peers) + " · " + T("STATUS_UPDATED", T("AGO_MINUTES", ago))
 
 
-def tabbar(view, badge=None, search_text=None, searchable=True, popout=True, popin=False, width=150):
-    """The row at the top of the content (ui-style §9.11): the destination's name, then the tabs of its pages (Widgets.Tabs: an
-    indicator under the active one; none when the destination has one page), the search box on the right while the page
-    has a search, and Pop out in the guild window."""
-    dest, page = dest_of(view)
-    tabs = f'<div class="dest">{esc(T(dict(DESTS)[dest]))}</div>'
-    pages = list(DEST_PAGES[dest])
-    extras = ENGINE_PAGES.get(dest, [])
-    ids = [e[0] for e in extras]
-    if page in ids:
-        for e in extras[:ids.index(page) + 1]:
-            pages.insert(e[2], e[:2])
-    if len(pages) > 1:
-        for pid, key in pages:
-            tabs += f'<div class="tab{" on" if pid == page else ""}">{esc(T(key))}</div>'
-    right = ""
-    if searchable:
-        right += search(search_text or "", width)
-    if popout:
-        right += btn(T("POP_OUT"), "outlined", dense=True)
-    return f'<div class="tabbar">{tabs}<div class="right">{right}</div></div>'
-
-
-def panel(view, body, badge=None, search_text=None, popout=True, peers=7, ago=2, searchable=True):
+def panel(view, body, badge=None, search_text=None, popout=True, peers=7, ago=2, searchable=True, views=None, on=None):
     """The Accord panel inside the guild window (a narrow panel, so the pages are the menu at the side closed to icons: SPEC-04 §10, issue #755):
     the rail at the left, the row on top with the menu under it, the body, the sync state in the footer. A bank count (`badge`) is on the Economy icon."""
     import mockup_sidemenu as sm   # at the call: the module needs this one loaded first
     badges = {"economy": badge} if badge else None
-    return f'<div class="pn">{sm.shell_inner(view, body, rail_badges=badges, search_text=search_text, searchable=searchable, popout=popout, foot=status_text(peers, ago), officer=bool(badge))}</div>'
+    return f'<div class="pn">{sm.shell_inner(view, body, rail_badges=badges, search_text=search_text, searchable=searchable, popout=popout, foot=status_text(peers, ago), officer=bool(badge), views=views, on=on)}</div>'
 
 
 def full(view, body, active_tab="accord", badge=None, **kw):
@@ -598,28 +576,19 @@ def full(view, body, active_tab="accord", badge=None, **kw):
     return guild_window(panel(view, body, badge=badge, **kw), badge=tab_badge, active=active_tab)
 
 
-def standalone(view, body, badge=None, peers=7, ago=2, search_text=None, searchable=True, popin=True):
-    """The standalone window (/accord, Pop out): title bar with the logo, the name and the sync state, Pop in and close."""
-    top = (f'<div class="tbar">{logo(30)}<span class="ttl">{esc(T("WINDOW_TITLE"))}</span><span class="sub">{esc(status_text(peers, ago))}</span><span class="grow"></span>'
-           f'{btn(T("POP_IN"), "text", dense=True) if popin else ""}<span class="xbtn">{_X}</span></div>')
-    grip = '<svg class="grip" viewBox="0 0 14 14"><path d="M13 3L3 13M13 8L8 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none" style="color:var(--text-3)"/></svg>'
-    badges = {"economy": badge} if badge else None
-    return (f'<div class="win">{top}<div class="inner"><div class="pn">{rail(view, badges)}{tabbar(view, badge, search_text, searchable, popout=False, width=200)}'
-            f'<div class="pbody" style="bottom:16px">{body}</div></div></div>{grip}</div>')
-
-
 _X = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>'
 
 
 # ---- tables -------------------------------------------------------------------------------------------------------------------------------
-def table(cols, rows, sort=None, desc=False, sel=(), alt=(), hover=()):
+def table(cols, rows, sort=None, desc=False, sel=(), alt=(), hover=(), tight=False):
     """cols: [(label, width)]; rows: [[cell html, ...]]; sort: the index of the sorted column."""
-    head = "".join(f'<th class="{"sorted" if i == sort else ""}{" asc" if (i == sort and not desc) else ""}" style="width:{w}px">{l if l.startswith("<svg") else esc(l)}</th>' for i, (l, w) in enumerate(cols))
+    total = sum(w for _, w in cols)   # shares, not points: when the columns do not fit, each gives up the same part (DataTable)
+    head = "".join(f'<th class="{"sorted" if i == sort else ""}{" asc" if (i == sort and not desc) else ""}" style="width:{w * 100 / total:.3f}%">{l if l.startswith("<svg") else esc(l)}</th>' for i, (l, w) in enumerate(cols))
     body = ""
     for r, cells in enumerate(rows):
         cls = ("sel " if r in sel else "") + ("alt " if r in alt else "") + ("hover " if r in hover else "")
         body += f'<tr class="{cls}">' + "".join(f"<td>{c}</td>" for c in cells) + "</tr>"
-    return f'<table class="tbl"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
+    return f'<table class="tbl{" tight" if tight else ""}"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
 
 
 def tools(*items, right=""):

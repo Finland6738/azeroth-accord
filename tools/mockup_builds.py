@@ -1,72 +1,51 @@
 """The design previews of the Builds destination (M18 extra, SPEC-24 §14): the Talent trees and the Equipment pages, in the new
 look. Registered after the scenes of part 2 (tools/mockup_scenes2.py). Original art (CSS gradients and inline SVG: in the game
 the trees' background art, the talent, class and item icons and the tooltips come from the client at run time) and invented
-data: the trees, the talents, the items and the guild. The texts the addon already has come from its locale tables; the texts
-of the new pages (the tabs, the point bar, the slots) are the ones SPEC-24 proposes, written here until M18.8-M18.10 add
-their locale keys."""
+data: the trees, the talents, the items and the guild. The texts the addon has come from its locale tables."""
 from mockup_lib import *  # noqa: F401,F403
 import mockup_lib as lib
 from mockup_scenes import scene
 from mockup_scenes2 import symbol, QUALITY_COLOR
 
-# A wrench of our own for the destination (the addon draws the Material Symbol `build`).
-_WRENCH = ('<path d="M14.5 4a4.5 4.5 0 0 0-4.2 6.1L4.6 15.8a1.6 1.6 0 0 0 0 2.3l1.3 1.3a1.6 1.6 0 0 0 2.3 0l5.7-5.7A4.5 4.5 0 0 0 20 9.5'
-           'l-2.6 2.6-2.8-.6-.6-2.8L16.6 6a4.5 4.5 0 0 0-2.1-2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>')
-PAGES = [("build", "Builds"), ("talents", "Talent trees"), ("gear", "Equipment"), ("stats", "Stats"), ("guides", "Guides")]
-CONTENTS = [("raid", T("BUILDS_CTX_RAID")), ("pvp", T("BUILDS_CTX_PVP")), ("level", "Questing")]
+CONTENTS = [("raid", T("BUILDS_CTX_RAID"), "dragon"), ("pvp", T("BUILDS_CTX_PVP"), "swords"), ("level", T("BUILDS_CTX_LEVEL"), "explore")]
 
 
-def rail_builds():
-    """The rail with the tenth destination after Community (Personal stays off, as it ships)."""
-    out, y = "", 8
-    for d, _ in lib.DESTS:
-        if d == "officers":
-            continue
-        if d == "settings":
-            out += f'<div class="ri" style="bottom:8px"><svg viewBox="0 0 24 24">{lib._RAIL_SVG[d]}</svg></div>'
-            continue
-        out += f'<div class="ri" style="top:{y}px"><svg viewBox="0 0 24 24">{lib._RAIL_SVG[d]}</svg></div>'
-        y += 56
-        if d == "community":
-            out += f'<div class="ri on" style="top:{y}px"><svg viewBox="0 0 24 24">{_WRENCH}</svg></div>'
-            y += 56
-    return f'<div class="rail">{out}</div>'
-
-
-def builds_window(page, body):
-    """The standalone window on a page of the Builds destination: the menu of its five pages at the side, open (issue #755)."""
+def builds_window(page, body, cls):
+    """The standalone window on a page of the Builds destination: the menu of its five pages at the side, open (issue #755), with the classes
+    under the open page (#879); `cls` is the open one."""
     import mockup_sidemenu as sm
-    card = f'<div style="position:absolute;inset:0;overflow:hidden"><div class="rel">{body}</div></div>'
-    return sm.window(1380, 720, "build", sm.open_menu(sm.BUILDS, page), sm.page_bar(T("NAV_BUILD"), dict((p, T(k)) for p, k, _ in sm.BUILDS[0][1])[page], width=240), card, zoom=0.85)   # the default width, drawn smaller
+    inner = f'<div style="position:absolute;inset:0;overflow:hidden"><div class="rel">{body}</div></div>'
+    title = dict((p, T(k)) for p, k, _ in sm.BUILDS[0][1])[page]
+    return sm.window(1380, 720, "build", sm.open_menu(sm.BUILDS, page, class_rows(), cls), sm.page_bar(T("NAV_BUILD"), title, width=240), inner, zoom=0.85)   # the default width, drawn smaller
 
 
 CLASS_COUNTS = {"WARRIOR": 7, "PALADIN": 5, "HUNTER": 3, "ROGUE": 4, "PRIEST": 6, "SHAMAN": 2, "MAGE": 5, "WARLOCK": 0, "DRUID": 6}
 
 
-def class_menu(on):
-    """The class list (Widgets.SideMenu, 188 wide): in the game the class icons come from the client; here a class square."""
-    rows = ""
-    for c in ["WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID"]:
-        sel, n = c == on, CLASS_COUNTS[c]
-        paint = "background:var(--secondary-container)" if sel else ""
-        label = color_of(c) if n else "var(--text-3)"
-        icon = (f'<span style="flex:none;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%, {color_of(c)}, '
-                f'color-mix(in srgb, {color_of(c)} 35%, #000));opacity:{1 if n else .4}"></span>')
-        rows += (f'<div style="display:flex;align-items:center;gap:12px;height:40px;margin-bottom:6px;padding:0 12px 0 10px;border-radius:20px;'
-                 f'font:500 14px/1 var(--body);{paint}">{icon}<span style="color:{label}">{esc(class_name(c))}</span>'
-                 f'<span class="mono small" style="margin-left:auto;color:var(--text-3)">{n}</span></div>')
-    return f'<div class="card" style="position:absolute;left:0;top:0;bottom:0;width:188px;padding:8px;box-sizing:border-box">{rows}</div>'
+def class_rows():
+    """The classes as rows of the menu, those with no build last and greyed: in the game the class icons come from the client; here a disc in the class colour."""
+    out = []
+    for c in sorted(CLASS_COUNTS, key=lambda k: CLASS_COUNTS[k] == 0):
+        n = CLASS_COUNTS[c]
+        disc = (f'<span style="width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%, {color_of(c)}, '
+                f'color-mix(in srgb, {color_of(c)} 35%, #000))"></span>')
+        out.append({"id": c, "text": class_name(c), "picture": disc, "note": str(n) if n else "", "color": color_of(c), "dim": not n, "line": not n})
+    return out
+
+
+def content_chips(on="raid"):
+    return "".join(chip(label, "sel" if key == on else "", icon=icon) for key, label, icon in CONTENTS)
 
 
 def chips(content, specs, spec_on):
-    out = "".join(chip(label, "sel" if key == content else "") + " " for key, label in CONTENTS)
+    out = content_chips(content)
     out += '<span style="display:inline-block;width:1px;height:24px;background:var(--border);margin:0 10px;vertical-align:middle"></span>'
     out += "".join(chip(T("SPEC_" + s), "sel" if s == spec_on else "") + " " for s in specs)
     return f'<div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap">{out}</div>'
 
 
 def card(inner):
-    return f'<div class="card" style="position:absolute;left:200px;right:0;top:0;bottom:0;padding:14px 16px;overflow:hidden">{inner}</div>'
+    return f'<div class="card" style="position:absolute;inset:0;padding:14px 16px;overflow:hidden">{inner}</div>'
 
 
 # =====================================================================================================================
@@ -102,7 +81,7 @@ TREES = [
         (7, 2, 1, 0, (6, 2)),
     ]),
 ]
-CELL, GAP_X, GAP_Y, TREE_W = 36, 20, 8, 254
+CELL, GAP_X, GAP_Y, TREE_W = 36, 36, 8, 336
 
 
 def talent_icon(seed, on):
@@ -158,14 +137,14 @@ def point_bar(level, spent):
     return f'<div style="display:flex;align-items:center;height:40px;border-radius:10px;background:var(--surface-2)">{boxes}</div>'
 
 
-@scene("builds-talent-trees", "Builds, Talent trees: the officers' build drawn like the game's talent window, with the class list, the content and spec chips and the point bar")
+@scene("builds-talent-trees", "Builds, Talent trees: the officers' build drawn like the game's talent window, with the classes in the menu, the content and spec chips and the point bar")
 def s_talent_trees():
     spent = sum(t[3] for _, _, ts in TREES for t in ts)
     head = (f'<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">'
             f'<div><div style="font:600 16px/1.2 var(--body);color:var(--text-1)">Night sky raid, first weeks</div>'
             f'<div class="small" style="color:var(--text-2);margin-top:3px">{esc(T("SPEC_BALANCE"))} · {esc(T("BUILDS_CTX_RAID"))} · by '
             f'{name("Zephyr", "DRUID")} · 2 d</div></div><span class="grow"></span>'
-            f'{select("Night sky raid, first weeks", 230, value=True)}{btn(T("BUILDS_OPEN_CODE"), "text", dense=True)}{btn(T("BUILDS_COPY"), "filled", dense=True)}</div>')
+            f'{select("Night sky raid, first weeks", 230, value=True)}{btn(T("BUILDS_OPEN_CODE"), "text", dense=True)}{btn(T("BUILDS_COPY"), "filled", dense=True, icon="content_copy")}</div>')
     trees = "".join(tree_html(i, spec, colours, talents) for i, (spec, colours, talents) in enumerate(TREES))
     body = (f'{head}<div style="margin-bottom:12px">{chips("raid", ["BALANCE", "FERAL", "RESTORATION"], "BALANCE")}</div>'
             f'<div style="display:flex;gap:12px;margin-bottom:12px">{trees}</div>{point_bar(60, spent)}'
@@ -173,7 +152,7 @@ def s_talent_trees():
     tooltip = tip(478, 470, '<div style="font-size:14px">Quiet Moonlight</div><div class="muted small">Rank 3/5</div>'
                   '<div class="gold small" style="margin-top:4px">Your talent text, as the game writes it.</div>'
                   f'<div class="green small" style="margin-top:6px">In this build: rank 5/5</div>', 230)
-    return builds_window("talents", class_menu("DRUID") + card(body)) + tooltip
+    return builds_window("talents", card(body), "DRUID") + tooltip
 
 
 # =====================================================================================================================
@@ -215,7 +194,7 @@ def s_equipment():
             f'<div><div style="font:600 16px/1.2 var(--body);color:var(--text-1)">Ember Halls, first weeks</div>'
             f'<div class="small" style="color:var(--text-2);margin-top:3px">{esc(T("SPEC_FURY"))} · {esc(T("BUILDS_CTX_RAID"))} · by '
             f'{name("Aldric", "WARRIOR")} · 3 d</div></div><span class="grow"></span>'
-            f'<span class="pill ok">You have {have} of {len(rows)}</span>{btn(T("BUILDS_EDIT"), "tonal", dense=True)}</div>')
+            f'<span class="pill ok">You have {have} of {len(rows)}</span>{btn(T("BUILDS_EDIT"), "tonal", dense=True, icon="edit")}</div>')
     grid = (f'<div style="display:flex;gap:28px"><div style="flex:1;min-width:0">{col(LEFT, 0)}</div>'
             f'<div style="flex:1;min-width:0">{col(RIGHT, 6)}</div></div>'
             f'<div style="display:flex;gap:28px;margin-top:6px;padding-top:6px;border-top:1px solid var(--border-subtle)">'
@@ -224,7 +203,7 @@ def s_equipment():
     tooltip = tip(470, 498, '<div style="font-size:14px;color:#a335ee">Sigil of the Burning Hour</div><div class="small">Binds when picked up</div>'
                   '<div class="small">Trinket</div><div class="green small" style="margin-top:4px">Equip: Increases your attack power by 40.</div>'
                   '<div class="muted small" style="margin-top:6px">Not on any of your characters</div>', 240)
-    return builds_window("gear", class_menu("WARRIOR") + card(body)) + tooltip
+    return builds_window("gear", card(body), "WARRIOR") + tooltip
 
 
 # =====================================================================================================================
@@ -266,14 +245,14 @@ def overview_card(i, spec, build, points, more, have, slots, stats, guides):
 
 @scene("builds-overview", "Builds, the overview: one card per spec of the class and content chosen, with its build, gear set, first stats and guides, each opening its page")
 def s_overview():
-    contents = "".join(chip(label, "sel" if key == "raid" else "") + " " for key, label in CONTENTS)
+    contents = content_chips()
     cards = "".join(overview_card(i, *row) for i, row in enumerate(OVERVIEW))
-    body = (f'<div style="position:absolute;left:200px;right:0;top:0;bottom:0">'
+    body = (f'<div style="position:absolute;inset:0">'
             f'<div style="display:flex;align-items:center;gap:6px;margin-bottom:12px">{contents}</div>'
             f'<div style="display:flex;gap:12px">{cards}</div></div>')
     tooltip = tip(470, 300, f'<div style="font-size:14px">{esc(T("VIEW_BK_TALENTS"))}</div>'
-                  f'<div class="small">{esc(T("BK_OV_OPEN", T("VIEW_BK_TALENTS")))}</div>', 230)
-    return builds_window("build", class_menu("WARRIOR") + body) + tooltip
+                  f'<div class="small">{esc(T("BK_OV_OPEN", T("VIEW_BK_TALENTS")))}</div>', 230, own=True)
+    return builds_window("build", body, "WARRIOR") + tooltip
 
 
 # =====================================================================================================================
@@ -295,7 +274,7 @@ def s_guides():
                  f'<div style="font:500 14px/1.2 var(--body);color:{tcol}">{esc(title)}</div>'
                  f'<div class="small" style="color:var(--text-2);margin-top:3px">{esc(spec_name)} · {esc(ctx_name)}</div></div>')
     lst = (f'<div class="card" style="position:absolute;left:0;top:0;bottom:0;width:240px;padding:12px;box-sizing:border-box">'
-           f'<div style="margin-bottom:10px">{btn(T("BK_GUIDE_NEW"), "tonal", dense=True)}</div>{rows}</div>')
+           f'<div style="margin-bottom:10px">{btn(T("BK_GUIDE_NEW"), "tonal", dense=True, icon="add")}</div>{rows}</div>')
     text = ('<div style="font:600 18px/1.3 var(--body);color:var(--text-1);margin:14px 0 6px">Before the pull</div>'
             '<div style="color:var(--text-1);line-height:1.5">Bring your consumables and repair. Be at the meeting stone ten minutes early.</div>'
             '<div style="font:600 15px/1.3 var(--body);color:var(--text-1);margin:14px 0 6px">During the fight</div>'
@@ -304,14 +283,14 @@ def s_guides():
             '<div style="color:var(--text-1);line-height:1.7">1. Listen<br>2. Help<br>3. Ask</div>')
     head = (f'<div style="display:flex;align-items:center;gap:10px"><div><div style="font:600 16px/1.2 var(--body);color:var(--text-1)">Your first raid night</div>'
             f'<div class="small" style="color:var(--text-2);margin-top:3px">{esc(T("SPEC_FURY"))} · {esc(T("BUILDS_CTX_RAID"))} · by '
-            f'{name("Aldric", "WARRIOR")} · 3 d</div></div><span class="grow"></span>{btn(T("BUILDS_EDIT"), "outlined", dense=True)}'
-            f'{btn(T("BUILDS_REMOVE"), "outlined", dense=True)}</div>')
+            f'{name("Aldric", "WARRIOR")} · 3 d</div></div><span class="grow"></span>{btn(T("BUILDS_EDIT"), "outlined", dense=True, icon="edit")}'
+            f'{btn(T("BUILDS_REMOVE"), "outlined", dense=True, icon="delete")}</div>')
     reader = f'<div class="card" style="position:absolute;left:252px;right:0;top:0;bottom:0;padding:16px">{head}{text}</div>'
     specs = "".join(chip(label, "sel" if key == "FURY" else "") + " " for key, label in
                     [("ALL", T("BK_ALL_SPECS")), ("ARMS", T("SPEC_ARMS")), ("FURY", T("SPEC_FURY")), ("PROTECTION", T("SPEC_PROTECTION"))])
-    contents = "".join(chip(label, "sel" if key == "raid" else "") + " " for key, label in CONTENTS)
-    body = (f'<div style="position:absolute;left:200px;right:0;top:0;bottom:0">'
+    contents = content_chips()
+    body = (f'<div style="position:absolute;inset:0">'
             f'<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">{contents}</div>'
             f'<div style="display:flex;align-items:center;gap:6px;margin-bottom:12px">{specs}</div>'
             f'<div style="position:absolute;left:0;right:0;top:88px;bottom:0">{lst}{reader}</div></div>')
-    return builds_window("guides", class_menu("WARRIOR") + body)
+    return builds_window("guides", body, "WARRIOR")

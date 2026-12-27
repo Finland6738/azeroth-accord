@@ -6,7 +6,7 @@ The **Roster** view is a table of every member: name, level, class, rank, zone, 
 
 ## The table
 
-![The Roster table: sortable columns, filters for online, class, rank and profession, and the column chooser](../specs/mockups/previews/roster-table.webp)
+![The Roster table: sortable columns, filters for online, account, class, role, rank and profession, and the column chooser](../specs/mockups/previews/roster-table.webp)
 
 The filters, the column chooser and **Export** stay **on one line**. In a small window the lists get narrower, the member count moves under the line and, if that is not enough, **Online** and **By account** become round icon buttons (hover one to read its name); a name cut in a list is whole in its tooltip.
 
@@ -53,7 +53,7 @@ Click a row to open the **member card**; **right-click** it for a menu with **Op
 
 ![The member card with numbered notes](../specs/mockups/img/02-member-card.webp)
 
-*Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items, because the addon has not been run in the game yet ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
+*Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
 
 From `v0.19.0` the card has an **Equipment** section (before *Contacts*) with the member's **average item level** and where it comes from, and **Ask for equipment**: the member gets a notice with **Share**, and only if they click it does the card list what they wear (slot, item, enchanted or not), for as long as it stays open. See [[Personal|Personal]].
 

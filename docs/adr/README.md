@@ -26,7 +26,7 @@ They record *why* the project is built a certain way. A decision that changes is
 | [0016](0016-offline-tests-with-lupa-and-a-mock-client.md) | Offline tests with lupa and a mock client | accepted |
 | [0017](0017-license-gpl-3.md) | Licence: GNU GPL v3.0 | accepted |
 | [0018](0018-reuse-azeroth-guild-finder-foundations.md) | Reuse the foundations of Azeroth Guild Finder | accepted (points 2 and 3 amended by 0057) |
-| [0019](0019-design-previews-original-art-invented-data.md) | Design previews: original art, invented data, drawn from the addon's texts | accepted (updated in M6.8 and M6.16) |
+| [0019](0019-design-previews-original-art-invented-data.md) | Design previews: original art, invented data, drawn from the addon's texts | accepted (updated in M6.8, M6.16 and on 2026-12-27) |
 | [0020](0020-one-version-per-milestone.md) | One version per milestone; `v1.0.0` after the last milestone | accepted |
 | [0021](0021-interface-follows-the-ecosystem-style-of-fdcp.md) | The interface follows the ecosystem style of FDCP | accepted (point 2 amended by 0057) |
 | [0022](0022-integrations-with-raid-and-loot-addons.md) | Integrations with raid and loot addons: one source per datum, read-only, the game calendar shared | accepted, partly superseded by 0049 since M32.7b (points 5, 6, 15 and the calendar parts of 11, 13, 14; updated in M10.1: the game calendar, the season roster, Raid-Helper; on 2026-11-28: only the loot addons the officers choose) |

@@ -10,9 +10,8 @@ from mockup_scenes import scene
 from mockup_scenes2 import symbol
 from mockup_sidemenu import GUILD_PAGES, PERSONAL, icon_button, light, open_menu, page_bar, window
 
-BUILT = "built, not tried in the game yet"
 PAGE = T("VIEW_GBL")
-GUILD = [(None, GUILD_PAGES[0][1][:4] + [("gblacklist", ("=", PAGE), "block")] + GUILD_PAGES[0][1][4:])]
+
 CLASS_OF = {"Fenwick": "ROGUE", "Cora": "PRIEST", "Aldric": "WARRIOR", "Wren": "HUNTER", "Brynn": "MAGE", "Hollis": "SHAMAN", "Garrick": "HUNTER", "Maren": "PRIEST"}
 
 # (player, how many notes, the newest note, its day, in the guild now)
@@ -77,10 +76,10 @@ def small(glyph, tone="text-2", lit=False):
 
 
 def guild_window(body, officer=False):
-    return light(window(1380, 720, "guild", open_menu(GUILD, "gblacklist"), page_bar(T("NAV_GUILD"), PAGE, width=240), body, zoom=0.85, officer=officer, rail_badges={"home": 4, "economy": 3}))
+    return light(window(1380, 720, "guild", open_menu(GUILD_PAGES, "gblacklist"), page_bar(T("NAV_GUILD"), PAGE, width=240), body, zoom=0.85, officer=officer, rail_badges={"home": 4, "economy": 3}))
 
 
-@scene("blacklist-guild", f"Guild, {PAGE}: the notes of all the members in one list, and the open player with three notes ({BUILT})")
+@scene("blacklist-guild", f"Guild, {PAGE}: the notes of all the members in one list, and the open player with three notes")
 def s_guild():
     top = tools(f'<span style="color:var(--text-2)">{esc(T("GBL_INTRO"))}</span>', right=button(T("BL_NEW"), "add"))
     chips = f'<div style="display:flex;gap:8px;margin:2px 0 8px">{chip(T("GBL_CHIP_ALL"), "sel")}{chip(T("GBL_CHIP_MINE", 1))}</div>'
@@ -98,7 +97,7 @@ MINE = [("Grimtusk Bloodaxe", "Rolled need on a staff he could not use, then ven
         ("Orla", "Never again as a tank for my runs.", "2026-10-04", "-", False)]
 
 
-@scene("blacklist-share", f"Personal, Blacklist: the form asks every time who may read the note, and each row says whether it is shared ({BUILT})")
+@scene("blacklist-share", f"Personal, Blacklist: the form asks every time who may read the note, and each row says whether it is shared")
 def s_share():
     text = "Took 40 gold for an enchant and logged out."
     field = "height:36px;width:auto;display:flex"
@@ -146,7 +145,7 @@ def box(title, notes, more=0):
             f'<div style="display:flex;align-items:center;margin-top:8px"><span class="grow"></span><span class="btn sm" style="height:30px;background:color-mix(in srgb, var(--toast-accent) 20%, transparent);color:var(--toast-accent)">{esc(T("NOTICE_TOAST_VIEW"))}</span></div></div></div></div>')
 
 
-@scene("blacklist-popup", f"A listed player is in the group: one box with the notes of the guild, outside combat and instances. It only informs ({BUILT})")
+@scene("blacklist-popup", f"A listed player is in the group: one box with the notes of the guild, outside combat and instances. It only informs")
 def s_popup():
     main = box(T("GBL_IN_GROUP", "Grimtusk Bloodaxe"), [("Cora", "2026-12-19", NOTES[0][2]), (T("GBL_YOU"), "2026-12-06", NOTES[1][2]), ("Aldric", "2026-11-15", NOTES[2][2])], 1)
 
@@ -161,7 +160,7 @@ def s_popup():
     return light(game() + party() + f'<div style="position:absolute;left:230px;top:122px"><div style="zoom:1.2">{main}</div></div>' + plate)
 
 
-@scene("blacklist-officers", f"The same page for an officer: take one note off with a reason, and see who was listed and is now in the guild ({BUILT})")
+@scene("blacklist-officers", f"The same page for an officer: take one note off with a reason, and see who was listed and is now in the guild")
 def s_officers():
     rows = [r + ("",) for r in LISTED]
     rows.append(("Tamsin Brightwater", 1, "Left our raid without a word, twice.", "2026-10-21", f' <span style="margin-left:4px">{ico("groups", "warn", 16)}</span>'))

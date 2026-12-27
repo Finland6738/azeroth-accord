@@ -5,8 +5,9 @@ mockup tools of Finland Dragon Credit Points (ADR 0021). Every image is drawn fr
 Locale/enUS.lua and itIT.lua) in the new look of the widget kit (docs/specs/ui-style.md; the style sheet is
 docs/specs/mockups/html/accord.css, written from tools/mockup_lib.py): Nebula for most, a few in Aurora and Accord. Original art
 only (CSS shapes and inline SVG; the pictures are the addon's logo and the NEBULA logos of assets/; the fonts are the addon's
-own; nothing loaded from the network) and invented characters, guild and items. Nothing has been run in the real WoW client yet,
-so each image carries a "Design preview" strip at the bottom.
+own; nothing loaded from the network) and invented characters, guild and items. They are not taken from the game, so each image carries
+a "Design preview" strip at the bottom. The images of the CurseForge page and the animation are made from them: tools/make_curseforge.py
+and tools/make_animation.py.
 
 Usage:
     python -X utf8 tools/make_mockups.py              all images
@@ -28,6 +29,7 @@ import subprocess
 import sys
 import tempfile
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -35,10 +37,11 @@ ROOT = os.path.dirname(HERE)
 CSS_DIR = os.path.join(ROOT, "docs", "specs", "mockups", "html")
 OUT = os.path.join(ROOT, "docs", "specs", "mockups", "previews")
 W, H, STRIP = 1200, 720, 34
+BROWSERS, SHEET = 3, 6   # how many browsers draw at the same time, and how many pages each one draws in one start
 
 STRIPS = {
-    "enUS": ("DESIGN PREVIEW", "Not a screenshot: nothing has run in WoW Forever yet"),
-    "itIT": ("ANTEPRIMA DI PROGETTO", "Non è uno screenshot: nulla è ancora stato provato in WoW Forever"),
+    "enUS": ("DESIGN PREVIEW", "Not a screenshot: invented data"),
+    "itIT": ("ANTEPRIMA DI PROGETTO", "Non è uno screenshot: dati inventati"),
 }
 
 
@@ -67,11 +70,41 @@ def find_browser():
     sys.exit("No Chrome or Edge found: set the CHROME environment variable to its path.")
 
 
-def to_webp(png, webp):
-    """The browser's PNG becomes a lossy WebP (quality 80): flat dark panels and text stay sharp at a few tens of KB."""
+def all_scenes():
+    """Every scene, in the order of the index: each file registers its own when it is read."""
+    import mockup_scenes2  # noqa: F401  (after those of part 1, which it reads)
+    import mockup_builds  # noqa: F401  (the Builds destination, SPEC-24 §14)
+    import mockup_engine  # noqa: F401  (the new sync engine: SPEC-29, M30.4)
+    import mockup_events  # noqa: F401  (the guild events: SPEC-30, M32)
+    import mockup_sidemenu  # noqa: F401  (the menu of pages: ui-style §9.11.1, issue #755)
+    import mockup_news  # noqa: F401  (the news window: SPEC-04 §11, issue #753)
+    import mockup_blacklist  # noqa: F401  (the shared blacklist: SPEC-31, issue #751)
+    import mockup_auctions  # noqa: F401  (the Auction house page: SPEC-32 §11, M35.6)
+    from mockup_scenes import SCENES
+    return SCENES
+
+
+def shoot(chrome, pages, width=W, height=H + STRIP):
+    """Draws `pages` (HTML documents of one size) in one start of a headless browser, one under the other, and returns them as pictures. The
+    browser has a profile of its own, so several can run at the same time."""
     from PIL import Image
-    Image.open(png).convert("RGB").save(webp, "WEBP", quality=80, method=6)
-    os.remove(png)
+    folder = tempfile.mkdtemp(prefix="accord-shot-")
+    try:
+        frames = ""
+        for i, html in enumerate(pages):
+            with open(os.path.join(folder, f"{i}.html"), "w", encoding="utf-8", newline="\n") as f:
+                f.write(html.replace("{CSS}", "file:///" + CSS_DIR.replace("\\", "/")).replace("{ASSETS}", ASSETS_URL))
+            frames += f'<iframe src="{i}.html" scrolling="no" style="display:block;border:0;width:{width}px;height:{height}px"></iframe>'
+        with open(os.path.join(folder, "sheet.html"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(f'<!doctype html><meta charset="utf-8"><body style="margin:0">{frames}')
+        png = os.path.join(folder, "sheet.png")
+        subprocess.run([chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1", "--allow-file-access-from-files", "--no-first-run",
+                        "--user-data-dir=" + os.path.join(folder, "profile"), f"--window-size={width},{height * len(pages)}", "--virtual-time-budget=4000", f"--screenshot={png}",
+                        "file:///" + os.path.join(folder, "sheet.html").replace("\\", "/")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=120)
+        with Image.open(png) as sheet:
+            return [sheet.convert("RGB").crop((0, i * height, width, (i + 1) * height)) for i in range(len(pages))]
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 GROUP_ORDER = ["The Accord tab", "Roster and member card", "Professions", "Reputation", "Guild bank", "Builds", "New sync engine", "Guild events", "The menu of pages", "The news window", "Shared blacklist", "Auction house (off until it is switched on)", "Settings, Info and diagnostics", "Other themes", "Italian interface"]
@@ -95,7 +128,7 @@ def write_index(rows):
              "> **Design previews, not screenshots.** They are drawn from the addon's own layout and texts (`UI/*.lua`, `Locale/enUS.lua`, `Locale/itIT.lua`) "
              "in the new look of the interface (the widget kit and the theme: Nebula, the default, and a few in Aurora and Accord), with original art "
              "(CSS shapes, the addon's logo and the fonts it ships: no game screenshot, icon or texture is used) and invented "
-             "characters, guild and items. Nothing has been run in the WoW Forever client yet, so the real window may differ in small details "
+             "characters, guild and items. They are not taken from the game, so the real window may differ in small details "
              "(fonts, textures, exact spacing). Every image says so in its bottom strip.", "",
              "The images are generated by `tools/make_mockups.py` (`python -X utf8 tools/make_mockups.py`): rerun it after a change of the interface. "
              "The scenes are in `tools/mockup_scenes.py`, `tools/mockup_scenes2.py`, `tools/mockup_builds.py`, `tools/mockup_engine.py`, `tools/mockup_events.py` (the guild events), `tools/mockup_sidemenu.py` (the menu of pages), `tools/mockup_news.py` (the news window), `tools/mockup_blacklist.py` (the shared blacklist) and `tools/mockup_auctions.py` (the Auction house page); the design system and the annotated screens are in "
@@ -125,13 +158,16 @@ def render_scene(scene):
         mockup_lib.set_lang("enUS")
 
 
-def write_spec_pages():
+def write_css():
+    """The style sheet every page reads: written before anything is drawn, so a picture never comes from an old one."""
     import mockup_lib
+    with open(os.path.join(CSS_DIR, "accord.css"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(mockup_lib.css())
+
+
+def write_spec_pages():
     import mockup_spec
     folder = os.path.join(ROOT, "docs", "specs", "mockups", "html")
-    with open(os.path.join(folder, "accord.css"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(mockup_lib.css())
-    print("accord.css")
     for name, html in mockup_spec.pages().items():
         with open(os.path.join(folder, name + ".html"), "w", encoding="utf-8", newline="\n") as f:
             f.write(html)
@@ -159,16 +195,8 @@ def check(problems):
     """Called by tools/check_docs.py (no browser): every scene builds from the addon's locale tables (a key that was renamed
     or removed breaks the preview that uses it) and has its image, and the annotated pages build too."""
     try:
-        import mockup_scenes2  # noqa: F401
-        import mockup_builds  # noqa: F401
-        import mockup_engine  # noqa: F401
-        import mockup_events  # noqa: F401
-        import mockup_sidemenu  # noqa: F401
-        import mockup_news  # noqa: F401
-        import mockup_blacklist  # noqa: F401
-        import mockup_auctions  # noqa: F401
+        SCENES = all_scenes()
         import mockup_spec
-        from mockup_scenes import SCENES
         import mockup_lib
         names = [s[0] for s in SCENES]
         if len(names) != len(set(names)):
@@ -200,59 +228,36 @@ def check(problems):
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    scenes = all_scenes()
+    write_css()
     if "--spec" in sys.argv:
-        import mockup_scenes2  # noqa: F401
-        import mockup_builds  # noqa: F401
-        import mockup_engine  # noqa: F401
-        import mockup_events  # noqa: F401
-        import mockup_sidemenu  # noqa: F401
-        import mockup_news  # noqa: F401
-        import mockup_blacklist  # noqa: F401
-        import mockup_auctions  # noqa: F401
         write_spec_pages()
         return
-    import mockup_scenes2  # noqa: F401  (registers the scenes of part 2 after those of part 1)
-    import mockup_builds  # noqa: F401  (then those of the Builds destination, SPEC-24 §14)
-    import mockup_engine  # noqa: F401  (and those of the new sync engine: SPEC-29, M30.4)
-    import mockup_events  # noqa: F401  (and those of the guild events, approved and not built: SPEC-30, M32)
-    import mockup_sidemenu  # noqa: F401  (and those of the menu of pages: ui-style §9.11.1, issue #755)
-    import mockup_news  # noqa: F401  (and those of the news window: SPEC-04 §11, issue #753)
-    import mockup_blacklist  # noqa: F401  (and those of the shared blacklist, approved and not built: SPEC-31, issue #751)
-    import mockup_auctions  # noqa: F401  (and those of the Auction house page: SPEC-32 §11, M35.6)
-    from mockup_scenes import SCENES
-    names = [s[0] for s in SCENES]
+    names = [s[0] for s in scenes]
     assert len(names) == len(set(names)), "duplicate scene names"
     os.makedirs(OUT, exist_ok=True)
     only = args[0] if args else ""
-    css = "file:///" + CSS_DIR.replace("\\", "/")
-    assets = ASSETS_URL
-    if "--index" not in sys.argv:
-        chrome = None if "--html" in sys.argv else find_browser()
-        tmp = tempfile.mkdtemp(prefix="accord-mockups-")
-        try:
-            for scene in SCENES:
-                name = scene[0]
-                if only and only not in name:
-                    continue
-                html = render_scene(scene).replace("{CSS}", css).replace("{ASSETS}", assets)
-                if chrome is None:
-                    with open(os.path.join(OUT, name + ".html"), "w", encoding="utf-8", newline="\n") as f:
-                        f.write(html)
-                    print(f"{name}.html")
-                    continue
-                src = os.path.join(tmp, name + ".html")
-                with open(src, "w", encoding="utf-8", newline="\n") as f:
-                    f.write(html)
-                out = os.path.join(tmp, name + ".png")
-                subprocess.run([chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1", "--allow-file-access-from-files",
-                                f"--window-size={W},{H + STRIP}", "--virtual-time-budget=3000", f"--screenshot={out}", "file:///" + src.replace("\\", "/")],
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=120)
-                to_webp(out, os.path.join(OUT, name + ".webp"))
-                print(f"{name}.webp  {os.path.getsize(os.path.join(OUT, name + '.webp')) // 1024} KB")
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
-    write_index([(n, c) for n, c, _, _, _ in SCENES])
-    print(f"{len(SCENES)} scenes, index written to docs/specs/mockups/previews/README.md")
+    chosen = [] if "--index" in sys.argv else [s for s in scenes if only in s[0]]
+    # the pages one after the other (the language of the texts is one for the whole program), then the browsers side by side
+    pages = [(s[0], render_scene(s)) for s in chosen]
+    if "--html" in sys.argv:
+        for name, html in pages:
+            with open(os.path.join(OUT, name + ".html"), "w", encoding="utf-8", newline="\n") as f:
+                f.write(html.replace("{CSS}", "../html").replace("{ASSETS}", "../../../../assets"))
+            print(f"{name}.html")
+    elif pages:
+        chrome = find_browser()
+
+        def draw(sheet):
+            for (name, _), picture in zip(sheet, shoot(chrome, [html for _, html in sheet])):
+                webp = os.path.join(OUT, name + ".webp")
+                picture.save(webp, "WEBP", quality=80, method=6)   # lossy: flat dark panels and text stay sharp at a few tens of KB
+                print(f"{name}.webp  {os.path.getsize(webp) // 1024} KB", flush=True)
+
+        with ThreadPoolExecutor(BROWSERS) as pool:
+            list(pool.map(draw, [pages[i:i + SHEET] for i in range(0, len(pages), SHEET)]))
+    write_index([(n, c) for n, c, _, _, _ in scenes])
+    print(f"{len(scenes)} scenes, index written to docs/specs/mockups/previews/README.md")
 
 
 if __name__ == "__main__":

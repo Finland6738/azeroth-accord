@@ -8,7 +8,7 @@ Open the guild window (default key `J`). Under the four tabs of the game (Chat, 
 
 ![The same screen with numbered notes: the tab, the sync state, the navigation and the menu of pages, the filters, the sortable columns, a row, and Pop out](../specs/mockups/img/01-accord-tab.webp)
 
-*Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items, because the addon has not been run in the game yet ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
+*Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
 
 - Clicking it opens the **Accord window** in the place of the guild window, which closes: the guild window is too small for Accord's wider tables. The Accord window moves, resizes and remembers where you put it. *Settings → Open Accord inside the guild window* brings back the panel described next.
 - With that setting on, clicking it shows the Accord panel over the guild window (its list of communities too), in the colours of the theme, and while it is open **the window around it wears the theme too**: a themed frame with the name of your guild, a themed cross, and the five side tabs as rounded tiles (the open one has a soft filled tile). Clicking any of the game's tabs puts the game's own look back and goes back to its content; closing the window closes the panel.
@@ -147,7 +147,7 @@ The panel comes in three themes, chosen in **Settings → Appearance** (see [[Se
 
 ![The member card in the Accord theme](../specs/mockups/previews/member-card-accord.webp)
 
-*Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items, because the addon has not been run in the game yet ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
+*Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
 
 ## The standalone window
 

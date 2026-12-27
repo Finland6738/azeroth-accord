@@ -60,7 +60,7 @@ Since M6.12 the window is an addon frame without a Blizzard template ([`ui-style
 
 Look consistent with Blizzard's Guild window (borders, fonts and colours of the client), so the tab looks native. Client icons for classes, professions and items, by fileID or atlas.
 
-**Design previews (M6.6, redrawn in M6.16).** Before the addon runs in the real client, the look of each main view is shown in images drawn from the addon's layout and texts, with original graphics and invented data ([`mockups/`](mockups/README.md)): since M6.16 in the new look (Nebula, some in Aurora and in Accord, plus the Info page), with FDCP's stylesheet and components ([`ui-style.md`](ui-style.md) §8) and a comparison sheet with FDCP's previews. They are not screenshots; each image says so in the strip at the bottom. They are embedded in the wiki and the READMEs.
+**Design previews (M6.6, redrawn in M6.16 and, from `v1.0.1`, on 2026-12-27).** The look of each main view is shown in images drawn from the addon's layout and texts, with original graphics and invented data ([`mockups/`](mockups/README.md)): since M6.16 in the new look (Nebula, some in Aurora and in Accord, plus the Info page), with FDCP's stylesheet and components ([`ui-style.md`](ui-style.md) §8) and a comparison sheet with FDCP's previews. They are not screenshots; each image says so in the strip at the bottom. They are embedded in the wiki and the READMEs.
 
 ## 6. Settings (M6.1)
 
@@ -399,7 +399,7 @@ Recipes has a card only for the guild's recipes; its other modes (the craft sear
 
 The request (owner, 2026-12-19): a window like an announcement, with the addon's logo faded behind the text, that shows the news of a release once, in pages, when a release was installed. It upgrades the *what is new* notice of §8.3 (a chat line and a toast that open the Info page) into a window; the nine languages and short texts are the owner's decisions.
 
-![The window after an update: the logo behind the text, the news of 1.0.0 on its page, the arrow to the release before (design preview)](mockups/previews/news-window.webp)
+![The window after an update: the logo behind the text, the news of 1.0.1 on its page, the arrow to the release before (design preview)](mockups/previews/news-window.webp)
 
 ### 11.1 What the player sees
 

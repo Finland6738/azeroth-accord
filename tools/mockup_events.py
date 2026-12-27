@@ -1,16 +1,11 @@
-"""The design previews of the guild events (SPEC-30, issue #710, milestone M32). The list of events and the card of an event with the
-sign-ups by role are built (M32.4), and so are the form (M32.5) and the line-up (M32.6), on since M32.7b: their texts are read from the
-locale tables, and they are drawn as the addon draws them. The attendance (M32.8) and the warnings (M32.9) are built
-too, and read their texts the same way. Registered after the scenes of the new sync engine. Original layout in Accord's own pieces; invented data."""
+"""The design previews of the guild events (SPEC-30, issue #710, milestone M32), on since v1.0.0: the list of events, the card of an event with
+the sign-ups by role, the form, the line-up, and the officers' pages Attendance and Warnings. Their texts are read from the locale tables,
+and they are drawn as the addon draws them. Registered after the scenes of the new sync engine. Original layout in Accord's own pieces;
+invented data."""
 from mockup_lib import *  # noqa: F401,F403
 import mockup_lib as lib
 from mockup_scenes import scene
 from mockup_scenes2 import symbol
-
-BUILT = "built, not tried in the game yet"
-WIDE = "<style>.win { left: 20px; top: 20px; width: 1160px; height: 680px; }</style>"   # the standalone window, near its default size
-EVENTS_TABS = ["Schedule", "Group finder", "Quests", "Rallies", "Availability"]
-OFFICER_TABS = ["Inactive", "Queue", "Timeline", "Trials", "Attendance", "Warnings"]
 
 CLASS_OF = {"Aldric": "WARRIOR", "Brynn": "MAGE", "Cora": "PRIEST", "Dunstan": "PALADIN", "Elowen": "DRUID", "Fenwick": "ROGUE", "Garrick": "HUNTER", "Hollis": "SHAMAN",
             "Isolde": "WARLOCK", "Joren": "WARRIOR", "Kestrel": "HUNTER", "Lyra": "MAGE", "Maren": "PRIEST", "Nyx": "ROGUE", "Orrin": "PALADIN", "Perrin": "DRUID", "Quill": "WARLOCK",
@@ -36,46 +31,10 @@ def head(text):
     return f'<b style="font:600 16px/1 var(--body)">{esc(text)}</b>'
 
 
-def window(view, dest, tabs, on, body, searchable=True, officer=False, badge_n=None):
-    """The standalone window with the pages this feature proposes (SPEC-30 §9.1, Q298): the row of tabs of today, whose pages would be
-    the entries of the side menu of issue #755."""
-    row = "".join(f'<div class="tab{" on" if t == on else ""}">{esc(t)}</div>' for t in tabs)
-    right = search("", 200) if searchable else ""
-    bar = f'<div class="tabbar"><div class="dest">{esc(dest)}</div>{row}<div class="right">{right}</div></div>'
-    top = (f'<div class="tbar">{logo(30)}<span class="ttl">{esc(T("WINDOW_TITLE"))}</span><span class="sub">{esc(status_text(31, 1))}</span><span class="grow"></span>'
-           f'<span class="xbtn">{lib._X}</span></div>')
-    badges = {"groups": badge_n} if badge_n else None
-    return WIDE + (f'<div class="win">{top}<div class="inner"><div class="pn">{rail(view, badges, officer=officer)}{bar}'
-                   f'<div class="pbody" style="bottom:16px"><div class="rel">{body}</div></div></div></div></div>')
-
-
-def events_window(on, body, **kw):
-    return window("rallies", "Events", EVENTS_TABS, on, body, **kw)
-
-
-def officers_window(on, body, **kw):
-    return window("inactive", "Officers", OFFICER_TABS, on, body, officer=True, **kw)
-
-
 def fill(n, of):
     part = min(100, round(n * 100 / of)) if of else 0
     return (f'<span style="display:inline-flex;align-items:center;gap:8px"><span class="mono" style="font-size:12px;min-width:38px">{n}/{of}</span>'
             f'<span class="bar" style="width:44px;display:inline-block"><i style="width:{part}%"></i></span></span>')
-
-
-def kind(official):
-    if official:
-        return f'{ico("shield_person", "accent-text")} <b style="font-weight:600">Official</b>'
-    return f'{ico("group", "text-3")} <span style="color:var(--text-2)">Member run</span>'
-
-
-MINE = {"yes": ("event_available", "ok", "Coming"), "late": ("schedule", "warn", "Late"), "maybe": ("help", "warn", "Tentative"),
-        "bench": ("hourglass_top", "text-2", "Reserve 2"), "no": ("event_busy", "text-3", "Not coming"), None: (None, "accent-text", "No answer yet")}
-
-
-def mine(k):
-    glyph, token, text = MINE[k]
-    return (ico(glyph, token) + " " if glyph else "") + f'<span style="color:var(--{token})">{esc(text)}</span>'
 
 
 def tall(html):
@@ -100,9 +59,8 @@ EVENTS = [
 def schedule_window(body, searchable=True):
     """The page Schedule in the standalone window at its default size, with the menu of pages at the side (M32.4)."""
     from mockup_sidemenu import EVENTS as PAGES, light, open_menu, page_bar, window as real_window   # here: that file reads this one's neighbours first
-    pages = [(None, [("schedule", "VIEW_SCHEDULE", "calendar_month")] + PAGES[0][1])]
     bar = page_bar(T("NAV_GROUPS"), T("VIEW_SCHEDULE"), searchable=searchable, width=240)
-    return light(real_window(1380, 720, "groups", open_menu(pages, "schedule"), bar, body, zoom=0.85, officer=False, rail_badges={"home": 2}))
+    return light(real_window(1380, 720, "groups", open_menu(PAGES, "schedule"), bar, body, zoom=0.85, officer=False, rail_badges={"home": 2}))
 
 
 def official(yes):
@@ -124,7 +82,7 @@ def answered(k):
 STATE = {"Open": ("EVT_ST_OPEN", "ok"), "Full": ("EVT_ST_FULL", "warn"), "Closed": ("EVT_ST_CLOSED", "")}
 
 
-@scene("events-list", f"Guild events, the page Schedule: official events and runs of members in one table, with the own answer ({BUILT})")
+@scene("events-list", "Guild events, the page Schedule: official events and runs of members in one table, with the own answer")
 def s_list():
     rows = []
     for off, title, where, when, by, n, of, me, state in EVENTS:
@@ -172,7 +130,7 @@ def people_list(glyph, token, key, people):
             f'<div style="display:flex;flex-wrap:wrap;column-gap:16px;margin-bottom:6px">{rows}</div>')
 
 
-@scene("events-card", f"Guild events, the card of an event: what it is at the left, the sign-ups by role at the right, the own answer below ({BUILT})")
+@scene("events-card", "Guild events, the card of an event: what it is at the left, the sign-ups by role at the right, the own answer below")
 def s_card():
     def fact(glyph, text):
         return f'<div style="display:flex;gap:8px;align-items:center;height:24px">{ico(glyph)}<span>{esc(text)}</span></div>'
@@ -212,7 +170,7 @@ def s_card():
 # =====================================================================================================================
 # The form
 # =====================================================================================================================
-@scene("events-create", f"Guild events, the form: what, when and who on one page, for an official event or a member run ({BUILT})")
+@scene("events-create", "Guild events, the form: what, when and who on one page, for an official event or a member run")
 def s_create():
     """The form of M32.5, from the addon's texts (UI/ScheduleForm.lua). Templates and repeats are the second release's: not here."""
     def row(*items):   # the controls share the width of the card, as in the addon
@@ -266,7 +224,7 @@ GROUPS = [["Aldric", "Cora", "Fenwick", "Nyx", "Joren"], ["Dunstan", "Maren", "U
 ROLE_OF = {"Aldric": "tank", "Dunstan": "tank", "Zephyr": "tank", "Cora": "healer", "Maren": "healer", "Vesper": "healer", "Orrin": "healer", "Elowen": "healer", "Rowan": "healer", "Hollis": "healer"}
 
 
-@scene("events-lineup", f"Guild events, the line-up for who makes it: who is not placed, the groups and the reserve, the roles that are short ({BUILT})")
+@scene("events-lineup", "Guild events, the line-up for who makes it: who is not placed, the groups and the reserve, the roles that are short")
 def s_lineup():
     """The page of M32.6 (UI/ScheduleLineup.lua), from the addon's texts, arranged as the addon does."""
     left_w, right_w, foot_h, top_h = 214, 190, 56, 80
@@ -315,14 +273,10 @@ def s_lineup():
 # =====================================================================================================================
 def attendance_window(body):
     """The page Attendance in the standalone window at its default size, with the menu of pages at the side (M32.8)."""
-    from mockup_sidemenu import light, open_menu, page_bar, window as real_window
-    pages = [("Open work", [("toreview", "OFF_PAGE_REVIEW", "difference"), ("queue", "OFF_PAGE_QUEUE", "pending_actions")]),
-             ("Members", [("inactive", "OFF_PAGE_INACTIVE", "person_off"), ("timeline", "OFF_PAGE_TIMELINE", "timeline"), ("attendance", "OFF_PAGE_ATTENDANCE", "fact_check"),
-                                   ("security", "OFF_PAGE_SECURITY", "security"), ("accounts", "OFF_PAGE_ACCOUNTS", "link")]),
-             ("Recruitment", [("applications", "OFF_PAGE_APPLICATIONS", "assignment"), ("trials", "OFF_PAGE_TRIALS", "hourglass_top"), ("profile", "OFF_PAGE_PROFILE", "workspace_premium")])]
+    from mockup_sidemenu import OFFICERS, light, open_menu, page_bar, window as real_window
     bar = page_bar(T("NAV_OFFICERS"), T("OFF_PAGE_ATTENDANCE"), width=240)
     channel = f'<div class="small muted" style="position:absolute;right:0;top:0">{esc(T("TL_CHANNEL_OK"))}</div>'
-    return light(real_window(1380, 720, "officers", open_menu(pages, "attendance"), bar, f'{channel}<div style="position:absolute;left:0;right:0;top:24px;bottom:0">{body}</div>', zoom=0.85, officer=True))
+    return light(real_window(1380, 720, "officers", open_menu(OFFICERS, "attendance"), bar, f'{channel}<div style="position:absolute;left:0;right:0;top:24px;bottom:0">{body}</div>', zoom=0.85, officer=True))
 
 
 ATTEND = [("Aldric", "yes", 1, "p", True), ("Cora", "yes", 1, "p", True), ("Fenwick", "yes", 1, "p", True), ("Garrick", "late", 0, "l", True),
@@ -332,7 +286,7 @@ FIVE = [("p", "check", "ok", "EVA_PRESENT"), ("l", "schedule", "warn", "EVA_LATE
         ("n", "close", "err", "EVA_MISSING")]
 
 
-@scene("events-attendance", f"Officers, Attendance: the list that Accord prepares after a raid, corrected by hand and then confirmed ({BUILT})")
+@scene("events-attendance", "Officers, Attendance: the list that Accord prepares after a raid, corrected by hand and then confirmed")
 def s_attendance():
     def five(chosen):
         """One choice for each row: five icons, the meaning in the tooltip (EVT-53)."""
@@ -372,17 +326,13 @@ WARNINGS = [("Joren", "WRN_KIND_N", "Molten Core, 2026-12-24", "Cora", "2027-03-
 
 def warnings_window(body):
     """The page Warnings in the standalone window at its default size, with the menu of pages at the side (M32.9)."""
-    from mockup_sidemenu import light, open_menu, page_bar, window as real_window
-    pages = [("Open work", [("toreview", "OFF_PAGE_REVIEW", "difference"), ("queue", "OFF_PAGE_QUEUE", "pending_actions")]),
-             ("Members", [("inactive", "OFF_PAGE_INACTIVE", "person_off"), ("timeline", "OFF_PAGE_TIMELINE", "timeline"), ("attendance", "OFF_PAGE_ATTENDANCE", "fact_check"),
-                          ("warnings", "OFF_PAGE_WARNINGS", "warning"), ("security", "OFF_PAGE_SECURITY", "security"), ("accounts", "OFF_PAGE_ACCOUNTS", "link")]),
-             ("Recruitment", [("applications", "OFF_PAGE_APPLICATIONS", "assignment"), ("trials", "OFF_PAGE_TRIALS", "hourglass_top"), ("profile", "OFF_PAGE_PROFILE", "workspace_premium")])]
+    from mockup_sidemenu import OFFICERS, light, open_menu, page_bar, window as real_window
     bar = page_bar(T("NAV_OFFICERS"), T("OFF_PAGE_WARNINGS"), width=240)
     channel = f'<div class="small muted" style="position:absolute;right:0;top:0">{esc(T("TL_CHANNEL_OK"))}</div>'
-    return light(real_window(1380, 720, "officers", open_menu(pages, "warnings"), bar, f'{channel}<div style="position:absolute;left:0;right:0;top:24px;bottom:0">{body}</div>', zoom=0.85, officer=True))
+    return light(real_window(1380, 720, "officers", open_menu(OFFICERS, "warnings"), bar, f'{channel}<div style="position:absolute;left:0;right:0;top:24px;bottom:0">{body}</div>', zoom=0.85, officer=True))
 
 
-@scene("events-warnings", f"Officers, Warnings: the register that only officers read, and the only thing everybody else sees, a number ({BUILT})")
+@scene("events-warnings", "Officers, Warnings: the register that only officers read, and the only thing everybody else sees, a number")
 def s_warnings():
     cells = []
     for n, what, event, by, until in WARNINGS:

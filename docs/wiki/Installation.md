@@ -11,7 +11,7 @@ The interface follows the language of your game client when Accord is translated
 
 ![The Roster in the Italian interface](../specs/mockups/previews/it-roster.webp)
 
-*Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items, because the addon has not been run in the game yet ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
+*Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
 
 ## Updating to `v1.0.0`: the whole guild together, from zero
 

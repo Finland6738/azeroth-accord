@@ -8,7 +8,7 @@ The cards fill the width of the window: **three columns** in a wide window, two 
 
 ![The lower part of the page: notifications, Roster columns, the saved data sizes](../specs/mockups/previews/settings-saved-data.webp)
 
-*Design previews, not screenshots (they still show the single column and the larger switches used up to `v0.18.0`): drawn from the addon's own layout and texts with invented characters and items, because the addon has not been run in the game yet ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
+*Design previews, not screenshots: drawn from the addon's own layout and texts with invented characters and items ([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
 
 ## Restore defaults
 
