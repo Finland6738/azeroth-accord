@@ -3075,6 +3075,19 @@ function Compat.Addon.Loaded()
 	return out
 end
 
+-- Accord's own version as the TOC says it (`## Version`), nil when the client does not give it: each caller chooses
+-- what to show without one.
+function Compat.AddonVersion()
+	local version = first("C_AddOns.GetAddOnMetadata", ADDON_NAME, "Version")
+	if type(version) == "string" then return version end
+	return nil
+end
+
+-- Whether the client has a texture atlas of this name (C_Texture.GetAtlasInfo) [verify].
+function Compat.HasAtlas(name)
+	return type(name) == "string" and type(first("C_Texture.GetAtlasInfo", name)) == "table"
+end
+
 -- The name of a game specialization id ("Holy"), or nil when the client does not know it (GetSpecializationInfoByID, a
 -- global of the Forever dump; its second result is the name).
 function Compat.SpecName(specID)

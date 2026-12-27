@@ -92,8 +92,7 @@ function Defaults:CanSeed()
 end
 
 local function version()
-	local v = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version")
-	v = tostring(v or "?"):sub(1, Defaults.VERSION_MAX)
+	local v = tostring(ns.Compat.AddonVersion() or "?"):sub(1, Defaults.VERSION_MAX)
 	return book().IsClean(v) and v or "?"
 end
 

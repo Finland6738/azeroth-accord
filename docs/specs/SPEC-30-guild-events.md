@@ -508,7 +508,7 @@ Found while this specification was written: in the engine as it was, a list that
 - ***What I share***: an officer has *Warnings you gave or took back: n* and a line for each mark written, which names the character only; a player has *Warnings you received, kept only on this computer: n*. `/accord debug` has counts only.
 - **Two officers at once** give two warnings, and the number says 2 (§6.6); two versions of one warning are in *To review*, in words: player, what, event, what happened, taken back by, why.
 
-**7.1 as built (M32.8, `UI/AttendanceModel.lua`, `UI/Attendance.lua`).** What §7.1 leaves open:
+**7.1 as built (M32.8, `UI/AttendanceModel.lua`, `UI/Attendance.lua`; the five states are in `Data/AttendanceModel.lua`).** What §7.1 leaves open:
 
 - **From the start of the event, not only from its end.** The list has first the official events that are over and not confirmed, then the one that is on now, then the confirmed ones; never a run, a cancelled event or one still to come. When the last boss falls before the planned end the raid is still together, and that is the moment to read it. *To confirm* (EVT-16) is said only after the end.
 - **One row for each player**, not for each character: who comes with another character than the one that had the place is found, and the row says with whom. Rows: who signed up, who is in the line-up, who was read in the raid, who is in the saved attendance, who was added by name. A declared absence adds a row only for who belongs to the season: the holidays of the others say nothing about an evening.

@@ -60,13 +60,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The Inactive page: texts
 ---------------------------------------------------------------------------------------------------------------------
--- "14+ days"
-function View.TierText(tier)
-	if tier == nil then return L["INA_UNKNOWN"] end
-	if tier == 0 then return L["INA_ACTIVE"] end
-	local tiers = ns.Inactivity:Tiers()
-	return L["INA_TIER"]:format(tiers[tier])
-end
+View.TierText = ns.Inactivity.TierText   -- Data/Inactivity.lua: the export says it too
 
 -- The mark of an account with an extended note (SPEC-12 §5.2), on the Inactive page and in the review.
 function View.NotesMark()

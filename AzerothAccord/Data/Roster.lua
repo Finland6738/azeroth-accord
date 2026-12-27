@@ -332,8 +332,7 @@ function Roster:Build(yield)
 	if me and me.hasAddon == nil then me.hasAddon = true end
 	if me and ns.ItemLevel then me.itemLevel = ns.ItemLevel:Of(myGUID) or me.itemLevel end   -- the own reading
 	if me and me.addonVersion == nil then   -- the own version before the own record is published (fix of 2026-11-29)
-		local v = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version") or nil
-		me.addonVersion = type(v) == "string" and v or nil
+		me.addonVersion = ns.Compat.AddonVersion()
 	end
 
 	if state.listGen > gen then   -- a reader rebuilt it after this one started: that list is newer

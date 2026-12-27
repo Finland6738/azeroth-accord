@@ -301,7 +301,7 @@ local DISCORD = {
 		{ "COL_INA_TIER", function(r)
 			-- as on the page: an account away has no tier
 			if r.away_until ~= "" then return "" end
-			return ns.OfficersView.TierText(r._tier)
+			return ns.Inactivity.TierText(r._tier)
 		end },
 		{ "COL_INA_LAST", function(r) return r.last_seen_date end },
 		{ "COL_INA_AWAY", function(r) return r.away_until end },

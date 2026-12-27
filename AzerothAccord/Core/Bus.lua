@@ -21,7 +21,7 @@
 --   GUILD_CHANGED(guildKey, oldGuildKey)              Core/Role.lua; the character joined, left or changed guild (either
 --                                                     key may be nil). Not for a moment without an answer (#683).
 --                                                     Modules drop what they hold of the old guild.
---   SETTINGS_CHANGED(key)                             UI/SettingsModel.lua; an option ("notifyOfficer", "notifyDecision"), the "main", the
+--   SETTINGS_CHANGED(key)                             Data/SettingsModel.lua; an option ("notifyOfficer", "notifyDecision"), the "main", the
 --                                                     "columns", "notify" (an output of the notices) or "clear" (guild data cleared) changed.
 --   INTEGRATIONS_CHANGED()                            Data/Integrations.lua; a known raid or loot addon was detected again with
 --                                                     another status, version or level (M10.2).

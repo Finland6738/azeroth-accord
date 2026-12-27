@@ -33,13 +33,7 @@ local function age(at, t) return ns.Provenance.AgeText(max(0, (t or now()) - at)
 ---------------------------------------------------------------------------------------------------------------------
 -- Texts
 ---------------------------------------------------------------------------------------------------------------------
--- "3 d 4 h", "5 h 20 min", "12 min": the time left, rounded up to the minute.
-function View.LeftText(seconds)
-	local m = floor((max(0, seconds or 0) + 59) / 60)
-	if m >= 1440 then return L["TMR_DAYS"]:format(floor(m / 1440), floor((m % 1440) / 60)) end
-	if m >= 60 then return L["TMR_HOURS"]:format(floor(m / 60), m % 60) end
-	return L["TMR_MINUTES"]:format(m)
-end
+View.LeftText = ns.Dates.Left   -- Core/Dates.lua
 
 function View.ResetsText(daily, weekly)
 	local out = {}

@@ -42,6 +42,15 @@ local function compat() return ns.Compat end
 local function now() return compat().ServerTime() end
 local function store() return ns.Store end
 
+-- "14+ days"
+function Inactivity.TierText(tier)
+	local L = ns.L
+	if tier == nil then return L["INA_UNKNOWN"] end
+	if tier == 0 then return L["INA_ACTIVE"] end
+	local tiers = Inactivity:Tiers()
+	return L["INA_TIER"]:format(tiers[tier])
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- Tiers
 ---------------------------------------------------------------------------------------------------------------------

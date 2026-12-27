@@ -27,8 +27,9 @@ No version of its own: the steps go out with the next release. New and moved fil
 - Branch: `step/m36-1-shared-down`. Size: medium. Suggested: Sonnet, high.
 - Depends on: nothing.
 - Scope: one function in `Core/Compat.lua` for the addon's version, used by all the files that read it today; `SettingsModel`, `Provenance` (the functions, not the widget of the same name), `AttendanceModel`, the money text of the bank and the tier text of the officers, where `Data/` can use them; the atlas check of `BuildsShell` and `TalentTree` through `Compat`; SPEC-01 §3 with the layers and the true list of the direct calls to the game that stay, each with its reason (the addon messages and the inflate of the sync, the auction lane, the measures).
-- Done when: [ ] the version is read in one place; [ ] no line of `Data/` names a model, a format or a text of `UI/`; [ ] SPEC-01 says what the code does.
+- Done when: [x] the version is read in one place; [x] no line of `Data/` names a model, a format or a text of `UI/`; [x] SPEC-01 says what the code does.
 - From the game: nothing.
+- Done (2026-12-27). Split, not moved whole: `SettingsModel` (the float icon, the Roster columns and the position of the notices stay in `UI/SettingsModel.lua`) and `AttendanceModel` (only the five states went down: the rest names the calendar views). Also moved, because `Data/` used them: the texts of a bank request and of a bank item, the time left, and the day and countdown of a guild event.
 
 ### M36.2 — Pages opened by name, views told by events
 - Branch: `step/m36-2-pages-by-name`. Size: medium. Suggested: Sonnet, high.

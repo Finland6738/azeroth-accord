@@ -144,7 +144,7 @@ function ACC:OnDebugCommand(input)
 end
 
 function ACC:PrintDebug()
-	local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version")
+	local version = ns.Compat.AddonVersion()
 	self:Print("Debug - version " .. tostring(version or "?"))
 	for _, section in ipairs(self.debugSections) do
 		local ok, lines = pcall(section.linesFn)

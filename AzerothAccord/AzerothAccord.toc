@@ -121,6 +121,7 @@ Net\Sync.lua
 Data\Actions.lua
 Data\FirstRun.lua
 Data\Notify.lua
+Data\SettingsModel.lua
 Data\Roster.lua
 Data\Accounts.lua
 Data\Departed.lua
@@ -137,6 +138,7 @@ Data\ItemLevel.lua
 Data\Updates.lua
 Data\ReleaseNews.lua
 Data\InputDevice.lua
+Data\Provenance.lua
 Data\Contacts.lua
 Data\Reach.lua
 Data\CoPlay.lua
@@ -148,6 +150,7 @@ Data\Partners.lua
 Data\Blacklist.lua
 Data\GuildEvents.lua
 Data\GuildEventLog.lua
+Data\AttendanceModel.lua
 Data\GuildEventNotices.lua
 Data\EventsRaidHelper.lua
 Data\EventsInvite.lua
@@ -275,7 +278,6 @@ UI\Widgets\LineChart.lua
 UI\Widgets\Tooltip.lua
 UI\Widgets\Provenance.lua
 UI\Widgets\Gloss.lua
-UI\Provenance.lua
 UI\Shell.lua
 UI\RecordState.lua
 UI\Minimap.lua

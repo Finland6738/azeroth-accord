@@ -33,7 +33,7 @@ View.NEXT_HEIGHT = 56
 View.TICK = 30            -- seconds: the times and the states are written again while the page is open
 View.DELAY = 0.4          -- seconds after a change of the records, so that many together are one
 View.WAIT = 60            -- seconds from the first look at an empty page in which the guild's data may still be coming
-View.SEP = " · "
+View.SEP = ns.GuildEvents.SEP
 View.DOTS = "..."
 
 -- What a player said, the kinds of event, and what does not count: the icons (docs/specs/ui-icons.md) and the colours. Every one has its word.
@@ -124,15 +124,7 @@ end
 
 function View.KindText(official) return L[official and "EVT_OFFICIAL" or "EVT_RUN"] end
 function View.Where(e) return e.w or ns.GroupActivities:Name(e.i) end
--- "2026-12-24 20:30-23:30", the realm's clock.
-function View.When(e)
-	local ends = (e.s + e.l * 60) % 86400
-	return ("%s-%02d:%02d"):format(ns.Dates.Stamp(e.s), floor(ends / 3600), floor(ends / 60) % 60)
-end
-function View.Soon(e)
-	local left = e.s - realm()
-	return left > 0 and L["RALLY_STATE_SOON"]:format(ns.TimersView.LeftText(left)) or L["EVT_ST_STARTED"]
-end
+View.When, View.Soon = ns.GuildEvents.When, ns.GuildEvents.Soon   -- Data/GuildEvents.lua: the notices say them too
 
 -- A character's name and class as the roster has them. A name that nobody knows any more is a question mark.
 function View.Who(guid)

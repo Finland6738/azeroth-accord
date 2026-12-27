@@ -39,8 +39,8 @@ local LOGO, BADGE = 72, 64
 local COLUMNS = 2   -- at most: five cards
 
 local function version()
-	local v = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version")
-	if type(v) ~= "string" or v == "" or v:find("@", 1, true) then return L["ABOUT_VERSION_DEV"] end
+	local v = ns.Compat.AddonVersion()
+	if not v or v == "" or v:find("@", 1, true) then return L["ABOUT_VERSION_DEV"] end
 	return v
 end
 

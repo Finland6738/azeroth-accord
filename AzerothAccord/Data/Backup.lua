@@ -86,11 +86,6 @@ local function plainText(v, max)   -- a non-empty string without control charact
 	return type(v) == "string" and v ~= "" and #v <= max and not find(v, "%c")
 end
 
-local function addonVersion()
-	local v = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version") or nil
-	return type(v) == "string" and v or nil
-end
-
 -- The GUIDs of the account's characters in `chars` ({ [realm] = { [guid] = entry } }), as a set.
 local function guidsOf(chars)
 	local out = {}
@@ -257,7 +252,7 @@ function Backup:Content()
 	end
 	local v = extra > 0 and Backup.FORMAT or (notes > 0 and Backup.FORMAT_NOTES or Backup.FORMAT_PLAIN)
 	local personal, todo, blacklist = ownPersonal()
-	return { v = v, made = now(), addon = addonVersion(),
+	return { v = v, made = now(), addon = ns.Compat.AddonVersion(),
 		account = { token = db.token, chars = chars, mains = mains, settings = settings }, guilds = guilds,
 		personal = personal }, records, todo, blacklist
 end

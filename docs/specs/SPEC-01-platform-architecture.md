@@ -20,7 +20,8 @@ Addon only, data only inside the guild ([ADR 0001](../adr/0001-client-only-addon
 | Folder | Module | Responsibility |
 |---|---|---|
 | `Core/` | `Init` | AceAddon object, Forever check, commands |
-| | `Compat` | the single gateway to the game's APIs: `pcall`, capabilities, secret values ([ADR 0018](../adr/0018-reuse-azeroth-guild-finder-foundations.md)) |
+| | `Compat` | the gateway to the game's APIs: `pcall`, capabilities, secret values ([ADR 0018](../adr/0018-reuse-azeroth-guild-finder-foundations.md)); what goes past it is in §3.2 |
+| | `Dates` | the texts of every date, time and time left |
 | | `Config` | AceDB, schemas and migrations |
 | | `Bus` | internal events between modules |
 | | `Role` | member, officer, GM |
@@ -35,7 +36,9 @@ Addon only, data only inside the guild ([ADR 0001](../adr/0001-client-only-addon
 | | `CoPlay` | log of the minutes played in a group |
 | | `Likes` | ledger of the likes, notary |
 | | `Social` | social index, groups, suggestions |
-| | `Bank`, `BankRequests` | snapshots, logs, donations, requests |
+| | `Bank`, `BankRequests` | snapshots, logs, donations, requests, and their texts (money, item, request) |
+| | `Provenance` | where a shown value comes from and how old it is, as text ([SPEC-11 §1](SPEC-11-data-trust.md)); the label is `UI/Widgets/Provenance.lua` |
+| | `SettingsModel`, `AttendanceModel` | the options and their values; the five states of an attendance. The files of the same names in `UI/` add what needs the interface |
 | `Net/` | `Codec` | CBOR, compression, Base64 through Compat |
 | | `Transport` | AceComm, queue, throttle, lockdown, `GUILD`/`OFFICER`/`WHISPER` |
 | | `Store` | store of versioned records per data set |
@@ -44,7 +47,33 @@ Addon only, data only inside the guild ([ADR 0001](../adr/0001-client-only-addon
 | | `Shell` | panel, navigation, standalone window |
 | | `*Model` / views | model separated from the view for every screen, so the models can be tested offline |
 
-The modules talk to each other only through `Bus` and the public interfaces; no module calls the game directly without going through `Compat`.
+The modules talk to each other only through `Bus` and the public interfaces.
+
+### 3.1 Layers ([ADR 0058](../adr/0058-code-layers-rules-of-a-set-in-its-module-pages-opened-by-name.md))
+
+From the bottom: `Core`, then `Engine` and `Net`, then `Data`, then `UI`. A module names only modules of its own layer or of one below; what goes up goes as an event on the Bus, or through something the upper layer registered. A text, a format or a pure model without frames that `Data/` needs is in `Data/` or `Core/`, not in `UI/`. Outside the rule: `Core/Init.lua`, `Core/Demo.lua`, `Core/Diagnostics.lua` and `Core/DiagLog.lua`, which put the parts together or describe them; and the few names of `Net` and `Data` by which `Engine/Live.lua` and `Engine/Calls.lua` join the engine to the addon.
+
+No automatic check: it comes with the kit ([ADR 0057](../adr/0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)). The rule is not true everywhere yet:
+
+- `Data/` and `Net/` still name `UI/` to open a page, show a notice, set a badge, refresh the member card, build a quick action and list the pages in the global search; `Net/Discovery.lua` also asks the discovery menu for its state in `/accord debug` ([M36.2](../roadmap/M36-code-structure.md));
+- the rules of the data sets are in `Net/Store.lua`, which names the modules of `Data/` that own them ([M36.3](../roadmap/M36-code-structure.md));
+- no step is planned for these: `Core/Config.lua` and `Core/Role.lua` name `Data/`, `Core/Dates.lua` shows a tooltip with `UI/Widgets`, `Core/Locales.lua` asks `UI/Assets.lua` for the fonts, and `Net/AppDelivery.lua`, `Net/Discovery.lua`, `Net/Sync.lua`, `Net/Transport.lua` and `Net/Upgrade.lua` name modules of `Data/`.
+
+### 3.2 Calls to the game
+
+`Compat` is the gateway for what the addon reads from the game and does in it. The version of the addon is read by `Compat.AddonVersion()` alone; each caller chooses what to show without one. These `C_` calls go past `Compat`, and stay:
+
+| File | Call | Why |
+|---|---|---|
+| `Engine/Live.lua` | `C_ChatInfo.SendAddonMessage`, `RegisterAddonMessagePrefix` | the sync sends its own packets and needs the code the client answers, as it is |
+| `Engine/Wire.lua` | `C_EncodingUtil.CompressString`, `DecompressString` | the compression of the sync's packets; under `pcall`, the size of what comes out is checked |
+| `Net/Transport.lua` | `hooksecurefunc` on `C_ChatInfo.SendChatMessage` | notes to whom the player whispers, so that the errors of their own whispers are not hidden; a hook, not a call |
+| `Data/AuctionHouse/Lane.lua` | `C_ChatInfo.SendAddonMessage`, `RegisterAddonMessagePrefix` | the auction data travel on their own prefix and budget and need the client's code |
+| `Core/Measure.lua` | the same two | the client's answer is what is measured: nothing in between |
+| `UI/Widgets/Controls.lua` | `C_Timer.After` | the time of the snackbar; the kit replaces the widget |
+| `UI/GuildTab.lua` | `C_AddOns.IsAddOnLoaded("Blizzard_Communities")` | whether the guild window is there already when the tab hooks into it |
+
+The plain functions of the client are used directly too: the frame API by the files that draw, and in places `GetTime`, `GetServerTime`, `GetLocale`, `GetBuildInfo`, `GetFramerate`, `GetCursorPosition`, `InCombatLockdown`, `IsShiftKeyDown`, `ReloadUI`, `UnitName`, `UnitClass`, `Ambiguate` and `hooksecurefunc`, among others.
 
 ## 4. SavedVariables
 

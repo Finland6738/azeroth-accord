@@ -377,19 +377,19 @@ function N:ActionRows(now, yield)
 	if not (GE() and GE().Enabled() and store():RosterReady()) then return out end
 	local chars = N.OwnChars()
 	if #chars == 0 then return out end
-	local realmNow, V = realm(), ns.ScheduleView
+	local realmNow = realm()
 	for _, x in ipairs(GE():Events()) do
 		local e = x.event
 		local left = e.s - realmNow
 		if x.kind == "o" and e.st ~= "x" and left > 0 and left <= N.WEEK and not answer(x.key, chars) and N.Fits(e, chars) then
 			local key = x.key
 			out[#out + 1] = { key = "s:" .. key, urgency = left <= DAY and 3 or left <= 3 * DAY and 2 or 1, time = e.time or now,
-				title = L("EVT_ACTION_TITLE"):format(escape(e.n)), detail = V and (V.When(e) .. V.SEP .. V.Soon(e)) or stamp(e),
+				title = L("EVT_ACTION_TITLE"):format(escape(e.n)), detail = GE().When(e) .. GE().SEP .. GE().Soon(e),
 				who = whoName(x.creator), mark = e.s, open = function() if ns.ScheduleView then ns.ScheduleView:Notice(key) end end }
 		end
 		if x.kind == "o" and ns.GuildEventLog and ns.GuildEventLog:ToConfirm(x.key) then   -- EVT-16: officers only
 			local key = x.key
-			out[#out + 1] = { key = "a:" .. key, urgency = 2, time = e.time or now, title = L("EVA_ACTION"):format(escape(e.n)), detail = V and V.When(e) or stamp(e),
+			out[#out + 1] = { key = "a:" .. key, urgency = 2, time = e.time or now, title = L("EVA_ACTION"):format(escape(e.n)), detail = GE().When(e),
 				who = whoName(x.creator), mark = e.s, open = function() if ns.AttendanceView then ns.AttendanceView:Open(key) end end }
 		end
 		if yield then yield() end

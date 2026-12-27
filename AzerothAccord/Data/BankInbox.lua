@@ -182,12 +182,12 @@ local function seen(create)
 end
 
 local function whatOf(rec)
-	local View = ns.BankView
+	local Bank = ns.Bank
 	if rec.itemID then
-		local info = View and View.ItemInfo(rec.itemID) or {}
+		local info = Bank and Bank.ItemInfo(rec.itemID) or {}
 		return (info.name or ("item " .. rec.itemID)) .. " x" .. (rec.count or 1)
 	end
-	return View and View.MoneyText(rec.amount) or tostring(rec.amount)
+	return Bank and Bank.MoneyText(rec.amount) or tostring(rec.amount)
 end
 
 local function nameOf(guid)
@@ -195,7 +195,7 @@ local function nameOf(guid)
 	return e and (e.short or e.name) or "?"
 end
 
--- A notice the player switched off in the Settings (UI/SettingsModel.lua) is not printed; what waits is still counted.
+-- A notice the player switched off in the Settings (Data/SettingsModel.lua) is not printed; what waits is still counted.
 local function wanted(key)
 	local M = ns.SettingsModel
 	return M == nil or M.Get(key) ~= false
@@ -287,15 +287,15 @@ end
 -- The rows of the provider `bank`: for officers every request that waits for a decision or a delivery; for everybody the
 -- own requests still open or approved. A closed request is not returned. `yield`: called between two requests (#686).
 function Inbox:ActionRows(yield)
-	local Req, View = ns.BankRequests, ns.BankRequestsView
+	local Req = ns.BankRequests
 	local rows = {}
 	if not Req then return rows end
 	local officer = isOfficer()
 	for _, r in ipairs(Req:List({ status = { open = true, approved = true }, yield = yield })) do
 		if yield then yield() end
 		if officer or r.own then
-			local what = View and View.WhatText(r) or whatOf(r)
-			local detail = View and View.KindText(r.kind) or nil
+			local what = Req.WhatText(r)
+			local detail = Req.KindText(r.kind)
 			if detail and r.reason then detail = detail .. " - " .. r.reason end
 			local open = r.status == "open"
 			if officer then

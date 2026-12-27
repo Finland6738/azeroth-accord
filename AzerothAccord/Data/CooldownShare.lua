@@ -293,8 +293,7 @@ function CooldownShare.Text(info, t)
 	if info.ready then return L["CDSHARE_READY"] end
 	local left = max(0, (info.ends or 0) - (t or serverTime()))
 	if left <= 0 then return L["CDSHARE_READY"] end
-	local View = ns.TimersView
-	return L["CDSHARE_IN"]:format(View and View.LeftText(left) or tostring(floor(left / 60)))
+	return L["CDSHARE_IN"]:format(ns.Dates.Left(left))
 end
 
 ---------------------------------------------------------------------------------------------------------------------

@@ -83,7 +83,7 @@ Config.defaults = {
 		mains = {},          -- [realm] = guid of the main the player chose (Data/Accounts.lua); default: the highest level
 		guilds = {},         -- [guildKey] = { ... }: one table per guild, Data/GuildKey.lua
 		seenPages = {},      -- [tab key] = true: the pages opened once (the "new" dot, Data/FirstRun.lua)
-		settings = { notifyOfficer = true, notifyDecision = true, shareCooldowns = false,     -- plus discord (typed, optional): UI/SettingsModel.lua
+		settings = { notifyOfficer = true, notifyDecision = true, shareCooldowns = false,     -- plus discord (typed, optional): Data/SettingsModel.lua
 			notify = {            -- the outputs of the notices per module (SPEC-13 §3.2), Data/Notify.lua
 				bank = { chat = true, toast = true, sound = false, off = {} },
 				groups = { chat = true, toast = true, sound = false, off = {} },

@@ -64,7 +64,7 @@ Look consistent with Blizzard's Guild window (borders, fonts and colours of the 
 
 ## 6. Settings (M6.1)
 
-The **Settings** view (`/accord settings`) and an **Azeroth Accord** panel in the game's Settings window (registered at login with `Settings.RegisterCanvasLayoutCategory` and `RegisterAddOnCategory` when the client has them, otherwise there is no panel and `/accord debug` says so) show **the same page**, drawn by a single constructor (`UI/Settings.lua`) with the options and actions in `UI/SettingsModel.lua`. The page scrolls with the wheel. A change in one of the two shows immediately in the other (`SETTINGS_CHANGED` event on the Bus). The game panel builds the page only when it is shown; its *Defaults* button does nothing, because Accord's options apply as they are changed.
+The **Settings** view (`/accord settings`) and an **Azeroth Accord** panel in the game's Settings window (registered at login with `Settings.RegisterCanvasLayoutCategory` and `RegisterAddOnCategory` when the client has them, otherwise there is no panel and `/accord debug` says so) show **the same page**, drawn by a single constructor (`UI/Settings.lua`) with the options and actions in `Data/SettingsModel.lua` (and, for what needs the interface, `UI/SettingsModel.lua`). The page scrolls with the wheel. A change in one of the two shows immediately in the other (`SETTINGS_CHANGED` event on the Bus). The game panel builds the page only when it is shown; its *Defaults* button does nothing, because Accord's options apply as they are changed.
 
 | Tab | Content | Where saved |
 |---|---|---|

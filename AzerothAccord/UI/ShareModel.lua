@@ -133,8 +133,7 @@ builders.likes = function()
 end
 
 builders.hello = function()
-	local v = ns.Compat and ns.Compat.AddonVersion and ns.Compat.AddonVersion() or nil
-	if not v and C_AddOns and C_AddOns.GetAddOnMetadata then v = C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version") end
+	local v = ns.Compat.AddonVersion()
 	local lines = { L["SHARE_HELLO_LINE"]:format(tostring(v or "?")) }
 	local input = ns.InputDevice and ns.InputDevice.Read()
 	lines[#lines + 1] = L["SHARE_INPUT_LINE"]:format(input == 1 and L["SHARE_INPUT_PAD"] or input == 2 and L["SHARE_INPUT_MOUSE"]

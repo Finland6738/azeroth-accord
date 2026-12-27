@@ -52,17 +52,6 @@ local function now() return ns.Compat and ns.Compat.ServerTime() or 0 end
 ---------------------------------------------------------------------------------------------------------------------
 -- Text helpers
 ---------------------------------------------------------------------------------------------------------------------
--- 123456 copper -> "12g 34s 56c" (the silver and copper left out when zero, "0c" for nothing).
-function View.MoneyText(copper)
-	if type(copper) ~= "number" or copper ~= copper then return "?" end
-	copper = max(0, floor(copper))
-	local g, s, c = floor(copper / 10000), floor(copper / 100) % 100, copper % 100
-	local parts = {}
-	if g > 0 then parts[#parts + 1] = L["BANK_GOLD"]:format(g) end
-	if s > 0 then parts[#parts + 1] = L["BANK_SILVER"]:format(s) end
-	if c > 0 or #parts == 0 then parts[#parts + 1] = L["BANK_COPPER"]:format(c) end
-	return concat(parts, " ")
-end
 
 -- "seen 2 h ago by Bob" (BANK-03); without a name, without "by".
 function View.SeenText(t)
@@ -79,20 +68,8 @@ function View.Hyperlink(itemID, variant)
 	return "item:" .. itemID .. ":" .. variant:gsub("_", ":")
 end
 
--- The item as the client knows it now: { name, quality, icon, link }; asks the client for it when it is not loaded.
--- `name` is nil until the item is known.
-local asked = {}
-function View.ItemInfo(itemID)
-	local C = ns.Compat
-	if not (C and C.Item) then return {} end
-	local info = C.Item.Info(itemID)
-	if info then return info end
-	if not asked[itemID] then
-		asked[itemID] = true
-		C.Item.Request(itemID)
-	end
-	return { icon = C.Item.Icon(itemID) }
-end
+View.MoneyText = ns.Bank.MoneyText   -- the two texts Data/ writes too (Data/Bank.lua)
+View.ItemInfo = ns.Bank.ItemInfo
 
 -- An item name in the colour of its quality (the game's colour, Theme.TextRGB: darker on the light theme, where a common
 -- item is text-1), text-1 when the quality is unknown.

@@ -47,10 +47,7 @@ function Updates.Text(number)
 	return ("%d.%d.%d"):format(floor(number / STEP / STEP), floor(number / STEP) % STEP, number % STEP)
 end
 
-local function ownText()
-	local get = C_AddOns and C_AddOns.GetAddOnMetadata
-	return get and get(ADDON_NAME, "Version") or nil
-end
+local function ownText() return ns.Compat.AddonVersion() end
 
 -- The release this client runs, as a number, or nil (a checkout of the repository).
 local function own()

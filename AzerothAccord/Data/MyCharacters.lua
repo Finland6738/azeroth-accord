@@ -394,7 +394,7 @@ end
 function My.SummaryLines(data)
 	local out = {}
 	if type(data) ~= "table" then return out end
-	local function money(c) return ns.BankView and ns.BankView.MoneyText(c) or tostring(c) end
+	local function money(c) return ns.Bank and ns.Bank.MoneyText(c) or tostring(c) end
 	local L = ns.L
 	if data.gold then
 		if data.week and data.week ~= 0 then

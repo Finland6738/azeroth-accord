@@ -174,8 +174,8 @@ function Upgrade:FirstStart()
 	local text, why
 	if ns.Backup and ns.Backup.Export then text, why = ns.Backup:Export() else why = "nobackup" end
 	if type(text) ~= "string" then text = nil end
-	local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version")
-	db.syncBackup = { proto = proto, at = compat().ServerTime(), addon = type(version) == "string" and version:sub(1, 20) or nil,
+	local version = ns.Compat.AddonVersion()
+	db.syncBackup = { proto = proto, at = compat().ServerTime(), addon = version and version:sub(1, 20) or nil,
 		text = text, length = text and #text or nil, reason = not text and tostring(why or "?") or nil }
 	if text then
 		say(phrase("SYNC_UPGRADE_BACKUP"))

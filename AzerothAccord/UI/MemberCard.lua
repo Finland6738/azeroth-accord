@@ -65,7 +65,7 @@ end
 
 -- A line of a section: text, muted (grey), guid (a click opens that character's card) or onClick (any other action;
 -- `action` colours it as one); a line may also carry `tip` (tooltip lines shown on hover), `prov` (a provenance info,
--- UI/Provenance.lua: the line gets the label of its source at the right, M7.2), `icon` (before a line that can be
+-- Data/Provenance.lua: the line gets the label of its source at the right, M7.2), `icon` (before a line that can be
 -- clicked, instead of the chevron; the button's own), `button` (the line is a command: a button with `text`) and `top` (an
 -- id: the command is a button of the top row, with `label` as its short text and `note` as a warning under the row).
 local function line(text, muted, guid, onClick, action, prov)

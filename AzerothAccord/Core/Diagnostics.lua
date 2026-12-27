@@ -86,20 +86,12 @@ function Diag.Format(data)
 	return concat(out, "\n")
 end
 
-local function addonVersion()
-	local c = ns.Compat
-	if not (c and c.Call) then return nil end
-	local ok, _, version = pcall(c.Call, "C_AddOns.GetAddOnMetadata", ADDON_NAME, "Version")
-	if ok and type(version) == "string" then return version end
-	return nil
-end
-
 -- The same facts, in the same order, as the fields of the bug report form (.github/ISSUE_TEMPLATE/bug_report.yml):
 -- addon version, game client and language, role. Plus the size of the guild, which is a number and not a name.
 function Diag.HeaderLines()
 	local c = ns.Compat
 	local build = c and c.BuildInfo and c.BuildInfo() or {}
-	local version = addonVersion()
+	local version = c and c.AddonVersion and c.AddonVersion() or nil
 	local role = ns.Role and ns.Role:Get() or "?"
 	local members = ns.Roster and ns.Roster.Count and ns.Roster:Count() or nil
 	return {

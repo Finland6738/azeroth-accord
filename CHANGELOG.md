@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **The structure of the code, first step** ([M36.1](docs/roadmap/M36-code-structure.md); nothing changes for the player): what the data modules used from the interface is now below them. `Data/Provenance.lua` and `Data/SettingsModel.lua` (moved from `UI/`), `Data/AttendanceModel.lua` (the five states), and the texts of money, bank items and requests, inactivity tiers, time left and the day of a guild event are in `Data/` and `Core/Dates.lua`. The addon's version is read by `Compat.AddonVersion()` alone and the atlas check by `Compat.HasAtlas()`. [SPEC-01 §3](docs/specs/SPEC-01-platform-architecture.md#3-modules) says the layers and the calls to the game that go past `Compat`. New and moved files: restart the game, not `/reload`. Not tried in the game.
 - **Decision and plan: the structure of the code** (documents only, nothing changes in the addon): [ADR 0058](docs/adr/0058-code-layers-rules-of-a-set-in-its-module-pages-opened-by-name.md) and [M36](docs/roadmap/M36-code-structure.md), three steps for what the shared library and the kit will not touch.
 
 ### Documentation

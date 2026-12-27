@@ -146,6 +146,20 @@ function Req.ValidTip(copper)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- Texts: what the views and the Action Center say of a request
+---------------------------------------------------------------------------------------------------------------------
+function Req.KindText(kind) return ns.L["BANKREQ_KIND_" .. tostring(kind):upper()] end
+
+-- What a request is about: "Linen Cloth x20" or "12g 50s".
+function Req.WhatText(r)
+	if r.itemID then
+		local info = ns.Bank.ItemInfo(r.itemID)
+		return (info.name or ns.L["BANK_ITEM_LOADING"]:format(r.itemID)) .. " x" .. (r.count or 1)
+	end
+	return ns.Bank.MoneyText(r.amount)
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- The rules the Store applies (Net/Store.lua)
 ---------------------------------------------------------------------------------------------------------------------
 local function decision(status) return status == "approved" or status == "rejected" or status == "fulfilled" end

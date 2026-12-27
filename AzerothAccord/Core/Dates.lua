@@ -19,6 +19,7 @@
 --   Dates.UtcDay(t)         a time that stands for a whole UTC day (a day number turned into seconds) -> that day
 --   Dates.Ymd(day)          a stored day YYYYMMDD -> the day
 --   Dates.IsoDay(day), Dates.IsoStamp(stamp)     the form of the input fields and the exports, never localised
+--   Dates.Left(seconds)     "3 d 4 h" / "5 h 20 min" / "12 min": the time left, rounded up to the minute
 --   Dates.Age(seconds)      "just now" / "5 min ago" / "3 h ago" / "3 d ago" / "4 mo ago" / "2 y ago" (SPEC-11 §1.2)
 --   Dates.RealmTip(t), Dates.StampTip(stamp)     the tooltip line, nil when there is nothing to say
 --   Dates.ColumnTip()       the header tooltip of a column of realm times, nil without a realm clock
@@ -122,6 +123,15 @@ function Dates.Age(seconds)
 	if days < 60 then return L["AGO_DAYS"]:format(days) end
 	if days < 730 then return L["AGO_MONTHS"]:format(floor(days / 30)) end
 	return L["AGO_YEARS"]:format(floor(days / 365))
+end
+
+-- "3 d 4 h", "5 h 20 min", "12 min": the time left, rounded up to the minute.
+function Dates.Left(seconds)
+	local L = ns.L
+	local m = floor((math.max(0, seconds or 0) + 59) / 60)
+	if m >= 1440 then return L["TMR_DAYS"]:format(floor(m / 1440), floor((m % 1440) / 60)) end
+	if m >= 60 then return L["TMR_HOURS"]:format(floor(m / 60), m % 60) end
+	return L["TMR_MINUTES"]:format(m)
 end
 
 ---------------------------------------------------------------------------------------------------------------------

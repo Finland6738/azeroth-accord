@@ -75,6 +75,36 @@ local function emit(event, ...) if ns.Bus then ns.Bus:Emit(event, ...) end end
 local function ownGUID() return compat() and compat().Player.GUID() or nil end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- Texts: what the chat lines, the digest and the views say of copper and of an item
+---------------------------------------------------------------------------------------------------------------------
+-- 123456 copper -> "12g 34s 56c" (the silver and copper left out when zero, "0c" for nothing).
+function Bank.MoneyText(copper)
+	if type(copper) ~= "number" or copper ~= copper then return "?" end
+	copper = math.max(0, floor(copper))
+	local g, s, c = floor(copper / 10000), floor(copper / 100) % 100, copper % 100
+	local parts = {}
+	if g > 0 then parts[#parts + 1] = ns.L["BANK_GOLD"]:format(g) end
+	if s > 0 then parts[#parts + 1] = ns.L["BANK_SILVER"]:format(s) end
+	if c > 0 or #parts == 0 then parts[#parts + 1] = ns.L["BANK_COPPER"]:format(c) end
+	return table.concat(parts, " ")
+end
+
+-- The item as the client knows it now: { name, quality, icon, link }; asks the client for it when it is not loaded.
+-- `name` is nil until the item is known.
+local asked = {}
+function Bank.ItemInfo(itemID)
+	local C = ns.Compat
+	if not (C and C.Item) then return {} end
+	local info = C.Item.Info(itemID)
+	if info then return info end
+	if not asked[itemID] then
+		asked[itemID] = true
+		C.Item.Request(itemID)
+	end
+	return { icon = C.Item.Icon(itemID) }
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- The items text
 ---------------------------------------------------------------------------------------------------------------------
 -- The fields of an item link that tell two items of one kind apart: enchant, four gems and the suffix, as "e_g_g_g_g_s"

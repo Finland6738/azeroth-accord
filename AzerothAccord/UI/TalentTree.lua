@@ -271,13 +271,6 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The game style (M18.8)
 ---------------------------------------------------------------------------------------------------------------------
-local function atlasExists(name)
-	local api = C_Texture and C_Texture.GetAtlasInfo
-	if type(api) ~= "function" or type(name) ~= "string" then return false end
-	local ok, info = pcall(api, name)
-	return ok and type(info) == "table"
-end
-
 -- The width of `trees` panels of `cols` columns each (a list) at cells of `size`.
 local function gameWidth(cols, size)
 	local w = Tree.GAME_TREE_GAP * (#cols - 1)
@@ -393,8 +386,8 @@ local function paintArt(p, cls, t, w, h, specName)
 	p.watermark:Hide()
 	local art = ns.TalentShape and ns.TalentShape.Art and ns.TalentShape.Art(cls, t) or nil
 	local inset = 1
-	local atlas = art and (art.file and atlasExists(art.file) and art.file
-		or art.kit and (atlasExists(art.kit) and art.kit or atlasExists("talents-background-" .. art.kit)
+	local atlas = art and (art.file and ns.Compat.HasAtlas(art.file) and art.file
+		or art.kit and (ns.Compat.HasAtlas(art.kit) and art.kit or ns.Compat.HasAtlas("talents-background-" .. art.kit)
 			and ("talents-background-" .. art.kit))) or nil
 	if atlas and p.pieces[1].SetAtlas then
 		local piece = p.pieces[1]

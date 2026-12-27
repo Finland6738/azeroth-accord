@@ -374,19 +374,12 @@ local function changedIndex() BS.index, BS.found = nil, nil end
 ---------------------------------------------------------------------------------------------------------------------
 -- The client's pictures (SPEC-24 §3.1): never shipped
 ---------------------------------------------------------------------------------------------------------------------
-local function atlasExists(name)
-	local api = C_Texture and C_Texture.GetAtlasInfo
-	if type(api) ~= "function" then return false end
-	local ok, info = pcall(api, name)
-	return ok and type(info) == "table"
-end
-
 -- The class icon of the game: its atlas "classicon-<class>" [verify], else the class sheet of the character creation
 -- with the game's coordinates (CLASS_ICON_TCOORDS) [verify], else nil (Accord's own icon).
 function BS.ClassArt(cls)
 	if type(cls) ~= "string" then return nil end
 	local atlas = "classicon-" .. cls:lower()
-	if atlasExists(atlas) then return { atlas = atlas } end
+	if ns.Compat.HasAtlas(atlas) then return { atlas = atlas } end
 	local coords = type(CLASS_ICON_TCOORDS) == "table" and CLASS_ICON_TCOORDS[cls] or nil
 	if type(coords) == "table" and #coords == 4 then return { texture = BS.CLASS_FILE, coords = coords } end
 	return nil

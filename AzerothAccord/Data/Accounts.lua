@@ -518,9 +518,9 @@ function Accounts:BuildRecord()
 	local main = self:Main()
 	local listed = false
 	for _, c in ipairs(chars) do if c.guid == main then listed = true end end
-	local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version") or nil
+	local version = ns.Compat.AddonVersion()
 	local engine = ns.Store:OnEngine()   -- there is no HELLO: what it would say goes in the record
-	return { token = token, chars = chars, main = listed and main or me, addonVersion = type(version) == "string" and version or nil,
+	return { token = token, chars = chars, main = listed and main or me, addonVersion = version,
 		profs = profs, il = il,
 		rs = engine and ns.Rares and ns.Rares.Flag() or nil,   -- it takes rare sightings
 		inp = engine and ns.InputDevice and ns.InputDevice.Read() or nil }

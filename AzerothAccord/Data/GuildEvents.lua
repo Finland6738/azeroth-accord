@@ -28,6 +28,7 @@
 -- The limits on how many (60 official, 3 runs of a player) are asked by who creates, never of a record that comes: two clients would
 -- disagree on which one is the fourth. Neither is the rank from which a run may be made.
 --
+--   GuildEvents.When(event), .Soon(event), .SEP: "2026-12-24 20:30-23:30", "in 2 h 5 min" (Core/Dates.lua)
 --   GuildEvents.Enabled(), .Key(id) -> { rec, kind, day, creator, n, rep, key, char }
 --   GuildEvents:Create("o" | "m", form) -> record | nil, reason        :Change(key, form)      :Close(key, true | false)
 --   GuildEvents:Cancel(key, reason)     :Delete(key) only without sign-ups (EVT-19)
@@ -81,6 +82,20 @@ local function realm() return ns.Calendar.RealmNow() end
 
 function GE.Enabled()
 	return ns.Features ~= nil and ns.Features.On("schedule") and store() ~= nil and store():OnEngine()
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Texts: when an event is, for the page and the Action Center
+---------------------------------------------------------------------------------------------------------------------
+GE.SEP = " · "
+-- "2026-12-24 20:30-23:30", the realm's clock.
+function GE.When(e)
+	local ends = (e.s + e.l * 60) % 86400
+	return ("%s-%02d:%02d"):format(ns.Dates.Stamp(e.s), floor(ends / 3600), floor(ends / 60) % 60)
+end
+function GE.Soon(e)
+	local left = e.s - ns.Calendar.RealmNow()
+	return left > 0 and ns.L["RALLY_STATE_SOON"]:format(ns.Dates.Left(left)) or ns.L["EVT_ST_STARTED"]
 end
 
 ---------------------------------------------------------------------------------------------------------------------

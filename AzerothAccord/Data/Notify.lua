@@ -9,7 +9,7 @@
 --            kinds,   -- array of { id, level, group, option, off, optIn }:
 --                     --   level  "alert" | "normal" | "quiet" (quiet: history only, never an output)
 --                     --   group  locale key of the text of many notices of this kind ("%d new bank requests")
---                     --   option key of UI/SettingsModel.lua that switches the kind (the two M5 bank options)
+--                     --   option key of Data/SettingsModel.lua that switches the kind (the two M5 bank options)
 --                     --   off    locale key of the switch of a kind without `option` (account.settings.notify.<m>.off.<id>)
 --                     --   optIn  true: its muted entries do not count in the login digest (switched off = not wanted)
 --                     --   action { label, seconds, valid(entry), run(entry), dismiss(entry)? }: a button of the toast

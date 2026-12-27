@@ -284,7 +284,7 @@ end
 local function bankText(line)
 	local parts = {}
 	if line.money then
-		local text = ns.BankView and ns.BankView.MoneyText(abs(line.money)) or tostring(abs(line.money))
+		local text = ns.Bank and ns.Bank.MoneyText(abs(line.money)) or tostring(abs(line.money))
 		parts[#parts + 1] = (line.money < 0 and "-" or "+") .. text
 	end
 	if line.n > 0 then parts[#parts + 1] = counted("DIGEST_MOVES", line.n) end

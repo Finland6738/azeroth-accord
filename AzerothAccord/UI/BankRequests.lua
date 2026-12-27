@@ -46,18 +46,11 @@ local function trim(s) return type(s) == "string" and (s:gsub("^%s+", ""):gsub("
 ---------------------------------------------------------------------------------------------------------------------
 -- Text
 ---------------------------------------------------------------------------------------------------------------------
-function Mode.KindText(kind) return L["BANKREQ_KIND_" .. tostring(kind):upper()] end
+Mode.KindText = ns.BankRequests.KindText   -- the texts of a request are with its data (Data/BankRequests.lua)
 function Mode.StatusText(status, left) return L[left and "BANKREQ_STATUS_LEFT" or "BANKREQ_STATUS_" .. tostring(status):upper()] end
 local STATUS_TOKEN = { open = "accent-text", approved = "ok", fulfilled = "ok", rejected = "err", cancelled = "text-3" }
 
--- What a request is about: "Linen Cloth x20" or "12g 50s".
-function Mode.WhatText(r)
-	if r.itemID then
-		local info = View.ItemInfo(r.itemID)
-		return (info.name or L["BANK_ITEM_LOADING"]:format(r.itemID)) .. " x" .. (r.count or 1)
-	end
-	return View.MoneyText(r.amount)
-end
+Mode.WhatText = ns.BankRequests.WhatText
 
 -- One line of the history for the tooltip: "Approved by Boss, 2 h ago".
 function Mode.HistoryLine(h)
@@ -119,7 +112,7 @@ local function fromBank(held)
 	return held and { source = "shared", observedAt = held.time, author = held.author, set = "bank" } or nil
 end
 
--- The line under the item box of a withdrawal: { text, info = the provenance of the snapshot (UI/Provenance.lua) or nil,
+-- The line under the item box of a withdrawal: { text, info = the provenance of the snapshot (Data/Provenance.lua) or nil,
 -- max = the most the request may ask, for an item the bank shows }.
 function Mode.BankLine(text, picked)
 	local Req = ns.BankRequests
