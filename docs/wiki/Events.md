@@ -33,8 +33,10 @@ it, signs up with a character and a role, and sees their place. Accord writes no
 
 A table of the events with where, when, the organiser, how many signed up and your answer.
 
-- **Filters**: *All*, *Official*, *Member runs*; *Upcoming*, *Past* (the past ten days); *Only mine*. The search finds a
+- **Filters**: *All*, *Official*, *Member runs*; *All*, *Upcoming*, *Past* (the past ten days); *Only mine*. The search finds a
   title, a place or an organiser.
+- The list opens on **All**: what is in progress first, then what is coming by its start, then what is over, the newest
+  first. Click a column's title to sort by it (until you log out).
 - **List | Month** shows the same events in a calendar of the month.
 - Every time is the **realm's time**, the same for the whole guild.
 

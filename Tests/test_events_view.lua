@@ -1,5 +1,5 @@
 -- The page Schedule and the card of a guild event (M32.4; SPEC-30 §3.2, §4, §9.1 to §9.3, §9.7; EVT-15, EVT-18, EVT-23 to EVT-31, EVT-38): the list
--- with its columns, filters and search, Your next event, Past, every state; the card with the sign-ups by role, the reserve and what does not
+-- with its columns, filters and search, Your next event, All, Upcoming and Past, every state; the card with the sign-ups by role, the reserve and what does not
 -- count, each with its reason; the own answer with every character, the proposal of the role, the five answers and Save. Nothing is sent by
 -- looking, nothing runs while the page is closed, and with the switch off nothing of it is there. The rules of the places: test_events_places.
 local function A() return AzerothAccord end
@@ -145,23 +145,45 @@ describe("the list (SPEC-30 §9.1, §9.2), pages in the " .. where, function()
 		contains(t, "Two quick runs") contains(t, "Organiser: Bob") contains(t, "Signed up: 0/5") contains(t, "State: Open")
 	end)
 
-	it("the filters: official, member runs, only mine, past; the search finds a title, a place or an organiser", function()
+	it("the filters: official, member runs, only mine, upcoming, past; the search finds a title, a place or an organiser", function()
 		local a = come("o", OFF, 2, { n = "First raid" })
 		come("m", BOB, 3, { n = "Bob's run", i = "nil", w = "Stratholme" })
 		come("m", EVE, 4, { n = "Fishing", i = "nil", w = "Bay" })
 		come("o", OFF, -2, { n = "Last week", time = GetServerTime() - 4 * DAY })
 		sign(ME, a, 60)
 		open()
-		eq(titles(V().rows), "First raid, Bob's run, Fishing")
+		eq(V().time, "all", "everything when the page opens") eq(titles(V().rows), "First raid, Bob's run, Fishing, Last week")
+		V():SetTime("next") eq(titles(V().rows), "First raid, Bob's run, Fishing")
 		V():SetKind("o") eq(titles(V().rows), "First raid")
 		V():SetKind("m") eq(titles(V().rows), "Bob's run, Fishing")
 		V():SetKind("all") V():SetOnlyMine(true) eq(titles(V().rows), "First raid") V():SetOnlyMine(false)
-		V():SetTime("past") eq(titles(V().rows), "Last week") eq(V().rows[1].state, "over") eq(V().YouText(V().rows[1]), "-", "nothing to answer any more") V():SetTime("next")
-		for text, found in pairs({ fish = "Fishing", STRATH = "Bob's run", officer = "First raid" }) do V():SetSearch(text) eq(titles(V().rows), found, text) end
+		V():SetTime("past") eq(titles(V().rows), "Last week") eq(V().rows[1].state, "over") eq(V().YouText(V().rows[1]), "-", "nothing to answer any more") V():SetTime("all")
+		for text, found in pairs({ fish = "Fishing", STRATH = "Bob's run", officer = "First raid, Last week" }) do V():SetSearch(text) eq(titles(V().rows), found, text) end
 		V():SetSearch("nothing like this")
 		eq(#V().rows, 0) eq(V().EmptyText(), "No event with these filters.")
 		V():SetSearch("")
-		eq(said(V().frame.foot), "Events: 3. Times are realm time.")
+		eq(said(V().frame.foot), "Events: 4. Times are realm time.")
+	end)
+
+	it("All lists what is in progress, then what is coming, then what is over, the newest first; a header still sorts", function()
+		local function at(name, offset, minutes)
+			come("o", OFF, 2, { n = name, s = realm() + offset, l = minutes, time = GetServerTime() - 4 * DAY })
+		end
+		at("Older", -2 * DAY, 60)
+		at("Later", 2 * DAY, 180)
+		at("Just over", -HOUR, 59)
+		at("Running", -HOUR, 180)
+		at("Soon", HOUR, 180)
+		local f = open()
+		eq(titles(V().rows), "Running, Soon, Later, Just over, Older")
+		eq(titles(f.table:GetData()), titles(V().rows), "the table shows that order") isNil((f.table:GetSort()), "no column is the order")
+		eq(V().rows[1].state, "started") eq(V().rows[4].state, "over")
+		V():SetTime("next") eq(titles(V().rows), "Running, Soon, Later")
+		V():SetTime("past") eq(titles(V().rows), "Just over, Older")
+		V():SetTime("all")
+		f.table:Click("when") eq(titles(f.table:GetData()), "Older, Running, Just over, Soon, Later", "by the start")
+		V():Draw() eq(titles(f.table:GetData()), "Older, Running, Just over, Soon, Later", "and it stays")
+		isNil((A().Config:Get("char.ui.tableSort") or {})["guild.schedule"], "not kept for the next login")
 	end)
 
 	it("nothing planned, nothing past; while the guild's data are coming the page says that it is loading (§9.7)", function()
@@ -169,7 +191,7 @@ describe("the list (SPEC-30 §9.1, §9.2), pages in the " .. where, function()
 		V().since = nil
 		V():Refresh()
 		eq(said(f.table.empty), "Nothing planned.") eq(said(f.foot), "")
-		V():SetTime("past") eq(said(f.table.empty), "Nothing in the last ten days.") V():SetTime("next")
+		V():SetTime("past") eq(said(f.table.empty), "Nothing in the last ten days.") V():SetTime("all")
 		local ready = S().RosterReady
 		S().RosterReady = function() return false end
 		V():Draw()

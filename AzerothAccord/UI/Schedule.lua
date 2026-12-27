@@ -2,7 +2,7 @@
 -- Lua 5.1. The page is there only while the switch `schedule` is on (on since M32.7b) and the guild is on the new sync engine.
 --
 -- One table of official events and members' runs: type, event, where, when, organiser, signed up, you, state. Every column sorts. Filters: All,
--- Official, Member runs; Upcoming, Past (the ten days that are kept); Only mine (answered or created by this account). The search finds a
+-- Official, Member runs; All, Upcoming, Past (the ten days that are kept); Only mine (answered or created by this account). The search finds a
 -- title, a place or an organiser. On top, *Your next event*. A click on a row opens its card (UI/ScheduleCard.lua) in place of the list.
 -- At the end of that row: *Create event* (who may make an official event or a run) and, for officers, the choice of the ranks (UI/ScheduleForm.lua,
 -- UI/ScheduleDialogs.lua; M32.5). The form takes the place of the list and the card while it is open, and so does the line-up of an event
@@ -54,7 +54,7 @@ View.STATES = { open = { "EVT_ST_OPEN", "ok" }, full = { "EVT_ST_FULL", "warn" }
 
 View.view = "list"        -- "list" | "month" (M32.12a, UI/ScheduleMonth.lua)
 View.kind = "all"         -- "all" | "o" (official) | "m" (member runs)
-View.time = "next"        -- "next" | "past"
+View.time = "all"         -- "all" | "next" | "past"
 View.mine = false
 View.search = ""
 View.key = nil            -- the event whose card is open
@@ -164,14 +164,26 @@ local function matches(r, needle)
 	return false
 end
 
--- The events that pass the filters; `whole`: whatever the time (the month shows both Upcoming and Past).
+-- The order of the list: what is not over by its start, so what is in progress comes first, then what is over, the newest first.
+local function listed(a, b)
+	if a.over ~= b.over then return b.over end
+	if a.start ~= b.start then
+		if a.over then return a.start > b.start end
+		return a.start < b.start
+	end
+	return a.key < b.key
+end
+
+-- The events that pass the filters, in the order of the list; `whole`: for the month, whatever the time and in the order of View.All.
 function View.Rows(all, whole)
 	local out, needle = {}, fold(View.search)
 	for _, r in ipairs(all or View.All()) do
-		if (whole or r.over == (View.time == "past")) and (View.kind == "all" or r.official == (View.kind == "o")) and (not View.mine or r.own) and matches(r, needle) then
+		local time = whole or View.time == "all" or r.over == (View.time == "past")
+		if time and (View.kind == "all" or r.official == (View.kind == "o")) and (not View.mine or r.own) and matches(r, needle) then
 			out[#out + 1] = r
 		end
 	end
+	if not whole then table.sort(out, listed) end
 	return out
 end
 
@@ -454,7 +466,7 @@ function View.Build(f)
 		function(id) if View.view ~= id then View:SetView(id) end end)
 	f.kinds = Widgets.Segmented(main, { { id = "all", text = L["EVT_ALL"] }, { id = "o", text = L["EVT_OFFICIAL"] }, { id = "m", text = L["EVT_RUNS"] } },
 		function(id) if View.kind ~= id then View:SetKind(id) end end)
-	f.times = Widgets.Segmented(main, { { id = "next", text = L["EVT_UPCOMING"] }, { id = "past", text = L["EVT_PAST"] } },
+	f.times = Widgets.Segmented(main, { { id = "all", text = L["EVT_ALL"] }, { id = "next", text = L["EVT_UPCOMING"] }, { id = "past", text = L["EVT_PAST"] } },
 		function(id) if View.time ~= id then View:SetTime(id) end end)
 	f.only = Widgets.Chip(main, { text = L["EVT_MINE"], style = "chip", onClick = function() View:SetOnlyMine(not View.mine) end })
 	Widgets.Tooltip.Attach(f.only, function() return { L["EVT_MINE"], { text = L["EVT_MINE_TIP"], token = "text-2" } } end, "BOTTOM")
@@ -470,8 +482,8 @@ function View.Build(f)
 	f.kinds:Select(View.kind)
 	f.times:Select(View.time)
 	f.form = formOf(f:GetWidth())
-	f.table = Widgets.DataTable(main, columns(f.form), { rowHeight = View.ROW_HEIGHT, pool = 12, maxPool = 40, memory = "guild.schedule",
-		sort = { id = "when", desc = false }, emptyIcon = "calendar_month", rowSetup = setupRow, rowUpdate = updateRow, rowTip = View.Tip,
+	-- no first sort and no remembered one: the rows come in the order of View.Rows, and a click on a header sorts until the next login
+	f.table = Widgets.DataTable(main, columns(f.form), { rowHeight = View.ROW_HEIGHT, pool = 12, maxPool = 40, emptyIcon = "calendar_month", rowSetup = setupRow, rowUpdate = updateRow, rowTip = View.Tip,
 		onRowClick = function(r) View:ShowEvent(r.key) end })
 	f.foot = Widgets.Text(main, "Small", "text-3", "LEFT")
 	f.foot:SetPoint("BOTTOMLEFT", main, "BOTTOMLEFT", View.PAD, 12)

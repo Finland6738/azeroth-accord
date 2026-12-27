@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **The list of guild events shows everything by default** ([#937](https://github.com/Finland6738/azeroth-accord/issues/937), [SPEC-30 §9.2](docs/specs/SPEC-30-guild-events.md#92-schedule)): the time filter is *All*, *Upcoming*, *Past*, and *All* is selected when the page opens, so an event that has just ended does not leave the list. The order is: in progress, upcoming by start, over (newest first; *Past* too). A click on a column title still sorts, until you log out: this list no longer remembers a sort. *Your next event*, the month and the ten days that are kept do not change. No new text. Not tried in the game.
 - **The Raid destination is hidden for now** (owner, 2026-12-27): the page *Season* is hidden as the page *Raid* already was, so the side menu has no Raid entry. `/accord season` and `/accord raid` have no help line and answer *coming soon*; the officers' setup row and the welcome checklist do not send anybody there; a handbook link to the season shows as text. The data, the sync and the switches are as they were. While it is hidden, nobody can declare for a season, open or close one or set the target composition; the recruitment text stays on `/accord recruit`. Not tried in the game.
 - **The *Guild window* button of the title bar is an icon**, with its name in the tooltip. Not tried in the game.
 
