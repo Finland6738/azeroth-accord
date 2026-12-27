@@ -86,6 +86,11 @@ local function charName(guid)
 	return "?"
 end
 
+-- A unit price with its age, as every list that shows one says it (the Market lists too, issue #844).
+function View.PriceLine(price, at)
+	return { text = L["SHOP_TIP_PRICE"]:format(money(price), ago(at) or "?"), token = "text-3" }
+end
+
 -- The tooltip of a material: every part with its age, the alts, the guild bank, the price, the alternatives. `opts`
 -- says whether the mail is counted (default: the shopping list's options; the levelling page gives its own).
 function View.MaterialTip(r, opts)
@@ -110,9 +115,7 @@ function View.MaterialTip(r, opts)
 	if r.guildBank and r.guildBank > 0 then
 		out[#out + 1] = { text = L["SHOP_TIP_GUILD"]:format(r.guildBank, ago(r.guildBankAt) or "?"), token = "text-3" }
 	end
-	if r.price then
-		out[#out + 1] = { text = L["SHOP_TIP_PRICE"]:format(money(r.price), ago(r.priceAt) or "?"), token = "text-3" }
-	end
+	if r.price then out[#out + 1] = View.PriceLine(r.price, r.priceAt) end
 	if r.broken > 0 then out[#out + 1] = { text = L["SHOP_TIP_BROKEN"]:format(r.broken), token = "text-3" } end
 	out[#out + 1] = { text = L["SHOP_TIP_MAIL_NOTE"], token = "text-3" }
 	return out

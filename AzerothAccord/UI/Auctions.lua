@@ -94,6 +94,7 @@ function View.TipLines(row)
 	out[#out + 1] = { text = L["AUC_TIP_START"]:format(View.GoldText(row.start), View.GoldText(row.step)), token = "text-2" }
 	if row.note then out[#out + 1] = { text = L["ORD_NOTE_OF"]:format(escape(row.sellerName), escape(row.note)) } end
 	out[#out + 1] = { text = L["AUC_TIP_BIDS"]:format(row.bidCount), token = "text-3" }
+	ns.MarketView.PriceTip(out, row.item, true)   -- this player's own, per unit; no room for a column (issue #844)
 	if row.my then out[#out + 1] = { text = L["AUC_TIP_MINE"]:format(View.GoldText(row.my.amount)), token = "text-3" } end
 	out[#out + 1] = { text = View.StatusText(row), token = View.StatusToken(row) }
 	return out

@@ -341,6 +341,17 @@ A **page of the Economy destination** ([ui-style §9.11](ui-style.md#911-navigat
 - The **member card** (SPEC-05) adds, with `econ` on, a *Market* section: their open orders as buyer and as crafter (M13.2; a click opens the order), their wishes (M13.3), their open ads (M13.5).
 - The **recipe catalogue** (SPEC-06 §2.4) says for each recipe how many open orders it has ("2 open orders", M13.2) and offers *Add to shopping list* (M13.4).
 - The *Bank* view does not change: the goals are on the *Goals* page of Economy and read its logs.
+- **The auction price on the Market lists** (issue #844, SPEC-10 Q446–Q448): every list whose row is one item shows the price per unit of §5.7, this player's own, **never** the scans the guild shares on the *Auction house* page ([SPEC-32](SPEC-32-auction-house.md)). It is read and formatted as on the shopping list, dimmed after `Prices.STALE` = 7 days, with the age in the tooltip; an item without a price shows nothing, not a zero.
+
+  | List | Where | Why |
+  |---|---|---|
+  | own wishlist (§4.2) | *Price* column, and the row's tooltip | the name still has room at the least window width |
+  | *Demand* (§4.1) | *Price* column; the tooltip adds what all the needed pieces would cost | the same |
+  | the guild's wishes (§4.2) | the row's tooltip | the column of who wishes keeps the width of a name, and the item's name has the least width left |
+  | board (§6.3) | the row's tooltip, under the author's own price | six columns and a button: no room |
+  | auctions between members (§9.5) | the row's tooltip | item, best bid and seller have no room to give |
+
+  The widths were reckoned for the least window width, 720, with the rail as icons. *Settings → Appearance → Interface size* draws the whole window larger or smaller, so it changes none of this. With the names beside the rail's icons at that least width, the names in the two tables with the column are cut with dots. It is **only a hint** (Q447): no judgement, no record, no message, and the price of an ad stays the poster's text (ECO-04). Ads come from guildmates, so from the player's own faction; the price is always that of the player's own realm and faction. Without any price, one line says *Scan the auction house to see prices* (Q448), beside the empty states, never instead of them. An open list with the column is drawn again after `PRICES_CHANGED`, once per burst.
 
 ## 9. Guild auctions, peer to peer (M13.10, after M14)
 

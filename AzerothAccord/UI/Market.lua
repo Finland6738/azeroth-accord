@@ -5,6 +5,12 @@
 -- Wishlist, Demand and Board (Orders, M13.2, is a page of the Professions destination since M13.7). Only with the switch
 -- "econ" (Core/Features.lua): off, there is no tab.
 --   View.AddMode(id, def), View:SetMode(id), View:Open(mode), View:SetSearch(text), View:Changed()
+-- The auction price of an item on the lists (issue #844; SPEC-17 §8): this player's own, per unit (Data/Prices.lua), only a
+-- hint: never written into a record or a message, no judgement. Formatted as the shopping list does (UI/Shopping.lua).
+--   View.Price(item) -> copper, seen at, stale | nil     View.PriceText(item) -> "" without a price
+--   View.PriceToken(item), View.NoPrices() (no price at all on this realm and faction)
+--   View.PriceTip(out, item, sayScan) -> out, with the line of the price; with sayScan and no price at all, the line that
+--   says to scan
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local View = {}
@@ -22,6 +28,33 @@ View.mode = "wishlist"
 View.search = ""
 
 local function on() return ns.Features ~= nil and ns.Features.On("econ") end
+
+function View.Price(item)
+	local P = ns.Prices
+	if not P then return nil end
+	local copper, age, at = P:Get(item)
+	if not copper then return nil end
+	return copper, at, age ~= nil and age > P.STALE
+end
+
+function View.PriceText(item) return ns.ShoppingView.PriceText({ price = View.Price(item) }) end
+
+function View.PriceToken(item)
+	local _, _, stale = View.Price(item)
+	return stale and "text-3" or "text-2"
+end
+
+function View.NoPrices() return ns.Prices ~= nil and ns.Prices.Enabled() and not ns.Prices:Available() end
+
+function View.PriceTip(out, item, sayScan)
+	local copper, at = View.Price(item)
+	if copper then
+		out[#out + 1] = ns.ShoppingView.PriceLine(copper, at)
+	elseif sayScan and View.NoPrices() then
+		out[#out + 1] = { text = L["SHOP_NO_PRICES"], token = "text-3" }
+	end
+	return out
+end
 
 function View.AddMode(id, def)
 	if type(id) ~= "string" or type(def) ~= "table" or type(def.build) ~= "function" then return false end
@@ -136,6 +169,11 @@ if ns.addon then
 	pcall(View.RegisterEvent, View, "GET_ITEM_INFO_RECEIVED", function() if on() then View:Changed() end end)
 	if ns.Bus then
 		ns.Bus:On("ROSTER_UPDATED", function() View:Changed() end)
+		-- a scan ended or results were browsed: the two lists with a price column are drawn again, once per burst; the
+		-- others read the price when a tooltip opens
+		ns.Bus:On("PRICES_CHANGED", function()
+			if View.mode == "wishlist" or View.mode == "demand" then View:Changed() end
+		end)
 		ns.Bus:On("RECIPE_NAMES_UPDATED", function() View:Changed() end)
 		ns.Bus:On("GUILD_CHANGED", function()
 			View.search = ""

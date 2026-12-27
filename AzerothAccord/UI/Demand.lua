@@ -2,6 +2,8 @@
 -- One row per material: how many are needed, by how many open orders and goals (the tooltip lists them), and how many the
 -- guild bank shows to this player, with the age of that snapshot. A line says how many orders have materials the game has
 -- not given yet. Nothing here is a button: the demand is computed. Only with the switch "econ".
+-- With an auction price of the player's own (issue #844): a Price column, and in the tooltip its age and what all the
+-- needed pieces would cost.
 --   View.FromText(row), View.BankText(row), View.NoteText(demand), View.Tip(row)    plain texts, tested offline
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -57,6 +59,11 @@ function View.Tip(row)
 	if shown > View.TIP_LINES then out[#out + 1] = { text = L["DEMAND_TIP_MORE"]:format(shown - View.TIP_LINES), token = "text-3" } end
 	out[#out + 1] = { text = row.bank and L["DEMAND_TIP_BANK"]:format(View.BankText(row)) or L["DEMAND_TIP_NO_BANK"],
 		token = "text-3" }
+	local price = ns.MarketView.Price(row.item)
+	if price then
+		ns.MarketView.PriceTip(out, row.item)
+		out[#out + 1] = { text = L["DEMAND_TIP_COST"]:format(row.need, ns.BankView.MoneyText(price * row.need)), token = "text-3" }
+	end
 	return out
 end
 
@@ -93,6 +100,10 @@ local function columns()
 		-- what the player owns (M13.4, the inventory of this computer)
 		col("mine", "SHOP_COL_YOURS", { width = 80, mono = true, text = View.YoursText,
 			token = function() return "text-2" end }),
+		col("price", "SHOP_COL_PRICE", { width = 96, align = "RIGHT",
+			text = function(r) return ns.MarketView.PriceText(r.item) end,
+			value = function(r) return (ns.MarketView.Price(r.item)) end,
+			token = function(r) return ns.MarketView.PriceToken(r.item) end }),
 	}
 end
 
@@ -104,6 +115,11 @@ function mode.build(f)
 	f.note:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -4)
 	f.note:SetPoint("RIGHT", f, "RIGHT", -4, 0)
 	f.note:SetWordWrap(false)
+	f.scan = Widgets.Text(f, "Small", "text-3", "LEFT")      -- without any price (issue #844), a line of its own
+	f.scan:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -22)
+	f.scan:SetPoint("RIGHT", f, "RIGHT", -4, 0)
+	f.scan:SetWordWrap(false)
+	f.scan:SetText(L["SHOP_NO_PRICES"])
 	f.table = Widgets.DataTable(f, columns(), { rowHeight = View.ROW_HEIGHT, pool = 20, maxPool = 60,
 		emptyIcon = "shopping_cart", emptyText = L["DEMAND_EMPTY"], memory = "market.demand", sort = { id = "item" },
 		rowSetup = function(row)
@@ -142,6 +158,11 @@ function mode.refresh(f)
 	local text, token = View.NoteText(demand)
 	f.note:SetText(text)
 	Theme.Text(f.note, token)
+	local scan = ns.MarketView.NoPrices()
+	f.scan:SetShown(scan)
+	f.table:ClearAllPoints()
+	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, scan and -40 or -28)
+	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
 	f.table:SetEmptyText(L[needle and "DEMAND_NO_MATCH" or "DEMAND_EMPTY"])
 	f.table:SetData(rows, true)
 end

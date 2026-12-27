@@ -9,6 +9,7 @@
 --   View:Remove(item), View:SaveNote(), View:Offer(row)
 --   View.CardLines(guid)          the lines of a character's wishes for the "Market" section of the member card
 --   View.Tip(row)                 the tooltip of a guild row
+--   View.OwnTip(row)              the tooltip of an own row: only with an auction price (issue #844), else nil
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local View = {}
@@ -55,7 +56,12 @@ function View.Tip(row)
 	out[#out + 1] = { text = L["WISH_TIP_UNTIL"]:format(ns.Orders.DayText(row.day), View.LeftText(row.left)), token = "text-3" }
 	if row.source == "sl" then out[#out + 1] = { text = L["WISH_FROM_LIST"], token = "text-3" } end
 	if row.note then out[#out + 1] = { text = L["ORD_NOTE_OF"]:format(escape(row.name), escape(row.note)) } end
-	return out
+	return ns.MarketView.PriceTip(out, row.item)
+end
+
+function View.OwnTip(row)
+	if not ns.MarketView.Price(row.item) then return nil end
+	return ns.MarketView.PriceTip({ escape(row.itemName) }, row.item)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -144,6 +150,11 @@ local function ownColumns()
 		col("item", "ORD_COL_ITEM", { flex = 2, render = renderItem("own"), value = itemName }),
 		col("n", "WISH_COL_COUNT", { width = 80, mono = true, text = function(r) return tostring(r.n) end, value = count }),
 		col("left", "WISH_COL_UNTIL", { width = 96, text = untilText, value = left }),
+		-- the auction price of one (issue #844): a column here, the tooltip on the guild's wishes, which have no room
+		col("price", "SHOP_COL_PRICE", { width = 96, align = "RIGHT",
+			text = function(r) return ns.MarketView.PriceText(r.item) end,
+			value = function(r) return (ns.MarketView.Price(r.item)) end,
+			token = function(r) return ns.MarketView.PriceToken(r.item) end }),
 		col("source", nil, { flex = 1, text = function(r) return r.source == "sl" and L["WISH_FROM_LIST"] or "" end,
 			token = function() return "text-3" end }),
 		col("action", nil, { width = 112, render = function(cell) cell:SetText("") end }),
@@ -186,7 +197,8 @@ local function setup(label, style, onClick, tip)
 		row.action:SetPoint("RIGHT", row, "RIGHT", -8, 0)
 		if tip then
 			row:HookScript("OnEnter", function(self)
-				if self.data then Widgets.Tooltip.Show(self, tip(self.data), "BOTTOM") end
+				local lines = self.data and tip(self.data)
+				if lines then Widgets.Tooltip.Show(self, lines, "BOTTOM") end
 			end)
 			row:HookScript("OnLeave", function() Widgets.Tooltip.Hide() end)
 		end
@@ -221,9 +233,12 @@ function mode.build(f)
 	f.status:SetPoint("RIGHT", f, "RIGHT", -4, 0)
 	f.status:SetWordWrap(false)
 	label(f, "WISH_MINE", 60)
+	f.scan = Widgets.Text(f, "Small", "text-3", "RIGHT")     -- without any price (issue #844)
+	f.scan:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -60)
+	f.scan:SetText(L["SHOP_NO_PRICES"])
 	f.own = Widgets.DataTable(f, ownColumns(), { rowHeight = View.ROW_HEIGHT, pool = 6, maxPool = 30, memory = "market.wishes",
 		emptyIcon = "star", emptyText = L["WISH_MINE_EMPTY"],
-		rowSetup = setup("WISH_REMOVE", "text", function(d) View:Remove(d.item) end),
+		rowSetup = setup("WISH_REMOVE", "text", function(d) View:Remove(d.item) end, View.OwnTip),
 		rowUpdate = function(row, d) setIcon(row, d, "own") end })
 	f.own:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -78)
 	f.own:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -78)
@@ -252,6 +267,7 @@ function mode.refresh(f)
 	for _, e in ipairs(list) do e.itemName = W().ItemName(e.item) end
 	View.ownRows = list
 	f.own:SetData(list, true)
+	f.scan:SetShown(ns.MarketView.NoPrices())
 	local search = ns.MarketView and ns.MarketView.search
 	local rows = W():Guild(search)
 	View.rows = rows

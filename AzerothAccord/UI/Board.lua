@@ -96,6 +96,8 @@ function View.TipLines(row)
 	local out = { View.KindText(row.kind) .. " · " .. View.ItemText(row) }
 	out[#out + 1] = { text = L["BRD_TIP_BY"]:format(escape(row.authorName), ago(row.posted)), token = "text-2" }
 	if row.price then out[#out + 1] = { text = L["BRD_TIP_PRICE"]:format(escape(row.price)), token = "text-2" } end
+	-- this player's own auction price beside the author's words, never instead of them (issue #844); no room for a column
+	ns.MarketView.PriceTip(out, row.item, true)
 	if row.note then out[#out + 1] = { text = L["ORD_NOTE_OF"]:format(escape(row.authorName), escape(row.note)) } end
 	for _, a in ipairs(row.answers) do
 		out[#out + 1] = { text = L[a.state == "done" and "BRD_TIP_CONFIRMED" or "BRD_WANTS_ONE"]:format(escape(a.name)),
