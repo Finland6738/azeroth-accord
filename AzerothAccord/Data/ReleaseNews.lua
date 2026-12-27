@@ -5,7 +5,7 @@
 -- * RELEASES, newest first: { version = "X.Y.Z", items = { { icon, title, text, open?, name? }, ... } }. A release has one to
 --   five pieces (four before SPEC-10 Q334); an entry with none says that the release has nothing to tell a player
 --   (tools/release_notes.py is satisfied and no window opens). `title` and `text` are locale keys, RN_V<version without dots>_<ID>_T and
---   RN_V<...>_<ID>, written in all nine tables in the same pull request. A title is at most 34 characters in English (38 in
+--   RN_V<...>_<ID>, written in all 25 tables in the same pull request. A title is at most 34 characters in English (38 in
 --   the other languages), a line at most 100 (135): the window shows a line in two lines at most. `icon` is the icon of what
 --   the news talk about (docs/specs/ui-icons.md, never a new one). `open` is the key of a page ("view" or "view:page"), `name`
 --   the locale key of its name for the tooltip "Open <name>": a piece with `open` has a button that opens the page.
@@ -31,9 +31,14 @@ ReleaseNews.MAX_ITEMS = 5   -- pieces of news on a page
 ReleaseNews.MAX_TITLE, ReleaseNews.MAX_TEXT = 34, 100               -- English (SPEC-04 §11.2)
 ReleaseNews.MAX_TITLE_OTHER, ReleaseNews.MAX_TEXT_OTHER = 38, 135   -- the other eight languages
 
+-- locale-key: RN_V1001_PRICE_T RN_V1001_PRICE RN_V1001_LEFT_T RN_V1001_LEFT
 -- locale-key: RN_V1000_ENGINE_T RN_V1000_ENGINE RN_V1000_MENU_T RN_V1000_MENU RN_V1000_EVENTS_T RN_V1000_EVENTS RN_V1000_AVAIL_T RN_V1000_AVAIL RN_V1000_NARROW_T RN_V1000_NARROW
 -- locale-key: RN_V0300_DOT_T RN_V0300_DOT RN_V0300_INPUT_T RN_V0300_INPUT RN_V0300_ENGINE_T RN_V0300_ENGINE RN_V0300_NEXT_T RN_V0300_NEXT
 ReleaseNews.RELEASES = {
+	{ version = "1.0.1", items = {
+		{ icon = "storefront", title = "RN_V1001_PRICE_T", text = "RN_V1001_PRICE", open = "market", name = "VIEW_MARKET" },
+		{ icon = "person_off", title = "RN_V1001_LEFT_T", text = "RN_V1001_LEFT" },
+	} },
 	{ version = "1.0.0", items = {
 		{ icon = "upload", title = "RN_V1000_ENGINE_T", text = "RN_V1000_ENGINE" },
 		{ icon = "tune", title = "RN_V1000_MENU_T", text = "RN_V1000_MENU", open = "settings:settings", name = "NAV_SETTINGS" },

@@ -18,7 +18,7 @@
 
 **Does "Someone new" invite people by itself?** No. It only lists guildmates; *Whisper* opens the chat box for you and *Invite* sends the invitation when you click it.
 
-**Where is the row of tabs?** *(new, from the next release)* The pages of each place are now in a menu at the left of the page, grouped under headings where there are many. If you prefer the row at the top, choose *Settings → Appearance → Pages of a section → At the top*: it shows the icons with the name under your mouse. See the [[Interface tour|Interface-Tour]].
+**Where is the row of tabs?** *(from `v1.0.0`)* The pages of each place are now in a menu at the left of the page, grouped under headings where there are many. If you prefer the row at the top, choose *Settings → Appearance → Pages of a section → At the top*: it shows the icons with the name under your mouse. See the [[Interface tour|Interface-Tour]].
 
 **The menu takes room. Can I make it smaller?** *(new)* Yes: the arrow before the place's name closes the menu to icons and opens it again. The menu is icons only by itself when the window is narrow, and the arrow then opens it over the page.
 

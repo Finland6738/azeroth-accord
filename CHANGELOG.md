@@ -4,23 +4,33 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-27
+
+### Read first
+
+- **It works together with `v1.0.0`**: same sync, nothing starts again, and nobody has to update on the same day. **Restart the game** after the update: there are new files, a `/reload` is not enough.
+- **Nothing of this release was checked in the real client before the tag** (owner, 2026-12-27). What to try: [the prices in the Market](docs/checklists/issue-844-market-price.md), together with the checks of `v1.0.0` that are still open ([the release check](docs/checklists/release.md)).
+- **The Auction house page is in the package but switched off** (switch `auctionhouse`): no page, no scan of it, nothing sent. It is planned for `v1.1.0`, after the owner's test.
+- **Tests.** Only the test files that each change touched were run, by hand; the full offline suite was last green on `v1.0.0`.
+
+### Fixed
+
+- **The account name stays out of error reports:** a saved-variables path (`WTF/Account/<name>/...`) kept the WoW account name in the errors of `/accord debug`, and a path with spaces was cut at the first space, leaving the rest of it in the text.
+
+- **A fight no longer cancels a scan or a fetch of the auction house** (switch `auctionhouse` off, nothing visible): the progress card did it only while it was open. Now a fight pauses what waits and the card says so; an instance and a change of guild end the reading and the fetch with the card open or closed. **Offline only, nothing tried in the game.**
+
 ### Changed
 
 - **Documentation:** the index of the specification and the captions of the previews no longer call *not built* what is in `v1.0.0` (the side menu of pages, the guild events, the shared blacklist, the new sync engine).
+
+- The code of #886 (reputation data of who is gone) moved from `Engine/` to `Data/Departed.lua`, with no change of behaviour: the sync is back at 11,990 of its 12,000 lines ([SPEC-29 §7.2](docs/specs/SPEC-29-sync-engine.md#72-simpler-measured)).
+- **The reputation data of who left the guild is deleted** ([#886](https://github.com/Finland6738/azeroth-accord/issues/886), [ADR 0056](docs/adr/0056-reputation-data-of-a-gone-account-is-deleted.md), [SPEC-07 §4](docs/specs/SPEC-07-reputation-social.md#4-who-left-the-guild-886)). When all the characters of an account are out of the guild, the likes they received, the time played with them (social index, group map, *Partners*) and their mentor offer go at once, with no waiting period, from every client that reads the whole roster; a player who comes back starts from zero. Likes they **gave** stay and count. History (timeline, diary, bank log, officer notes) is not touched; accounts, contacts and recipes keep their 30 days. What others signed is hidden at once and leaves the disk when its writer is online again and after the engine's 14 days. Not tried in the game.
 
 ### Added
 
 - **The auction price in the Market** (issue #844): the rows that name an item show the price of one piece at the auction house, with its age. It is your own price, from your scan or what you browse, as on the shopping list: a *Price* column on your wishlist and on *Demand* (whose tooltip adds what all the needed pieces would cost), the row's tooltip on the guild's wishes, the board and the auctions between members. Older than 7 days it is dimmed; without a price nothing is shown. It is only a hint: the price of an ad stays what its author wrote, and nothing about it is written or sent.
 
-### Added
-
 - **Auction house: *What I share* and *Delete my auction scans*, the in-game checklist and the manual** (M35.9, issue #880; switch `auctionhouse` still off, nothing visible): *What I share* gets the row *Auction house scans*, Settings, *Saved data* gets the button that removes the scans, the received lists and the favourites (press, then *Confirm*), the [checklist](docs/checklists/M35.md) says what to try in the game and the [wiki page](docs/wiki/Auction-House.md) says that the page is not available yet.
-
-### Fixed
-
-- **A fight no longer cancels a scan or a fetch of the auction house** (switch `auctionhouse` off, nothing visible): the progress card did it only while it was open. Now a fight pauses what waits and the card says so; an instance and a change of guild end the reading and the fetch with the card open or closed. **Offline only, nothing tried in the game.**
-
-### Added
 
 - **The progress card of the Auction house** (M35.8, issue #880; switch `auctionhouse` off, nothing visible): a small card at the side of the game's auction house window, or over the page, that opens when the player presses a scan button or *Get it* and never for a board that somebody else asks for. It shows the reading of the house and then the sharing or the receiving, each with a bar and *Cancel*; it says when a fight pauses the work, and why an instance or a change of guild stopped it. The Auction house page has its own scan button now, and all three say in the tooltip that a scan is read and shared. The page's footer says when a board is being sent. **Offline only, nothing tried in the game.** Its 41 new texts are in the 25 languages. New questions Q438 to Q443.
 
@@ -39,15 +49,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Storage of the Auction house page** (M35.2, issue #880; switch `auctionhouse` off, nothing visible): `Data/AuctionHouse/Store.lua`, the saved table `ahouse` with one compact text per scan (`gap,price,qty,level and quality` in base 36, the same text for the same items in any order, about 11.5 bytes an item), the 20,000-item cap, the 14-day ageing, the 1.8 MB ceiling that drops whole oldest scans, damaged texts dropped and counted, Accord's own favourites (500) and the hidden authors (50), and *Delete my auction scans* (a function; its button comes with the page). It reads nothing of the game and shares nothing yet. Sizes and load time: [SPEC-32 §6](docs/specs/SPEC-32-auction-house.md).
 
 - **Specification of the Auction house page** (issue #880, documents only, nothing built): [SPEC-32](docs/specs/SPEC-32-auction-house.md), [ADR 0055](docs/adr/0055-auction-house-data-shared-with-the-guild-reverses-eco-06.md), the milestone [M35](docs/roadmap/M35-auction-house.md) and the open questions Q401 to Q416 with recommended answers. A page of Economy that copies the game's Browse Auctions window from what the player reads at the open auction house (Alliance, Neutral, Horde per realm), shared with the guild and shown with a progress popup. It **reverses ECO-06 and Q76 for this page** (the shopping list's prices stay on this computer); Accord still never buys, bids or posts, and scans only on a click. Sizes and times are arithmetic, not measured, and nothing was tried in the game. **The owner approved the sharing on 2026-12-26** (Q402: a board of 2,500 items a house; Q405: a traffic limit of its own, ENG-N12; Q406: any member, signed, the newest scan wins). The same day a check against the code corrected the text: about 10 engine lines are left and not 58, `GUILD` lets out one packet a second, the hash of a board costs about 165 ms in the game, a claim has the scanner in its id, and the quality of an item is kept.
-
-### Changed
-
-- The code of #886 (reputation data of who is gone) moved from `Engine/` to `Data/Departed.lua`, with no change of behaviour: the sync is back at 11,990 of its 12,000 lines ([SPEC-29 §7.2](docs/specs/SPEC-29-sync-engine.md#72-simpler-measured)).
-- **The reputation data of who left the guild is deleted** ([#886](https://github.com/Finland6738/azeroth-accord/issues/886), [ADR 0056](docs/adr/0056-reputation-data-of-a-gone-account-is-deleted.md), [SPEC-07 §4](docs/specs/SPEC-07-reputation-social.md#4-who-left-the-guild-886)). When all the characters of an account are out of the guild, the likes they received, the time played with them (social index, group map, *Partners*) and their mentor offer go at once, with no waiting period, from every client that reads the whole roster; a player who comes back starts from zero. Likes they **gave** stay and count. History (timeline, diary, bank log, officer notes) is not touched; accounts, contacts and recipes keep their 30 days. What others signed is hidden at once and leaves the disk when its writer is online again and after the engine's 14 days. Not tried in the game.
-
-### Fixed
-
-- **The account name stays out of error reports:** a saved-variables path (`WTF/Account/<name>/...`) kept the WoW account name in the errors of `/accord debug`, and a path with spaces was cut at the first space, leaving the rest of it in the text.
 
 ### Removed
 

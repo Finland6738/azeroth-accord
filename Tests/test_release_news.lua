@@ -1,9 +1,10 @@
 -- The news of the releases (issue #753, SPEC-04 §11.2): Data/ReleaseNews.lua and its model. The shape of the data, its words
--- in the nine tables, and which releases are due. The window is Tests/test_release_news_window.lua.
+-- in the 25 tables, and which releases are due. The window is Tests/test_release_news_window.lua.
 local function A() return AzerothAccord end
 local function R() return AzerothAccord.ReleaseNews end
 
-local CODES = { "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN" }
+local CODES = { "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN", "zhTW", "ukUA", "elGR", "viVN", "idID", "jaJP",
+	"plPL", "csCZ", "roRO", "huHU", "trTR", "nlNL", "svSE", "daDK", "nbNO", "fiFI" }
 
 -- The plain table of strings of one locale file (as Tests/test_locales.lua reads it).
 local cache = {}
@@ -46,8 +47,19 @@ describe("the data of the news", function()
 		eq(R().MAX_ITEMS, 5, "four until the owner's answer to Q334")
 	end)
 
+	it("has two pieces for 1.0.1, the price first with the page it opens", function()
+		local first = R().RELEASES[1]
+		eq(first.version, "1.0.1")
+		local en = loadLocale("enUS")
+		local titles = {}
+		for _, item in ipairs(first.items) do titles[#titles + 1] = en[item.title] end
+		deepEq(titles, { "Auction prices in the Market", "Likes of who left are deleted" })
+		eq(first.items[1].open, "market")
+		isNil(first.items[2].open, "nothing to look at: no button")
+	end)
+
 	it("has the five pieces of 1.0.0 with the owner's titles, the change-over first, and the pieces of 0.30.0 after them", function()
-		local first, second = R().RELEASES[1], R().RELEASES[2]
+		local first, second = R().RELEASES[2], R().RELEASES[3]
 		eq(first.version, "1.0.0")
 		eq(#first.items, 5)
 		local en = loadLocale("enUS")
@@ -61,7 +73,7 @@ describe("the data of the news", function()
 		eq(#second.items, 4, "the four lines of 0.30.0 are the first pieces of the data")
 	end)
 
-	it("writes every title and line in the nine tables, with the same placeholders, inside the lengths", function()
+	it("writes every title and line in the 25 tables, with the same placeholders, inside the lengths", function()
 		for _, release in ipairs(R().RELEASES) do
 			for _, item in ipairs(release.items) do
 				for _, key in ipairs({ item.title, item.text }) do
@@ -154,28 +166,29 @@ describe("which releases are due", function()
 		deepEq(versions(R().Due(number("0.29.0"), number("0.30.0"))), { "0.30.0" })
 		deepEq(versions(R().Due(number("1.0.0"), number("1.0.0"))), {})
 		deepEq(versions(R().Due(number("0.20.0"), number("0.29.0"))), {})
-		deepEq(versions(R().Due(number("0.30.0"), number("1.0.1"))), { "1.0.0" }, "a fix release after it")
+		deepEq(versions(R().Due(number("0.30.0"), number("1.0.1"))), { "1.0.1", "1.0.0" }, "a fix release after it")
+		deepEq(versions(R().Due(number("1.0.0"), number("1.0.1"))), { "1.0.1" })
 		deepEq(versions(R().Due(nil, 5)), {})
 	end)
 
 	it("leaves out a release that has nothing to tell a player", function()
 		local releases = R().RELEASES
-		table.insert(releases, 1, { version = "1.0.1", items = {} })
-		deepEq(versions(R().Due(number("0.30.0"), number("1.0.1"))), { "1.0.0" })
-		deepEq(versions(R().Releases()), { "1.0.0", "0.30.0" })
+		table.insert(releases, 1, { version = "1.0.2", items = {} })
+		deepEq(versions(R().Due(number("0.30.0"), number("1.0.2"))), { "1.0.1", "1.0.0" })
+		deepEq(versions(R().Releases()), { "1.0.1", "1.0.0" }, "the empty one is one of the three")
 		table.remove(releases, 1)
 	end)
 
 	it("counts three releases with an empty one among them, not four", function()
 		local releases = R().RELEASES
-		table.insert(releases, 1, { version = "1.0.1", items = {} })
 		table.insert(releases, 1, { version = "1.0.2", items = {} })
-		deepEq(versions(R().Releases()), { "1.0.0" }, "the three newest entries are kept, two of them empty")
+		table.insert(releases, 1, { version = "1.0.3", items = {} })
+		deepEq(versions(R().Releases()), { "1.0.1" }, "the three newest entries are kept, two of them empty")
 		table.remove(releases, 1)
 		table.remove(releases, 1)
 	end)
 
 	it("lists the first release that has pieces for the Info page", function()
-		eq(R().Newest().version, "1.0.0")
+		eq(R().Newest().version, "1.0.1")
 	end)
 end)

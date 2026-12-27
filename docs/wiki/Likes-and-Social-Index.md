@@ -25,7 +25,7 @@
 
 ### When a player leaves the guild
 
-When **all** the characters of a player are out of the guild, their reputation is deleted: the likes they received, the time others played with them (social index, group map, your *Partners*) and their mentor offer. There is no waiting period, and it cannot be undone: a player who comes back starts from zero. The likes they **gave** stay. If one of their characters is still in the guild, nothing is deleted. History such as the diary, the timeline, the bank log and officer notes keeps them. The addon decides this only from a guild roster that has been read completely.
+*(From `v1.0.1`.)* When **all** the characters of a player are out of the guild, their reputation is deleted: the likes they received, the time others played with them (social index, group map, your *Partners*) and their mentor offer. There is no waiting period, and it cannot be undone: a player who comes back starts from zero. The likes they **gave** stay. If one of their characters is still in the guild, nothing is deleted. History such as the diary, the timeline, the bank log and officer notes keeps them. The addon decides this only from a guild roster that has been read completely.
 
 ### How likes stay anonymous
 
