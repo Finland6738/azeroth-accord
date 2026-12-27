@@ -86,6 +86,7 @@ Each decision once, under its main theme. In italics: superseded.
 | [0055](0055-auction-house-data-shared-with-the-guild-reverses-eco-06.md) | Auction house data shared with the guild: reverses ECO-06 and Q76 for the new page only; a signed claim in the engine, a board of 2,500 items on a lane when a member asks, the whole list on each computer; Accord never buys, bids or posts, scans only on a click, one scan per 15 minutes (amends 0028, #880) | accepted (built in M35, switched off) |
 | [0056](0056-reputation-data-of-a-gone-account-is-deleted.md) | The reputation data of a gone account is deleted at once; likes it gave stay; a return starts from zero (amends 0007) | accepted |
 | [0057](0057-shared-code-comes-from-azeroth-lib-and-the-kit.md) | Shared code comes from azeroth-lib and the kit, embedded in the package (amends 0018 and 0021) | accepted (nothing adopted yet) |
+| [0058](0058-code-layers-rules-of-a-set-in-its-module-pages-opened-by-name.md) | Layers of the code: a module names only its own layer or a lower one, the rules of a data set live in its module, pages are opened by name | accepted (built in M36) |
 
 ## Writing a new ADR
 

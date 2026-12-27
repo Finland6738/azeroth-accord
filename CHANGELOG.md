@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- **Decision and plan: the structure of the code** (documents only, nothing changes in the addon): [ADR 0058](docs/adr/0058-code-layers-rules-of-a-set-in-its-module-pages-opened-by-name.md) and [M36](docs/roadmap/M36-code-structure.md), three steps for what the shared library and the kit will not touch.
+
 ### Documentation
 
 - **The README and the top-level documents are written again.** The README says what the addon does, what is proven and what
