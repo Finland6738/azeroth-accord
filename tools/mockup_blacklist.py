@@ -1,4 +1,4 @@
-"""The design previews of the shared blacklist (SPEC-31, issue #751, milestone M33), built and switched off until M33.4: the guild's page
+"""The design previews of the shared blacklist (SPEC-31, issue #751, milestone M33), built, and on since M33.4: the guild's page
 with the combined list and an open player, the personal page with the form that asks who may read the note (M33.2), the box on the screen
 when a listed player is in the group, and what an officer sees (M33.3). The words of the addon are read from its locale tables, so the images
 show the texts of the code; only the explanations beside the box are written here. Registered after the scenes of the news window. Invented
@@ -10,7 +10,7 @@ from mockup_scenes import scene
 from mockup_scenes2 import symbol
 from mockup_sidemenu import GUILD_PAGES, PERSONAL, icon_button, light, open_menu, page_bar, window
 
-BUILT = "built, off until M33.4"
+BUILT = "built, not tried in the game yet"
 PAGE = T("VIEW_GBL")
 GUILD = [(None, GUILD_PAGES[0][1][:4] + [("gblacklist", ("=", PAGE), "block")] + GUILD_PAGES[0][1][4:])]
 CLASS_OF = {"Fenwick": "ROGUE", "Cora": "PRIEST", "Aldric": "WARRIOR", "Wren": "HUNTER", "Brynn": "MAGE", "Hollis": "SHAMAN", "Garrick": "HUNTER", "Maren": "PRIEST"}

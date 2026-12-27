@@ -1,4 +1,4 @@
-"""The design previews of the Auction house page (SPEC-32 §11, M35.6 and M35.7), built and switched off until M35.9: the own scan with a newer one
+"""The design previews of the Auction house page (SPEC-32 §11, M35.6 and M35.7), built, and switched off until the owner turns it on: the own scan with a newer one
 the guild has and the category tree with its counts, the board of a guildmate with a price that differs a lot and the menu of the source, and the list sorted by name in an
 open category with the Filter menu, its chips and the favourites; one in each theme. A fourth shows the progress card of M35.8 over the page. The words of the addon are read from its locale tables, so the images show the texts of the code.
 Registered after the scenes of the shared blacklist. Invented names, items and prices."""
@@ -8,7 +8,7 @@ from mockup_scenes import scene
 from mockup_scenes2 import symbol
 from mockup_sidemenu import ECONOMY, light, open_menu, page_bar, window
 
-BUILT = "built, off until M35.9"
+BUILT = "built, switched off until the owner turns it on"
 PAGE = T("VIEW_AUCTIONHOUSE")
 MENU = [(None, ECONOMY[0][1][:2] + [("auctionhouse", ("=", PAGE), "gavel")] + ECONOMY[0][1][2:])]
 QUALITY = {1: "var(--text-1)", 2: "#1eff00", 3: "#3f9bff", 4: "#c07cf5"}

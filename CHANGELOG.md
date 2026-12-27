@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- **Documentation:** the index of the specification and the captions of the previews no longer call *not built* what is in `v1.0.0` (the side menu of pages, the guild events, the shared blacklist, the new sync engine).
+
 ### Added
 
 - **The auction price in the Market** (issue #844): the rows that name an item show the price of one piece at the auction house, with its age. It is your own price, from your scan or what you browse, as on the shopping list: a *Price* column on your wishlist and on *Demand* (whose tooltip adds what all the needed pieces would cost), the row's tooltip on the guild's wishes, the board and the auctions between members. Older than 7 days it is dimmed; without a price nothing is shown. It is only a hint: the price of an ad stays what its author wrote, and nothing about it is written or sent.

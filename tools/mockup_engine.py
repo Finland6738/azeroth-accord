@@ -1,13 +1,13 @@
 """The design previews of what the player sees of the new sync engine (M30.4, M31.0, SPEC-29 §8.5, §10.3): two versions of a page, the
 officers' page To review, the page Key of Settings and the dialog that takes a key back, the Guild Master's page Officers' keys, the
 window of a copied file and the officers' page Bring over of the change-over (M31.1). Registered after the scenes of the Builds
-destination. The engine is off in every published version, so none of this is in the addon yet: each caption says so. Texts from
+destination. The engine is on since v1.0.0 and each caption says so. Texts from
 the addon's locale tables; invented data."""
 from mockup_lib import *  # noqa: F401,F403
 from mockup_scenes import scene
 from mockup_scenes2 import symbol
 
-NOT_YET = "new sync engine, not active yet"
+ON = "new sync engine, on since v1.0.0"
 
 
 def _kind(kind, token):
@@ -25,7 +25,7 @@ def strip(parts):
 PAGES = [("Guild info", ""), ("Rules", "conflict"), ("FAQ", ""), ("Raid management", "missing"), ("Roster management", ""), ("Loot management", "")]
 
 
-@scene("sync-two-versions", f"Guild handbook: two officers changed the same page at once, and another page waits for its newest text ({NOT_YET})")
+@scene("sync-two-versions", f"Guild handbook: two officers changed the same page at once, and another page waits for its newest text ({ON})")
 def s_two_versions():
     rows = ""
     for title, kind in PAGES:
@@ -50,7 +50,7 @@ def version(title, who, lines, button, kind, extra=""):
             f'<div style="flex:1;line-height:1.45">{text}</div><div style="display:flex;gap:8px">{btn(button, kind, dense=True)}{extra}</div></div>')
 
 
-@scene("sync-to-review", f"Officers, To review: both texts side by side, what differs is bright, one click chooses ({NOT_YET})")
+@scene("sync-to-review", f"Officers, To review: both texts side by side, what differs is bright, one click chooses ({ON})")
 def s_review():
     items = [(T("REV_TITLE", T("VIEW_HANDBOOK"), "Rules"), "REV_KIND_CONFLICT", True), (T("REV_TITLE", T("VIEW_SCHEDULE"), "Molten Core"), "REV_KIND_CONFLICT", False),
              (T("REV_TITLE", T("VIEW_HANDBOOK"), "Loot management"), "REV_KIND_LATE", False)]
@@ -97,12 +97,12 @@ def key_page(left, right, intro="KEY_OTHER_INTRO", flex=1):
             f'<div style="display:flex;gap:16px;align-items:flex-start"><div style="flex:1">{left}</div><div style="flex:{flex}">{right}</div></div></div>')
 
 
-@scene("sync-key", f"Settings, Key: a new key is being made while the mouse moves, and an unknown key that the player has to say something about ({NOT_YET})")
+@scene("sync-key", f"Settings, Key: a new key is being made while the mouse moves, and an unknown key that the player has to say something about ({ON})")
 def s_key():
     return full("settings:key", key_page(own_card(making=64), unknown_card()), searchable=False)
 
 
-@scene("sync-officer-key", f"Settings, Key, for an officer: the key that Accord makes counts for an officer too; one made outside the game is optional ({NOT_YET})")
+@scene("sync-officer-key", f"Settings, Key, for an officer: the key that Accord makes counts for an officer too; one made outside the game is optional ({ON})")
 def s_officer_key():
     steps = "<br>".join(esc(x) for x in T("KEY_OFFICER_STEPS").split("\n"))
     officer = keycard(f'<h2>{esc(T("KEY_OFFICER_TITLE"))}</h2><div style="margin-top:6px;color:var(--text-2)">{esc(T("KEY_OUTSIDE_OPTIONAL"))}</div>'
@@ -112,7 +112,7 @@ def s_officer_key():
     return full("settings:key", key_page(own_card(), officer, intro="KEY_OTHER_NONE", flex=1.15), searchable=False)
 
 
-@scene("sync-take-back", f"Taking a key back: the moment has to be before anybody else could have it, and what stays is said first ({NOT_YET})")
+@scene("sync-take-back", f"Taking a key back: the moment has to be before anybody else could have it, and what stays is said first ({ON})")
 def s_take_back():
     choices = [T("KEY_BACK_DAY"), T("KEY_BACK_DAYS", 3), T("KEY_BACK_DAYS", 7), T("KEY_BACK_DAYS", 14), T("KEY_BACK_NEVER")]
     rows = "".join(f'<div style="height:30px;line-height:30px;padding:0 10px;border-radius:8px;{"background:var(--raised)" if i == 2 else ""}">{esc(c)}</div>' for i, c in enumerate(choices))
@@ -129,7 +129,7 @@ OFFICERS = [("Orsola", [T("OKEYS_CONFIRMED_TWO", "K7PQ2M", 2)], True, False),
             ("Dagny", [T("OKEYS_NONE")], False, False)]
 
 
-@scene("sync-officer-keys", f"Settings, Officers' keys, for the Guild Master: who has a key, which are confirmed, who was not heard yet, and taking a key back ({NOT_YET})")
+@scene("sync-officer-keys", f"Settings, Officers' keys, for the Guild Master: who has a key, which are confirmed, who was not heard yet, and taking a key back ({ON})")
 def s_officer_keys():
     cards = []
     for who, lines, me, back in OFFICERS:
@@ -143,7 +143,7 @@ def s_officer_keys():
     return full("settings:officerkeys", body, searchable=False)
 
 
-@scene("sync-copied-file", f"A copied file: no tabs, only one window that says whose copy it is, and Start again after a confirmation ({NOT_YET})")
+@scene("sync-copied-file", f"A copied file: no tabs, only one window that says whose copy it is, and Start again after a confirmation ({ON})")
 def s_copied():
     text = "".join(f'<p style="margin:0 0 10px">{esc(p)}</p>' for p in T("FOREIGN_TEXT").split("\n\n"))
     world = ('<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 30% 40%,#2a3a4a 0%,#141c26 55%,#0b0f15 100%)"></div>'
@@ -163,7 +163,7 @@ def _rows(items):
     return "<br>".join(esc(T({"new": "CHG_ROW_NEW", "here": "CHG_ROW_HERE"}[st], label)) for label, st in items)
 
 
-@scene("sync-bring-over", f"Settings, Bring over, for an officer on the day of the change-over: what would be written from the old data, then one click ({NOT_YET})")
+@scene("sync-bring-over", f"Settings, Bring over, for an officer on the day of the change-over: what would be written from the old data, then one click ({ON})")
 def s_bring_over():
     pages = COPY_PAGES + [(T("CHG_DELETED", "FAQ"), "new")]
     new = sum(1 for _, st in pages + COPY_BLOCKS if st == "new") + 2

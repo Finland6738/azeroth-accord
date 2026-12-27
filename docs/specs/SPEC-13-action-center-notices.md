@@ -175,7 +175,7 @@ A module publishes with `Notify:Post(module, kind, n)`, `n = { key, level, text,
 | `gblacklist.group` (M33.3, `guildblacklist` switch, off until M33.4) | `alert` | anyone: a player of the guild's blacklist or of the own one is in the group: the larger box of [SPEC-31 §7](SPEC-31-shared-blacklist.md#7-the-box-q321) | chat, toast | `notify.gblacklist.off.group` |
 | `gblacklist.taken` (M33.3) | `alert` | the author: an officer took the note off, with the reason | chat, toast | `notify.gblacklist.off.taken` |
 | `gblacklist.joined` (M33.3) | `alert` | officers: a listed player is in the guild now | chat, toast | `notify.gblacklist.off.joined` |
-| `events.new` (M32.7a, `schedule` switch, off until the release) | `normal` | anyone: a new official event; a member run only if a character fits its level and rank ([SPEC-30 §9.5](SPEC-30-guild-events.md#95-notices)) | chat, toast | `notify.events.off.new` |
+| `events.new` (M32.7a, `schedule` switch, on since M32.7b) | `normal` | anyone: a new official event; a member run only if a character fits its level and rank ([SPEC-30 §9.5](SPEC-30-guild-events.md#95-notices)) | chat, toast | `notify.events.off.new` |
 | `events.changed` (M32.7a) | `alert` | who signed up: the time changed, or the event was cancelled, with its reason | chat, toast | `notify.events.off.changed` |
 | `events.place` (M32.7a) | `normal` | you have a place now; your place in the line-up changed | chat, toast | `notify.events.off.place` |
 | `events.soon` (M32.7a) | `alert` | who has a place: 30 minutes before the start | chat, toast | `notify.events.off.soon` |

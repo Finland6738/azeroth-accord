@@ -1,14 +1,13 @@
 """The design previews of the guild events (SPEC-30, issue #710, milestone M32). The list of events and the card of an event with the
-sign-ups by role are built and switched off until M32.7 (M32.4), and so are the form (M32.5) and the line-up (M32.6): their texts are read from the
+sign-ups by role are built (M32.4), and so are the form (M32.5) and the line-up (M32.6), on since M32.7b: their texts are read from the
 locale tables, and they are drawn as the addon draws them. The attendance (M32.8) and the warnings (M32.9) are built
-and switched off too, and read their texts the same way. Registered after the scenes of the new sync engine. Original layout in Accord's own pieces; invented data."""
+too, and read their texts the same way. Registered after the scenes of the new sync engine. Original layout in Accord's own pieces; invented data."""
 from mockup_lib import *  # noqa: F401,F403
 import mockup_lib as lib
 from mockup_scenes import scene
 from mockup_scenes2 import symbol
 
-NOT_BUILT = "approved, not built yet"
-BUILT = "built, off until M32.7"
+BUILT = "built, not tried in the game yet"
 WIDE = "<style>.win { left: 20px; top: 20px; width: 1160px; height: 680px; }</style>"   # the standalone window, near its default size
 EVENTS_TABS = ["Schedule", "Group finder", "Quests", "Rallies", "Availability"]
 OFFICER_TABS = ["Inactive", "Queue", "Timeline", "Trials", "Attendance", "Warnings"]
@@ -333,7 +332,7 @@ FIVE = [("p", "check", "ok", "EVA_PRESENT"), ("l", "schedule", "warn", "EVA_LATE
         ("n", "close", "err", "EVA_MISSING")]
 
 
-@scene("events-attendance", f"Officers, Attendance: the list that Accord prepares after a raid, corrected by hand and then confirmed (built, off until the second release of M32)")
+@scene("events-attendance", f"Officers, Attendance: the list that Accord prepares after a raid, corrected by hand and then confirmed ({BUILT})")
 def s_attendance():
     def five(chosen):
         """One choice for each row: five icons, the meaning in the tooltip (EVT-53)."""
@@ -383,7 +382,7 @@ def warnings_window(body):
     return light(real_window(1380, 720, "officers", open_menu(pages, "warnings"), bar, f'{channel}<div style="position:absolute;left:0;right:0;top:24px;bottom:0">{body}</div>', zoom=0.85, officer=True))
 
 
-@scene("events-warnings", "Officers, Warnings: the register that only officers read, and the only thing everybody else sees, a number (built, off until the second release of M32)")
+@scene("events-warnings", f"Officers, Warnings: the register that only officers read, and the only thing everybody else sees, a number ({BUILT})")
 def s_warnings():
     cells = []
     for n, what, event, by, until in WARNINGS:
