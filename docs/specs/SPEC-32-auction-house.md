@@ -32,7 +32,7 @@ It **amends [SPEC-17 §5.7](SPEC-17-guild-economy.md#57-accords-own-prices)** (t
 | AH-10 | **A payload is accepted whole or not at all**: the hash in the signed announcement must match, every field must be in range, the counts must match (§7.5) |
 | AH-11 | **Everything of the module is in its own files** (`Data/AuctionHouse/`, `UI/AuctionHouse*.lua`), **outside the 12,000 lines of the sync** except one data-set row (§10.1), so the existing price code does not change except the one subscriber hook of §5 |
 | AH-12 | **Every button that starts a scan says that it reads and shares**: the side tab on the auction house, the *Shopping list* button and the page's button have the same tooltip line (*What I share* has the row of §12) |
-| AH-13 | **The switch** `auctionhouse` in `Core/Features.lua` (it needs `econ` and the new engine): off, nothing is read, kept, announced or served, and no page exists |
+| AH-13 | **The switch** `auctionhouse` in `Core/Features.lua` (it needs `econ` and the new engine): off, nothing is read, kept, announced or served, and no page exists. Off, the scan of the shopping list's prices (`econ`) still shows its progress on the card of §12, reading part only ([Q453](SPEC-10-risks-open-questions.md)) |
 | AH-14 | **A big scan never makes a frame slow**: 500 rows a frame as today, the sort and the search in slices of the executor, the page draws only the rows that can be seen (§11.3) |
 
 ## 3. The files
@@ -314,6 +314,7 @@ A small card, **not modal**, at the right edge of the auction house window when 
 - Opens on the player's scan press (from any of the three buttons, AH-12) and on **Get it**; it **never** opens by itself for a request served to somebody else (that appears only as a line in the page's footer and in `/accord debug`, so a player in a raid is not disturbed).
 - *Cancel* stops the reading of part 1 (nothing is kept) or the fetching or serving of part 2. Closing the window does not stop either.
 - The popup uses the bus events of the scan (`AH_SCAN`, §5) and of the lane; its texts are a handful of keys, **written in all the interface languages** in M35.8, as the rule of the day says.
+- **With the switch `auctionhouse` off** (as every release so far) and `econ` on, a press of the tab or of the *Shopping list* button that starts a scan, or that the game refuses at once, opens the card with **part 1 only**, drawn from `Prices:ScanState()` and redrawn at each batch of rows (`Prices:Subscribe`): the wait, the rows, then *Auction house scanned: N prices kept on this computer*, *Refused* or *Closed before the end*. There is no *Cancel* (`Prices` cannot stop a scan): the cross closes the card and the scan goes on. `AH.Scan`, `AH.Share` and `AH.Lane` stay unregistered ([Q453](SPEC-10-risks-open-questions.md)).
 
 **Built by M35.8** (`Tests/test_ah_popup.lua`; offline, nothing tried in the game):
 

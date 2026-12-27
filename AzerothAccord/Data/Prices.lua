@@ -26,7 +26,8 @@
 --   Prices:Count() -> how many prices this realm and faction have, the time of the last full scan read
 --   Prices:CanScan() -> true | false, why ("off", "demo", "closed", "scanning", "wait"), seconds left for "wait"
 --   Prices:Scan() -> true | false, why                      the button calls it (the tests too)
---   Prices:ScanState() -> { open, scanning, result, wait, scan, count }   result: nil, "done", "refused", "closed"
+--   Prices:ScanState() -> { open, scanning, result, wait, scan, count, since, timeout, read, total }
+--                                    result: nil, "done", "refused", "closed"; since: when the scan was asked (Compat.Now)
 --   Prices.STALE = 7                 a price older than this many days is shown dimmed
 --   Prices:Subscribe(fn)             the one reader's second user (M35.3, SPEC-32 §5): fn("start"), fn("row", item, count,
 --                                    buyout, level, quality) for each row, fn("batch", read, total), then fn(result)
@@ -187,7 +188,7 @@ function Prices:ScanState()
 	local _, why, left = self:CanScan()
 	local count, scan = self:Count()
 	return { open = state.open, scanning = state.scanning, result = state.result, wait = why == "wait" and left or nil,
-		scan = scan, count = count }
+		scan = scan, count = count, since = state.since, timeout = Prices.TIMEOUT, read = state.read, total = state.total }
 end
 
 local subscribers = {}
@@ -213,6 +214,7 @@ function Prices:Scan()
 	r.asked = now()
 	state.scans = state.scans + 1
 	state.scanning, state.result = "waiting", nil
+	state.since, state.read, state.total = compat().Now(), 0, 0
 	state.epoch = state.epoch + 1
 	local epoch = state.epoch
 	tell("start")
@@ -232,7 +234,7 @@ end
 local function read()
 	local total = AH().NumReplicate()
 	if total <= 0 then return end            -- not there yet: wait for the next update (or the timeout)
-	state.scanning = "reading"
+	state.scanning, state.total = "reading", total
 	emit("PRICES_SCAN")
 	local epoch, low, index = state.epoch, {}, 0
 	local function step()
@@ -247,6 +249,7 @@ local function read()
 			end
 		end
 		index = last + 1
+		state.read = index
 		tell("batch", index, total)
 		if index < total then
 			if not compat().After(0, step) then return step() end

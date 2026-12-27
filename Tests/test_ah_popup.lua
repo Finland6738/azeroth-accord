@@ -49,17 +49,129 @@ local function sentences(...) return A().Locales.Sentences(...) end
 describe("with the switch off (AH-13)", function()
 	before_boot(setup({ econ = true }))
 
-	it("the scan button does what it did, with the tooltip it had, and no card is made", function()
-		openHouse()
+	local function fresh(n)
+		if P() and P().card then P():Close() end
+		A().Prices:Reset()
+		A().Config.db.account.prices = nil
+		Mock.auction.throttle, Mock.auction.answer, Mock.auction.delay = 0, true, 0
+		openHouse(n)
+	end
+
+	-- the card with the reading part only, and no Cancel
+	local function reading()
+		truthy(isShown(), "the card is shown")
+		eq(card().head:GetText(), L()["VIEW_AUCTIONHOUSE"])
+		isNil(share()) isNil(drawn("share"))
+		local r = drawn("read")
+		eq(r.title, L()["AHP_READ_TITLE"])
+		falsy(r.cancel)
+		return r
+	end
+
+	local function page()
+		truthy(A().Shell:OpenView("shopping"))
+		return SV().frame.scan
+	end
+
+	it("a press of the tab waits, reads and says what it kept, with nothing of the page's scan made", function()
+		fresh(6000)
 		truthy(SV().auctionTab)
 		eq(SV().ScanTip()[2].text, L()["SHOP_SCAN_TIP"])
+		Mock.auction.delay = 20
 		SV().auctionTab:Click()
 		eq(#Mock.auction.asked, 1)
-		Mock.Advance(5)
-		isNil(A().AuctionPopup)
-		isNil(A().ns and A().ns.AuctionPopup)
-		isNil(_G["AzerothAccordAuctionPopup"])
+		eq(reading().text, L()["AHP_WAITING"]:format(60))
+		Mock.Advance(15, 0.1)
+		eq(reading().text, L()["AHP_WAITING"]:format(45), "the second count runs")
+		truthy(reading().fraction > 0.2)
+		local batches, redraws = {}, 0
+		A().Prices:Subscribe(function(what)
+			if what == "batch" then batches[#batches + 1] = reading().text end
+		end)
+		A().Bus:On("PRICES_SCAN", function() redraws = redraws + 1 end)
+		Mock.Advance(20, 0.05)
+		eq(batches[1], L()["AHP_ROWS"]:format(500, 6000))
+		eq(batches[12], L()["AHP_ROWS"]:format(6000, 6000))
+		truthy(redraws <= 2, "no PRICES_SCAN for each batch")
+		local r = reading()
+		eq(r.text, L()["SHOP_SCAN_DONE"]:format(6000))
+		eq(r.fraction, 1)
+		isNil(AH().Scan:State().phase) isNil(AH().Lane:State().phase)
+		isNil(A().Config.db.account.ahouse)
 		eq(#Mock.errors, 0)
+	end)
+
+	it("a press from the page opens the same card", function()
+		fresh()
+		page():Click()
+		eq(reading().text, L()["AHP_WAITING"]:format(60))
+		Mock.Advance(5)
+		eq(reading().text, L()["SHOP_SCAN_DONE"]:format(40))
+		eq(#Mock.errors, 0)
+	end)
+
+	it("keeps what it says when the auction house is closed and opened again", function()
+		fresh()
+		SV().auctionTab:Click()
+		Mock.Advance(5)
+		Mock.auction.Close()
+		Mock.auction.Open()
+		eq(reading().text, L()["SHOP_SCAN_DONE"]:format(40))
+		eq(#Mock.errors, 0)
+	end)
+
+	it("refused when the server sends nothing for 60 seconds", function()
+		fresh()
+		Mock.auction.answer = false
+		SV().auctionTab:Click()
+		Mock.Advance(61, 0.5)
+		eq(reading().text, L()["AHP_REFUSED"])
+		eq(reading().fraction, 0)
+		eq(#Mock.errors, 0)
+	end)
+
+	it("refused at once", function()
+		fresh()
+		local real = A().Compat.AuctionHouse.Replicate
+		A().Compat.AuctionHouse.Replicate = function() return "unavailable" end
+		local ok, why = SV():Scan()
+		A().Compat.AuctionHouse.Replicate = real
+		falsy(ok) eq(why, "refused")
+		eq(reading().text, L()["AHP_REFUSED"])
+		eq(#Mock.errors, 0)
+	end)
+
+	it("the auction house closed before the end", function()
+		fresh(40000)
+		SV().auctionTab:Click()
+		Mock.Advance(1.2, 0.05)
+		eq(A().Prices:ScanState().scanning, "reading")
+		Mock.auction.Close()
+		eq(reading().text, L()["AHP_CLOSED"])
+		eq(#Mock.errors, 0)
+	end)
+
+	it("closed by hand, the scan goes on and the card stays closed; nothing is drawn for a hidden card", function()
+		fresh(40000)
+		SV().auctionTab:Click()
+		Mock.Advance(1.2, 0.05)
+		eq(A().Prices:ScanState().scanning, "reading")
+		local drawings, real = 0, P().Refresh
+		P().Refresh = function(...) drawings = drawings + 1 return real(...) end
+		card().close:Click()
+		Mock.Advance(20, 0.05)
+		P().Refresh = real
+		falsy(isShown())
+		eq(A().Prices:ScanState().result, "done")
+		truthy(A().Prices:Get(1001))
+		eq(#Mock.errors, 0)
+	end)
+
+	it("a press that asked the game nothing opens nothing", function()
+		fresh()
+		Mock.auction.Close()
+		falsy(SV():Scan())
+		falsy(isShown())
 	end)
 end)
 

@@ -95,6 +95,9 @@ materials are unknown, open that profession once with any of your characters.
 With the game's auction house open, press **Scan auction house** on the shopping list, or Accord's **square tab** on the
 right side of the auction house window. Accord reads every auction once and keeps the **lowest buyout for one piece**.
 
+- A small card shows the work: the seconds left while the game is asked, the rows read, then how many prices were kept,
+  or that the game refused, or that you closed the auction house before the end (nothing is kept). Its cross closes it
+  and the scan goes on.
 - It never scans by itself. The game allows **one full scan every 15 minutes, for all addons together**.
 - What you browse or search there also gives prices.
 - Every price has its age, and one older than 7 days is dimmed.

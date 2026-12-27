@@ -219,7 +219,7 @@ end
 -- art, by its path in the client [verify in game].
 View.TAB_NAME = "AzerothAccordAuctionTab"
 View.TAB_TEMPLATE = "CommunitiesFrameTabTemplate"
-View.TAB_ART = "Interface\SpellBook\SpellBook-SkillLineTab"
+View.TAB_ART = "Interface\\SpellBook\\SpellBook-SkillLineTab"
 View.TAB_TOP = -36               -- under the window's title bar, where the guild window has its first tab
 
 local function createAuctionTab(host)

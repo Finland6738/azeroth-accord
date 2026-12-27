@@ -18,7 +18,9 @@
 --   Popup:Place()                              the auction house window or the page opened or closed
 --   Popup.Parts() -> { read = part | nil, share = part | nil }     part = { title, text, fraction, cancel }; plain, tested offline
 --   Popup.SendingText(serving) -> text         what AH.Lane:Serving says (the footer of the page too)
--- Switch `auctionhouse` off: nothing is registered and nothing is made.
+-- Switch `auctionhouse` off (SPEC-10 Q453): the card has the reading part only, taken from Data/Prices.lua (ScanState and
+-- Subscribe), with no Cancel (Prices has no way to stop a scan); nothing of AH.Scan, AH.Share or AH.Lane is read. With
+-- `econ` off too, nothing is registered and nothing is made.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Popup = {}
@@ -52,6 +54,7 @@ local fighting = false     -- from the events: the client's lock of combat comes
 
 local function AH() return ns.AH end
 local function enabled() return AH() ~= nil and AH().Enabled() end
+local function pricesOn() return ns.Prices ~= nil and ns.Prices.Enabled() end
 local function escape(text) return (tostring(text or ""):gsub("|", "||")) end
 
 local function who(name)
@@ -92,6 +95,22 @@ local function readPart()
 	end
 	local ended = phase == "cancelled" and ENDED[s.why]      -- an instance or a change of guild, not the button
 	return part("AHP_READ_TITLE", L[ended or READ_END[phase] or "AHP_FAILED"], 0)
+end
+
+-- The reading part with the switch `auctionhouse` off: the scan of the shopping list's prices. Opening the auction house
+-- again forgets Prices' outcome: the card keeps the one it saw.
+local function pricePart()
+	local s = ns.Prices:ScanState()
+	if s.scanning == "waiting" then
+		local passed = max(0, ns.Compat.Now() - s.since)
+		return part("AHP_READ_TITLE", L["AHP_WAITING"]:format(max(0, ceil(s.timeout - passed))), min(1, passed / s.timeout))
+	elseif s.scanning == "reading" then
+		return part("AHP_READ_TITLE", L["AHP_ROWS"]:format(s.read, s.total), s.total > 0 and s.read / s.total or 0)
+	end
+	run.result = s.result or run.result
+	if run.result == "done" then return part("AHP_READ_TITLE", L["SHOP_SCAN_DONE"]:format(s.count), 1) end
+	if run.result then return part("AHP_READ_TITLE", L[READ_END[run.result]], 0) end
+	return nil
 end
 
 function Popup.SendingText(serving)
@@ -185,6 +204,10 @@ end
 function Popup.Parts()
 	local out = {}
 	if not run then return out end
+	if not enabled() then
+		out.read = pricePart()
+		return out
+	end
 	out.read = readPart()
 	local kind = shareKind()
 	if kind == "get" then out.share = receiving() elseif kind == "share" then out.share = sharing() end
@@ -193,6 +216,7 @@ end
 
 -- Something on the card changes with time alone.
 local function counting()
+	if not enabled() then return ns.Prices:ScanState().scanning == "waiting" end
 	if run.read and AH().Scan:State().phase == "waiting" then return true end
 	if run.refused and run.refused.why == "wait" then
 		return ns.Compat.Now() - run.refused.at < (run.refused.seconds or 0)
@@ -327,7 +351,10 @@ local function open(new)
 end
 
 function Popup:OnScanPress()
-	if not enabled() then return end
+	if not enabled() then
+		if pricesOn() then open({ read = true }) end
+		return
+	end
 	-- a board that is being fetched stays on the card
 	local get = shown() and fetching() and run.get or nil
 	if not get then
@@ -410,14 +437,22 @@ end
 
 local function progress() Popup:Refresh() end
 
+-- Prices:Subscribe, not PRICES_SCAN: a redraw for each batch of rows, and no page is redrawn with it.
+local REDRAW = { batch = true, done = true, refused = true, closed = true }
+local function priced(what)
+	if REDRAW[what] then Popup:Refresh() end
+end
+
 if ns.addon and ns.OnEnable then
 	ns.OnEnable(function()
-		if not enabled() or not ns.Bus then return end
+		local full = enabled()
+		if not (full or pricesOn()) or not ns.Bus then return end
 		ns.addon.AuctionPopup = Popup
 		ns.EmbedEvents(Popup)
 		local function register(event, fn) pcall(Popup.RegisterEvent, Popup, event, fn) end
 		register("AUCTION_HOUSE_SHOW", function() Popup:Place() end)
 		register("AUCTION_HOUSE_CLOSED", function() Popup:Place() Popup:Refresh() end)
+		if not full then return ns.Prices:Subscribe(priced) end
 		register("PLAYER_REGEN_DISABLED", function() Popup:Fight(true) end)
 		register("PLAYER_REGEN_ENABLED", function() Popup:Fight(false) end)
 		register("PLAYER_ENTERING_WORLD", function()
