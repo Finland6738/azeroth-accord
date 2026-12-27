@@ -3,7 +3,7 @@
 One list of the things that **wait for you**, so you do not have to look through every page. It is the first page of
 **Home**; `/accord inbox` opens it too.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 It decides nothing for you. Every line is read from the page it belongs to: **click it** to go there, or use its
 [button](#quick-actions). When the thing is done, the line is gone.

@@ -4,7 +4,7 @@ The officers' advice for every class and spec: a **talent build**, a **gear set*
 for raids, PvP and questing. Members read them, copy the talent code and see which recommended items they already have.
 **Accord never changes your talents and never equips an item.**
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## At a glance
 

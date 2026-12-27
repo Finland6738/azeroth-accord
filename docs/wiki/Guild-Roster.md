@@ -3,7 +3,7 @@
 Every member of the guild in one table, grouped by player, and a **card** for each one: who they are, what they craft,
 how to reach them. The officers' pages for inactive players, trials and the timeline are here too.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## At a glance
 

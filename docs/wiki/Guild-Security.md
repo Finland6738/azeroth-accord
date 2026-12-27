@@ -3,7 +3,7 @@
 For **officers**: a light and a score that say how **unusual** the activity of each character is, so that you know where
 to look first. *Officers → Security*.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 > **A hint, never proof.** An honest player with little time, a bank alt or a newcomer can look unusual. Accord does
 > nothing by itself: it never kicks anyone, changes a rank or a note, or writes to a player. Check before acting.

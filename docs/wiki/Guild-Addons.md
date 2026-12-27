@@ -3,7 +3,7 @@
 Which addons the members of your guild use, with a count for each, and the ones the officers ask everybody to have.
 *Guild → Guild addons*, or `/accord addons`.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## The table
 

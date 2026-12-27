@@ -5,7 +5,7 @@ If your guild collects sign-ups with the **Raid-Helper** bot on Discord, an offi
 Raid-Helper: an addon has no internet access.
 
 > **Not verified in the game yet**, and Raid-Helper's export has not been tried with a real event. See
-> [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## 1. Copy the export
 

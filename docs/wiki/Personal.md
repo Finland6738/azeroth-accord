@@ -3,7 +3,7 @@
 All the characters of your WoW account in one place, on every realm, in the guild or not: what each one owns, knows and
 still has to do. The **Personal** icon is the second of the rail.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 > **It stays on your computer.** Two things leave it: your [average item level](#item-level-and-equipment) and, only if
 > you turn it on, your [profession cooldowns](#timers). A blacklist note leaves only if you share it.
@@ -152,7 +152,7 @@ it private.
 ## Item level and equipment
 
 Your **average item level** goes to the guild with the list of your characters. There is no switch. It shows on the
-member card, in the Roster, in line-ups and in group requests.
+member card and in group requests.
 
 **Ask for equipment**, on the card of a guildmate who is online with Accord, asks to see what they wear. They get a
 notice with **Share** every time; closing it, or no answer within 2 minutes, declines. What they share is kept only

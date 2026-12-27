@@ -5,7 +5,7 @@ and invites them. *Events → Group finder*, or `/accord groups`. Nobody outside
 who use Accord take part.
 
 > **Not verified in the game yet**, in particular the invitation sent by the addon. See
-> [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## At a glance
 

@@ -3,7 +3,7 @@
 Two games for the guild, both run by an officer. **Points and presents are recognition only**: Accord never moves gold,
 items or mail. *Community → Quiz* and *Secret Santa*, or `/accord quiz` and `/accord santa`.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## Quiz
 

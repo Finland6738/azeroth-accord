@@ -179,6 +179,9 @@ The manual is the [wiki](https://github.com/Finland6738/azeroth-accord/wiki), pu
   [Settings](https://github.com/Finland6738/azeroth-accord/wiki/Settings) ·
   [Languages](https://github.com/Finland6738/azeroth-accord/wiki/Languages) ·
   [FAQ](https://github.com/Finland6738/azeroth-accord/wiki/FAQ)
+- **What to know first:** [Privacy](https://github.com/Finland6738/azeroth-accord/wiki/Privacy) ·
+  [Limits](https://github.com/Finland6738/azeroth-accord/wiki/Limits) ·
+  [Troubleshooting](https://github.com/Finland6738/azeroth-accord/wiki/Troubleshooting)
 - **For the guild:** [Events](https://github.com/Finland6738/azeroth-accord/wiki/Events) ·
   [Groups](https://github.com/Finland6738/azeroth-accord/wiki/Groups) ·
   [Guild bank](https://github.com/Finland6738/azeroth-accord/wiki/Guild-Bank) ·

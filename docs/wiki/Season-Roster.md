@@ -3,7 +3,7 @@
 What each raider plays **for the whole season**, because loot follows the declared spec. It is not a sign-up: for that
 there are the [[events|Events]]. *Raid → Season*, or `/accord season`.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## Declare
 

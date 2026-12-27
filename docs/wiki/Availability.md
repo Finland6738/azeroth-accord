@@ -3,7 +3,7 @@
 **When do the guild's members usually play?** A map of the week that helps to choose the day and hour of a raid. *Events
 → Availability*, or `/accord availability`.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## The map
 

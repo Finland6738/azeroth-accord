@@ -3,7 +3,7 @@
 Two officers open the same handbook page and both press **Save**. Accord keeps **both texts**, shows the newest one, and
 lets an officer choose. This page explains the lines you can read at the foot of a page, and how officers settle them.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## What a page can say
 

@@ -4,7 +4,7 @@ Azeroth Accord runs on **World of Warcraft: Forever** only (interface `16001`). 
 needs inside.
 
 > **Not verified in the game yet.** The current version, `v1.0.1`, is tested offline on a simulated client only
-> ([[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]]).
+> ([[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]]).
 
 ## Install from a release
 

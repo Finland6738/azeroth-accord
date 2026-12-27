@@ -3,7 +3,7 @@
 The quests in the quest logs of your guildmates with Accord, **online and offline**, one row for each quest: who has
 what you have, and who could help. *Events → Quests*, or `/accord quests`; `/accord quests deadmines` searches.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## The list
 

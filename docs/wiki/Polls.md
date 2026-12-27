@@ -3,7 +3,7 @@
 The officers ask the guild a question, and every member answers it once. Everybody sees totals, never who voted for
 what.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## Vote
 

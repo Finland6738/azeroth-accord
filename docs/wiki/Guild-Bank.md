@@ -4,7 +4,7 @@ The guild bank, readable from anywhere, with a history longer than the game's an
 game shows the bank only at the vault: whenever a guildmate with Accord opens it, Accord saves what it holds and shares
 it. *Economy → Bank*, or `/accord bank`.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 > **Accord never moves gold or items.** After an approval the item reaches you by mail, trade or at the vault.
 

@@ -4,7 +4,7 @@ The guild's raids, dungeons and evenings live **inside Accord**: somebody publis
 it, signs up with a character and a role, and sees their place. Accord writes nothing into the game's calendar. *Events
 → Schedule*, or `/accord schedule`.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## At a glance
 

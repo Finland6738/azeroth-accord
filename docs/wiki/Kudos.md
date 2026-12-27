@@ -3,7 +3,7 @@
 A short note that goes with a like: *Thanks for the Onyxia run!* Only the person you like reads it. The
 [[like|Likes-and-Social-Index#likes]] itself stays anonymous, one for each account, and cannot be taken back.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## Give one
 

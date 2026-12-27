@@ -3,7 +3,7 @@
 Short notes that members **chose to share** about players outside the guild. When a listed player joins your group, one
 box tells you why. *Guild → Guild blacklist*, or `/accord blacklist guild`.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 > **Nobody checks these notes.** They are what a member wrote, with their name. The listed player does not know and
 > cannot answer. Write facts, and talk to an officer when a note looks wrong.

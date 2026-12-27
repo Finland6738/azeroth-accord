@@ -4,7 +4,7 @@ The **Reputation** page of *Guild* (`/accord reputation`): one anonymous like fo
 the guild, whom you could play with next, and for officers a map of who plays together. The **Mentors** page is
 described here too.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## At a glance
 

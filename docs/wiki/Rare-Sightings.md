@@ -4,7 +4,7 @@ When you see a rare creature, Accord can tell the guildmates who want to know. I
 off, you send and receive nothing. *Settings → Community → Share and receive rare sightings*.
 
 > **Not verified in the game yet**: the game may hide from addons which creatures are rare, and then nothing is offered
-> by itself. See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> by itself. See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## Share one
 

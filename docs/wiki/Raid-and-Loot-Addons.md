@@ -3,7 +3,7 @@
 Accord **has no loot engine**. Your guild's loot addon keeps the loot data, and Accord works beside it: it detects the
 known ones, reads one of them, and never writes into any.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 > **The page *Raid* is hidden for now.** The choices below still work: the source of the season roster is on the
 > [[Season|Season-Roster]] page, the loot addon on the handbook's *Loot management* page.

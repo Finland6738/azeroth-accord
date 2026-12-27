@@ -4,7 +4,7 @@ The look, the notices, what you share, the saved data and the backup. Open them 
 **Settings** icon at the bottom of the rail, or in the game's own settings under *Options → AddOns → Azeroth Accord*.
 Every change is saved as you make it, and shows in both places.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 | Page | What it holds |
 |---|---|
@@ -193,53 +193,9 @@ sync pauses, the title bar says *sync paused for now* and this card says *Paused
 This page shows everything **this character** publishes to your guild, as it was last sent. Every card says who receives
 it, when it goes out, what it contains now and how old it is. The page only shows: there is nothing to switch here.
 
-### Always shared, no switch
-
-| Card | What goes out | To |
-|---|---|---|
-| Contacts | your BattleTag and Discord name | the guild |
-| Recipes | each profession, its rank and its recipes | the guild |
-| Time played together | who grouped with whom and for how long, day by day. The pairs name your guildmates, not only you | the guild |
-| Loaded addons | the names of your addons. Accord shows who uses one to officers only, but the list itself reaches the whole guild | the guild |
-| Quest log | your active quests with level and zone. Never your objectives or your place | the guild |
-| When you usually play | the hours of the week, over some weeks | the guild |
-| Activity numbers | totals of dungeon runs, battlegrounds, quests and groups for the [public profile](Guild-Discovery): numbers only | the guild |
-| Guild bank snapshots | the tabs you read, the money and the logs | the guild; tabs only officers see go to officers |
-| Sync summary | the version of the addon, a fingerprint of the records you hold, whether you play with a controller | the guild |
-
-### Shared when you use the feature
-
-| Card | What goes out | To |
-|---|---|---|
-| Bank requests; craft orders; wishlist; board posts; auctions and bids | what you write there | the guild |
-| Events, sign-ups and line-ups; rallies; season declarations | your sign-ups and answers, and the events you make | the guild |
-| Absence | the return date | officers only |
-| Likes, poll votes | the like or the vote | one officer, in a whisper, who publishes only totals |
-| Notes with likes | your note | the person you like, through one officer |
-| Quiz answers | your answer | the officer who runs the quiz |
-| Secret Santa | that you joined, and your wish. A key goes to the organizer alone | the guild |
-| Guild legacy | guild firsts you were part of, with your name | the guild |
-
-The [[Guild blacklist|Guild-Blacklist]] has its own list, **What I share**, with the notes you chose to share.
-
-### Only if you choose
-
-| Card | Where you choose |
-|---|---|
-| Rare sightings, bingo results | *Settings → Community* |
-| Mentor offer | the [Mentors](Likes-and-Social-Index#mentors) page |
-| Profession cooldowns | the [Timers](Personal#timers) page |
-
-### Officers
-
-What an officer writes for the guild (announcements, polls, goals, builds, bounties, the public profile) goes to the
-whole guild. Officer notes, trials, the timeline, inactivity tiers and attendance go to officers only; the reason of a
-warning goes to officers and to the player warned.
-
-### Never sent
-
-Your alts' bags, bank and mail; your shopping list; auction prices; your levelling route; the notes you received with
-likes; the warnings you received; the welcome checklist; everything else in [[Personal|Personal]].
+The list of what goes out, to whom and for how long is in [[Privacy|Privacy#what-goes-out]]. The few things you choose
+are in [Community](#community), on the [Mentors](Likes-and-Social-Index#mentors) and [Timers](Personal#timers) pages,
+and in the [[Guild blacklist|Guild-Blacklist]].
 
 ## Backup and restore
 

@@ -3,7 +3,7 @@
 Every recipe the guild knows, who can craft it, craft orders, a shopping list, a route to level a profession, and the
 guild's market. **Accord never moves gold or items**: what changes hands does so in the game, by hand.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## At a glance
 

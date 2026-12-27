@@ -3,7 +3,7 @@
 A board for the guild's news. An announcement stays readable until its end date, also for members who were offline when
 it was written.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## Read
 

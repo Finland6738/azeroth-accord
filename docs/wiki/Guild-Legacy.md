@@ -3,7 +3,7 @@
 A timeline of the guild's firsts: some record themselves, the officers write the others. *Community → Legacy*, or
 `/accord legacy`.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## What is recorded
 

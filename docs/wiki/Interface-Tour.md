@@ -3,7 +3,7 @@
 What the Accord window shows, where each page is, and the controls that work the same everywhere.
 
 > **Not verified in the game yet.** The pictures are design previews, not screenshots. See
-> [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## Ways in
 

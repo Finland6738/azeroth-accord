@@ -3,7 +3,7 @@
 A weekly card of goals that ticks itself while you play, and tasks set by the officers. **The reward is recognition
 only**: nothing is staked, and Accord never moves gold or items. *Community → Bingo*, or `/accord bingo`.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## The weekly card
 

@@ -3,7 +3,7 @@
 The **public page** of a guild that uses Accord, for players **without a guild**: what the guild does, when it plays,
 whom it looks for. It is the one thing Accord shows to people outside a guild, so it gives away as little as possible.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 | | |
 |---|---|

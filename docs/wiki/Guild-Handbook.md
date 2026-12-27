@@ -3,7 +3,7 @@
 The guild's own text pages, in the game: information, rules, FAQ, how raids and loot work. Officers and the ranks they
 choose write them; **every member with Accord reads them**, also when nobody else is online.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## Read
 

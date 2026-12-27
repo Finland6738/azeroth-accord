@@ -3,7 +3,7 @@
 The past messages of the day of your guild, so that you can read the ones you missed. Accord only reads the message of
 the day: it never changes it.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## Read
 

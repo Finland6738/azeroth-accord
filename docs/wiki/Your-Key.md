@@ -5,7 +5,7 @@ comes from them? Accord puts a **seal** on what you write, like the wax seal on 
 *Settings → Key*.
 
 > **Not verified in the game yet**, and how random a key made in the game really is has **not been measured**: Accord
-> never says that the keys are strong. See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> never says that the keys are strong. See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## At a glance
 

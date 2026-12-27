@@ -54,8 +54,11 @@
 - [[Commands|Commands]]
 - [[Settings|Settings]]
 - [[Languages|Languages]]
+- [[Privacy|Privacy]]
+- [[Limits|Limits]]
 - [[About and credits|About]]
 
 **Help**
-- [[FAQ and troubleshooting|FAQ]]
+- [[Troubleshooting|Troubleshooting]]
+- [[FAQ|FAQ]]
 - [[Reporting bugs and feedback|Reporting-Bugs-and-Feedback]]

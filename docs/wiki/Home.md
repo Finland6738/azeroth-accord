@@ -17,7 +17,7 @@ Accord never moves gold or items, and never writes in the chat in your name.
 
 > **Current version: [`v1.0.1`](https://github.com/Finland6738/azeroth-accord/releases/latest).** Every feature is
 > tested offline, on a simulated client. **No in-game checklist has been completed yet**: expect problems. See
-> [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## Start here
 
@@ -27,11 +27,12 @@ Accord never moves gold or items, and never writes in the chat in your name.
 | Find my way around the window | [Interface tour](Interface-Tour) |
 | Look at it without a guild, with invented data | [Demo mode](Commands#demo-mode) |
 | See what waits for me | [Action Center](Action-Center) |
-| Know what my addon shares, and with whom | [What I share](Settings#what-i-share) |
+| Know what my addon shares, and with whom | [Privacy](Privacy) |
+| Know what it cannot do, and what is not verified | [Limits](Limits) |
 | Find a guild as a player **without one** | [Guild discovery](Guild-Discovery#if-you-have-no-guild) |
 | Set Accord up as an **officer** | [For officers](#for-officers) |
 | Change the look, the notices or the language | [Settings](Settings) |
-| Fix something that does not work | [FAQ and troubleshooting](FAQ) |
+| Fix something that does not work | [Troubleshooting](Troubleshooting) |
 
 ## What it does
 
@@ -98,7 +99,9 @@ Accord never moves gold or items, and never writes in the chat in your name.
 - [[Commands|Commands]]: every `/accord` command, the key bindings and the demo.
 - [[Settings|Settings]]: the look, the notices, what you share, the backup.
 - [[Languages|Languages]]: the 25 languages of the interface, and how to correct one.
-- [[FAQ and troubleshooting|FAQ]]: common questions, problems and what is not verified yet.
+- [[Privacy|Privacy]]: what is shared, with whom and for how long.
+- [[Limits|Limits]]: what is not verified, what depends on the game, and the numbers.
+- [[Troubleshooting|Troubleshooting]]: common problems and what to do; [[FAQ|FAQ]]: short answers.
 - [[Your key|Your-Key]] and [[Two versions of the same thing|Two-Versions]]: how the guild's data stay in sync.
 - [[Reporting bugs and feedback|Reporting-Bugs-and-Feedback]]: how to report a problem or suggest something.
 - [[About and credits|About]].

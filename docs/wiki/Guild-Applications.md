@@ -3,7 +3,7 @@
 A player **without a guild** sends **one application**, with a message, to a guild they found with
 [[Guild discovery|Guild-Discovery]]. The officers see every application in a table and answer from there.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 - **The application is the one way in**: the guild's page never offers to whisper its members.
 - **Accord never acts by itself**: it whispers, invites and declines only when an officer clicks.

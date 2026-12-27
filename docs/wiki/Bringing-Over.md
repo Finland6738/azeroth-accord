@@ -4,7 +4,7 @@ For guilds that used `v0.30.0` or older. `v1.0.0` brought a new way of keeping t
 data **start from zero**. The whole guild updates on the same day, and one officer brings over three things. If your
 guild starts with `v1.0.0` or later, you do not need this page.
 
-> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
+> **Not verified in the game yet.** See [[What is tested, and what is not|Limits#what-is-tested-and-what-is-not]].
 
 ## What happens
 
