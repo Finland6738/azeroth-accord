@@ -597,3 +597,10 @@ if Theme then
 end
 
 if ns.addon then ns.addon.Toast = Toast end
+
+if ns.Bus then   -- what Data/Notify.lua does with the boxes on screen
+	ns.Bus:On("NOTICE_OUT", function(entry) if ns.Toast then ns.Toast:Push(entry) end end)
+	ns.Bus:On("NOTICES_FREE", function() if ns.Toast then ns.Toast:Resume() end end)
+	ns.Bus:On("NOTICES_DROPPED", function() if ns.Toast then ns.Toast:Reset() end end)
+	ns.Bus:On("NOTICE_MUTED", function(entry, key) if ns.Toast then ns.Toast:Muted(entry, key) end end)
+end

@@ -64,3 +64,6 @@ function Win:StartAgain()
 end
 
 if ns.addon then ns.addon.CopyWindow = Win end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("copywindow", function() if ns.CopyWindow then ns.CopyWindow:Open() end end)

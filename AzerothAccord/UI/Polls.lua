@@ -557,3 +557,6 @@ if ns.addon then
 		end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("polls", function(id) if ns.PollsView then ns.PollsView:Open(id) end end)

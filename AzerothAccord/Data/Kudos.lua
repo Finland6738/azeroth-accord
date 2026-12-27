@@ -540,7 +540,7 @@ end
 
 if ns.Notify then
 	ns.Notify:Register("kudos", { label = "VIEW_KUDOS", order = 27, feature = "bulletin",
-		open = function() if ns.KudosView then ns.KudosView:Open() end end,
+		open = function() ns.Pages.Ask("kudos") end,
 		kinds = { { id = "got", level = "normal", off = "SET_NOTICE_KUDOS", group = "KUDOS_NOTICE_MANY" } } })
 end
 

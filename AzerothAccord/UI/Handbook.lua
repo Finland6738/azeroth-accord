@@ -647,3 +647,11 @@ if ns.addon then
 		end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+-- a page of the handbook; with `rev`, on its revisions (the writer's lost text, M11.4)
+ns.Pages.Register("handbook", function(id, rev)
+	local view = ns.HandbookView
+	if not view then return end
+	if rev and view.OpenConflict then view:OpenConflict(id, rev) elseif view.Open then view:Open(id) end
+end)

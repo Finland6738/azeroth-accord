@@ -820,3 +820,9 @@ if ns.addon then
 		ns.Bus:On("GUILD_CHANGED", function() Card:Close() end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("member", function(guid) return ns.MemberCard and guid and ns.MemberCard:Open(guid) end)
+if ns.Bus then
+	ns.Bus:On("FRIENDS_CHANGED", function() if ns.MemberCard then ns.MemberCard:Refresh() end end)
+end

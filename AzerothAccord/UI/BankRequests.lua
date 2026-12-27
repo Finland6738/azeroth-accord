@@ -660,3 +660,6 @@ if ns.addon then
 		ns.Bus:On("GUILD_CHANGED", function() Mode.picked, Mode.focus = nil, nil end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("bankrequest", function(id, mode) if ns.BankRequestsView then ns.BankRequestsView.ShowRequest(id, mode) end end)

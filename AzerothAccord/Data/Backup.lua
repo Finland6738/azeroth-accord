@@ -839,7 +839,7 @@ end
 -- `/accord backup`: the card of the Settings page.
 function Backup.Command()
 	if ns.addon then ns.addon:OpenView("settings") end
-	if ns.SettingsView and ns.SettingsView.ShowBackup then ns.SettingsView:ShowBackup() end
+	ns.Pages.Ask("backup")
 end
 
 -- /accord debug: counts only, never the text or the token.

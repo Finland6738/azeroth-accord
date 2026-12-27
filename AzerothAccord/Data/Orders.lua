@@ -636,7 +636,7 @@ end
 -- The Action Center (SPEC-17 §3.7)
 ---------------------------------------------------------------------------------------------------------------------
 local function openOrder(id)
-	return function() if ns.OrdersView then ns.OrdersView:Open(id) end end
+	return function() ns.Pages.Ask("order", id) end
 end
 
 -- The buyer closed the row of a declined or expired order.
@@ -659,7 +659,7 @@ function Orders:ActionRows(t, yield)
 		local function add(prefix, urgency, who, title, dismiss)
 			out[#out + 1] = { key = prefix .. ":" .. id, urgency = urgency, time = row.changed, who = who, title = title,
 				mark = row.state, open = openOrder(id), dismiss = dismiss,
-				quick = ns.ActionsQuick and ns.ActionsQuick.Order(row) or nil }
+				quick = ns.Pages.Ask("quick.order", row) }
 		end
 		if row.forMe and row.state == "requested" then
 			add("new", 2, row.buyerName, L["ORD_ACT_NEW"]:format(row.buyerName, row.count, row.recipeName))
@@ -811,7 +811,7 @@ if ns.Notify then
 	ns.Notify:Register("orders", { label = "ACT_PROVIDER_ORDERS", order = 22, feature = "econ",
 		open = function(entry)
 			local id = type(entry.key) == "string" and entry.key:match("^(O:[^:]+:%d+):") or nil
-			if ns.OrdersView then ns.OrdersView:Open(id) end
+			ns.Pages.Ask("order", id)
 		end,
 		kinds = {
 			{ id = "new", level = "normal", off = "SET_NOTICE_ORDERS_NEW", group = "ORD_NOTICE_NEW_MANY" },

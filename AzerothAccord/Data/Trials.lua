@@ -426,7 +426,7 @@ function Trials:Due(t)
 	return out
 end
 
-local function openTrial(id) if ns.TrialsView then ns.TrialsView:Open(id) end end
+local function openTrial(id) ns.Pages.Ask("trial", id) end
 
 function Trials:ActionRows(t)
 	local L, rows = ns.L, {}

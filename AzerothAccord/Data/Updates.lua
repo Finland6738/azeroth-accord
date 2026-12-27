@@ -92,7 +92,7 @@ function Updates:WhatsNew()
 		self:MarkSeen()
 		return false
 	end
-	return ns.ReleaseNewsWindow ~= nil and ns.ReleaseNewsWindow:Request(due) or false
+	return ns.Pages.Ask("releasenews", due) or false
 end
 
 -- The newest release NEEDED accounts of the guild, not the own one, run, when higher than `mine`; else nil.
@@ -178,7 +178,7 @@ if ns.Notify then
 			Updates:Check()
 		end,
 		-- the Info page, where the version and the download route are (UI-10: "settings:about" was no page)
-		open = function() if ns.Shell then ns.Shell:OpenView("settings:" .. (ns.About and ns.About.PAGE_ID or "info")) end end,
+		open = function() ns.Pages.Ask("about") end,
 		kinds = { { id = "new", level = "normal", off = "SET_NOTICE_UPDATE", group = "UPDATE_NOTICE_MANY" },
 			-- no notice of this kind is posted any more: the switch governs the window of the news (SPEC-04 §11.5)
 			{ id = "whatsnew", level = "normal", off = "SET_NOTICE_WHATSNEW" } } })

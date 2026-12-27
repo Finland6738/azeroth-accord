@@ -69,6 +69,7 @@ Core\Compat.lua
 Core\Dates.lua
 Core\Config.lua
 Core\Bus.lua
+Core\Pages.lua
 Core\Executor.lua
 Core\Role.lua
 Core\Hash.lua

@@ -125,7 +125,7 @@ function FirstRun:ActionRows(t)
 	since = since or t
 	return { { key = "setup", urgency = 2, time = since, title = ns.L["FIRSTRUN_SETUP_TITLE"],
 		detail = ns.L["FIRSTRUN_SETUP_DETAIL"]:format(ns.L[step.label]), mark = step.key,
-		open = function() if ns.Shell then ns.Shell:OpenView(step.key) end end,
+		open = function() ns.Pages.Ask("view", step.key) end,
 		dismiss = function()
 			local data = guildData()
 			if data then data.setupDone = true end

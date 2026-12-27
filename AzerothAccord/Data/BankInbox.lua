@@ -279,9 +279,7 @@ end
 -- The Action Center (SPEC-13 §2.3)
 ---------------------------------------------------------------------------------------------------------------------
 local function openRequest(id, mode)
-	return function()
-		if ns.BankRequestsView then ns.BankRequestsView.ShowRequest(id, mode) end
-	end
+	return function() ns.Pages.Ask("bankrequest", id, mode) end
 end
 
 -- The rows of the provider `bank`: for officers every request that waits for a decision or a delivery; for everybody the
@@ -300,7 +298,7 @@ function Inbox:ActionRows(yield)
 			local open = r.status == "open"
 			if officer then
 				rows[#rows + 1] = { key = "do:" .. r.id, urgency = 2, time = r.created or 0, detail = detail, who = r.name or "?",
-					mark = r.status, quick = ns.ActionsQuick and ns.ActionsQuick.Bank(r) or nil,
+					mark = r.status, quick = ns.Pages.Ask("quick.bank", r),
 					title = L[open and "ACT_BANK_NEW" or "ACT_BANK_DELIVER"]:format(what), open = openRequest(r.id, "inbox") }
 			end
 			if r.own then
@@ -317,9 +315,8 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- A click on a bank notice: the list it comes from, on its request when the notice is about one.
 local function openNotice(entry)
-	if not ns.BankRequestsView then return end
 	local id = type(entry.key) == "string" and entry.key:match("^(.+):%a+$") or nil
-	ns.BankRequestsView.ShowRequest(id, entry.page)
+	ns.Pages.Ask("bankrequest", id, entry.page)
 end
 
 if ns.Notify then
@@ -333,9 +330,7 @@ end
 -- The counter on the tab and the panel
 ---------------------------------------------------------------------------------------------------------------------
 function Inbox:UpdateCounter()
-	local n = Inbox.PendingCount()
-	if ns.GuildTab and ns.GuildTab.SetBadge then ns.GuildTab:SetBadge(n) end
-	if ns.Shell and ns.Shell.UpdateBadges then ns.Shell:UpdateBadges() end
+	if ns.Bus then ns.Bus:Emit("BANK_WAITING_CHANGED", Inbox.PendingCount()) end
 end
 
 function Inbox:DebugLines()

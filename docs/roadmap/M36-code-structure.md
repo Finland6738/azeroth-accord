@@ -35,8 +35,9 @@ No version of its own: the steps go out with the next release. New and moved fil
 - Branch: `step/m36-2-pages-by-name`. Size: medium. Suggested: Sonnet, high.
 - Depends on: M36.1.
 - Scope: a small registry in `Core/` where `UI/` says how a page opens, and `Data/` and `Net/` ask by name with the same arguments and the same answer as today; the notices (`Notify`), the badges and the refresh of the member card as events; the quick actions of the Action Center and the pages found by the global search given by `UI/`.
-- Done when: [ ] no line of `Data/` or `Net/` names a module of `UI/`; [ ] a test opens every registered page from its notice, and a name asked by `Data/` that nobody registers fails it.
+- Done when: [x] no line of `Data/` or `Net/` names a module of `UI/`; [x] a test opens every registered page from its notice, and a name asked by `Data/` that nobody registers fails it.
 - From the game: a click on notices, on rows of the Action Center and on results of the search.
+- Done (2026-12-27). The registry is `Core/Pages.lua`: one opener for each name, registered at the end of the file of `UI/` that owns the page; an act of more than one step (a build notice, a line of the digest, `/accord blacklist`) is one opener with arguments. Six events of the Bus replaced the calls to the notices, the badges and the member card, and are delivered also while the overload guard has paused Accord, as the calls were made then too; an error in one of their listeners is now caught by the Bus. `Tests/test_pages.lua` checks the names asked and opens every notice. Not tried in the game.
 
 ### M36.3 — Each set in its module
 - Branch: `step/m36-3-sets-in-modules`. Size: medium. Suggested: Opus, medium: it is the way into the sync.

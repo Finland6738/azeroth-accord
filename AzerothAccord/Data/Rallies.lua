@@ -536,9 +536,7 @@ local function name(guid) return ns.Groups and ns.Groups.ShortName(guid) or "?" 
 -- The time of day of a server time, on the realm's clock.
 function Rallies.Clock(t) return ns.Dates.Clock(t) end
 
-local function openView(id)
-	if ns.RalliesView then ns.RalliesView:Open(id) end
-end
+local function openView(id) ns.Pages.Ask("rally", id) end
 
 -- One notice per rally of another account, when it first arrives open.
 function Rallies:NoticeCalled(id)

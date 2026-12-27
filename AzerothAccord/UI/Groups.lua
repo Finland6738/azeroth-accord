@@ -760,3 +760,7 @@ if ns.addon then
 		end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("groups.mine", function() return ns.GroupsView and ns.GroupsView:ShowMine() end)
+ns.Pages.Register("groups.listing", function(id) return ns.GroupsView and ns.GroupsView:ShowListing(id) end)

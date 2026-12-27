@@ -141,7 +141,7 @@ local function verify()
 		state.foreign = true
 		Part.stop()
 		emit()
-		if ns.CopyWindow then ns.CopyWindow:Open() end
+		ns.Pages.Ask("copywindow")
 		return "foreign"
 	end
 	db.tag, db.chars[me] = print, true

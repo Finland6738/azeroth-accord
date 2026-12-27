@@ -293,3 +293,8 @@ end
 
 function View:Close() if self.frame then self.frame:Hide() end end
 function View:IsShown() return self.frame ~= nil and self.frame:IsShown() end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("releasenews", function(releases)
+	return ns.ReleaseNewsWindow ~= nil and ns.ReleaseNewsWindow:Request(releases) or false
+end)

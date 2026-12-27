@@ -519,7 +519,7 @@ function Goals:Reset() pending, epoch = false, epoch + 1 end
 
 if ns.Notify then
 	ns.Notify:Register("goals", { label = "ACT_PROVIDER_GOALS", order = 23, feature = "econ",
-		open = function(entry) if ns.GoalsView then ns.GoalsView:Open(entry.key) end end,
+		open = function(entry) ns.Pages.Ask("goal", entry.key) end,
 		kinds = { { id = "reached", level = "normal", off = "SET_NOTICE_GOALS_REACHED", group = "GOAL_NOTICE_REACHED_MANY" } } })
 end
 

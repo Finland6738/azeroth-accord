@@ -385,12 +385,12 @@ function N:ActionRows(now, yield)
 			local key = x.key
 			out[#out + 1] = { key = "s:" .. key, urgency = left <= DAY and 3 or left <= 3 * DAY and 2 or 1, time = e.time or now,
 				title = L("EVT_ACTION_TITLE"):format(escape(e.n)), detail = GE().When(e) .. GE().SEP .. GE().Soon(e),
-				who = whoName(x.creator), mark = e.s, open = function() if ns.ScheduleView then ns.ScheduleView:Notice(key) end end }
+				who = whoName(x.creator), mark = e.s, open = function() ns.Pages.Ask("schedule", key) end }
 		end
 		if x.kind == "o" and ns.GuildEventLog and ns.GuildEventLog:ToConfirm(x.key) then   -- EVT-16: officers only
 			local key = x.key
 			out[#out + 1] = { key = "a:" .. key, urgency = 2, time = e.time or now, title = L("EVA_ACTION"):format(escape(e.n)), detail = GE().When(e),
-				who = whoName(x.creator), mark = e.s, open = function() if ns.AttendanceView then ns.AttendanceView:Open(key) end end }
+				who = whoName(x.creator), mark = e.s, open = function() ns.Pages.Ask("attendance", key) end }
 		end
 		if yield then yield() end
 	end
@@ -399,7 +399,7 @@ function N:ActionRows(now, yield)
 			local rep = one.rep
 			out[#out + 1] = { key = "r:" .. rep.id, urgency = one.left <= 3 and 2 or 1, time = rep.time or now, title = L("RPT_ACTION"):format(escape(rep.n)),
 				detail = L("RPT_ACTION_DETAIL"):format(ns.Dates.UtcDay(rep.u * DAY)), who = whoName(GE().Key(rep.id).creator), mark = rep.u * DAY,
-				open = function() if ns.RepeatsView then ns.RepeatsView:Open(rep.id) end end }
+				open = function() ns.Pages.Ask("repeat", rep.id) end }
 		end
 	end
 	return out
@@ -409,13 +409,11 @@ end
 -- Registration
 ---------------------------------------------------------------------------------------------------------------------
 local function open(entry)
-	local V = ns.ScheduleView
-	if not V then return end
 	if entry.kind == "warned" then   -- the own warnings are on the own member card (M32.9, EVT-54)
-		return ns.MemberCard and ns.Compat.Player.GUID() and ns.MemberCard:Open(ns.Compat.Player.GUID())
+		return ns.Pages.Ask("member", ns.Compat.Player.GUID())
 	end
-	if (entry.count or 1) > 1 or not entry.page then return V:Open() end   -- several: the list
-	return V:Notice(entry.page)
+	if (entry.count or 1) > 1 or not entry.page then return ns.Pages.Ask("schedule") end   -- several: the list
+	return ns.Pages.Ask("schedule", entry.page)
 end
 
 function N:DebugLines()

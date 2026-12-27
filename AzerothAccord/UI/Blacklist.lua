@@ -789,3 +789,19 @@ if ns.addon then
 		end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+-- an entry of the private blacklist, or its page
+ns.Pages.Register("blacklist", function(id)
+	if ns.BlacklistView then return ns.BlacklistView:Open(id) end
+	return ns.Shell and ns.Shell:OpenView("blacklist")
+end)
+-- /accord blacklist [name | guild]
+ns.Pages.Register("blacklist.command", function(rest)
+	local V = ns.BlacklistView
+	if not V then return false end
+	-- /accord blacklist guild: the guild's page (SPEC-31 §8; only while the shared blacklist is on)
+	local GV, GB = ns.GuildBlacklistView, ns.GuildBlacklist
+	if rest and rest:lower() == "guild" and GV and GB and GB.Enabled() then return GV:Open() end
+	return V:OpenForm({ name = rest ~= "" and rest or nil })
+end)

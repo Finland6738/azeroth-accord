@@ -276,7 +276,7 @@ if ns.addon then
 	end
 	for _, event in ipairs(Contacts.FRIEND_EVENTS) do
 		pcall(Contacts.RegisterEvent, Contacts, event, function()
-			if ns.MemberCard then ns.MemberCard:Refresh() end
+			if ns.Bus then ns.Bus:Emit("FRIENDS_CHANGED") end
 		end)
 	end
 	if ns.Bus then

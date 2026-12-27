@@ -607,3 +607,12 @@ if ns.addon then
 		end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+-- an event, or the list without one
+ns.Pages.Register("schedule", function(key)
+	local V = ns.ScheduleView
+	if not V then return end
+	if key == nil then return V:Open() end
+	return V:Notice(key)
+end)

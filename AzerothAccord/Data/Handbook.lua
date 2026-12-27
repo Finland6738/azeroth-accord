@@ -770,11 +770,7 @@ function Handbook:Conflict(mine, winner)
 end
 
 -- Opens the handbook on a page; with `rev`, on its revisions (the writer's lost text, M11.4).
-local function openView(id, rev)
-	local view = ns.HandbookView
-	if not view then return end
-	if rev and view.OpenConflict then view:OpenConflict(id, rev) elseif view.Open then view:Open(id) end
-end
+local function openView(id, rev) ns.Pages.Ask("handbook", id, rev) end
 
 -- The Action Center rows: for a writer one per lost revision waiting for a choice (urgency 2); for everybody one for the
 -- pages updated since they were read (urgency 1).

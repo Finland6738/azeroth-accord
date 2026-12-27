@@ -1804,3 +1804,29 @@ if ns.addon then
 		ns.Bus:On("FEATURE_CHANGED", function(id) if id == "discovery" then Shell:Refresh() end end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("view", function(view) return ns.Shell and ns.Shell:OpenView(view) end)
+
+-- The global search (Data/GlobalSearch.lua): the pages the rail shows now, and whether a view may be opened.
+ns.Pages.Register("search.pages", function()
+	local S, out = ns.Shell, {}
+	if not S then return out end
+	for _, dest in ipairs(S:DestList()) do
+		for _, p in ipairs(S:PageList(dest.id)) do
+			out[#out + 1] = { key = p.key, text = p.text, categoryText = p.categoryText, dest = dest.label, help = S.PAGE_HELP[p.key] }
+		end
+	end
+	return out
+end)
+
+ns.Pages.Register("search.shows", function(view)
+	local S = ns.Shell
+	return S ~= nil and S.Visible(S.views[view])
+end)
+
+if ns.Bus then   -- the badges of the rail and of the pages
+	ns.Bus:On("BANK_WAITING_CHANGED", function()
+		if ns.Shell and ns.Shell.UpdateBadges then ns.Shell:UpdateBadges() end
+	end)
+end

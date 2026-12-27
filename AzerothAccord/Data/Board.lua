@@ -702,7 +702,7 @@ if ns.Notify then
 		check = function() Board:Notices() end,   -- a post expires by the clock alone
 		open = function(entry)
 			local id = type(entry.key) == "string" and entry.key:match("^(P:[^:]+:%d+):") or nil
-			if ns.BoardView then ns.BoardView:Open(id) end
+			ns.Pages.Ask("board", id)
 		end,
 		kinds = {
 			{ id = "want", level = "normal", off = "SET_NOTICE_BOARD_WANT", group = "BRD_NOTICE_WANT_MANY" },

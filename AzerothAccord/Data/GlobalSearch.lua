@@ -97,16 +97,11 @@ local build = {}
 -- The pages the rail shows now, so a page a member may not open is never here.
 function build.pages()
 	local rows = {}
-	local Shell = ns.Shell
-	if not Shell then return rows, 0 end
-	for _, dest in ipairs(Shell:DestList()) do
-		for _, p in ipairs(Shell:PageList(dest.id)) do
-			local help = Shell.PAGE_HELP[p.key]
-			local name = tostring(p.text)
-			rows[#rows + 1] = { kind = "pages", key = p.key, name = name, info = dest.label, sortKey = p.key,
-				order = #rows + 1, folded = fold(name), dest = fold(tostring(dest.label)),
-				keywords = fold(name .. " " .. tostring(dest.label) .. " " .. (p.categoryText or "") .. " " .. (help and L(help) or "")) }
-		end
+	for _, p in ipairs(ns.Pages.Ask("search.pages") or {}) do   -- { key, text, categoryText, dest, help }
+		local name = tostring(p.text)
+		rows[#rows + 1] = { kind = "pages", key = p.key, name = name, info = p.dest, sortKey = p.key,
+			order = #rows + 1, folded = fold(name), dest = fold(tostring(p.dest)),
+			keywords = fold(name .. " " .. tostring(p.dest) .. " " .. (p.categoryText or "") .. " " .. (p.help and L(p.help) or "")) }
 	end
 	return rows, 0
 end
@@ -304,8 +299,7 @@ end
 local function shows(kind)
 	local target = S.TARGET[kind]
 	if not target then return true end
-	local Shell = ns.Shell
-	return Shell ~= nil and Shell.Visible(Shell.views[target])
+	return ns.Pages.Ask("search.shows", target) or false
 end
 
 function S:Search(text)

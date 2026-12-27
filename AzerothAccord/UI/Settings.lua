@@ -1138,3 +1138,9 @@ if ns.addon then
 	end
 	if ns.OnEnable then ns.OnEnable(function() View.RegisterPanel() end) end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("absence", function() if ns.SettingsView then ns.SettingsView:ShowAbsence() end end)
+ns.Pages.Register("backup", function()
+	if ns.SettingsView and ns.SettingsView.ShowBackup then ns.SettingsView:ShowBackup() end
+end)

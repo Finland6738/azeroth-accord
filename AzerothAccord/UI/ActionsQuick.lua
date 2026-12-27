@@ -170,3 +170,16 @@ function Quick.Auction(auction, kind)
 end
 
 if ns.addon then ns.addon.ActionsQuick = Quick end
+
+-- The rows of the Action Center ask for their quick action by name (Core/Pages.lua).
+local function offer(name, builder)
+	ns.Pages.Register(name, function(...)
+		local Q = ns.ActionsQuick
+		if Q then return Q[builder](...) end
+	end)
+end
+offer("quick.auction", "Auction")
+offer("quick.bank", "Bank")
+offer("quick.group", "Group")
+offer("quick.order", "Order")
+offer("quick.poll", "Poll")

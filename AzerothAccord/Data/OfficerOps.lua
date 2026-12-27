@@ -335,7 +335,7 @@ function Ops:ActionRows(t)
 			local key = "ACT_OPS_" .. op:upper() .. (count[op] == 1 and "_ONE" or "")
 			rows[#rows + 1] = { key = "queue:" .. op, urgency = 2, time = oldest[op], title = ns.L[key]:format(count[op]),
 				mark = count[op],
-				open = function() if ns.OfficersView then ns.OfficersView:OpenPage("queue") end end }
+				open = function() ns.Pages.Ask("officers", "queue") end }
 		end
 	end
 	return rows

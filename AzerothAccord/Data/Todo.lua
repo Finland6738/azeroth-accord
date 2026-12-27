@@ -707,11 +707,7 @@ function Todo:DebugLines()
 end
 
 if ns.Notify then
-	local function open(e)
-		local V = ns.TodoView
-		if V then return V:Open(e.page) end
-		return ns.Shell and ns.Shell:OpenView("todo")
-	end
+	local function open(e) return ns.Pages.Ask("todo", e.page) end
 	for _, k in ipairs({
 		{ "todo", "SET_NOTICE_PERS_TODO", "TODO_NOTICE_TASK_MANY" },
 		{ "bags", "SET_NOTICE_PERS_BAGS", "TODO_NOTICE_BAGS_MANY" },

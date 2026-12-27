@@ -691,7 +691,7 @@ function Recipes:ActionRows(t)
 			rows[#rows + 1] = { key = guid .. ":" .. recipeId, urgency = 1, time = a.at, who = name,
 				title = L["ACT_CRAFT"]:format(name, recipe),
 				open = function()
-					if ns.RecipeView then ns.RecipeView:Open(guid, Recipes:SkillLineWith(guid, recipeId), "craft") end
+					ns.Pages.Ask("recipe", guid, Recipes:SkillLineWith(guid, recipeId), "craft")
 				end,
 				dismiss = function() Recipes:ForgetAsk(guid, recipeId) end }
 		end

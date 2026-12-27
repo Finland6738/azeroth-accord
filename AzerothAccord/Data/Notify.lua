@@ -222,7 +222,7 @@ function Notify:Mute(entry)
 	local module, kind = entry.module, entry.kind
 	if not ns.SettingsModel.SetKind(module, kind, false) then return false end
 	silence(module, kind)
-	if ns.Toast then ns.Toast:Muted(entry, self.modules_[entry.module].mute.done) end
+	emit("NOTICE_MUTED", entry, self.modules_[entry.module].mute.done)
 	emit("NOTICES_CHANGED")
 	return true
 end
@@ -453,7 +453,7 @@ function Notify:Open(entry)
 		if not ok then Notify.errorCount = Notify.errorCount + 1 end
 		return ok
 	end
-	if entry.view and ns.Shell then return ns.Shell:OpenView(entry.view) and true or false end
+	if entry.view then return ns.Pages.Ask("view", entry.view) and true or false end
 	return false
 end
 
@@ -558,11 +558,9 @@ local function flush()
 		end
 		toasts = { one }
 	end
-	if ns.Toast then
-		ns.Toast:Resume()
-		for _, e in ipairs(boxes) do ns.Toast:Push(e) end
-		for _, e in ipairs(toasts) do ns.Toast:Push(e) end
-	end
+	emit("NOTICES_FREE")
+	for _, e in ipairs(boxes) do emit("NOTICE_OUT", e) end
+	for _, e in ipairs(toasts) do emit("NOTICE_OUT", e) end
 	if sound and (not state.lastSound or clock() - state.lastSound >= Notify.SOUND_GAP) then
 		state.lastSound = clock()
 		compat().Sound.Play(sound)
@@ -607,7 +605,7 @@ end
 -- QUI-03: lets the held notices out when nothing holds any more. True when it let notices out.
 function Notify:Release()
 	if not Notify.Enabled() or self:Holding() then return false end
-	if ns.Toast then ns.Toast:Resume() end
+	emit("NOTICES_FREE")
 	local out = false
 	for _, item in ipairs(state.pending) do
 		if item.held then
@@ -881,7 +879,7 @@ function Notify:Reset()
 		state.window = window
 		armWindow()
 	end
-	if ns.Toast then ns.Toast:Reset() end
+	emit("NOTICES_DROPPED")
 end
 
 -- Counts only: never a name or a text.

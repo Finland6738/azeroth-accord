@@ -512,3 +512,6 @@ if ns.addon then
 		ns.Bus:On("MEMBER_CARD_CLOSED", function() View.cardArmed = nil end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("trial", function(id) if ns.TrialsView then ns.TrialsView:Open(id) end end)

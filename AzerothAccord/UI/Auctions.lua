@@ -517,3 +517,6 @@ if ns.addon then
 		end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("auction", function(id) if ns.AuctionView then ns.AuctionView:Open(id) end end)

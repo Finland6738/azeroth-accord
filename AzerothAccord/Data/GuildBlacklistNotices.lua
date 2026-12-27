@@ -271,8 +271,8 @@ end
 function N:Reset() state.waiting, state.again = {}, nil end
 
 local function open(entry)
-	if entry.view == "blacklist" then return ns.BlacklistView and ns.BlacklistView:Open(tonumber(entry.page)) end
-	return ns.GuildBlacklistView and ns.GuildBlacklistView:Open(entry.page)
+	if entry.view == "blacklist" then return ns.Pages.Ask("blacklist", tonumber(entry.page)) end
+	return ns.Pages.Ask("guildblacklist", entry.page)
 end
 
 if ns.Notify then

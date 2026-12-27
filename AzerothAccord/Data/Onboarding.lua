@@ -366,7 +366,7 @@ function Onboarding:ActionRows()
 	if done >= shown then return rows end
 	rows[1] = { key = "welcome", urgency = 1, time = self:Entry().joined, mark = done,
 		title = ns.L["WELCOME_ROW"]:format(done, shown),
-		open = function() if ns.OnboardingView then ns.OnboardingView:ShowList() end end }
+		open = function() ns.Pages.Ask("welcome") end }
 	return rows
 end
 

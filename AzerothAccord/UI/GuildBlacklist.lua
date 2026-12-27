@@ -729,3 +729,6 @@ if ns.addon then
 		ns.Bus:On("ROLE_CHANGED", function() View:Changed() end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("guildblacklist", function(page) if ns.GuildBlacklistView then return ns.GuildBlacklistView:Open(page) end end)

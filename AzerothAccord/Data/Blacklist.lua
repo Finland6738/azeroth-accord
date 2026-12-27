@@ -534,12 +534,8 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 function B.Command(input)
 	local rest = type(input) == "string" and input:match("^%s*%S+%s+(.-)%s*$") or nil
-	local V = ns.BlacklistView
-	if not (B.Enabled() and V) then return false end
-	-- /accord blacklist guild: the guild's page (SPEC-31 §8; only while the shared blacklist is on)
-	local GV, GB = ns.GuildBlacklistView, ns.GuildBlacklist
-	if rest and rest:lower() == "guild" and GV and GB and GB.Enabled() then return GV:Open() end
-	return V:OpenForm({ name = rest ~= "" and rest or nil })
+	if not B.Enabled() then return false end
+	return ns.Pages.Ask("blacklist.command", rest)
 end
 
 -- Counts only (SPEC-09 §6, SPEC-23 §7): never a name, a GUID or a reason.
@@ -553,11 +549,7 @@ function B:Reset() resetState() end
 if ns.Notify then
 	ns.Notify:AddKind(B.MODULE, { id = B.KIND, level = "alert", off = "SET_NOTICE_PERS_BLACKLIST", group = "BL_NOTICE_MANY",
 		session = B.SESSION,
-		open = function(entry)
-			local V = ns.BlacklistView
-			if V then return V:Open(tonumber(entry.page)) end
-			return ns.Shell and ns.Shell:OpenView("blacklist")
-		end })
+		open = function(entry) return ns.Pages.Ask("blacklist", tonumber(entry.page)) end })
 end
 
 if ns.addon then

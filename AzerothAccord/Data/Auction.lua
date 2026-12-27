@@ -776,7 +776,7 @@ end
 -- The Action Center (SPEC-17 §9.5): the seller and the winner, until the deal is closed
 ---------------------------------------------------------------------------------------------------------------------
 local function openAuction(id)
-	return function() if ns.AuctionView then ns.AuctionView:Open(id) end end
+	return function() ns.Pages.Ask("auction", id) end
 end
 
 function Auction:ActionRows(t, yield)
@@ -787,7 +787,7 @@ function Auction:ActionRows(t, yield)
 		local function add(prefix, urgency, who, title)
 			out[#out + 1] = { key = prefix .. ":" .. id, urgency = urgency, time = row.ends, who = who, title = title,
 				mark = row.state, open = openAuction(id),
-				quick = ns.ActionsQuick and ns.ActionsQuick.Auction(row, prefix) or nil }
+				quick = ns.Pages.Ask("quick.auction", row, prefix) }
 		end
 		local what = L["ORD_ITEM"]:format(row.count, row.itemName)
 		if row.mine and row.state == "ended" then
@@ -986,7 +986,7 @@ if ns.Notify then
 	ns.Notify:Register("auctions", { label = "ACT_PROVIDER_AUCTIONS", order = 23, feature = "auctions",
 		open = function(entry)
 			local id = type(entry.key) == "string" and entry.key:match("^(A:[^:]+:%d+):") or nil
-			if ns.AuctionView then ns.AuctionView:Open(id) end
+			ns.Pages.Ask("auction", id)
 		end,
 		kinds = {
 			{ id = "bid", level = "normal", off = "SET_NOTICE_AUCTIONS_BID", group = "AUC_NOTICE_BID_MANY" },

@@ -200,3 +200,6 @@ if ns.addon then
 		end
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("welcome", function() if ns.OnboardingView then ns.OnboardingView:ShowList() end end)

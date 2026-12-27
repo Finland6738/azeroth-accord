@@ -24,6 +24,7 @@ Addon only, data only inside the guild ([ADR 0001](../adr/0001-client-only-addon
 | | `Dates` | the texts of every date, time and time left |
 | | `Config` | AceDB, schemas and migrations |
 | | `Bus` | internal events between modules |
+| | `Pages` | the names by which `Data/` and `Net/` ask the interface for a page or a button (§3.1) |
 | | `Role` | member, officer, GM |
 | | `Hash` | SHA-256 and HMAC in pure Lua for the like pseudonyms: the client's `bit` library (the old BitLib: no `ror`, `rol`, `tobit` on Forever) is used only for `band` and `bxor`, rotations and shifts are arithmetic; the *Hash* section of `/accord debug` runs the "abc" test ([R40](SPEC-10-risks-open-questions.md)) |
 | | `Diagnostics` | `/accord debug` |
@@ -53,9 +54,11 @@ The modules talk to each other only through `Bus` and the public interfaces.
 
 From the bottom: `Core`, then `Engine` and `Net`, then `Data`, then `UI`. A module names only modules of its own layer or of one below; what goes up goes as an event on the Bus, or through something the upper layer registered. A text, a format or a pure model without frames that `Data/` needs is in `Data/` or `Core/`, not in `UI/`. Outside the rule: `Core/Init.lua`, `Core/Demo.lua`, `Core/Diagnostics.lua` and `Core/DiagLog.lua`, which put the parts together or describe them; and the few names of `Net` and `Data` by which `Engine/Live.lua` and `Engine/Calls.lua` join the engine to the addon.
 
+A page is opened by name: a file of `UI/` says with `Pages.Register(name, fn)` how it opens, and `Data/` asks with `Pages.Ask(name, ...)`, which gives back the function's answer, or nothing when nobody registered the name (also how the quick actions and the pages of the global search are asked for).
+A view is told by an event of the Bus (`Core/Bus.lua` lists them): the notices, the count of the bank requests and the friend list; these are delivered also while Accord is paused, as the direct calls were.
+
 No automatic check: it comes with the kit ([ADR 0057](../adr/0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)). The rule is not true everywhere yet:
 
-- `Data/` and `Net/` still name `UI/` to open a page, show a notice, set a badge, refresh the member card, build a quick action and list the pages in the global search; `Net/Discovery.lua` also asks the discovery menu for its state in `/accord debug` ([M36.2](../roadmap/M36-code-structure.md));
 - the rules of the data sets are in `Net/Store.lua`, which names the modules of `Data/` that own them ([M36.3](../roadmap/M36-code-structure.md));
 - no step is planned for these: `Core/Config.lua` and `Core/Role.lua` name `Data/`, `Core/Dates.lua` shows a tooltip with `UI/Widgets`, `Core/Locales.lua` asks `UI/Assets.lua` for the fonts, and `Net/AppDelivery.lua`, `Net/Discovery.lua`, `Net/Sync.lua`, `Net/Transport.lua` and `Net/Upgrade.lua` name modules of `Data/`.
 

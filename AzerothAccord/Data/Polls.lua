@@ -751,8 +751,8 @@ function Polls:ActionRows(yield)
 		if r.status == "open" and r.you == "none" then
 			out[#out + 1] = { key = r.id, urgency = 1, time = r.created, title = L()["POLL_ACT_VOTE"]:format(r.q),
 				detail = L()["POLL_ACT_CLOSES"]:format(Polls.LeftText(r.closes - now())),
-				quick = ns.ActionsQuick and ns.ActionsQuick.Poll(r.id) or nil,
-				open = function() if ns.PollsView then ns.PollsView:Open(r.id) end end }
+				quick = ns.Pages.Ask("quick.poll", r.id),
+				open = function() ns.Pages.Ask("polls", r.id) end }
 		end
 	end
 	return out
@@ -809,7 +809,7 @@ end
 if ns.Notify then
 	ns.Notify:Register("polls", { label = "ACT_PROVIDER_POLLS", order = 26, feature = "bulletin",
 		check = function() Polls:Notices() end,
-		open = function() if ns.PollsView then ns.PollsView:Open() end end,
+		open = function() ns.Pages.Ask("polls") end,
 		kinds = {
 			{ id = "new", level = "normal", off = "SET_NOTICE_POLLS_NEW", group = "POLL_NOTICE_NEW_MANY" },
 			{ id = "results", level = "normal", off = "SET_NOTICE_POLLS_RESULTS", group = "POLL_NOTICE_RESULTS_MANY" },

@@ -487,3 +487,6 @@ if ns.addon then
 		end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("goal", function(id) if ns.GoalsView then ns.GoalsView:Open(id) end end)

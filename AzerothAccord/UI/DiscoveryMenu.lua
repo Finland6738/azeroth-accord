@@ -105,3 +105,6 @@ if ns.addon then
 		end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("discovery.menu", function() return ns.DiscoveryMenu and ns.DiscoveryMenu.Status() end)

@@ -544,3 +544,11 @@ if ns.addon then
 		end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+-- A line of the login digest: its view, and in the Action Center the page of the line.
+ns.Pages.Register("digest", function(view, page)
+	if not (ns.Shell and ns.Shell:OpenView(view)) then return false end
+	if view == "actions" and ns.ActionsView then ns.ActionsView:ShowPage(page or "inbox") end
+	return true
+end)

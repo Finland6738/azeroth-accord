@@ -268,3 +268,6 @@ if ns.addon then
 		ns.Bus:On("GUILD_CHANGED", function() View.selected, View.message = nil, nil end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("repeat", function(id) if ns.RepeatsView then ns.RepeatsView:Open(id) end end)

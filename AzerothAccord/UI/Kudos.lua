@@ -273,3 +273,6 @@ if ns.addon then
 		end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("kudos", function() if ns.KudosView then ns.KudosView:Open() end end)

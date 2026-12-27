@@ -1680,11 +1680,10 @@ function Groups:NoticeMatch(id)
 end
 
 local function openNotice(entry)
-	local view = ns.GroupsView
-	if not view or entry.kind == "queue" then return end   -- a queue notice has nothing to open (#524)
-	if entry.page == "mine" then return view:ShowMine() end
+	if entry.kind == "queue" then return end   -- a queue notice has nothing to open (#524)
+	if entry.page == "mine" then return ns.Pages.Ask("groups.mine") end
 	local id = type(entry.key) == "string" and entry.key:match("^%a+#([^#]+)") or nil
-	return view:ShowListing(id)
+	return ns.Pages.Ask("groups.listing", id)
 end
 
 -- The Action Center rows: one per waiting applicant of an own open listing (SPEC-13 §6.10), urgency 3.
@@ -1700,8 +1699,8 @@ function Groups:ActionRows()
 				rows[#rows + 1] = { key = (id:match(":(%d+)$") or "0") .. ":" .. tostring(a.guid or a.name):sub(1, 48), urgency = 3,
 					time = a.at, mark = a.r .. a.at, who = who, title = ns.L[Groups.ApplicantKey(a.r)]:format(who),
 					detail = Groups.ActivityName(rec) .. (a.c and (" - " .. a.c) or ""),
-					quick = ns.ActionsQuick and ns.ActionsQuick.Group(id, a.name) or nil,
-					open = function() if ns.GroupsView then ns.GroupsView:ShowMine() end end }
+					quick = ns.Pages.Ask("quick.group", id, a.name),
+					open = function() ns.Pages.Ask("groups.mine") end }
 			end
 		end
 	end

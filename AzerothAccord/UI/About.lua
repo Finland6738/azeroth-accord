@@ -249,3 +249,9 @@ end
 if ns.SettingsView then
 	ns.SettingsView.AddPage(About.PAGE_ID, { label = L["ABOUT_TAB"], order = 20, build = About.Build, guildless = true })
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+-- the Info page, where the version and the download route are
+ns.Pages.Register("about", function()
+	if ns.Shell then ns.Shell:OpenView("settings:" .. (ns.About and ns.About.PAGE_ID or "info")) end
+end)

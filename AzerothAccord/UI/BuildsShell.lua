@@ -659,3 +659,21 @@ if ns.addon then
 		end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+-- A notice of a build, gear set or guide (Data/BuildKit.lua): its class, content and spec are chosen, then its page opens.
+ns.Pages.Register("build", function(view, id, kind, cls, spec, ctx)
+	local BS, BK = ns.BuildsShell, ns.BuildKit
+	if BS and cls then
+		if spec == BK.ALL_SPECS then
+			BS:SetClass(cls)
+			BS:SetSpec(BK.ALL_SPECS)
+		else
+			BS:SetAll(cls, ctx ~= "all" and ctx or BS:Pick().ctx, spec)
+		end
+		if kind == "guide" and ns.GuidesView then ns.GuidesView.selected = id end
+		if not kind and ns.TalentsView then ns.TalentsView.chosen = id end
+	end
+	if view and ns.Shell then return ns.Shell:OpenView(view) and true or false end
+	return false
+end)

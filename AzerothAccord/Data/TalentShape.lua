@@ -694,7 +694,8 @@ end
 -- /accord debug talents: the snapshot in the copy box of /accord debug, or in the chat.
 function TalentShape.ShowSnapshot()
 	local text = TalentShape.Snapshot()
-	if ns.DiagnosticsBox and ns.DiagnosticsBox.Open then return ns.DiagnosticsBox:Open(text) end
+	local shown, answer = ns.Pages.Ask("copybox", text)
+	if shown then return answer end
 	for line in (text .. "\n"):gmatch("(.-)\n") do
 		if ns.addon and ns.addon.Print then ns.addon:Print(line) end
 	end

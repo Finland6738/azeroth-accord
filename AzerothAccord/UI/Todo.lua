@@ -502,3 +502,9 @@ if ns.addon then
 		ns.Bus:On("INVENTORY_CHANGED", function() View:Changed() end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("todo", function(page)
+	if ns.TodoView then return ns.TodoView:Open(page) end
+	return ns.Shell and ns.Shell:OpenView("todo")
+end)

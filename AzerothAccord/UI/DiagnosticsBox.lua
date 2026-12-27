@@ -97,3 +97,10 @@ function Box:IsShown() return self.frame ~= nil and self.frame:IsShown() end
 function Box:GetText() return self.frame and self.frame.text or nil end
 
 if ns.addon then ns.addon.DiagnosticsBox = Box end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+-- a text in the copy box; answers true and what the box answered, nothing without one
+ns.Pages.Register("copybox", function(text)
+	local box = ns.DiagnosticsBox
+	if box and box.Open then return true, box:Open(text) end
+end)

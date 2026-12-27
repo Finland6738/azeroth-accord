@@ -508,3 +508,6 @@ if ns.addon then
 		ns.Bus:On("OFFICER_PURGED", function() View.model, View.rows, View.said = nil, nil, nil end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("attendance", function(key) if ns.AttendanceView then ns.AttendanceView:Open(key) end end)

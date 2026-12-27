@@ -968,7 +968,7 @@ end
 
 -- A notice opens its page on the record's class, content and spec (UI/BuildsShell.lua), or the page alone.
 function BK.OpenNotice(entry)
-	local id, BS = entry and entry.key, ns.BuildsShell
+	local id = entry and entry.key
 	local kind, cls, spec, ctx = BK.Parse(id)
 	if kind == "guide" then
 		local rec = BK:Guide(id)
@@ -977,18 +977,7 @@ function BK.OpenNotice(entry)
 		local rec = ns.Builds:Get(id)
 		if rec then cls, spec, ctx = rec.cls, rec.spec, rec.ctx end
 	end
-	if BS and cls then
-		if spec == BK.ALL_SPECS then
-			BS:SetClass(cls)
-			BS:SetSpec(BK.ALL_SPECS)
-		else
-			BS:SetAll(cls, ctx ~= "all" and ctx or BS:Pick().ctx, spec)
-		end
-		if kind == "guide" and ns.GuidesView then ns.GuidesView.selected = id end
-		if not kind and ns.TalentsView then ns.TalentsView.chosen = id end
-	end
-	if entry and entry.view and ns.Shell then return ns.Shell:OpenView(entry.view) and true or false end
-	return false
+	return ns.Pages.Ask("build", entry and entry.view, id, kind, cls, spec, ctx) or false
 end
 
 if ns.Notify then

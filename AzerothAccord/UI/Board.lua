@@ -599,3 +599,6 @@ if ns.addon then
 		end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("board", function(id) if ns.BoardView then ns.BoardView:Open(id) end end)

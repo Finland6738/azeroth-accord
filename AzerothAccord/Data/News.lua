@@ -679,7 +679,7 @@ function News:Reset() pending, epoch, received, written = false, epoch + 1, {}, 
 
 if ns.Notify then
 	ns.Notify:Register("news", { label = "ACT_PROVIDER_NEWS", order = 24, feature = "bulletin",
-		open = function() if ns.NewsView then ns.NewsView:Open() end end,
+		open = function() ns.Pages.Ask("news") end,
 		kinds = { { id = "new", level = "normal", off = "SET_NOTICE_NEWS_NEW", group = "NEWS_NOTICE_NEW_MANY" } } })
 end
 

@@ -129,6 +129,17 @@
 --                                                     roster, the accounts, the guild), collected for a second, M9.9.
 --   OFFICER_PURGED(removed)                           Data/Officer.lua; the officer data was deleted from this computer because
 --                                                     no character of the account is an officer any more (SPEC-12 OFF-10).
+--   NOTICE_OUT(entry)                                 Data/Notify.lua; a notice comes out on screen (UI/Toast.lua shows or
+--                                                     queues its box), M36.2.
+--   NOTICES_FREE()                                    Data/Notify.lua; nothing holds the notices, or a batch comes out: the
+--                                                     boxes that wait are shown, before the new ones, M36.2.
+--   NOTICES_DROPPED()                                 Data/Notify.lua; another guild: every box, shown or waiting, goes.
+--   NOTICE_MUTED(entry, key)                          Data/Notify.lua; the player switched off the kind of `entry` from its
+--                                                     notice; `key`: the locale key of the module's answer.
+--   BANK_WAITING_CHANGED(count)                       Data/BankInbox.lua; the requests waiting for an officer were counted
+--                                                     again (the badges of the guild tab and of the pages), M36.2.
+--   FRIENDS_CHANGED()                                 Data/Contacts.lua; the game's friend list changed (the member card).
+-- The last six stand where Data/ called a view: they are delivered while Accord is paused too, as those calls were made.
 -- Later modules add their events here.
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -139,6 +150,10 @@ ns.modules.Bus = Bus
 local pcall, xpcall, type, tostring, ipairs, pairs = pcall, xpcall, type, tostring, ipairs, pairs
 local MAX_ERRORS = 10
 local MAX_REPORTED = 50   -- distinct texts sent to the game's handler: a text with a changing value cannot flood it
+
+-- delivered while the overload guard has paused Accord too: each stands where a module of Data/ called a view (M36.2)
+local WHILE_PAUSED = { NOTICE_OUT = true, NOTICES_FREE = true, NOTICES_DROPPED = true, NOTICE_MUTED = true,
+	BANK_WAITING_CHANGED = true, FRIENDS_CHANGED = true }
 
 local listeners = {}   -- event -> array of functions
 Bus.errors = {}        -- the last MAX_ERRORS: { event = , message = }
@@ -203,7 +218,8 @@ function Bus:Emit(event, ...)
 	if not list then return 0 end
 	local ok = 0
 	local Perf = ns.Perf
-	if Perf and Perf.Paused() then return 0 end   -- the overload guard: Accord paused itself (Core/Perf.lua)
+	-- the overload guard: Accord paused itself (Core/Perf.lua)
+	if Perf and Perf.Paused() and not WHILE_PAUSED[event] then return 0 end
 	local started = Perf and Perf.Start("bus", event)   -- /accord debug: the time of every event's listeners
 	local clock = started and debugprofilestop or nil
 	for i = 1, #list do   -- `list` is never changed in place (see On)

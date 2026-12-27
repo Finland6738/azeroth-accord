@@ -340,10 +340,8 @@ end
 
 -- A click on a line: opens its view. Returns true when it did.
 function Digest:Open(line)
-	if type(line) ~= "table" or not (line.view and ns.Shell) then return false end
-	if not ns.Shell:OpenView(line.view) then return false end
-	if line.view == "actions" and ns.ActionsView then ns.ActionsView:ShowPage(line.page or "inbox") end
-	return true
+	if type(line) ~= "table" or not line.view then return false end
+	return ns.Pages.Ask("digest", line.view, line.page) or false
 end
 
 local function say()

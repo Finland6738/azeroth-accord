@@ -999,7 +999,7 @@ end
 function D:DebugLines()
 	local s = stats
 	return {
-		("Discovery: %s; menu %s"):format(D.Enabled() and "on" or "off", ns.DiscoveryMenu and ns.DiscoveryMenu.Status() or "-"),
+		("Discovery: %s; menu %s"):format(D.Enabled() and "on" or "off", ns.Pages.Ask("discovery.menu") or "-"),
 		("  asked %d (refused: %s), no answer %d, answers in: %s, dropped: %s"):format(s.asks, countsText(s.refused),
 			s.noAnswer, countsText(s.answersIn), countsText(s.dropped)),
 		("  requests heard %d, answered: %s, ignored: %s; inspects %d; copies held %d"):format(s.heard, countsText(s.sent),

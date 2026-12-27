@@ -317,7 +317,7 @@ function Absence:Returned(t, yield)
 	return out
 end
 
-local function openInactive() if ns.OfficersView then ns.OfficersView:OpenPage("inactive") end end
+local function openInactive() ns.Pages.Ask("officers", "inactive") end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- The notice of a member who is back (SPEC-13 §3.2: quiet, officers)
@@ -348,7 +348,7 @@ if ns.Notify then
 		kinds = { { id = "back", level = "quiet", group = "NOTICE_BACK_MANY" },
 			-- members still on sync protocol 1 (Net/Upgrade.lua, SYN-62): opens the Action Center, where its row is
 			{ id = "v1", level = "normal", group = "SYNC_OLD_CLIENTS_MANY",
-				open = function() if ns.Shell then ns.Shell:OpenView("actions") end end } } })
+				open = function() ns.Pages.Ask("view", "actions") end } } })
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -368,7 +368,7 @@ function Absence:ActionRows(t, yield)
 	if n and n - today <= Absence.ENDING_ROWS then
 		rows[#rows + 1] = { key = "own", urgency = 1, time = math.max(own.rec.time or 0, (n - Absence.ENDING_ROWS) * DAY),
 			title = L["ACT_ABSENCE_ENDS"]:format(Absence.DayText(own.day)),
-			open = function() if ns.SettingsView then ns.SettingsView:ShowAbsence() end end }
+			open = function() ns.Pages.Ask("absence") end }
 	end
 	return rows
 end

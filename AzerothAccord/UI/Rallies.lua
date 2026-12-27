@@ -501,3 +501,6 @@ if ns.addon then
 		end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("rally", function(id) if ns.RalliesView then ns.RalliesView:Open(id) end end)

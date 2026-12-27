@@ -118,7 +118,7 @@ function Upgrade.NamesText(list)
 end
 
 local function openOld()
-	if ns.Shell then ns.Shell:OpenView("actions") end
+	ns.Pages.Ask("view", "actions")
 end
 
 -- The Action Center row (provider `officer`, Data/OfficerOps.lua) while any member is still heard on protocol 1.

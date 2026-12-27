@@ -935,3 +935,6 @@ if ns.addon then
 		end)
 	end
 end
+
+-- asked by name by Data/ and Net/ (Core/Pages.lua)
+ns.Pages.Register("recipe", function(guid, skillLine, from) if ns.RecipeView then ns.RecipeView:Open(guid, skillLine, from) end end)

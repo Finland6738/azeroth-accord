@@ -399,3 +399,9 @@ if ns.addon then
 		end)
 	end
 end
+
+if ns.Bus then   -- the requests waiting for an officer, on the tab (Data/BankInbox.lua)
+	ns.Bus:On("BANK_WAITING_CHANGED", function(count)
+		if ns.GuildTab and ns.GuildTab.SetBadge then ns.GuildTab:SetBadge(count) end
+	end)
+end
