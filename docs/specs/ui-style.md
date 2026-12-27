@@ -581,7 +581,7 @@ the main action.
 | **Filter** (checkbox type, #390, 2026-12-02) | 32 tall; square box 18 at 8 from the edge, icon 18 at 6 from the box, label at 8, 12 after | **no fill, no border**; off: box with flat outline of 2 in `text-3` (stronger than `outline`; on hover `text-2`), label `text-2`; on: box filled `control-active` with the tick in `surface-1`, label and icon (filled) `control-active`; on hover a state layer behind the whole filter. The width **does not change** with the state | the yes/no filters of the views (Online, Only mains, Also show closed…) |
 | **Choice chip** | 32 tall, padding 16 (8 with icon), icon 18, space 8 | flat rectangle (#436; the round ones remain circles). Off: 1 outline `outline`, label `text-2`; chosen: `control-active`, no border, **tick** on the left, label `surface-1`. With an icon of its own: the icon stays on the left in both states, with no tick; **filled** when chosen (in the group finder filled also when off, §9.10) | a choice among several entries (`Widgets.ChipRow`: modes, periods) and the true labels (`style = "chip"`); the round chips |
 | **Segmented buttons** | 40 tall (32 dense), border 1, minimum padding 12, space 8 | chosen segment `control-active` with tick, text `surface-1`; full shape (a single silhouette, #440) | exclusive choices of 2 to 5 entries (theme, font, modes of a view) |
-| **Menu** (Select, #387) | 112 to 280 wide (at least as wide as the field), entry 32 tall on one row, padding 12 | **flat** (#436): `surface-3`, 1 outline in `outline`, no shadow, no radius, 4 below the field; chosen entry veiled with `control-active` (24 %) with the tick on the right in `control-active` | the drop-down menus (All classes…) |
+| **Menu** (Select, #387, and the menus opened by a click: Sort, right click, columns) | 112 to 280 wide (at least as wide as the field), entry 32 tall on one row, padding 12 | **flat** (#436): `surface-3`, 1 outline in `outline`, no shadow, no radius, 4 below the field; chosen entry veiled with `control-active` (24 %) with the tick on the right in `control-active` | the drop-down menus (All classes…) |
 | **Text field** | 40 tall (dense), flat rectangle | 1 outline `outline` (on hover `text-2`), on focus 2 points `control-active`, selected text in `control-active` at 40 %; Body label | search, Discord, editor |
 | **Card** | padding 16, radius 12 | filled `surface-1`, outlined `bg` + `border` border; shadow only if it floats | groups of content |
 | **Table** (DataTable) | rows 32 to 36, header 32 | header `surface-2` radius 8, Label medium text `text-3`; row on hover: 8 % layer of `text-1`; chosen row `secondary-container`, with the state texts and `text-3` in `on-secondary-container` (#495) | long lists (roster, bank, logs) |
@@ -614,6 +614,15 @@ sizes, roles and states of every component. Where a rule was adapted, and why:
   strata, above everything (also above the controls of a dialog); with the menu open Up and Down move one row,
   Enter chooses it and **Esc closes only the menu**, not the window (out of combat; the other keys go to the
   game). An entry sits on one row: when cut, it is read in full in the tooltip. The filter while typing is #382.
+- **One look for every menu** (owner, 2026-12-27; the flat look of #436 had reached only the drop-downs). `Widgets.Menu`, the
+  menu of a click (*Sort*, the right click, the Roster columns, *Hide*…), and the menu of `Widgets.Select` take their surface
+  from `Widgets.MenuSurface` (`surface-3`, 1 outline in `outline`, no radius, no shadow) and their chosen entry from
+  `Widgets.MenuChosen` (the 24 % wash and the tick at the right in `control-active`). Where **several** entries can be on
+  (the menu stays open: the columns, the ranks), each one has its tick at the **left** in `control-active` and no wash, as a
+  filter does. An icon sits at the left in `text-2`; a heading starts at 12; an entry is one line and, when cut, is read in
+  full in the tooltip. A panel of filters under a button (the *Filter* of the Auction house) has the same surface. A
+  view never draws a menu of its own (`Tests/test_widgets.lua`). The box of a task in the to-do list has the measures and
+  the states of the filter's box (`Widgets.CHECK_CHIP`).
 - **Drop-down menu with the bar** (owner, 2026-11-30; `Widgets.Select`): the menu shows at most **5 entries**
   (`Widgets.MENU_ROWS`). With more entries it has on the right an always visible **scroll bar** (`border-subtle`
   track, `text-3` thumb as in §9.9, 6 wide, responds over 16): it is dragged, a click on the track takes you there, the wheel

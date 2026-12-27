@@ -530,22 +530,25 @@ end
 -- --- Menu -------------------------------------------------------------------------------------------------------------
 
 -- A popup list under an anchor, for the choices that are checks rather than one pick (the Roster's column chooser): no
--- UIDropDownMenu, which taints. The dense menu of Material 3 (docs/specs/ui-style.md §9.6): surface-2, radius 4, a
--- shadow, 112 to 280 wide (220 by default), rows of 32 with 12 points each side, the check (18) before the label.
+-- UIDropDownMenu, which taints. It has the look of the menu of a Widgets.Select (docs/specs/ui-style.md §9.6;
+-- Widgets.MenuSurface): flat surface-3 with an outline, no radius, no shadow, 112 to 280 wide (220 by default), rows of
+-- 32 on one line with 12 points each side. Where one entry is the choice, it is washed in control-active with the tick
+-- at its right; where several can be on (an item with keepOpen) each has its tick at the left and no wash.
 -- items = { { text, checked, onClick(item), keepOpen, header, token?, script?, icon? } }: a click runs onClick and closes the menu,
 -- unless the item has keepOpen (its check flips and the menu stays: several columns in a row); a `header` is a heading,
--- not a choice; `icon` (a name of UI/Assets.lua) is drawn before the label, where the check goes. One menu is open at a time; a click anywhere else or Esc closes it.
+-- not a choice; `icon` (a name of UI/Assets.lua) is drawn before the label. One menu is open at a time; a click anywhere else or Esc closes it.
 -- Widgets.Menu.Show(anchor, items, width) -> the frame, .Hide(), .IsOpen(), .frame (rows in .frame.rows, the items in .frame.items).
 local Menu = {}
 Widgets.Menu = Menu
 local MENU_ROW, MENU_WIDTH, MENU_MIN, MENU_MAX, MENU_NAME = 32, 220, 112, 280, "AzerothAccordKitMenu"
+local MENU_PAD, MENU_EDGE, MENU_LEAD = 4, 12, 12 + 18 + 8   -- over and under the rows; a side; a side with a mark in it
 
 local function buildMenu()
 	local menu = CreateFrame("Frame", MENU_NAME, UIParent)
 	menu:SetFrameStrata("FULLSCREEN_DIALOG")
 	menu:SetClampedToScreen(true)
 	menu:EnableMouse(true)
-	menu.parts = Theme.Panel(menu, { radius = "extra-small", fill = "surface-2", border = false, shadow = true })
+	Widgets.MenuSurface(menu)
 	menu.rows, menu.items = {}, {}
 	menu.catcher = CreateFrame("Button", nil, UIParent)
 	menu.catcher:SetAllPoints(UIParent)
@@ -559,16 +562,25 @@ local function buildMenu()
 	return menu
 end
 
+-- The marks of a row: the tick at the left among several (menu.several), else the wash and the tick at the right.
+local function paintChosen(menu, row)
+	local it = row.item
+	if not it then return end   -- its click opened a shorter menu
+	local on = it.checked == true and not it.header
+	row.check:SetShown(not it.header and (it.icon ~= nil or (on and menu.several)))
+	row.tick:SetShown(on and (it.icon ~= nil or not menu.several))
+	row.mark:SetShown(on and not menu.several)
+end
+
 local function menuRow(menu, i)
 	local row = CreateFrame("Button", nil, menu)
 	row:SetHeight(MENU_ROW)
+	Widgets.MenuChosen(row)
 	-- the hover: a state layer of text-1 at 8 % (docs/specs/ui-style.md §9.2, M12.6)
-	row.hover = Widgets.StateLayer(row, "text-1", { layer = "BACKGROUND", fade = false })
-	row.check = Widgets.Icon(row, "check", 18, "accent-text")
-	row.check:SetPoint("LEFT", row, "LEFT", 12, 0)
+	row.hover = Widgets.StateLayer(row, "text-1", { layer = "BORDER", fade = false })
+	row.check = Widgets.Icon(row, "check", 18, "control-active")   -- at the left: the item's icon, or the tick among several
+	row.check:SetPoint("LEFT", row, "LEFT", MENU_EDGE, 0)
 	row.label = Theme.NewText(row, "Body", "text-1")
-	row.label:SetPoint("LEFT", row, "LEFT", 38, 0)
-	row.label:SetPoint("RIGHT", row, "RIGHT", -12, 0)
 	row.label:SetJustifyH("LEFT")
 	row:SetScript("OnEnter", function(self) if self.item and not self.item.header then Widgets.SetState(self.hover, "hover") end end)
 	row:SetScript("OnLeave", function(self) Widgets.SetState(self.hover, nil) end)
@@ -578,11 +590,12 @@ local function menuRow(menu, i)
 		if it.onClick then it.onClick(it) end
 		if it.keepOpen then
 			it.checked = not it.checked
-			self.check:SetShown(it.checked == true)
+			paintChosen(menu, self)
 		else
 			Menu.Hide()
 		end
 	end)
+	Widgets.TipWhenCut(row, function(self) return self.item and self.item.text end)
 	menu.rows[i] = row
 	return row
 end
@@ -591,19 +604,30 @@ function Menu.Show(anchor, items, width)
 	local menu = Menu.frame
 	if not menu then menu = buildMenu(); Menu.frame = menu end
 	menu.items, menu.width = items or {}, min(MENU_MAX, max(MENU_MIN, width or MENU_WIDTH))
-	menu:SetSize(menu.width, 16 + #menu.items * MENU_ROW)
+	menu:SetSize(menu.width, 2 * MENU_PAD + #menu.items * MENU_ROW)
+	-- the room beside the labels, the same for every row: a mark at the left (an icon, a tick among several), a tick at the right
+	local left, right = false, false
+	menu.several = false
+	for _, item in ipairs(menu.items) do if item.keepOpen and not item.header then menu.several = true end end
+	for _, item in ipairs(menu.items) do
+		left = left or menu.several or item.icon ~= nil
+		right = right or (item.checked == true and (item.icon ~= nil or not menu.several))
+	end
 	Theme.ApplyPopupScale(menu)
 	menu:ClearAllPoints()
 	menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4)
 	for i, item in ipairs(menu.items) do
 		local row = menu.rows[i] or menuRow(menu, i)
 		row.item = item
-		row:SetWidth(menu.width)
+		row:SetWidth(menu.width - 2)   -- inside the ring
 		row:ClearAllPoints()
-		row:SetPoint("TOPLEFT", menu, "TOPLEFT", 0, -8 - (i - 1) * MENU_ROW)
+		row:SetPoint("TOPLEFT", menu, "TOPLEFT", 1, -MENU_PAD - (i - 1) * MENU_ROW)
 		ns.Assets.SetIcon(row.check, item.icon or "check")
-		Theme.Tint(row.check, item.icon and "text-2" or "accent-text")
-		row.check:SetShown((item.checked == true or item.icon ~= nil) and not item.header)
+		Theme.Tint(row.check, item.icon and "text-2" or "control-active")
+		paintChosen(menu, row)
+		row.label:ClearAllPoints()
+		row.label:SetPoint("LEFT", row, "LEFT", left and not item.header and MENU_LEAD or MENU_EDGE, 0)
+		row.label:SetPoint("RIGHT", row, "RIGHT", right and -MENU_LEAD or -MENU_EDGE, 0)
 		row.label:SetText(item.text or "")
 		Theme.SetScriptFont(row.label, "Body", item.script)   -- LANG-34: a language written in its own script
 		Theme.Text(row.label, item.header and "text-2" or item.token or "text-1")

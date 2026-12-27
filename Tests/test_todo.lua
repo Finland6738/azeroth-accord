@@ -85,6 +85,8 @@ describe("the done-when of M19.14", function()
 		eq(V().rows[2].id, all.id, "the done one last")
 		truthy(V().frame.table.rows[2].tick.mark:IsShown(), "its box is ticked")
 		falsy(V().frame.table.rows[1].tick.mark:IsShown())
+		local box, K = V().frame.table.rows[1].tick, A().Widgets.CHECK_CHIP
+		eq(box:GetWidth(), K.box, "the box and the tick of every checkbox"); eq(box.mark:GetWidth(), K.tick)
 		-- the box unticks
 		V().frame.table.rows[2].tick:Click()
 		isNil(T():Get(all.id).done)

@@ -3060,14 +3060,30 @@ describe("menu", function()
 		return Widgets().Menu.Show(CreateFrame("Frame"), items, width)
 	end
 
-	it("is surface-2 with radius 4 and a shadow, 112 to 280 wide, rows of 32 with 12 points each side (ui-style §9.6)", function()
+	it("has the look of the menu of a Select: flat surface-3, an outline, the chosen row washed with a tick at its right (ui-style §9.6)", function()
 		local m = open({ { text = "A", checked = true }, { text = "B" }, { text = "C" } })
-		eq(m.parts.fill._asset, "rr_fill_4"); shows(m.parts.fill, "surface-2")
-		truthy(m.parts.shadow); falsy(m.parts.ring)
-		eq(m:GetWidth(), 220); eq(m:GetHeight(), 3 * 32 + 16)
-		eq(m.rows[1]:GetHeight(), 32)
-		local _, _, _, x = m.rows[1].check:GetPoint(1)
-		eq(x, 12); eq(m.rows[1].check:GetWidth(), 18)
+		local s = Widgets().Select(CreateFrame("Frame"), { width = 220, choices = { { id = 1, text = "A" }, { id = 2, text = "B" }, { id = 3, text = "C" } } })
+		s:Select(1, true)
+		s:Open()
+		local list = s.list
+		for _, f in ipairs({ m, list }) do
+			shows(f.fill, "surface-3"); eq(f.ring._asset, "outline"); eq(f.ring.points, 1)
+			falsy(f.parts, "no rounded panel and no shadow")
+			local a, b = f.rows[1], f.rows[2]
+			eq(a:GetHeight(), 32)
+			truthy(a.mark:IsShown()); shows(a.mark, "control-active"); near(a.mark._texture[4], Th().CONTROL_ROW_ALPHA, 1e-9)
+			truthy(a.tick:IsShown()); shows(a.tick, "control-active"); eq(a.tick:GetWidth(), 18)
+			local point, _, _, x = a.tick:GetPoint(1)
+			eq(point, "RIGHT"); eq(x, -12)
+			falsy(b.mark:IsShown()); falsy(b.tick:IsShown())
+			local _, _, _, at, top = a:GetPoint(1)
+			eq(at, 1, "inside the ring"); eq(top, -4)
+			local _, _, _, lead = b.label:GetPoint(1)
+			eq(lead, 12)
+		end
+		s:Close()
+		eq(m:GetWidth(), 220); eq(m:GetHeight(), 3 * 32 + 8)
+		falsy(m.rows[1].check:IsShown(), "one choice: nothing at the left")
 		eq(open({ { text = "A" } }, 60):GetWidth(), 112)
 		eq(open({ { text = "A" } }, 900):GetWidth(), 280)
 		Mock.RunScript(m.rows[1], "OnEnter")
@@ -3085,7 +3101,8 @@ describe("menu", function()
 		eq(m, Widgets().Menu.frame)
 		eq(m.rows[1].label:GetText(), "Columns")
 		falsy(m.rows[1].check:IsShown(), "a heading has no check")
-		truthy(m.rows[2].check:IsShown()); falsy(m.rows[3].check:IsShown())
+		falsy(m.rows[1].tick:IsShown())
+		truthy(m.rows[2].tick:IsShown()); falsy(m.rows[3].tick:IsShown())
 		m.rows[1]:Click()
 		eq(#clicked, 0)
 		truthy(Widgets().Menu.IsOpen(), "a click on a heading changes nothing")
@@ -3109,6 +3126,65 @@ describe("menu", function()
 		local registered = false
 		for _, name in ipairs(UISpecialFrames) do if name == "AzerothAccordKitMenu" then registered = true end end
 		truthy(registered, "Esc closes it")
+	end)
+
+	it("where several can be on, each has its tick at the left and no wash; an icon keeps its place beside a tick", function()
+		local m = open({ { text = "Columns", header = true }, { text = "Zone", checked = true, keepOpen = true },
+			{ text = "Rank", checked = true, keepOpen = true }, { text = "Note", keepOpen = true } })
+		for i = 2, 3 do
+			local row = m.rows[i]
+			truthy(row.check:IsShown()); shows(row.check, "control-active")
+			falsy(row.tick:IsShown()); falsy(row.mark:IsShown())
+		end
+		falsy(m.rows[4].check:IsShown())
+		local function lead(row) local _, _, _, x = row.label:GetPoint(1) return x end
+		eq(lead(m.rows[1]), 12, "a heading at the edge"); eq(lead(m.rows[2]), 38); eq(lead(m.rows[4]), 38)
+		m = open({ { text = "Open", icon = "chevron", checked = true }, { text = "Other", icon = "chevron" } })
+		truthy(m.rows[1].check:IsShown()); shows(m.rows[1].check, "text-2")
+		truthy(m.rows[1].tick:IsShown()); truthy(m.rows[1].mark:IsShown())
+		truthy(m.rows[2].check:IsShown()); falsy(m.rows[2].tick:IsShown())
+		-- a row used again as a plain one keeps nothing of it
+		m = open({ { text = "Plain" } })
+		falsy(m.rows[1].check:IsShown()); falsy(m.rows[1].tick:IsShown()); falsy(m.rows[1].mark:IsShown())
+		eq(lead(m.rows[1]), 12)
+	end)
+
+	it("an entry that stays open may open a shorter menu from its click", function()
+		local m = open({ { text = "A" }, { text = "B", keepOpen = true, onClick = function() open({ { text = "Only" } }) end } })
+		m.rows[2]:Click()
+		truthy(Widgets().Menu.IsOpen()); falsy(m.rows[2]:IsShown()); eq(m.rows[1].label:GetText(), "Only")
+	end)
+
+	it("a cut entry says itself in a tooltip", function()
+		local m = open({ { text = "A very long entry" } })
+		m.rows[1].label.IsTruncated = function() return true end
+		Mock.RunScript(m.rows[1], "OnEnter")
+		deepEq(Widgets().Tooltip.Lines(), { "A very long entry" })
+		Mock.RunScript(m.rows[1], "OnLeave")
+		falsy(Widgets().Tooltip.IsShown())
+		m.rows[1].label.IsTruncated = nil
+	end)
+
+	-- One look, one place: a view that needs a menu calls the kit (Widgets.Select, Widgets.Menu, Widgets.MenuSurface).
+	it("no view draws a menu of its own: no game drop-down, no rounded small panel (ui-style §9.6)", function()
+		local allowed = { ["AzerothAccord/UI/Widgets/Controls.lua"] = 1,   -- the snackbar
+			["AzerothAccord/UI/AuctionPopup.lua"] = 1 }                     -- the progress card
+		local offenders, files = {}, 0
+		for _, name in ipairs(Mock.loadedFiles) do
+			local source = name:find("^AzerothAccord/UI/") and Mock.ReadSource(name)
+			if source then
+				files = files + 1
+				local panels = 0
+				for text in (source .. "\n"):gmatch("([^\n]*)\n") do
+					local code = text:gsub("%-%-.*$", "")
+					if code:find("UIDropDownMenu", 1, true) then offenders[#offenders + 1] = name .. ": UIDropDownMenu" end
+					if code:find('radius = "extra%-small"') then panels = panels + 1 end
+				end
+				if panels > (allowed[name] or 0) then offenders[#offenders + 1] = name .. ": a small rounded panel" end
+			end
+		end
+		truthy(files > 50, "the views were read")
+		deepEq(offenders, {})
 	end)
 
 	it("one menu serves every call: another list replaces the rows and the extra rows hide", function()

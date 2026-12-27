@@ -176,6 +176,48 @@ function Widgets.TrackState(frame, tex, opts)
 	return tex
 end
 
+-- --- What every drop-down and every menu shares (docs/specs/ui-style.md §9.6: one look, Widgets.Select and Widgets.Menu) ----
+
+-- The surface of a popup of choices: flat surface-3 with an outline of 1 in `outline`, no radius, no shadow (#436).
+-- Sets f.fill and f.ring. A panel of filters under a button takes it too; a view never draws its own.
+function Widgets.MenuSurface(f)
+	f.fill = Theme.Flat(f, "surface-3")
+	f.fill:SetAllPoints(f)
+	f.ring = Theme.Outline(f, "outline")
+	f.ring:SetAllPoints(f)
+	return f
+end
+
+-- The chosen row of one: `row.mark`, a wash of control-active (24 %), and `row.tick`, the tick in control-active at 12
+-- from the right. Both start hidden.
+function Widgets.MenuChosen(row)
+	row.mark = row:CreateTexture(nil, "BACKGROUND")
+	Theme.Fill(row.mark, "control-active", Theme.CONTROL_ROW_ALPHA)
+	row.mark:SetAllPoints(row)
+	row.mark:Hide()
+	row.tick = newIcon(row, "check", 18, "control-active", "ARTWORK")
+	row.tick:SetPoint("RIGHT", row, "RIGHT", -12, 0)
+	row.tick:Hide()
+end
+
+-- A row is one line: a text that is cut is shown whole in a tooltip. textOf(row) -> the text, or nil for none.
+function Widgets.TipWhenCut(row, textOf)
+	if row.label.SetWordWrap then row.label:SetWordWrap(false) end
+	if row.label.SetMaxLines then row.label:SetMaxLines(1) end
+	row.label.tipsWhenCut = true
+	row:HookScript("OnEnter", function(self)
+		local text = textOf(self)
+		if text and Widgets.Tooltip and self.label.IsTruncated and self.label:IsTruncated() then
+			Widgets.Tooltip.Show(self, text, "RIGHT")
+			self.cutTip = true
+		end
+	end)
+	row:HookScript("OnLeave", function(self)
+		if self.cutTip and Widgets.Tooltip then Widgets.Tooltip.Hide() end
+		self.cutTip = nil
+	end)
+end
+
 -- --- Button -----------------------------------------------------------------------------------------------------------
 
 -- The four kinds of Material 3 (docs/specs/ui-style.md §9.6): fill and ring tokens, the content's token (`ink`), the
@@ -1644,10 +1686,14 @@ function Widgets.ChoiceList(parent, opts)
 	local f = CreateFrame("Frame", nil, parent)
 	f:SetSize(opts.width or 240, rows * rowH + 8)
 	local menu = opts.menu == true
-	f.fill = Theme.Flat(f, menu and "surface-3" or "surface-2")
-	f.fill:SetAllPoints(f)
-	f.ring = Theme.Outline(f, "outline")
-	f.ring:SetAllPoints(f)
+	if menu then
+		Widgets.MenuSurface(f)
+	else
+		f.fill = Theme.Flat(f, "surface-2")
+		f.fill:SetAllPoints(f)
+		f.ring = Theme.Outline(f, "outline")
+		f.ring:SetAllPoints(f)
+	end
 	local inset = menu and 1 or 0   -- the rows stay inside the menu's ring
 	f.choices, f.offset, f.rowH, f.rowsShown = {}, 0, rowH, rows
 	f:EnableMouseWheel(true)
@@ -1658,33 +1704,20 @@ function Widgets.ChoiceList(parent, opts)
 		b:SetHeight(rowH)
 		b:SetPoint("TOPLEFT", f, "TOPLEFT", inset, -4 - (i - 1) * rowH)
 		b:SetPoint("TOPRIGHT", f, "TOPRIGHT", -inset, -4 - (i - 1) * rowH)
-		b.mark = b:CreateTexture(nil, "BACKGROUND")
-		Theme.Fill(b.mark, "control-active", Theme.CONTROL_ROW_ALPHA)
-		b.mark:SetAllPoints(b)
-		b.mark:Hide()
+		if menu then
+			Widgets.MenuChosen(b)
+		else
+			b.mark = b:CreateTexture(nil, "BACKGROUND")
+			Theme.Fill(b.mark, "control-active", Theme.CONTROL_ROW_ALPHA)
+			b.mark:SetAllPoints(b)
+			b.mark:Hide()
+		end
 		b.over = Widgets.TrackState(b, Widgets.StateLayer(b, "text-1", { layer = "BORDER", fade = false }))
 		b.label = Theme.NewText(b, "Body", "text-1")
 		b.label:SetPoint("LEFT", b, "LEFT", 12, 0)
 		b.label:SetPoint("RIGHT", b, "RIGHT", menu and -(12 + 18 + 8) or -12, 0)
 		b.label:SetJustifyH("LEFT")
-		if menu then
-			if b.label.SetWordWrap then b.label:SetWordWrap(false) end   -- one line in a row of 32
-			if b.label.SetMaxLines then b.label:SetMaxLines(1) end
-			b.label.tipsWhenCut = true
-			b.tick = newIcon(b, "check", 18, "control-active", "ARTWORK")
-			b.tick:SetPoint("RIGHT", b, "RIGHT", -12, 0)
-			b.tick:Hide()
-			b:HookScript("OnEnter", function(self)
-				if self.choice and Widgets.Tooltip and self.label.IsTruncated and self.label:IsTruncated() then
-					Widgets.Tooltip.Show(self, self.choice.text or "", "RIGHT")
-					self.cutTip = true
-				end
-			end)
-			b:HookScript("OnLeave", function(self)
-				if self.cutTip and Widgets.Tooltip then Widgets.Tooltip.Hide() end
-				self.cutTip = nil
-			end)
-		end
+		if menu then Widgets.TipWhenCut(b, function(self) return self.choice and (self.choice.text or "") end) end
 		b.icon = newIcon(b, "check", 18, "text-1", "ARTWORK")
 		b.icon:SetPoint("LEFT", b, "LEFT", 12, 0)
 		b.icon:Hide()

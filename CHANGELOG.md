@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **Every menu has one look:** the menus opened by a click (*Sort*, the right click on a player, the Roster columns) are now flat like the drop-down menus, with the same background, outline and chosen entry; before they were darker, rounded and with a shadow. A long entry stays on one line and is read in full in a tooltip. The boxes of the to-do list have the same tick as the filters and react to the mouse. The *Filter* panel of the Auction house page (switched off) follows too ([ui-style §9.6](docs/specs/ui-style.md)).
+
+### Changed
+
 - **The pictures of the README, the wiki and the specification are drawn again** from the interface of `v1.0.1`: the menu of pages, the names in the side bar, the role before each name in the Roster, the new controls, Settings and Info in two columns, the news of the release. They are still design previews, not screenshots, with invented data ([ADR 0019](docs/adr/0019-design-previews-original-art-invented-data.md)). The addon itself does not change.
 
 ### Added

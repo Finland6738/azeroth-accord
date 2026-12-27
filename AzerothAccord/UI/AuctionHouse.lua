@@ -734,7 +734,7 @@ local function buildFilter(f)
 	panel:SetFrameStrata("FULLSCREEN_DIALOG")
 	panel:SetClampedToScreen(true)
 	panel:EnableMouse(true)
-	panel.parts = Theme.Panel(panel, { radius = "extra-small", fill = "surface-2", border = false, shadow = true })
+	Widgets.MenuSurface(panel)   -- the look of every menu (ui-style §9.6)
 	panel:SetPoint("TOPRIGHT", f.filterButton, "BOTTOMRIGHT", 0, -4)
 	local y = -12
 	panel.quality = {}

@@ -288,23 +288,24 @@ end
 -- is done a fill in control-active with the check on it.
 local function taskRow(row)
 	local box = CreateFrame("Button", nil, row)
-	box:SetSize(18, 18)
+	box:SetSize(Widgets.CHECK_CHIP.box, Widgets.CHECK_CHIP.box)
 	box:SetPoint("LEFT", row, "LEFT", 14, 0)
 	box.fill = Theme.Flat(box, "control-active")
 	box.fill:SetAllPoints(box)
 	box.fill:Hide()
 	box.ring = Theme.Outline(box, "text-3", { points = 2 })
 	box.ring:SetAllPoints(box)
-	box.mark = Widgets.Icon(box, "check", 16, "surface-1", "OVERLAY")
+	box.mark = Widgets.Icon(box, "check", Widgets.CHECK_CHIP.tick, "surface-1", "OVERLAY")
 	box.mark:SetPoint("CENTER", box, "CENTER", 0, 0)
 	box.mark:Hide()
 	box:SetScript("OnClick", function() if row.data then View:Tick(row.data.id) end end)
 	box:SetScript("OnEnter", function(self)
+		Theme.Tint(self.ring, "text-2")   -- the outline of a checkbox under the mouse
 		if row.data then
 			Widgets.Tooltip.Show(self, { L[row.data.done and "TODO_TICK_UNDO" or "TODO_TICK"] }, "RIGHT")
 		end
 	end)
-	box:SetScript("OnLeave", function() Widgets.Tooltip.Hide() end)
+	box:SetScript("OnLeave", function(self) Theme.Tint(self.ring, "text-3") Widgets.Tooltip.Hide() end)
 	row.tick = box
 end
 

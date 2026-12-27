@@ -134,7 +134,7 @@ def chip_row(texts):
 
 def filter_menu():
     boxes = "".join(check(n, n in ("Uncommon", "Rare")) for n in ("Poor", "Common", "Uncommon", "Rare", "Epic", "Legendary"))
-    return ('<div style="position:absolute;right:4px;top:38px;width:204px;padding:10px 12px;background:var(--surface-2);box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:5">'
+    return ('<div style="position:absolute;right:4px;top:38px;width:204px;padding:10px 12px;background:var(--surface-3);border:1px solid var(--outline);z-index:5">'
             f'{boxes}<div class="small muted" style="margin:8px 0 6px">{esc(T("QUESTS_COL_LEVEL"))}</div>'
             f'<div style="display:flex;gap:12px">{edit("20", 92)}{edit(T("AHP_TO"), 92, muted=True)}</div>'
             f'<div style="margin-top:8px">{check(T("AHP_ONLY_FAV"), False)}</div></div>')
