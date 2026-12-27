@@ -1,33 +1,37 @@
 # Guild legacy
 
-> **New in `v0.15.0`**. Nothing of it has been checked in the real game.
+A timeline of the guild's firsts: some record themselves, the officers write the others. *Community → Legacy*, or
+`/accord legacy`.
 
-A timeline of the guild's firsts and achievements: some are recorded by themselves, the officers write the others.
+> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
 
 ## What is recorded
 
-| Entry | When | Who records it |
-|---|---|---|
-| **First kill** of a raid or world boss | the first time a group with at least half of its members in the guild kills it (dungeons do not count) | the guild members in the group |
-| **Level cap** | the first character of each account to reach it | that character's addon |
-| **Profession** | the first of the guild to reach the top of it (300) | that character's addon |
-| **Achievement** | a game achievement announced in guild chat, the first time for the guild, if the game has them | any member online |
-| Officers' entry | anything, also from the past | the officers |
+| Entry | When |
+|---|---|
+| **First kill** | the first time a group with at least half of its members in the guild kills a raid or world boss. Dungeons do not count |
+| **Level cap** | the first character of each account to reach it |
+| **Profession** | the first of the guild to reach the top of it (300) |
+| **Achievement** | a game achievement announced in guild chat, the first time for the guild, if the game has them |
+| **Officers' entry** | anything, also from the past |
 
-The same thing seen by many players is **one entry**; if two wrote it, the earliest one stays on every computer. Recording starts when the feature is switched on: older events are for the officers to add. An addon waits up to a minute before writing a boss or an achievement, and writes nothing during an encounter.
+The same thing seen by many players is **one entry**. Recording starts when the guild begins to use Accord: older events
+are for the officers to add.
 
-## The Legacy page
+## The page
 
-Open it with the **Community** icon and the **Legacy** page, or with `/accord legacy`. Each card has the title, the day, the names of those who were there (a dim name is somebody no longer in the roster; "and 23 more" after eight) and an officer's text. The chips show *All*, *Raids*, *Levels*, *Professions*, *Achievements* or *Officers*; **Sort by** puts the newest or the oldest first; the search box looks at titles, texts and names. A notice tells you about a new boss, profession, achievement or officers' entry; its switch is in [[Settings]] and quiet hours apply.
+Each card has the title, the day, who was there and an officer's text. The chips show *All*, *Raids*, *Levels*,
+*Professions*, *Achievements* or *Officers*. A notice tells you about a new entry.
+
+The history holds at most **500** entries and does not expire.
 
 ## For officers
 
-- **New entry**: a title (60 bytes), an optional text (400 bytes, six lines), the day (`YYYY-MM-DD`, today or earlier) and up to ten names.
+- **New entry**: a title, a text of up to 400 bytes, the day (today or earlier) and up to ten names.
 - **Edit** changes an officers' entry. The automatic ones cannot be changed.
-- **Hide** removes any entry for every member, after a **Confirm** window with an optional reason. A hidden entry cannot come back; officers still see it, dimmed.
+- **Hide**, then **Confirm**, removes any entry for every member. A hidden entry cannot come back.
+- The legacy can be switched off for the whole guild in [[Settings, Community|Settings#community]].
 
-The history holds at most **500** entries, hidden ones included. It does not expire.
+## What is shared
 
-## Switching it off
-
-The guild legacy is always on for you: you have no switch. Only officers can switch it off, for the whole guild, in **Settings**, page **Community**.
+The entries go to the whole guild, with the names of those who were there.

@@ -1,101 +1,89 @@
 # Guild applications
 
-> **New in `v0.22.0`**. Nothing on this page has been checked in the real game.
+A player **without a guild** sends **one application**, with a message, to a guild they found with
+[[Guild discovery|Guild-Discovery]]. The officers see every application in a table and answer from there.
 
-A player **without a guild** can send **one application**, with a message, to a guild they found with [[Guild discovery|Guild-Discovery]]. The guild's officers see every application in a table and answer from there: they whisper the player, invite them, or send a ready-made reply.
+> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
 
-- **Only through an application.** The guild's profile never offers to whisper its members; the application is the one way in.
-- **Accord never acts by itself.** Whisper, Invite and Reply do their work only when an officer clicks the button. The game's own invitation does the inviting.
-- **One application per guild.** The same player cannot apply twice to the same guild.
+- **The application is the one way in**: the guild's page never offers to whisper its members.
+- **Accord never acts by itself**: it whispers, invites and declines only when an officer clicks.
 
-## If you have no guild: apply
+## Apply
 
-1. Discover the guild (right-click a member, **Discover guild**). On the guild's page, under the tags, press **Apply**. The line under the button says *One application per guild: write it with care.*
-2. **Step 1, the message.** It is required: at most 300 characters and 6 lines, with a counter. You may also choose the roles you play and your language. Accord adds your character, class, level and, when it knows it, item level, and shows them to you. **Next** does not go on with an empty message.
-3. **Step 2, the confirmation.** *It goes to the officers of the guild through the member you asked. You cannot change it after you send it.* **Send application** sends it; **Back** keeps your text.
-4. Follow it in **Guilds → My applications**: one row for each application with the guild, the character, the day and the **status** (icon and word, never the colour alone):
+1. On the guild's page press **Apply**.
+2. **The message** is required: at most 300 characters and 6 lines. Add the roles you play and your language if you
+   like. Accord adds your character, class, level and item level, and shows them to you.
+3. **Send application** sends it to the officers through the member you asked. You cannot change it afterwards.
+4. Follow it in **Guilds → My applications**.
 
-| Status | Meaning |
+| Status | What it means |
 |---|---|
-| On its way | Sent, not yet at an officer |
-| Held by a member since *date* | A member's Accord keeps it until an officer logs in; the day is when your Accord first heard so |
-| With the officers | An officer's Accord has it |
-| Accepted | You are in the guild's roster: watch for the invitation |
-| Declined | An officer declined it |
-| Withdrawn | You withdrew it |
-| Expired | Nobody answered in time |
-| Not delivered | It could not reach the guild |
-| Not accepted | You were blocked by the guild (see below) |
+| On its way | sent, not yet at an officer |
+| Held by a member since … | a member's Accord keeps it until an officer logs in |
+| With the officers | an officer's Accord has it |
+| Accepted | you are in the guild's roster |
+| Declined | an officer declined it |
+| Withdrawn | you withdrew it |
+| Expired | nobody answered within 30 days |
+| Not delivered | it could not reach the guild |
+| Not accepted | the guild does not take your applications |
 
-**How long is left.** An open application expires 30 days after you sent it. The *Next* column says the day and how many days are left. In the **last 7 days** it gets a warning icon, and the row's tooltip says what happens: if the application is with the officers and nobody answers, you can never apply to that guild again; if it has not reached an officer, you can apply again. Accord cannot tell whether an officer has read your application, so it does not say.
+A number on the **Guilds** icon and the word *New* show an answer you have not seen.
 
-A number on the **Guilds** icon of the rail and the word *New* show an answer you have not seen yet.
+### If Apply is off
 
-### If Apply is off: Ask now
+The application goes through a member you asked since you logged in. Target a member of that guild who is online and
+press **Ask now**; when they answer, **Apply** turns on.
 
-The application goes through a member you asked since you logged in. If you open a guild you discovered earlier, **Apply** is off and **Ask now** shows under it. Target a member of that guild who is online and click it: it is the same request as *Discover guild*, with the same limits. The line shows that Accord is waiting; when the member answers, **Apply** turns on. If nobody answers in 15 seconds, it says so: try another member. Accord does not remember the names of the members you asked, so it cannot pick one for you.
+### If it stays on its way
 
-**Cancel** or **Esc** with a written message asks first: **Keep writing** or **Discard**.
+- **Discover the guild again** from another member: the next try goes through them.
+- **Send again** sends the same application through the member you reached last. It keeps its date, and the officers see
+  it once.
 
-### If it stays "On its way": send it again through another member
+### When you can apply again
 
-An application goes through the member you asked. If that member, and no officer, comes online, the application waits *On its way*. You do not have to withdraw it (and wait a week):
+| After | You can apply to that guild again |
+|---|---|
+| a withdrawal | after seven days |
+| a decline, or 30 days with the officers without an answer | never |
+| 30 days without reaching an officer | yes |
 
-- **Discover the guild again** from another of its members. Accord adds that member to your application, and the next try goes through them.
-- In *My applications*, **Send again** sends the **same application** at once through the member of that guild you reached last in this session. The tooltip says who. It is not a new application: it keeps its date and still expires 30 days after you first sent it, and it does not count toward your open applications. You can use it once a minute. The officers see it once, even when it reaches them twice.
+When you join a guild, your open applications to other guilds are withdrawn for you.
 
-### Withdraw, and when you can apply again
+## For officers
 
-**Withdraw** (in *My applications*) asks you to confirm and tells you the date. After a withdrawal you can apply to that guild again **only after seven days**; the Apply button is off until then and says on which day it opens again. After a **decline** or an **expiry** you can **never** apply to that guild again, and the button says so. Only an officer's answer counts as a decline. An application that never reached an officer (it waited with a member for 30 days) does not count, and when you **join a guild**, your open applications to other guilds are withdrawn for you, with no seven-day wait and no "never": the guilds learn it the next time you are without a guild.
-
-### If you are blocked
-
-If the officers block you (for example for repeated applications), your applications no longer reach the guild, and you read only *Not accepted*. You can still ask for the guild's public profile. Nothing says that you were blocked, or by whom.
-
-### Applications while no officer is online
-
-The application goes by whisper through the member you asked (the one you right-clicked) to an officer who is online. If none is, the member **keeps it** and hands it to the first officer who logs in, even hours later. Once the member has told you, the status reads *Held by a member since* and the day; before that it reads *On its way*.
-
-## If you are an officer: the table
-
-The Guild Master and the officers have a page **Officers → Applications**. A **toast** (and a line in the [[Action Center|Action-Center]], module *Applications*) tells you about each new application, once. You can switch it off in *Settings → Notices*.
-
-Every row has the player (with the word *Blocked* if so), the class, the level, the roles, the message (one line; the whole message, language and item level in the tooltip), the date and the status. Every column sorts; the chips *Open*, *Accepted*, *Declined*, *Withdrawn, expired*, *All* and *Archived* filter, each with its count.
+*Officers → Applications* has one row for each application: the player, class, level, roles, message, date and status.
+The chips filter by state. All the officers see the same table, and **the first decision wins**. A notice tells you
+about each new application, once.
 
 | Button | What it does |
 |---|---|
-| **Whisper player** | Opens the chat on a whisper to the player: you write and send. |
-| **Invite to guild** | Uses the game's own guild invitation, when your rank can invite. The application closes as *Accepted* when the player shows up in the guild roster. If the game refuses the invitation to the addon, nothing was sent: a line in chat says so; click again, or type `/ginvite` and the name. |
-| **Reply** | Opens a window with a ready-made text (English or Italian, with the guild's name in it). You can edit it; **Whisper** puts it in the chat for you to send. Your changes are kept for your account (200 characters at most); **Default text** brings the original back. |
-| **Decline application** | After a confirmation, declines it for good: that player can never apply to your guild again. |
-| **Archive** / **Unarchive** | Hides a closed application from the table, **on your computer only**. |
-| **Block player** | After a confirmation, stops the player's applications from reaching the guild; open ones close. |
+| **Whisper player** | opens the chat on a whisper: you write and send |
+| **Invite to guild** | the game's own invitation, when your rank can invite. If the game refuses it, a chat line says so: click again, or type `/ginvite` and the name |
+| **Reply** | a ready-made text in English or Italian, which you can edit; it goes in the chat for you to send |
+| **Decline application** | declines it for good: that player can never apply to your guild again |
+| **Archive** | hides a closed application, on your computer only |
+| **Block player** | stops the player's applications from reaching the guild |
 
-A button that cannot act is off, and its tooltip says why. All the officers see the same applications and the same decisions: the first decision wins.
+A player on the [[Guild blacklist|Guild-Blacklist]] has an icon beside the name.
 
 ### The icon on your screen
 
-From the next version the Guild Master and the officers also have a small round **icon on screen** with the **guild emblem** (the emblem of the published profile, or the custom logo when it is shown; a plain shield with the guild's initial when nothing is published). A red badge counts the applications **waiting for an answer**.
+Officers have a small round icon with the guild's emblem; a badge counts the applications that wait.
 
-- **Left click** opens or closes Accord.
-- **Right click** opens the **quick list**: the latest five open applications (player, class and level, date), each with **Invite to guild** and **Decline application** (it asks first, as in the table), then **Open all applications** and **Open Accord**. Escape closes it.
-- **Shift-drag** moves the icon; each character keeps its own place. It hides during combat.
-- By default it shows only while an application waits: *Settings → Notices → Only when something is pending*. *Notification icon on screen* hides it altogether. The **sound** of a new application is the *Sound* switch of the *Applications* notices, in the same card.
-
-The applications waiting are also a line of the [[Action Center|Action-Center]] (*Guild applications waiting for an answer: 2*, a click opens the table) and of the minimap button's tooltip. A member never sees any of this.
-
-Without a guild, the same icon is the **Guild Finder** icon: its badge counts the answers to your applications that you have not seen yet ([[Guild discovery|Guild-Discovery]]).
+- **Left click** opens Accord. **Right click** opens the latest five applications, with **Invite to guild** and
+  **Decline application**.
+- **Shift** and drag moves it. It hides in combat.
+- By default it shows only while an application waits ([[Settings|Settings#notifications]]).
 
 ### Blocked players
 
-The **Blocked players** list says who is blocked, who blocked them and when, with **Unblock**. A block never expires: it lasts until you unblock. After **Unblock** the player may apply again, under the same rules (a week after a withdrawal, never after a decline). A block stops applications only: the player still gets the guild's public profile when they ask for it.
+The list says who is blocked, by whom and since when, with **Unblock**. A block lasts until you unblock. The player
+reads only *Not accepted*: nothing says that they were blocked, or by whom. They can still read the guild's public page.
 
 ## Who sees what
 
-- Only the Guild Master and the officers see the table. A member has no page and receives **no copy** of any application: the applications are kept and synced among the officers alone.
-- A member's Accord holds an application only while it waits for an officer to log in, and passes it on.
-- Nothing about a guild's members goes to the applicant.
-
-## Names in the side bar
-
-Since `v0.22.0` the names under the icons of the side bar are **off for everybody** (a one-time reset: the owner's decision, so that the bar is icons only, with the name in a tooltip). Switch them on again in *Settings → Appearance → Names in the side bar* (or with the arrow button at the top of the bar); Accord keeps your choice from then on. Since the next release the names are written **beside** the icons, in a wider bar, instead of under them.
+- Only the Guild Master and the officers see the applications. A member's Accord holds one only while it waits for an
+  officer to log in, and passes it on.
+- Nothing about the guild's members goes to the applicant.

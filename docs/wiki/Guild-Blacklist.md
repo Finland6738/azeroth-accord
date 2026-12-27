@@ -1,63 +1,69 @@
 # Guild blacklist
 
-> **From `v1.0.0`**. Nothing on it has been checked in the real game yet. It works only on the new sync, so only between guildmates who updated.
+Short notes that members **chose to share** about players outside the guild. When a listed player joins your group, one
+box tells you why. *Guild → Guild blacklist*, or `/accord blacklist guild`.
 
-The **guild blacklist** is a page of **Guild** with the short notes that members **chose to share** about players outside the guild. When a listed player joins your group, one box tells you why. Nobody checks these notes: they are what a member wrote, with their name, and nothing more.
+> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
 
-## Three lists, three names
+> **Nobody checks these notes.** They are what a member wrote, with their name. The listed player does not know and
+> cannot answer. Write facts, and talk to an officer when a note looks wrong.
 
-| Name on the screen | Whose | Who reads it |
+## Three lists
+
+| Name on the screen | Who writes it | Who reads it |
 |---|---|---|
-| **Blacklist** (Personal) | yours | only you ([[Personal]]) |
-| **Guild blacklist** (Guild) | the notes members chose to share | every member with Accord |
-| **Blocked players** (Officers, Applications) | the officers' | officers ([[Guild-Applications]]) |
+| **Blacklist** (*Personal*) | you | only you ([Personal](Personal#blacklist)) |
+| **Guild blacklist** (*Guild*) | members who choose to share a note | every member with Accord |
+| **Blocked players** (*Officers → Applications*) | officers | officers ([Guild applications](Guild-Applications)) |
 
-The three never feed each other, and nothing acts by itself: Accord does not refuse an invitation, hide a whisper or ignore a player.
-
-## Share a note
-
-In **Personal, Blacklist** the form has two buttons in place of *Save*:
-
-- **Share with the guild**: the whole guild reads the note, **with your name** and the day. The form says it before the click: write what happened, not what you think of the player.
-- **Only for me**: as before, nobody else sees it.
-
-Rules:
-
-- **What you wrote before this update stays private.** Nothing shares it by itself, and there is no *share all*. Each old entry has a closed lock; a click opens the form with its text, to read again and then share.
-- A note is up to **120 bytes**, one note for each player from you, at most **10** for each player and **300** in the guild. It ends **180 days** after the last change.
-- The column **Shared** has an icon for each row: *shared until the date* (click to stop) or *only you see this* (click to read it again and share it). Stopping, or removing the entry, takes the note back from the guild. The private entry stays until you remove it.
-- A player of whom only the first name is known is not shared: on Forever a whole name has two words. Target the player, or wait until Accord learns them, then share.
-- **Guildmates are not listed**: Accord refuses a note about a player who is in the roster (*Guildmates are not on this list. Talk to an officer.*).
-- Short of time? The menu **Ready reasons** has short facts to pick from; you can change the text before you share.
+The three never feed each other, and nothing acts by itself: Accord does not refuse an invitation, hide a whisper or
+ignore a player.
 
 ## The page
 
-**Guild, Guild blacklist** (after *Guild addons*; `/accord blacklist guild`): one row for each player, with the number of notes, the newest one and its day. Open a row to read every note, the newest first, each with its author. Nothing is added up into a score. The page says that nobody checked the notes. Every column sorts and the search finds names, notes and authors.
+One row for each player, with the number of notes, the newest one and its day. Open a row to read every note with its
+author. Nothing is added up into a score. The chip **What I share** lists your own notes, each with the day it ends and
+an icon to take it back.
 
-The second chip, **What I share**, lists your own notes, each with the day it ends and an icon to take it back (a second click confirms).
+![Guild blacklist: the notes of all the members in one list, and the open player with three notes](../specs/mockups/previews/blacklist-guild.webp)
+
+*Design preview, not a screenshot: drawn from the addon's own layout and texts with invented players and notes
+([all previews](https://github.com/Finland6738/azeroth-accord/blob/main/docs/specs/mockups/previews/README.md)).*
+
+## Share a note
+
+In *Personal → Blacklist* the form asks every time who may read the note:
+
+- **Share with the guild**: the whole guild reads it, **with your name** and the day.
+- **Only for me**: nobody else sees it.
+
+| Rule | Value |
+|---|---|
+| Length | up to 120 bytes. **Ready reasons** has short facts to pick from |
+| How many | one for each player from you, 10 for each player, 300 in the guild |
+| How long | 180 days after the last change |
+| About whom | players outside the guild only. A player of whom only the first name is known cannot be shared: target them, or wait until Accord learns the whole name |
+
+The column **Shared** says *shared until the date* or *only you see this*. Stop sharing, or remove the entry, and the
+note is taken back from the guild. Entries you wrote before sharing existed stay private, and there is no *share all*.
 
 ## The box
 
-When a listed player **joins your group, or is there when you join**, one box shows up to three notes, the newest first, then *and 2 more*. **View** opens the page on that player. It is one of the addon's notices, so quiet hours hold it and you can switch it off in *Settings, Notices*.
+When a listed player **joins your group, or is there when you join**, one box shows up to three notes, then *and 2
+more*. **View** opens the page on that player.
 
-- once for each player and group, also after a `/reload`;
-- never in a fight and never inside an instance: it waits, and comes 3 seconds after the fight or 5 after you leave; inside, the notice is already in the list;
-- a note that only you have is in the same box, marked *Only you see this*;
-- a player who is in your guild now makes no box.
+- Once for each player and group. Never in combat or inside an instance: it waits until you are out.
+- A note that only you have is in the same box, marked *Only you see this*.
+- It is a notice like the others: quiet hours hold it, and *Settings → Notifications* switches it off.
 
-## Officers
+## For officers
 
-An officer sees an icon on every note of another member: **Take off** opens a form with a **required reason** (up to 120 bytes). The note is gone for everybody at once, and its author gets a notice with the player, the officer and the reason. The author's private entry stays, and the author may write a better note.
+- **Take off** removes a note of another member for everybody, with a **required reason**. Its author gets a notice with
+  the officer and the reason, and keeps the private entry.
+- **In the guild now**: a listed player who joined the guild. Members no longer see the notes; officers do, and get one
+  notice.
+- **Taken off**: the notes taken off, with the reason, for 180 days.
+- A listed player who **applies** to the guild has an icon beside the name in [[Applications|Guild-Applications]], with
+  the notes in its tooltip.
 
-Two more chips, only for officers:
-
-- **In the guild now**: a listed player who joined the guild. Members no longer see them; officers see the row, with an icon, and get one notice. If the player leaves, the notes show again.
-- **Taken off**: the player, the author, the officer, the reason and the day, for 180 days.
-
-A listed player who **applies** to the guild has an icon beside the name in *Applications*, with the notes in the tooltip. Nothing else changes there. A member who leaves the guild takes their notes away.
-
-## What it does not do
-
-Nobody checks whether a note is true; the listed player does not know and cannot answer; a member can copy a text elsewhere. Write facts, and talk to an officer when a note looks wrong.
-
-See also: [[Personal]], [[Guild-Applications]], [[Two-Versions]].
+A member who leaves the guild takes their notes away.

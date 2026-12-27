@@ -1,50 +1,51 @@
 # Bingo and bounties
 
-> **New in `v0.15.0`**. Nothing of it has been checked in the real game.
+A weekly card of goals that ticks itself while you play, and tasks set by the officers. **The reward is recognition
+only**: nothing is staked, and Accord never moves gold or items. *Community → Bingo*, or `/accord bingo`.
 
-A weekly card of goals that ticks itself while you play, and tasks set by the officers. **Rewards are recognition only**: nothing is staked, and Accord never moves gold or items.
+> **Not verified in the game yet.** See [[What is tested, and what is not|FAQ#what-is-tested-and-what-is-not]].
 
 ## The weekly card
 
-Nine goals in a 3 x 3 square, new every **Monday at 00:00 UTC**, the same for the whole guild (the officers may choose them until Wednesday). The goals are drawn from this deck:
+Nine goals in a 3 x 3 square, new every **Monday at 00:00 UTC**, the same for the whole guild. A **bingo** is a full
+row, column or diagonal; a **full card** is all nine.
 
 | Goal | What ticks it |
 |---|---|
 | Complete 10 or 25 quests | turning a quest in |
 | Defeat 1 or 5 dungeon bosses, also with two guildmates (1 or 3) | the kill of a boss in a group of five |
-| Defeat 1 or 3 raid bosses | the kill of a boss in a raid (below the highest level: dungeon bosses instead) |
-| Finish 1 or 3 battlegrounds | the end of a match (below level 10: quests instead) |
-| Gain 1 or 3 levels | a level up (near the highest level: quests instead) |
+| Defeat 1 or 3 raid bosses | the kill of a boss in a raid |
+| Finish 1 or 3 battlegrounds | the end of a match |
+| Gain 1 or 3 levels | a level up |
 | Gain reputation 10 or 30 times | the chat line of a reputation going up |
-| Craft 5 or 20 items | casting one of your recipes (without a profession: quests instead) |
+| Craft 5 or 20 items | casting one of your recipes |
 | Deposit to the guild bank | your deposit in the bank log, once the log was read |
-| Give 1 or 3 likes | a [like](Likes-and-Social-Index) the guild accepted |
-| Join 1 or 3 guild groups | your application to a [guild group](Groups) accepted |
+| Give 1 or 3 likes | a [like](Likes-and-Social-Index) that was recorded |
+| Join 1 or 3 guild groups | your request to a [group](Groups) accepted |
 
-A square a character cannot do shows another goal; the card stays the same for everybody. Each character has its own progress, counted only while the addon runs, and kept on that computer.
+A square that a character cannot do shows another goal. Each character has its own progress, counted only while Accord
+runs, and kept on that computer.
 
-A **bingo** is a full row, column or diagonal; a **full card** is all nine. The first time, the page asks whether to **share** your bingos. Only if you do, the guild sees your name when you make a bingo or fill the card, never single squares. Until you answer, nothing is shared.
+**Sharing is your choice.** The first time, the page asks. Only if you say yes does the guild see your name when you
+make a bingo or fill the card, never single squares. You can change it in *Settings → Community*.
 
 ## Bounties
 
-An officer writes a task ("Defeat Azuregos with the guild", "Bring 20 Runecloth to the bank") with a last day (1 to 30 days) and how many winners (1 to 10). When you did it, select it and press **I did it**, with an optional note; **Withdraw** takes the claim back for good. The officers name the winners. The name in the list is the whole reward.
-
-You can have three open claims at once.
-
-## The page
-
-Open it with the **Community** icon and the **Bingo** page, or with `/accord bingo`. The chips switch between **Card** and **Bounties**; the bounty table sorts by every column. Notices tell you about a guildmate's bingo, a new bounty and a bounty you won; their switches are in [[Settings]] and quiet hours apply.
+An officer writes a task (*Bring 20 Runecloth to the bank*) with a last day and how many winners. When you did it,
+select it and press **I did it**, with a note if you like. The officers name the winners, and the name in the list is
+the whole reward. You can have three open claims; **Withdraw** takes one back for good.
 
 ## For officers
 
-- **Choose this week's card**: nine different goals of the deck, until the end of Wednesday.
-- **Hide** (with **Confirm**) removes a result or a claim for everyone.
-- **New bounty**: a task (60 bytes), details (300 bytes, four lines), days and winners. At most five open bounties for the guild.
-- **Claims and winners**: **Award** names a winner among those who claimed it. **Close** stops new claims; **Cancel bounty** cancels it. Neither can be undone.
-- One player writes at most ten changes an hour.
+- **Choose this week's card**: nine different goals, until the end of Wednesday.
+- **New bounty**: a task, details, 1 to 30 days, 1 to 10 winners. At most five are open.
+- **Award** names a winner among those who claimed it. **Close** stops new claims, **Cancel bounty** cancels it; neither
+  can be undone.
+- **Hide**, then **Confirm**, removes a result or a claim for everyone.
+- The feature can be switched off for the whole guild in [[Settings, Community|Settings#community]].
 
-Cards and results last five weeks; a bounty and its winners 30 days after it closed. The card cannot be proved from outside: a modified addon could claim a bingo, and an officer can hide it.
+Cards and results last five weeks, a bounty 30 days after it closed.
 
-## Switching it off
+## Limits
 
-The bingo and the bounties are always on for you. **Settings**, page **Community**, has *Share my bingo with the guild* (off until you say yes). Only officers can switch the feature off, for the whole guild, there.
+A card cannot be proved from outside: a modified addon could claim a bingo, and an officer can hide it.

@@ -13,6 +13,12 @@ All notable changes to this project are documented here. The format follows [Kee
   [Releasing](docs/RELEASING.md) and the [third-party notices](docs/third-party.md) have a summary or an index.
   Corrected on the way: texts of the interface go in all 25 tables, the specification is in English, `v1.0.0` was published
   on 2026-12-26, and only one of the three libraries carries a licence file. The addon itself does not change.
+- **The wiki is written again**, all 41 pages, at about half the length. The home page says what the addon is and where to
+  start, with a table for officers; the side menu follows the places of the addon. A page says what it is for, that it has
+  not been verified in the game, and then what to do, with tables in place of long paragraphs; the notes on past versions
+  are gone, because versions before `v1.0.0` no longer exchange anything with it. Corrected on the way: a warned player does
+  read the reason of the warning (never the officer's name), the names in the side bar are off by default, the settings list
+  25 languages, the ids of the pages of `/accord <page>`, and the score that the *Security* page shows today.
 
 ### Changed
 

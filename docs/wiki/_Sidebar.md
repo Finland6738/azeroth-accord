@@ -2,49 +2,60 @@
 
 **Getting started**
 - [[Installation|Installation]]
-- [[Interface Tour|Interface-Tour]]
-- [[Commands|Commands]]
-- [[Settings|Settings]]
-- [[Languages|Languages]]
-
-**Features**
+- [[Interface tour|Interface-Tour]]
 - [[Action Center|Action-Center]]
-- [[Announcements|Announcements]]
-- [[MOTD History|MOTD-History]]
-- [[Polls|Polls]]
+
+**Your guild**
+- [[Guild roster|Guild-Roster]]
+- [[Likes and social index|Likes-and-Social-Index]]
 - [[Kudos|Kudos]]
-- [[Rare sightings|Rare-Sightings]]
+- [[Guild handbook|Guild-Handbook]]
+- [[Announcements|Announcements]]
+- [[MOTD history|MOTD-History]]
+- [[Polls|Polls]]
+- [[Guild addons|Guild-Addons]]
+- [[Guild blacklist|Guild-Blacklist]]
+
+**Playing together**
+- [[Events|Events]]
+- [[Group finder|Groups]]
+- [[Quests|Quests]]
+- [[Guild builds|Guild-Builds]]
+- [[Availability|Availability]]
+- [[Season roster|Season-Roster]]
+- [[Raid-Helper events|Raid-Helper]]
+- [[Raid and loot addons|Raid-and-Loot-Addons]]
+
+**Crafting and economy**
+- [[Professions and recipes|Professions-and-Recipes]]
+- [[Guild bank|Guild-Bank]]
+- [[Auction house (not available yet)|Auction-House]]
+
+**Guild life and games**
 - [[Guild legacy|Guild-Legacy]]
+- [[Rare sightings|Rare-Sightings]]
 - [[Bingo and bounties|Bingo-and-Bounties]]
 - [[Quiz and Secret Santa|Quiz-and-Secret-Santa]]
-- [[Guild builds|Guild-Builds]]
+
+**Your characters**
 - [[Personal|Personal]]
-- [[Guild blacklist|Guild-Blacklist]]
+
+**Joining and recruiting**
 - [[Guild discovery|Guild-Discovery]]
 - [[Guild applications|Guild-Applications]]
 - [[Guild security|Guild-Security]]
-- [[Groups|Groups]]
-- [[Quests|Quests]]
-- [[Guild addons|Guild-Addons]]
-- [[Guild Roster|Guild-Roster]]
-- [[Professions and Recipes|Professions-and-Recipes]]
-- [[Likes and Social Index|Likes-and-Social-Index]]
-- [[Guild Bank|Guild-Bank]]
-- [[Auction house (not available yet)|Auction-House]]
-- [[Season Roster|Season-Roster]]
-- [[Events|Events]]
-- [[Raid-Helper events|Raid-Helper]]
-- [[Availability|Availability]]
-- [[Raid and Loot Addons|Raid-and-Loot-Addons]]
-- [[Guild handbook|Guild-Handbook]]
 
-**The new sync (from `v1.0.0`)**
-- [[Two versions of the same thing|Two-Versions]]
+**How the guild stays in sync**
 - [[Your key|Your-Key]]
+- [[Two versions of the same thing|Two-Versions]]
 - [[Bringing the old data over|Bringing-Over]]
 
 **Reference**
-- [[FAQ|FAQ]]
+- [[Commands|Commands]]
+- [[Settings|Settings]]
+- [[Languages|Languages]]
 - [[About and credits|About]]
-- [[Reporting Bugs and Feedback|Reporting-Bugs-and-Feedback]]
 
+**Help**
+- [[FAQ and troubleshooting|FAQ]]
+- [[Reporting bugs and feedback|Reporting-Bugs-and-Feedback]]
