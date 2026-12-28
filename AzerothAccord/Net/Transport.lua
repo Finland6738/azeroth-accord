@@ -1065,8 +1065,8 @@ function Transport:SaveQueue()
 		-- the officer tools' messages are never kept in the saved variables: the next session's sync repairs (OFF-05); nor
 		-- a note of a kudos (SPEC-18 BUL-03: only its target keeps it; the sender's queue tries again) or a rare sighting
 		-- (SPEC-19 §3.4: never saved), nor a GPROF request or answer (SPEC-25 §6.5: forgotten after its wait), nor a
-		-- GAPPLY message (SPEC-25 §15.3: the applications and the members holding them send again from their own data), nor a WARN (SPEC-30 EVT-54)
-		if not item.officerOnly and not item.signal and item.t ~= "KUDOS" and item.t ~= "RARE" and item.t ~= "GPROF" and item.t ~= "GAPPLY" and item.t ~= "WARN"
+		-- GAPPLY message (SPEC-25 §15.3: the applications and the members holding them send again from their own data), nor a WARN (SPEC-30 EVT-54), nor a WIRE (the check of /accord debug wire)
+		if not item.officerOnly and not item.signal and item.t ~= "KUDOS" and item.t ~= "RARE" and item.t ~= "GPROF" and item.t ~= "GAPPLY" and item.t ~= "WARN" and item.t ~= "WIRE"
 			and (ttlLeft == nil or ttlLeft > 0) then
 			box[#box + 1] = { dist = item.dist, target = item.target, t = item.t, payload = item.payload, prio = item.prio,
 				key = item.key, guild = item.guild, saved = server, born = item.bornServer, ttl = ttlLeft and math.floor(ttlLeft) or nil }
@@ -1274,6 +1274,18 @@ function Transport:Receive(text, dist, sender)
 		s.rxReasons.demo = (s.rxReasons.demo or 0) + 1
 		return false, "demo"
 	end
+	-- /accord debug wire (M38.3, Net/WireCheck.lua): a message to oneself, never decoded here nor handed to the Bus; the
+	-- same one from another character is ignored
+	if Transport.DISTS[dist] and ns.Codec and select(2, ns.Codec.Header(text)) == "WIRE" then
+		if dist == "WHISPER" and Transport.IsSelf(sender) then
+			s.echoes = s.echoes + 1
+			if Transport.SelfCheck then Transport.SelfCheck(text) end
+			return false, "self"
+		end
+		s.rxDropped = s.rxDropped + 1
+		s.rxReasons.wire = (s.rxReasons.wire or 0) + 1
+		return false, "wire"
+	end
 	if Transport.DISTS[dist] and Transport.IsSelf(sender) then
 		-- the client echoes GUILD and OFFICER messages to the sender: an OFFICER echo proves the channel carries
 		-- addon messages (M0 S5); the echo itself is not a message from someone else
@@ -1400,6 +1412,26 @@ local function countsText(t)
 	return #parts > 0 and (" (" .. table.concat(parts, ", ") .. ")") or ""
 end
 
+-- The counters of the library for the two prefixes (M38.3): numbers only. A message over the largest one is counted here
+-- ("oversize"), no longer under "rejected (size)".
+local function commLines()
+	local Comm = comm()
+	if not Comm then return { "  comm: the library is not there" } end
+	local out = {}
+	for _, prefix in ipairs({ Transport.PREFIX, ns.Codec and ns.Codec.V1_PREFIX }) do
+		local c = Comm:Stats(prefix)
+		if c then
+			out[#out + 1] = ("  comm %s: sent %d, refused %d, waited %d, replaced %d, cancelled %d, waiting now %d"):format(
+				prefix, c.sent, c.refused, c.waited, c.replaced, c.cancelled, c.waiting)
+			out[#out + 1] = ("  comm %s: received %d, expired %d, oversize %d, crossed %d, evicted %d, orphans %d, half now %d"):format(
+				prefix, c.received, c.expired, c.oversize, c.crossed, c.evicted, c.orphans, c.streams)
+		else
+			out[#out + 1] = "  comm " .. prefix .. ": not registered"
+		end
+	end
+	return out
+end
+
 function Transport:DebugLines()
 	local st = self:Stats()
 	local mode = "normal"
@@ -1433,6 +1465,7 @@ function Transport:DebugLines()
 			#st.whisper.templates > 0 and (" (" .. table.concat(st.whisper.templates, " / ") .. ")") or "")
 	end
 	if st.demoRefused > 0 then lines[#lines + 1] = ("  refused in demo mode: %d"):format(st.demoRefused) end
+	for _, line in ipairs(commLines()) do lines[#lines + 1] = line end
 	return lines
 end
 

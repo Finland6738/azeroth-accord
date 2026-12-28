@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **`/accord debug wire`** (M38.3): sends a long message (about 6 KB) to your own character, by the way of every other message, and says whether it came back whole, damaged or not at all. The section *Transport* of `/accord debug` shows the counters of *Comm* (numbers only), also the messages over the largest size, which the count of rejected messages no longer sees. A [checklist](docs/checklists/M38.md) for one client. Not tried in the game.
+
 ### Changed
 
 - **The long messages between players travel by *Comm* of the shared library `azeroth-lib`** (M38.2, [ADR 0061](docs/adr/0061-comm-then-jobs-of-azeroth-lib.md); library `v0.5.0`, MIT). The bytes sent are the same, so every version of Accord from `v1.0.0` still understands the others, and no saved data changes. The code that cut the messages leaves `Net/Transport.lua`, and AceComm is not loaded any more. Not tried in the game.

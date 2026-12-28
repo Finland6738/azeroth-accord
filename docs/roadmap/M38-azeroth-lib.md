@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | M38.1 (done) | The plan | – | Opus, high | A decision for the whole addon |
 | M38.2 (done) | *Comm* sends and receives | the owner's yes (2026-12-28) | Opus, high | Little code, but it carries messages between versions |
-| M38.3 | A message to yourself, and the checklist | M38.2 | Sonnet, medium | One small command and a list |
+| M38.3 (done) | A message to yourself, and the checklist | M38.2 | Sonnet, medium | One small command and a list |
 | – | **Session in the game, then a release with *Comm* only** | M38.3 | the owner | |
 | M38.4 | Three background readings go through the Executor | that release is out | Sonnet, high | Three times the same change, with existing tests |
 | M38.5 | *Jobs* inside the Executor | see below | Opus, high | The sync depends on it |
@@ -72,7 +72,7 @@ Not needed now, only to look again at a module left out: in *Bus* a listener wit
 - Branch: `step/m38-3-self-check`. Size: small.
 - Depends on: M38.2.
 - Scope: `/accord debug wire` whispers a text of about 6 KB to the player's own character, by the same way as every other message, and prints whether it came back whole and after how many seconds. Only the player receives it. The counters of *Comm* join the section *Transport* of `/accord debug`: numbers only. The checklist `docs/checklists/M38.md`.
-- Done when: [ ] the command says *whole*, *damaged* or *not arrived in 60 seconds*; [ ] it does nothing in demo mode, in a fight or while the chat is closed, and says so; [ ] the checklist can be done with one client in about ten minutes.
+- Done when: [x] the command says *whole*, *damaged* or *not arrived in 60 seconds*; [x] it does nothing in demo mode, in a fight or while the chat is closed, and says so; [x] the checklist can be done with one client in about ten minutes (not tried in the game).
 - Tests: a new one, `test_transport`, `test_diagnostics`.
 - Docs: the checklist, the wiki page of the commands, `CHANGELOG.md`.
 - Real client: the command itself; if a whisper to yourself does not come back there, the checklist uses the own message to the guild.

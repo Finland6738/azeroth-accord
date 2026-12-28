@@ -136,6 +136,7 @@ function ACC:OnDebugCommand(input)
 		return self:Print(("executor cap out of combat: %.1f ms per frame. Type /accord debug cap <ms> (%.1f to %.1f) to change it for this session."):format(
 			ns.Executor.CAP, ns.Executor.CAP_MIN, ns.Executor.CAP_MAX))
 	end
+	if word == "wire" and ns.WireCheck then return ns.WireCheck.Run() end
 	if word == "gc" and ns.DiagLog then
 		local r = ns.DiagLog.Collect()
 		local function mb(kb) return kb and ("%.1f MB"):format(kb / 1024) or "?" end

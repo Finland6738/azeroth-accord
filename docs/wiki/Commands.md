@@ -58,6 +58,7 @@ nothing is posted to other players.
 |---|---|
 | `/accord debug` | opens the [diagnostic report](Reporting-Bugs-and-Feedback#the-report), already selected: Ctrl+C, then paste it. It holds no player, guild, BattleTag or Discord names |
 | `/accord debug save` | keeps the whole report and a sample of the counters in the saved data, for a problem that builds up over a long session |
+| `/accord debug wire` | sends a long message (about 6 KB) to your own character and says whether it came back whole, damaged or not at all, and after how many seconds. Only you receive it, and nothing of it is kept. Not in demo mode, in a fight or while the chat is closed to addons |
 | `/accord debug talents` | shows the talent trees as your client gives them, for a problem with the [Guild builds](Guild-Builds) |
 | `/accord debug gc` | frees unused memory once and prints the memory before and after; it can freeze the game for a moment |
 | `/accord debug cap 2` | for this session, how many milliseconds of each frame Accord's background work may use out of combat (0.5 to 16; 2 by default); without a number it prints the value. A tool to study stutters, not a setting to keep |

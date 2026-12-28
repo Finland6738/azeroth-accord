@@ -116,6 +116,7 @@ Core\Measure.lua
 Data\GuildKey.lua
 Net\Codec.lua
 Net\Transport.lua
+Net\WireCheck.lua
 Net\Upgrade.lua
 Net\Store.lua
 Net\Sync.lua
