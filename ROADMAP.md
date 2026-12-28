@@ -9,10 +9,10 @@ Where the project stands, what each milestone brought, and the rules every step 
 
 ## Where things stand
 
-*As of 2026-12-27.*
+*As of 2026-12-28.*
 
-- **Released:** [`v1.0.3`](https://github.com/Finland6738/azeroth-accord/releases/tag/v1.0.3) (2026-12-27), the third
-  fix release of `v1.0.0` (2026-12-26), with M37: what a second player confirms counts. `v1.0.2` carries the structure of the code of M36. `v1.0.0` carries M31 to M34: the new sync engine for everybody, the guild events, the
+- **Released:** [`v1.0.4`](https://github.com/Finland6738/azeroth-accord/releases/tag/v1.0.4) (2026-12-28), the fourth
+  fix release of `v1.0.0` (2026-12-26): corrections, the Raid entry hidden, the global search removed. `v1.0.3` carries M37: what a second player confirms counts. `v1.0.2` carries the structure of the code of M36. `v1.0.0` carries M31 to M34: the new sync engine for everybody, the guild events, the
   shared blacklist and 25 interface languages.
 - **Built, switched off:** M35, the Auction house page. It waits for the owner's test in the game, then for `v1.1.0`
   ([#880](https://github.com/Finland6738/azeroth-accord/issues/880)).

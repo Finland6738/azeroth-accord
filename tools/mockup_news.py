@@ -41,8 +41,9 @@ def load_news():
 
 
 ITEMS = load_news()   # one piece of news: the icon of what it talks about (docs/specs/ui-icons.md), the keys of its words, the page it opens (or None)
-# The pictures in the repository were drawn from 1.0.1 and 1.0.0, whose words have left the addon with 1.0.3: a new drawing shows the releases kept today.
+# The pictures in the repository were drawn from 1.0.1 and 1.0.0, whose words have left the addon with 1.0.3 and 1.0.4: a new drawing shows the releases kept today.
 VERSIONS = list(ITEMS)
+OPENS = [i for i, item in enumerate(ITEMS[VERSIONS[0]]) if item["open"]]   # the pieces of the newest release with a button; at least one
 
 
 def words(item, field, lang):
@@ -144,7 +145,7 @@ def open_tip(lang, item):
 
 @scene("news-window", f"The news window after an update, over the game: the logo faded behind the text, the news of the release on its page, dots and an arrow for the release before")
 def s_window():
-    return light(over_game(news_card(VERSIONS[:2], 0, open_tip=(0, open_tip("enUS", ITEMS[VERSIONS[0]][0])), hover_row=0)))
+    return light(over_game(news_card(VERSIONS[:2], 0, open_tip=(OPENS[0], open_tip("enUS", ITEMS[VERSIONS[0]][OPENS[0]])), hover_row=OPENS[0])))
 
 
 @scene("news-window-page-2", "The second page: the news of the release before, that this player skipped")
@@ -169,7 +170,7 @@ def s_accord():
 
 @scene("news-window-german", f"The longest texts: the same page in German; every line fits in at most two lines")
 def s_german():
-    return light(over_game(news_card(VERSIONS[:2], 0, lang="deDE", open_tip=(1, open_tip("deDE", ITEMS[VERSIONS[0]][1])), hover_row=1)))
+    return light(over_game(news_card(VERSIONS[:2], 0, lang="deDE", open_tip=(OPENS[-1], open_tip("deDE", ITEMS[VERSIONS[0]][OPENS[-1]])), hover_row=OPENS[-1])))
 
 
 @scene("news-window-smallest", f"The smallest interface size, 80 %: Russian, the longest words in Cyrillic")

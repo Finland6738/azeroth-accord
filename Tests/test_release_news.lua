@@ -47,35 +47,36 @@ describe("the data of the news", function()
 		eq(R().MAX_ITEMS, 5, "four until the owner's answer to Q334")
 	end)
 
-	it("has two pieces for 1.0.3, the deposits and the time together, each with the page it opens", function()
+	it("has three pieces for 1.0.4, the scan first, and a page to open for the schedule only", function()
 		local first = R().RELEASES[1]
-		eq(first.version, "1.0.3")
+		eq(first.version, "1.0.4")
 		local en = loadLocale("enUS")
 		local titles = {}
 		for _, item in ipairs(first.items) do titles[#titles + 1] = en[item.title] end
-		deepEq(titles, { "Deposits need a second look", "Time together, confirmed" })
-		eq(first.items[1].open, "bank")
-		eq(first.items[2].open, "partners")
+		deepEq(titles, { "The scan shows its progress", "Schedule opens on all events", "Raid is hidden, Search all is gone" })
+		isNil(first.items[1].open, "it is seen at the auction house: no button")
+		eq(first.items[2].open, "schedule")
+		isNil(first.items[3].open, "nothing to look at: no button")
 	end)
 
-	it("has one piece for 1.0.2, the look of the menus, with no page to open", function()
+	it("has two pieces for 1.0.3, the deposits and the time together, each with the page it opens", function()
 		local second = R().RELEASES[2]
-		eq(second.version, "1.0.2")
-		eq(#second.items, 1)
-		eq(loadLocale("enUS")[second.items[1].title], "One look for every menu")
-		isNil(second.items[1].open, "every page has menus: no button")
-	end)
-
-	it("has two pieces for 1.0.1, the price first with the page it opens, and nothing older", function()
-		local third = R().RELEASES[3]
-		eq(third.version, "1.0.1")
+		eq(second.version, "1.0.3")
 		local en = loadLocale("enUS")
 		local titles = {}
-		for _, item in ipairs(third.items) do titles[#titles + 1] = en[item.title] end
-		deepEq(titles, { "Auction prices in the Market", "Likes of who left are deleted" })
-		eq(third.items[1].open, "market")
-		isNil(third.items[2].open, "nothing to look at: no button")
-		isNil(R().RELEASES[4], "1.0.0 left the addon with 1.0.3: three releases stay")
+		for _, item in ipairs(second.items) do titles[#titles + 1] = en[item.title] end
+		deepEq(titles, { "Deposits need a second look", "Time together, confirmed" })
+		eq(second.items[1].open, "bank")
+		eq(second.items[2].open, "partners")
+	end)
+
+	it("has one piece for 1.0.2, the look of the menus, with no page to open, and nothing older", function()
+		local third = R().RELEASES[3]
+		eq(third.version, "1.0.2")
+		eq(#third.items, 1)
+		eq(loadLocale("enUS")[third.items[1].title], "One look for every menu")
+		isNil(third.items[1].open, "every page has menus: no button")
+		isNil(R().RELEASES[4], "1.0.1 left the addon with 1.0.4: three releases stay")
 	end)
 
 	it("writes every title and line in the 25 tables, with the same placeholders, inside the lengths", function()
@@ -162,40 +163,40 @@ describe("which releases are due", function()
 	end
 
 	it("gives every kept release newer than the last seen and not newer than the running one, newest first", function()
-		deepEq(versions(R().Due(number("1.0.0"), number("1.0.3"))), { "1.0.3", "1.0.2", "1.0.1" })
-		deepEq(versions(R().Due(number("1.0.1"), number("1.0.3"))), { "1.0.3", "1.0.2" })
-		deepEq(versions(R().Due(number("1.0.2"), number("1.0.3"))), { "1.0.3" })
-		deepEq(versions(R().Due(0, number("1.0.3"))), { "1.0.3", "1.0.2", "1.0.1" }, "a player who never saw any")
+		deepEq(versions(R().Due(number("1.0.1"), number("1.0.4"))), { "1.0.4", "1.0.3", "1.0.2" })
+		deepEq(versions(R().Due(number("1.0.2"), number("1.0.4"))), { "1.0.4", "1.0.3" })
+		deepEq(versions(R().Due(number("1.0.3"), number("1.0.4"))), { "1.0.4" })
+		deepEq(versions(R().Due(0, number("1.0.4"))), { "1.0.4", "1.0.3", "1.0.2" }, "a player who never saw any")
 	end)
 
 	it("does not show what the running release has not reached, nor what was seen", function()
-		deepEq(versions(R().Due(number("1.0.0"), number("1.0.1"))), { "1.0.1" })
-		deepEq(versions(R().Due(number("0.30.0"), number("1.0.0"))), {}, "its news are not kept any more")
-		deepEq(versions(R().Due(number("1.0.1"), number("1.0.1"))), {})
-		deepEq(versions(R().Due(number("0.20.0"), number("0.29.0"))), {})
-		deepEq(versions(R().Due(number("0.30.0"), number("1.0.2"))), { "1.0.2", "1.0.1" }, "a fix release after it")
 		deepEq(versions(R().Due(number("1.0.1"), number("1.0.2"))), { "1.0.2" })
+		deepEq(versions(R().Due(number("0.30.0"), number("1.0.1"))), {}, "its news are not kept any more")
+		deepEq(versions(R().Due(number("1.0.2"), number("1.0.2"))), {})
+		deepEq(versions(R().Due(number("0.20.0"), number("0.29.0"))), {})
+		deepEq(versions(R().Due(number("0.30.0"), number("1.0.3"))), { "1.0.3", "1.0.2" }, "a fix release after it")
+		deepEq(versions(R().Due(number("1.0.2"), number("1.0.3"))), { "1.0.3" })
 		deepEq(versions(R().Due(nil, 5)), {})
 	end)
 
 	it("leaves out a release that has nothing to tell a player", function()
 		local releases = R().RELEASES
-		table.insert(releases, 1, { version = "1.0.4", items = {} })
-		deepEq(versions(R().Due(number("0.30.0"), number("1.0.4"))), { "1.0.3", "1.0.2" })
-		deepEq(versions(R().Releases()), { "1.0.3", "1.0.2" }, "the empty one is one of the three")
+		table.insert(releases, 1, { version = "1.0.5", items = {} })
+		deepEq(versions(R().Due(number("0.30.0"), number("1.0.5"))), { "1.0.4", "1.0.3" })
+		deepEq(versions(R().Releases()), { "1.0.4", "1.0.3" }, "the empty one is one of the three")
 		table.remove(releases, 1)
 	end)
 
 	it("counts three releases with an empty one among them, not four", function()
 		local releases = R().RELEASES
-		table.insert(releases, 1, { version = "1.0.4", items = {} })
 		table.insert(releases, 1, { version = "1.0.5", items = {} })
-		deepEq(versions(R().Releases()), { "1.0.3" }, "the three newest entries are kept, two of them empty")
+		table.insert(releases, 1, { version = "1.0.6", items = {} })
+		deepEq(versions(R().Releases()), { "1.0.4" }, "the three newest entries are kept, two of them empty")
 		table.remove(releases, 1)
 		table.remove(releases, 1)
 	end)
 
 	it("lists the first release that has pieces for the Info page", function()
-		eq(R().Newest().version, "1.0.3")
+		eq(R().Newest().version, "1.0.4")
 	end)
 end)

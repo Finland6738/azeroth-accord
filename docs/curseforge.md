@@ -1,10 +1,10 @@
 # CurseForge page: the description
 
-The text of the project page on CurseForge, written for `v1.0.3`. Nothing publishes it: the owner pastes it by hand ([RELEASING](RELEASING.md#setting-up-curseforge-once)). The images of the gallery, with their titles and captions, are in [`docs/curseforge/`](curseforge/README.md).
+The text of the project page on CurseForge, written for `v1.0.4`. Nothing publishes it: the owner pastes it by hand ([RELEASING](RELEASING.md#setting-up-curseforge-once)). The images of the gallery, with their titles and captions, are in [`docs/curseforge/`](curseforge/README.md).
 
 - Copy everything inside the box into CurseForge's editor (Markdown). The header and the animated tour are linked from `main` of this repository; if CurseForge does not show them, upload the two files and replace the links.
 - **Update it with each release that changes what a player sees**: the version, *New in Version 1.0*, the features and the privacy list, which follows *What I share* ([Settings](wiki/Settings.md#what-i-share)).
-- **Not verified in the game yet**: the box at the top says so, and changes only after the [release check](checklists/release.md). The Auction house page (switched off) and the *Raid* tab (hidden) are left out until players can see them.
+- **Not verified in the game yet**: the box at the top says so, and changes only after the [release check](checklists/release.md). The Auction house page (switched off) and the *Raid* entry with the season roster (hidden) are left out until players can see them.
 
 ## Description
 
@@ -19,7 +19,7 @@ The text of the project page on CurseForge, written for `v1.0.3`. Nothing publis
 
 No website, no server, no telemetry. Guildmates who use the addon share data with each other, in the game.
 
-> **Version 1.0.3: every feature below is in, but the in-game checks are still open.** Accord has been tested on a simulated client only. Expect problems, and please report them.
+> **Version 1.0.4: every feature below is in, but the in-game checks are still open.** Accord has been tested on a simulated client only. Expect problems, and please report them.
 
 > **Updating from 0.30.0 or older? The whole guild must update together.** Version 1.0 has a new sync that exchanges nothing with older versions, and the guild's shared data start from zero. Agree on a day with your officers, then restart the game (a `/reload` is not enough). [What comes back by itself, and what an officer brings over](https://github.com/Finland6738/azeroth-accord/wiki/Bringing-Over).
 
@@ -51,10 +51,6 @@ Sortable, filterable roster with role, level, professions, item level, likes and
 ### Events and Groups
 
 Officers publish official events, members publish their own runs. Sign up with any of your characters and a role, see your place or your spot on the reserve, and find your group in the line-up. Officers can paste a Raid-Helper export. A group finder for your guild only, with join requests and messages, quick rallies for PvP and world content, and a map of when the guild usually plays.
-
-### Season Roster
-
-Raiders declare their main and off specs once per season. Everybody sees the role counts and the gaps. If your officers choose it, the season roster is read from Finland Dragon Credit Points instead.
 
 ### Professions and Quests
 

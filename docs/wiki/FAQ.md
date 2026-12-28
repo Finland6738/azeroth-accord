@@ -4,7 +4,7 @@ Short answers to common questions. If something does not work, see [[Troubleshoo
 
 ## What is tested, and what is not
 
-**Nothing in this manual has been verified in the game yet, up to `v1.0.3`.** Every feature is tested offline, on a
+**Nothing in this manual has been verified in the game yet, up to `v1.0.4`.** Every feature is tested offline, on a
 simulated client. The details are in [[Limits|Limits#what-is-tested-and-what-is-not]].
 
 ## The guild and the addon

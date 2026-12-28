@@ -25,7 +25,7 @@ page that officers can choose to show, what the addon shares stays in your guild
 [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 > [!IMPORTANT]
-> The latest release is **`v1.0.3`**. It is tested offline, and **no in-game checklist has been completed yet**: expect
+> The latest release is **`v1.0.4`**. It is tested offline, and **no in-game checklist has been completed yet**: expect
 > problems and please [report them](https://github.com/Finland6738/azeroth-accord/issues). What is proven and what is not
 > is in [Status](#status).
 
@@ -194,11 +194,11 @@ The manual is the [wiki](https://github.com/Finland6738/azeroth-accord/wiki), pu
 
 ## Status
 
-**Latest release:** [`v1.0.3`](https://github.com/Finland6738/azeroth-accord/releases/tag/v1.0.3), 2026-12-27, the third fix
+**Latest release:** [`v1.0.4`](https://github.com/Finland6738/azeroth-accord/releases/tag/v1.0.4), 2026-12-28, the fourth fix
 release of [`v1.0.0`](https://github.com/Finland6738/azeroth-accord/releases/tag/v1.0.0) (2026-12-26).
 
 > [!WARNING]
-> `v1.0.0` to `v1.0.3` were published **before** their checks in the game. Earlier versions ran in the author's own client,
+> `v1.0.0` to `v1.0.4` were published **before** their checks in the game. Earlier versions ran in the author's own client,
 > which is how some real defects were found and fixed, but none of the [in-game checklists](docs/checklists) has been
 > completed. Offline tests imitate the game; they do not prove how the real client behaves.
 

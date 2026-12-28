@@ -4,8 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-28
+
+### Read first
+
+- **It works together with `v1.0.0` to `v1.0.3`**: same sync, nothing starts again, and nobody has to update on the same day. **Restart the game** after the update: files were removed, a `/reload` is not enough.
+- **Two things leave the window**: the *Raid* entry of the menu, hidden for now with its data kept, and the global search *Search all*. Who still has an older version keeps both.
+- **Nothing of this release was checked in the real client before the tag.** The checks of `v1.0.0` to `v1.0.3` are still open too ([the release check](docs/checklists/release.md)). `v1.0.3` can be installed again, with the same data.
+- **The Auction house page is still switched off** (switch `auctionhouse`): it is planned for `v1.1.0`, after the owner's test.
+- **Tests.** Only the test files that each change touched were run, by hand. The full offline suite was last green on `v1.0.0`.
+
 ### Changed
 
+- **The news of `v1.0.4`** in the window after an update, in the 25 languages: the progress of the auction scan, the list of events, and what leaves the window. The news of `v1.0.1` leave the addon (three releases stay).
 - **The list of guild events shows everything by default** ([#937](https://github.com/Finland6738/azeroth-accord/issues/937), [SPEC-30 §9.2](docs/specs/SPEC-30-guild-events.md#92-schedule)): the time filter is *All*, *Upcoming*, *Past*, and *All* is selected when the page opens, so an event that has just ended does not leave the list. The order is: in progress, upcoming by start, over (newest first; *Past* too). A click on a column title still sorts, until you log out: this list no longer remembers a sort. *Your next event*, the month and the ten days that are kept do not change. No new text. Not tried in the game.
 - **The Raid destination is hidden for now** (owner, 2026-12-27): the page *Season* is hidden as the page *Raid* already was, so the side menu has no Raid entry. `/accord season` and `/accord raid` have no help line and answer *coming soon*; the officers' setup row and the welcome checklist do not send anybody there; a handbook link to the season shows as text. The data, the sync and the switches are as they were. While it is hidden, nobody can declare for a season, open or close one or set the target composition; the recruitment text stays on `/accord recruit`. Not tried in the game.
 - **The *Guild window* button of the title bar is an icon**, with its name in the tooltip. Not tried in the game.

@@ -3,7 +3,7 @@
 What each raider plays **for the whole season**, because loot follows the declared spec. It is not a sign-up: for that
 there are the [[events|Events]].
 
-> **The page *Season* is hidden for now** (since the version after 1.0.3): the side menu has no *Raid* entry and
+> **The page *Season* is hidden for now** (since `v1.0.4`): the side menu has no *Raid* entry and
 > `/accord season` answers *coming soon*. Nothing is deleted, and declarations still sync. What follows describes the
 > page as it was, and comes back with it.
 
