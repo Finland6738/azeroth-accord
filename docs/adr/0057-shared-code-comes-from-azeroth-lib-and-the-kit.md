@@ -1,6 +1,6 @@
 # 0057. Shared code comes from azeroth-lib and the kit, embedded in the package
 
-- Status: Accepted (the owner's decision; nothing is adopted yet and the kit does not exist yet). Amends points 2 and 3 of [ADR 0018](0018-reuse-azeroth-guild-finder-foundations.md) and point 2 of [ADR 0021](0021-interface-follows-the-ecosystem-style-of-fdcp.md)
+- Status: Accepted (the owner's decision; nothing is adopted yet; which modules, and in which order: [ADR 0061](0061-comm-then-jobs-of-azeroth-lib.md)). Amends points 2 and 3 of [ADR 0018](0018-reuse-azeroth-guild-finder-foundations.md) and point 2 of [ADR 0021](0021-interface-follows-the-ecosystem-style-of-fdcp.md)
 - Date: 2026-12-26
 
 ## Context

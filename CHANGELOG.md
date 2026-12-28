@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Documentation
+
+- **M38, the plan to take two modules of the shared library `azeroth-lib`** (documents only, nothing changes in the addon; it waits for the owner's yes): [ADR 0061](docs/adr/0061-comm-then-jobs-of-azeroth-lib.md) weighs the eight modules against Accord's own code, with measures made offline. *Comm* comes first, for the long messages, and *Jobs* second, inside the Executor, after two additions to the library; *Bus*, *Timers*, *Safe*, *Client*, *Store* and *Report* stay out. The [steps](docs/roadmap/M38-azeroth-lib.md) and the questions Q454 to Q456 are written.
+
 ## [1.0.4] - 2026-12-28
 
 ### Read first

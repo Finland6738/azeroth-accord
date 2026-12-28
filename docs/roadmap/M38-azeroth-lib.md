@@ -1,0 +1,104 @@
+# M38 — Two modules of azeroth-lib
+
+> **Asked by the owner on 2026-12-28:** Accord adopts the shared library `azeroth-lib`. **This is the plan. No code starts before the owner's yes** ([SPEC-10](../specs/SPEC-10-risks-open-questions.md) Q454 to Q456).
+
+**Goal:** the long messages travel by *Comm*, the long work runs by *Jobs*, and the code they replace leaves the addon. The reasons, the measures and the six modules left out are in [ADR 0061](../adr/0061-comm-then-jobs-of-azeroth-lib.md).
+
+**Exit criterion:** both releases were with the players for the agreed time with no defect of messages or of the sync.
+
+## The steps
+
+| Step | What | Starts after | Model, effort | Why this model |
+|---|---|---|---|---|
+| M38.1 | The plan | – | Opus, high | A decision for the whole addon |
+| M38.2 | *Comm* sends and receives | the owner's yes | Opus, high | Little code, but it carries messages between versions |
+| M38.3 | A message to yourself, and the checklist | M38.2 | Sonnet, medium | One small command and a list |
+| – | **Session in the game, then a release with *Comm* only** | M38.3 | the owner | |
+| M38.4 | Three background readings go through the Executor | that release is out | Sonnet, high | Three times the same change, with existing tests |
+| M38.5 | *Jobs* inside the Executor | see below | Opus, high | The sync depends on it |
+| – | **Session in the game, then a release with *Jobs* only** | M38.5 | the owner | |
+
+**M38.5 waits for three things:** the additions to the library, in a released tag; Threatwarden `v1.2.0` with the players for the time of Q456 without a defect of *Jobs*; the release with *Comm* with the players for the same time.
+
+## Rules of the steps
+
+1. **One step replaces one thing** and removes the old code in the same pull request.
+2. **The player notices nothing**, except what the step says.
+3. **The library stays as it is**, at a tag. A change it needs is made there first.
+4. The tests named in the step pass before and after. A test changes only when it looked inside the replaced code, and the pull request says which.
+5. **Going back** is one `git revert`, or the previous release installed again: no step touches the saved data.
+6. **One client and one character** are enough for every check in the game.
+7. The session that coordinates reads the diff and runs the tests again before it says a step is done.
+
+## What the library must change first
+
+| Module | Change | Needed by |
+|---|---|---|
+| *Jobs* | A limit in ms for one addon, under the common one, that can be changed while playing | M38.5 |
+| *Jobs* | While no waiting job may run (a fight, or all of them held), nothing is done in each frame: it sleeps and looks again, at most every half second or when the fight ends | M38.5 |
+| *Comm* | Nothing | – |
+
+Not needed now, only to look again at a module left out: in *Bus* a listener with no owner kept as the function alone; in *Timers* a repetition on one timer of the client.
+
+## Steps
+
+### M38.1 — The plan
+- Branch: `docs/m38-azeroth-lib-plan`. Size: small.
+- Depends on: nothing.
+- Spec: [ADR 0061](../adr/0061-comm-then-jobs-of-azeroth-lib.md).
+- Scope: documents only.
+- Done when: [x] every module has an answer with its reason; [x] the changes asked of the library are listed; [ ] the owner said yes.
+- Real client: nothing.
+
+### M38.2 — Comm sends and receives
+- Branch: `step/m38-2-comm`. Size: medium.
+- Depends on: the owner's yes.
+- Spec: [SPEC-02 §5](../specs/SPEC-02-network-protocol.md), [ADR 0061](../adr/0061-comm-then-jobs-of-azeroth-lib.md).
+- Scope:
+  - `azeroth-lib` in `.pkgmeta` at `v0.5.0`, in `AzerothAccord/Libs/AzerothLib`; `embeds.xml` loads *Comm* only, and `ChatThrottleLib.lua` in place of AceComm; `tools/check_package.py` wants the module and its MIT licence in the package, and none of the library's tests and documents;
+  - in `Net/Transport.lua`, `Transport.wire` and `Transport.Frame` keep their arguments and call *Comm*; `Transport:Register` registers the two prefixes with `maxBytes = Codec.MAX_TEXT` and the errors to `Diagnostics`; the markers and the code of the pieces leave;
+  - the queue, its lanes, the codec, the engine and the auction lane are not touched.
+- Done when:
+  - [ ] a new test cuts the same texts with AceComm (loaded by the test only) and with *Comm*, and the pieces are equal; what one cuts, the other puts together, both ways;
+  - [ ] a new test repeats the two long messages of ADR 0061 with a client that limits them, and both arrive;
+  - [ ] a half message is forgotten, and one over the maximum is dropped;
+  - [ ] without the library a message fails with `nolib` and nothing raises.
+- Tests: the new ones, `test_transport`, `test_hardening`, `test_mock` (its test of AceComm becomes one of *Comm*), `test_diagnostics`, `test_guild_loss`, `test_legacy`, `test_likes`, `test_kudos`, `test_discovery`, `test_item_level`, `test_mentors`, `test_quiz`, `test_santa`.
+- Docs: SPEC-01, SPEC-02 §5, SPEC-09, ADR 0057 (first module adopted), `docs/third-party.md`, the credits if they name the libraries, `CHANGELOG.md`.
+- Real client: a long message whole; two versions in one guild.
+- What the player could notice: nothing.
+
+### M38.3 — A message to yourself, and the checklist
+- Branch: `step/m38-3-self-check`. Size: small.
+- Depends on: M38.2.
+- Scope: `/accord debug wire` whispers a text of about 6 KB to the player's own character, by the same way as every other message, and prints whether it came back whole and after how many seconds. Only the player receives it. The counters of *Comm* join the section *Transport* of `/accord debug`: numbers only. The checklist `docs/checklists/M38.md`.
+- Done when: [ ] the command says *whole*, *damaged* or *not arrived in 60 seconds*; [ ] it does nothing in demo mode, in a fight or while the chat is closed, and says so; [ ] the checklist can be done with one client in about ten minutes.
+- Tests: a new one, `test_transport`, `test_diagnostics`.
+- Docs: the checklist, the wiki page of the commands, `CHANGELOG.md`.
+- Real client: the command itself; if a whisper to yourself does not come back there, the checklist uses the own message to the guild.
+
+### M38.4 — Three background readings go through the Executor
+- Branch: `step/m38-4-one-executor`. Size: small.
+- Depends on: the release with *Comm*.
+- Spec: [SPEC-28 §8](../specs/SPEC-28-sync-v2.md), SYN-51 and SYN-53.
+- Scope: `Data/Partners.lua`, `Data/Social.lua` and `Data/ProfRoute.lua` each run a coroutine by themselves, one piece a frame, outside the limit of 2 ms. They become jobs of the Executor, allowed in an instance, and their three loops leave. It needs nothing of the library; it comes before M38.5 so that *Jobs* finds all the long work in one place.
+- Done when: [ ] the results are the same as before on the same data; [ ] a change of guild during the reading drops it, as today; [ ] no `coroutine.resume` is left in `Data/`, except the one of the Action Center.
+- Tests: `test_social`, `test_social_ui`, `test_partners`, `test_prof_route` (or the files that hold them), `test_executor`.
+- Docs: SPEC-28 §8, `CHANGELOG.md`.
+- Real client: *Played with*, the group map and the profession route open as before.
+- What the player could notice: *Played with* and the social index opened during a fight are filled when the fight ends; today they are worked out during it.
+
+### M38.5 — Jobs inside the Executor
+- Branch: `step/m38-5-jobs`. Size: medium.
+- Depends on: M38.4 and the three conditions above.
+- Spec: [SPEC-28 §8](../specs/SPEC-28-sync-v2.md), SYN-50 to SYN-54.
+- Scope: `Core/Executor.lua` keeps `Run`, `Part`, `Waiting`, `Count`, `Stats`, `SetCap` and `DebugLines`, with the same arguments and answers. Inside, the queues are priorities of *Jobs*, *hold* keeps the work out of an instance and stops it while Accord is paused, urgent work runs at once as today. The queues, the coroutines, the driver and the second look leave. The limit of Accord stays 2 ms.
+- Done when:
+  - [ ] `Run` gives the same answers, `onStart` and `onDrop` are called in the same cases;
+  - [ ] at most 2 ms a frame with Accord alone, measured as `test_executor` does;
+  - [ ] with 200 jobs waiting, a frame of a fight and one of an instance cost no more than today;
+  - [ ] an error in a job reaches `Diagnostics` and the next jobs run.
+- Tests: `test_executor`, `test_engine_live`, `test_engine_instance`, `test_engine_weight`, `test_roster_paced`, `test_actions_paced`, `test_profession_slices`, `test_ah_scan`, `test_ah_page`, `test_ah_popup`, `test_ah_tree`, `test_ah_lane`. Two of them stop the clock or look at the driver: the pull request says what changed in them.
+- Docs: SPEC-01, SPEC-28 §8, SPEC-09, the checklist, `CHANGELOG.md`.
+- Real client: an evening with a raid: `/accord debug` before and after, no slow frame of Accord, the sync goes on in the instance and after it; once with Threatwarden installed too.
+- What the player could notice: nothing.
