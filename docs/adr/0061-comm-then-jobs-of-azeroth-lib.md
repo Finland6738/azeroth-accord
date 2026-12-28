@@ -1,6 +1,6 @@
 # 0061. Accord takes Comm, then Jobs, of azeroth-lib; the other six modules stay out
 
-- Status: Proposed (waits for the owner's yes, [SPEC-10](../specs/SPEC-10-risks-open-questions.md) Q454 to Q456; no code yet). It applies [ADR 0057](0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)
+- Status: Accepted for *Comm* (the owner, 2026-12-28, Q454; built in M38.2). The two additions to *Jobs* are approved too (the owner, 2026-12-28, Q455); its code waits for them in a released tag of the library, for the answer to Q456 and for the two releases of [M38](../roadmap/M38-azeroth-lib.md) ([SPEC-10](../specs/SPEC-10-risks-open-questions.md)). It applies [ADR 0057](0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)
 - Date: 2026-12-28
 
 ## Context
@@ -39,7 +39,7 @@ Accord is older than the library and already has most of these parts, some of th
 
 ### Comm: yes
 
-**What it replaces:** the cutting into pieces and `Transport.wire`, and AceComm for receiving. AceComm leaves the addon; ChatThrottleLib, from the same folder, stays. `Transport.lua` goes from 1,516 to 1,470 lines. Memory after loading: 17,141 to 17,173 KB (+32 KB).
+**What it replaces:** the cutting into pieces and `Transport.wire`, and AceComm for receiving. AceComm leaves the addon; ChatThrottleLib, from the same folder, stays. `Transport.lua` goes from 1,516 to 1,470 lines. Memory after loading: 17,141 to 17,173 KB (+32 KB). These are the numbers of the trial; as built in M38.2: 1,483 lines and +27 KB.
 
 **What does not change:** the queue with its priorities, pauses, keys, saved messages, checks of the guild and of the officers, and spelling of the whispers. A message waits there and not in the library, because those checks are made again when it leaves. The new engine's own messages (`AzAccord3`, `AzAccord3d`) and the auction lane do not pass here.
 

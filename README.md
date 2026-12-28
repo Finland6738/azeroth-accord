@@ -266,7 +266,8 @@ flowchart LR
 - **Saved data.** Guild data, the signed versions, diagnostics and the account's own characters are separate files with
   schema versions ([ADR 0011](docs/adr/0011-embedded-ace3-savedvariables-and-schema-versions.md)). The file of your own
   characters is never sent.
-- **Libraries.** Ace3, LibDataBroker and LibDBIcon, pinned to a version and never committed
+- **Libraries.** Ace3, LibDataBroker, LibDBIcon and, for the long messages, *Comm* of
+  [`azeroth-lib`](https://github.com/Finland6738/azeroth-lib), pinned to a version and never committed
   ([third-party notices](docs/third-party.md)).
 
 ### Where a value comes from

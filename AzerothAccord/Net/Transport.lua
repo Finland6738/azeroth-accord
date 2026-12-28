@@ -1,13 +1,16 @@
 -- Transport: the queue between the codec and the wire (SPEC-02 §1, §5, ADR 0004). Lua 5.1.
 -- Adapted from Azeroth Guild Finder (Net/Transport.lua), same owner, GPL-3.0 (ADR 0018): the queue, priorities, keys,
--- lockdown hold, throttle retries and the ChatThrottleLib wire come from there. Accord has no public channel, so the
+-- lockdown hold and throttle retries come from there. Accord has no public channel, so the
 -- channel gap, byte budget and listen-only mode are left out; new here are the per-distribution gap, the guild stamp
 -- of every message, the queue saved at logout and restored at login, and the own-echo check of OFFICER.
 --
 --   Transport:Send(dist, msg, opts)   dist = GUILD | OFFICER | WHISPER, msg = { t = "REC", ... fields ... },
 --                                     opts = { target, prio = ALERT|NORMAL|BULK, key, ttl, rateGroup, rate, onSent, onFail,
 --                                              guildless }
---   Receive: AceComm (prefix AzAccord) -> Transport:OnReceive -> Codec:Decode -> Bus NET_MESSAGE(msg, sender, dist).
+--   Receive: Comm (prefix Codec.PREFIX) -> Transport:OnReceive -> Codec:Decode -> Bus NET_MESSAGE(msg, sender, dist).
+--
+-- Transport is the adapter over AzerothLib-Comm-1.0 (ADR 0061): the library cuts a text into the pieces of the wire, sends
+-- them through ChatThrottleLib and puts together the ones that arrive. No other file of the addon names it.
 --
 -- Rules (all numbers are fields of Transport and are read on every use):
 --   * one message per GAP[dist] seconds on each distribution; ChatThrottleLib paces the bytes below that;
@@ -54,7 +57,7 @@ ns.Transport, ns.modules = Transport, ns.modules or {}
 ns.modules.Transport = Transport
 
 local type, pairs, ipairs, pcall, tostring, tonumber = type, pairs, ipairs, pcall, tostring, tonumber
-local sub, match = string.sub, string.match
+local match = string.match
 local tinsert, tremove, sort = table.insert, table.remove, table.sort
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -83,9 +86,9 @@ Transport.RATE = { HELLO = { 1, 300 }, BHELLO = { 1, 300 }, OHELLO = { 1, 300 },
 	MANIFEST_OWN = { 1, 600 } }
 Transport.FLOOD = { 262144, 60 }  -- decoded bytes a sender may make this client decode per window of seconds
 -- NET-03 (review 2026-12-02): a message in several pieces waits while another one in several pieces is still leaving on
--- the same lane (a distribution, or one whisper target), at most LANE_HOLD seconds. ChatThrottleLib sends the pieces of
--- different priorities in turns, and AceComm keeps one message being put together per prefix, distribution and sender:
--- two such messages crossed would both be lost.
+-- the same lane (a distribution, or one whisper target), at most LANE_HOLD seconds. A receiver puts together one message
+-- per prefix, distribution and sender: two crossed would both be lost. The library keeps them apart too, for as long as it
+-- takes; here a message waits because the checks of the guild and of the officers are made again as it leaves.
 Transport.LANE_HOLD = 60
 Transport.QUARANTINE = 600        -- seconds every message of a flooding sender is dropped before decoding
 
@@ -119,8 +122,6 @@ local function codeName(code)
 	return tostring(code)
 end
 
--- AceComm-3.0 multipart markers.
-local MSG_MULTI_FIRST, MSG_MULTI_NEXT, MSG_MULTI_LAST, MSG_ESCAPE = "\001", "\002", "\003", "\004"
 -- The client limit is 255 bytes of text; until M0 measures whether the prefix counts, the chunks stay below 255 minus
 -- the prefix: a few bytes lost per chunk, no risk of InvalidMessage.
 Transport.WIRE_LIMIT = 255
@@ -192,65 +193,26 @@ local function emit(event, ...)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
--- The wire: ChatThrottleLib with the AceComm framing
+-- The wire: AzerothLib-Comm
 ---------------------------------------------------------------------------------------------------------------------
+local function comm() return LibStub and LibStub("AzerothLib-Comm-1.0", true) end
 
--- The chunks of `text` in the AceComm-3.0 wire format (chunk size: see maxWire; `prefix` when not Transport.PREFIX).
+-- The pieces of `text` as they leave (chunk size: see maxWire; `prefix` when not Transport.PREFIX); nil without the library.
 function Transport.Frame(text, prefix)
-	local MAX_WIRE = maxWire(prefix)
-	local len = #text
-	local forceMultipart = false
-	if match(text, "^[\001-\009]") then
-		if len + 1 > MAX_WIRE then forceMultipart = true else text, len = MSG_ESCAPE .. text, len + 1 end
-	end
-	if not forceMultipart and len <= MAX_WIRE then return { text } end
-	local size = MAX_WIRE - 1
-	local chunks = { MSG_MULTI_FIRST .. sub(text, 1, size) }
-	local pos = 1 + size
-	while pos + size <= len do
-		chunks[#chunks + 1] = MSG_MULTI_NEXT .. sub(text, pos, pos + size - 1)
-		pos = pos + size
-	end
-	chunks[#chunks + 1] = MSG_MULTI_LAST .. sub(text, pos)
-	return chunks
+	local Comm = comm()
+	return Comm and Comm.Frame(text, maxWire(prefix))
 end
 
--- Default wire: wire(prio, text, dist, target, done, prefix). `done(result)` is called once: the result code of the client
--- (0 = accepted), the first refusal of a multipart message, or a string when the message never reached the client.
+-- Default wire: wire(prio, text, dist, target, done, prefix). `done(result)` is called once, when the last piece has left:
+-- the result code of the client (0 = accepted), the first refusal of a message in pieces, or a string when the message did
+-- not reach the client ("nolib", "error: ...", "stalled").
 -- `prefix` is nil for every message but the signal on the prefix of protocol 1 (Transport:SendSignal).
--- Messages are handed to ChatThrottleLib directly (not through AceComm's send) because AceComm's callback loses the
--- result code. The test suite and the network simulator replace this function.
+-- The test suite and the network simulator replace this function.
 function Transport.wire(prio, text, dist, target, done, prefix)
-	local CTL = compat().Resolve("ChatThrottleLib")
-	if type(CTL) ~= "table" or type(CTL.SendAddonMessage) ~= "function" then return done("nolib") end
-	prefix = prefix or Transport.PREFIX
-	local chunks = Transport.Frame(text, prefix)
-	local reported, count = false, 0
-	local function onChunk(_, didSend, sendResult)
-		if reported then return end
-		count = count + 1
-		local result = sendResult
-		if type(result) ~= "number" then
-			-- an old ChatThrottleLib reports nothing (taken as sent), a newer one a boolean or the code
-			if didSend == false then result = CODES.GeneralError else result = CODES.Success end
-		end
-		if result ~= CODES.Success then
-			reported = true
-			return done(result)
-		end
-		if count >= #chunks then
-			reported = true
-			return done(CODES.Success)
-		end
-	end
-	local queueName = prefix .. "\t" .. dist
-	for _, chunk in ipairs(chunks) do
-		local ok, err = pcall(CTL.SendAddonMessage, CTL, prio, prefix, chunk, dist, target, queueName, onChunk, #chunk)
-		if not ok then
-			if not reported then reported = true; done("error: " .. tostring(err):sub(1, 80)) end
-			return
-		end
-	end
+	local Comm = comm()
+	if not Comm or not Transport.registered then return done("nolib") end
+	local ok, err = pcall(Comm.Send, Comm, prefix or Transport.PREFIX, text, dist, target, prio, done)
+	if not ok then done("error: " .. tostring(err):sub(1, 80)) end   -- a prefix that is not registered
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -1286,7 +1248,7 @@ function Transport:ResetV1Peers()
 	return n
 end
 
--- Called by AceComm with a whole (reassembled) text; counts what it costs during a fight (#580).
+-- Called by the library with a whole (reassembled) text; counts what it costs during a fight (#580).
 function Transport:OnReceive(text, dist, sender)
 	local C = compat()
 	local started = C.InCombat() and C.Millis()
@@ -1368,18 +1330,23 @@ function Transport:Receive(text, dist, sender)
 	return true
 end
 
--- Registers the prefix and the AceComm callback (once). Returns false when AceComm is not there.
+-- Registers the two prefixes with the library (once). Returns false when it is not there or refuses the prefix.
+-- An error raised while a message is handled, or in the `done` of one, goes to Diagnostics here and to the game's handler
+-- by the library, once each.
 function Transport:Register()
 	if Transport.registered then return true end
-	local AceComm = LibStub and LibStub("AceComm-3.0", true)
-	if not AceComm then return false end
-	AceComm.RegisterComm(Transport, Transport.PREFIX, function(_, text, dist, sender)
-		Transport:OnReceive(text, dist, sender)
-	end)
+	local Comm = comm()
+	if not Comm then return false end
+	local Codec = ns.Codec
+	local function register(prefix, receive)
+		return Comm:Register(prefix, receive, { maxBytes = Codec and Codec.MAX_TEXT, wireLimit = maxWire(prefix),
+			onError = ns.Diagnostics and ns.Diagnostics.Capture })
+	end
+	if not register(Transport.PREFIX, function(text, dist, sender) Transport:OnReceive(text, dist, sender) end) then return false end
 	-- the prefix of protocol 1: header only (SPEC-28 SYN-60, SYN-62)
-	local v1 = ns.Codec and ns.Codec.V1_PREFIX
+	local v1 = Codec and Codec.V1_PREFIX
 	if v1 and v1 ~= Transport.PREFIX then
-		AceComm.RegisterComm(Transport, v1, function(_, text, dist, sender) Transport:OnV1Receive(text, dist, sender) end)
+		register(v1, function(text, dist, sender) Transport:OnV1Receive(text, dist, sender) end)
 	end
 	Transport.registered = true
 	return true

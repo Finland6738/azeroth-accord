@@ -4,7 +4,7 @@
 
 - WoW Forever `1.60.1`, `## Interface: 16001`, engine 12.0: Guild window `CommunitiesFrame`, `C_Club`, `C_EncodingUtil`, addon restrictions and chat lockdown ([ADR 0002](../adr/0002-wow-forever-target-and-api-dump.md)).
 - API reference: the `WoW-Addons` dump (`../WoW-Addons/docs/api.json`), consulted and never copied.
-- Lua 5.1, embedded Ace3 libraries ([ADR 0011](../adr/0011-embedded-ace3-savedvariables-and-schema-versions.md)).
+- Lua 5.1, embedded Ace3 libraries ([ADR 0011](../adr/0011-embedded-ace3-savedvariables-and-schema-versions.md)) and, for the long messages, *Comm* of `azeroth-lib` ([ADR 0061](../adr/0061-comm-then-jobs-of-azeroth-lib.md)).
 
 ## 2. Architecture
 
@@ -41,7 +41,7 @@ Addon only, data only inside the guild ([ADR 0001](../adr/0001-client-only-addon
 | | `Provenance` | where a shown value comes from and how old it is, as text ([SPEC-11 §1](SPEC-11-data-trust.md)); the label is `UI/Widgets/Provenance.lua` |
 | | `SettingsModel`, `AttendanceModel` | the options and their values; the five states of an attendance. The files of the same names in `UI/` add what needs the interface |
 | `Net/` | `Codec` | CBOR, compression, Base64 through Compat |
-| | `Transport` | AceComm, queue, throttle, lockdown, `GUILD`/`OFFICER`/`WHISPER` |
+| | `Transport` | queue, throttle, lockdown, `GUILD`/`OFFICER`/`WHISPER`; the adapter over `AzerothLib-Comm-1.0`, the one file that names the library |
 | | `Store` | store of versioned records per data set |
 | | `Sync` | summaries (digests) and requests for the differences |
 | `UI/` | `GuildTab` | tab in the `CommunitiesFrame` ([ADR 0003](../adr/0003-accord-tab-in-the-guild-window.md)) |

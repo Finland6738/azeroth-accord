@@ -1,6 +1,6 @@
 # M38 — Two modules of azeroth-lib
 
-> **Asked by the owner on 2026-12-28:** Accord adopts the shared library `azeroth-lib`. **This is the plan. No code starts before the owner's yes** ([SPEC-10](../specs/SPEC-10-risks-open-questions.md) Q454 to Q456).
+> **Asked by the owner on 2026-12-28:** Accord adopts the shared library `azeroth-lib`. **On the same day the owner said yes to the code of *Comm*** (Q454) and to the two additions to *Jobs* (Q455). The code of *Jobs* waits: see below. Q456 is open ([SPEC-10](../specs/SPEC-10-risks-open-questions.md)).
 
 **Goal:** the long messages travel by *Comm*, the long work runs by *Jobs*, and the code they replace leaves the addon. The reasons, the measures and the six modules left out are in [ADR 0061](../adr/0061-comm-then-jobs-of-azeroth-lib.md).
 
@@ -10,15 +10,15 @@
 
 | Step | What | Starts after | Model, effort | Why this model |
 |---|---|---|---|---|
-| M38.1 | The plan | – | Opus, high | A decision for the whole addon |
-| M38.2 | *Comm* sends and receives | the owner's yes | Opus, high | Little code, but it carries messages between versions |
+| M38.1 (done) | The plan | – | Opus, high | A decision for the whole addon |
+| M38.2 (done) | *Comm* sends and receives | the owner's yes (2026-12-28) | Opus, high | Little code, but it carries messages between versions |
 | M38.3 | A message to yourself, and the checklist | M38.2 | Sonnet, medium | One small command and a list |
 | – | **Session in the game, then a release with *Comm* only** | M38.3 | the owner | |
 | M38.4 | Three background readings go through the Executor | that release is out | Sonnet, high | Three times the same change, with existing tests |
 | M38.5 | *Jobs* inside the Executor | see below | Opus, high | The sync depends on it |
 | – | **Session in the game, then a release with *Jobs* only** | M38.5 | the owner | |
 
-**M38.5 waits for three things:** the additions to the library, in a released tag; Threatwarden `v1.2.0` with the players for the time of Q456 without a defect of *Jobs*; the release with *Comm* with the players for the same time.
+**M38.5 waits for the owner's answer to Q456, and for three things:** the additions to the library (approved on 2026-12-28, Q455), in a released tag; Threatwarden `v1.2.0` with the players for the time of Q456 without a defect of *Jobs*; the release with *Comm* with the players for the same time.
 
 ## Rules of the steps
 
@@ -47,7 +47,7 @@ Not needed now, only to look again at a module left out: in *Bus* a listener wit
 - Depends on: nothing.
 - Spec: [ADR 0061](../adr/0061-comm-then-jobs-of-azeroth-lib.md).
 - Scope: documents only.
-- Done when: [x] every module has an answer with its reason; [x] the changes asked of the library are listed; [ ] the owner said yes.
+- Done when: [x] every module has an answer with its reason; [x] the changes asked of the library are listed; [x] the owner said yes to *Comm* (Q454) and to the additions to *Jobs* (Q455) on 2026-12-28; Q456 stays open.
 - Real client: nothing.
 
 ### M38.2 — Comm sends and receives
@@ -59,11 +59,11 @@ Not needed now, only to look again at a module left out: in *Bus* a listener wit
   - in `Net/Transport.lua`, `Transport.wire` and `Transport.Frame` keep their arguments and call *Comm*; `Transport:Register` registers the two prefixes with `maxBytes = Codec.MAX_TEXT` and the errors to `Diagnostics`; the markers and the code of the pieces leave;
   - the queue, its lanes, the codec, the engine and the auction lane are not touched.
 - Done when:
-  - [ ] a new test cuts the same texts with AceComm (loaded by the test only) and with *Comm*, and the pieces are equal; what one cuts, the other puts together, both ways;
-  - [ ] a new test repeats the two long messages of ADR 0061 with a client that limits them, and both arrive;
-  - [ ] a half message is forgotten, and one over the maximum is dropped;
-  - [ ] without the library a message fails with `nolib` and nothing raises.
-- Tests: the new ones, `test_transport`, `test_hardening`, `test_mock` (its test of AceComm becomes one of *Comm*), `test_diagnostics`, `test_guild_loss`, `test_legacy`, `test_likes`, `test_kudos`, `test_discovery`, `test_item_level`, `test_mentors`, `test_quiz`, `test_santa`.
+  - [x] a new test cuts the same texts with AceComm (loaded by the test only) and with *Comm*, and the pieces are equal; what one cuts, the other puts together, both ways;
+  - [x] a new test repeats the two long messages of ADR 0061 with a client that limits them, and both arrive;
+  - [x] a half message is forgotten, and one over the maximum is dropped;
+  - [x] without the library a message fails with `nolib` and nothing raises.
+- Tests: the new ones (`test_wire_comm`), `test_transport`, `test_hardening`, `test_mock` (its test of AceComm becomes one of *Comm*), `test_diagnostics`, `test_guild_loss`, `test_legacy`, `test_likes`, `test_kudos`, `test_discovery`, `test_item_level`, `test_mentors`, `test_quiz`, `test_santa`.
 - Docs: SPEC-01, SPEC-02 §5, SPEC-09, ADR 0057 (first module adopted), `docs/third-party.md`, the credits if they name the libraries, `CHANGELOG.md`.
 - Real client: a long message whole; two versions in one guild.
 - What the player could notice: nothing.
@@ -98,7 +98,7 @@ Not needed now, only to look again at a module left out: in *Bus* a listener wit
   - [ ] at most 2 ms a frame with Accord alone, measured as `test_executor` does;
   - [ ] with 200 jobs waiting, a frame of a fight and one of an instance cost no more than today;
   - [ ] an error in a job reaches `Diagnostics` and the next jobs run.
-- Tests: `test_executor`, `test_engine_live`, `test_engine_instance`, `test_engine_weight`, `test_roster_paced`, `test_actions_paced`, `test_profession_slices`, `test_ah_scan`, `test_ah_page`, `test_ah_popup`, `test_ah_tree`, `test_ah_lane`. Two of them stop the clock or look at the driver: the pull request says what changed in them.
+- Tests: `test_executor`, `test_engine_live`, `test_engine_instance`, `test_engine_weight`, `test_roster_paced`, `test_actions_paced`, `test_profession_slices`, `test_ah_scan`, `test_ah_page`, `test_ah_popup`, `test_ah_tree`, `test_ah_lane`. Some of them stop the clock (`test_profession_slices`, `test_engine_weight`) or look at the driver: the pull request says what changed in them.
 - Docs: SPEC-01, SPEC-28 §8, SPEC-09, the checklist, `CHANGELOG.md`.
 - Real client: an evening with a raid: `/accord debug` before and after, no slow frame of Accord, the sync goes on in the instance and after it; once with Threatwarden installed too.
 - What the player could notice: nothing.

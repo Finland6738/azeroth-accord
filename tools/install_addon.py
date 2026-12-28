@@ -1,6 +1,7 @@
 """Adapted from Azeroth Guild Finder (tools/install_addon.py), same owner, GPL-3.0 (ADR 0018).
 
-Copies the addon (AzerothAccord/, including the fetched Libs) into the WoW AddOns folder.
+Copies the addon (AzerothAccord/, including the fetched Libs) into the WoW AddOns folder. Of the shared library
+(Libs/AzerothLib, ADR 0061) it copies only what a release holds: not its tests, documents and tools.
 
 The folder is read from tools/local.ini (git-ignored); see tools/local.example.ini.
 Run tools/fetch_libs.py first. Usage: python -I -X utf8 tools/install_addon.py
@@ -17,6 +18,9 @@ import subprocess
 import sys
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, TOOLS)   # isolated mode (-I) leaves it out
+import check_package  # noqa: E402  (its reader of .pkgmeta and the rule for the shared library)
+
 ROOT = os.path.dirname(TOOLS)
 SOURCE = os.path.join(ROOT, "AzerothAccord")
 INI = os.path.join(TOOLS, "local.ini")
@@ -49,6 +53,23 @@ def stamp_version(target):
     return version
 
 
+def left_out():
+    """What copytree leaves out of the addon's folder; None when the shared library is not fetched."""
+    library = os.path.join(SOURCE, "Libs", "AzerothLib")
+    rules = os.path.join(library, ".pkgmeta")
+    if not os.path.isfile(rules):
+        return None
+    with open(rules, encoding="utf-8") as f:
+        patterns = check_package.parse_pkgmeta(f.read())["ignore"]
+    common = shutil.ignore_patterns(".fetched", "*.md", "tests", ".git*")
+    of_library = check_package.left_out_of_library(library, patterns)
+
+    def ignore(folder, names):
+        inside = folder == library or folder.startswith(library + os.sep)
+        return common(folder, names) | (of_library(folder, names) if inside else set())
+    return ignore
+
+
 def main():
     if not os.path.isfile(INI):
         print("tools/local.ini is missing: copy tools/local.example.ini to tools/local.ini and set [paths] addons "
@@ -63,13 +84,14 @@ def main():
     if not os.path.isdir(addons):
         print(f"The AddOns folder does not exist: {addons}")
         return 1
-    if not os.path.isfile(os.path.join(SOURCE, "Libs", "Ace3", "LibStub", "LibStub.lua")):
+    ignore = left_out()
+    if ignore is None or not os.path.isfile(os.path.join(SOURCE, "Libs", "Ace3", "LibStub", "LibStub.lua")):
         print("The libraries are missing: run python -I -X utf8 tools/fetch_libs.py first.")
         return 1
     target = os.path.join(addons, NAME)
     if os.path.isdir(target):
         shutil.rmtree(target)
-    shutil.copytree(SOURCE, target, ignore=shutil.ignore_patterns(".fetched", "*.md", "tests", ".git*"))
+    shutil.copytree(SOURCE, target, ignore=ignore)
     version = stamp_version(target)
     print(f"Installed {NAME} {version or '(development build)'} into {target}. In game: /reload, then /accord help.")
     return 0

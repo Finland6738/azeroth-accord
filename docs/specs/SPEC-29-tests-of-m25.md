@@ -280,7 +280,7 @@ The simulations of a whole guild (50 clients) had been left out of the runs of M
 | the saved queue (SPEC-02 §5) | a saved message older than a day is not sent again | rewritten | for direct messages only |
 | the saved queue (SPEC-02 §5) | sends a protocol 1 outbox under protocol 2: the player's own changes, not what is made again | gone | no outbox is carried over: own records are signed again |
 | the saved queue (SPEC-02 §5) | ignores a damaged outbox | still |  |
-| receive path | decodes a message from AceComm and puts it on the Bus with the sender and the distribution | still |  |
+| receive path | decodes a message from the wire and puts it on the Bus with the sender and the distribution | still |  |
 | receive path | ignores its own echo and learns from an OFFICER echo that the officer channel works | still |  |
 | receive path | an OFFICER message from someone else also proves the channel | still |  |
 | receive path | a namesake on another realm is not the player | still |  |
@@ -292,7 +292,7 @@ The simulations of a whole guild (50 clients) had been left out of the runs of M
 | receive path | a v1 client takes the signal as its newer-protocol notice (SYN-34) | rewritten | the same for protocol 2 |
 | receive path | never writes the sender anywhere it can be read | still |  |
 | through ChatThrottleLib and the mock client | sends GUILD, OFFICER and WHISPER messages with the AzAccord prefix | rewritten | two prefixes |
-| through ChatThrottleLib and the mock client | splits a long message like AceComm and AceComm puts it back together | still |  |
+| through ChatThrottleLib and the mock client | splits a long message and puts it back together | still |  |
 | through ChatThrottleLib and the mock client | Frame leaves room for the prefix | rewritten | two prefixes |
 | through ChatThrottleLib and the mock client | reports a missing library as a failure | still |  |
 | whisper targets and the game's not-found lines (SPEC-02 §1.1) | sends to the spelling the game gave last, never the roster's rebuilt one | still |  |

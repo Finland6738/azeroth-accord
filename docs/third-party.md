@@ -22,7 +22,7 @@ Dragon Credit Points (FDCP, same owner, GPL-3.0; [ADR 0021](adr/0021-interface-f
 | [Talent tree data](#talent-tree-data-datatalenttreeslua-not-shipped-yet) | talentsforever.com | CC BY 4.0 | not yet |
 | [Profession tables](#profession-tables-dataproftableslua-m172) | CMaNGOS Classic-DB, only numbers and ids | GPL-3.0 | yes |
 | [Game art](#game-art) | none is copied | – | no |
-| [Libraries](#libraries-azerothaccordlibs-fetched-at-packaging-time) | Ace3, LibDataBroker, LibDBIcon | [see there](#libraries-azerothaccordlibs-fetched-at-packaging-time) | yes |
+| [Libraries](#libraries-azerothaccordlibs-fetched-at-packaging-time) | Ace3, LibDataBroker, LibDBIcon, azeroth-lib | [see there](#libraries-azerothaccordlibs-fetched-at-packaging-time) | yes |
 | [Development tools](#development-tools) | what tests, draws and publishes the addon | each its own | no |
 
 ## Fonts (`AzerothAccord/Media/Fonts/`)
@@ -196,7 +196,7 @@ time (for example the guild-window tab icon), never as files.
 
 ## Libraries (`AzerothAccord/Libs/`, fetched at packaging time)
 
-Ace3 (Release-r1403), LibDataBroker-1.1 (v1.1.4) and LibDBIcon-1.0 (v8.0.4) are embedded by the packager from the
+Ace3 (Release-r1403), LibDataBroker-1.1 (v1.1.4), LibDBIcon-1.0 (v8.0.4) and [azeroth-lib](https://github.com/Finland6738/azeroth-lib) (v0.5.0) are embedded by the packager from the
 versions pinned in `.pkgmeta`; each is a whole repository at a tag, with whatever licence text that repository carries:
 
 | Library | Licence, as its repository states it |
@@ -204,6 +204,12 @@ versions pinned in `.pkgmeta`; each is a whole repository at a tag, with whateve
 | Ace3 | its own BSD-style licence, `LICENSE.txt` in its folder (a stand-alone copy of the library may not be redistributed without permission) |
 | LibDBIcon-1.0 | "GPLv2 or later", in its TOC; no licence file |
 | LibDataBroker-1.1 | none stated in the repository (checked 2026-12-27) |
+| azeroth-lib | MIT, Copyright (c) 2026 Finland6738, `LICENSE` in its folder |
+
+The folders come whole, so the package also holds parts that the addon does not load. Of Ace3, AceComm-3.0 is not loaded since
+M38.2, only the ChatThrottleLib in its folder. Of azeroth-lib only `AzerothLib-Comm-1.0` is loaded
+([ADR 0061](adr/0061-comm-then-jobs-of-azeroth-lib.md)); its own `.pkgmeta` keeps its tests, documents and tools out of the
+package, and `tools/install_addon.py` leaves the same files out of a local copy.
 
 ## Development tools
 

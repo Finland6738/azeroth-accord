@@ -182,7 +182,7 @@ describe("malformed messages (SPEC-11 §6.2)", function()
 		queueMoves()
 	end)
 
-	it("a truncated multipart text through the real AceComm path delivers nothing and blocks nothing", function()
+	it("a truncated multipart text through the real library delivers nothing and blocks nothing", function()
 		local seen = {}
 		A().Bus:On("NET_MESSAGE", function(msg) seen[#seen + 1] = msg end)
 		local pad = {}

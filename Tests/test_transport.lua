@@ -552,7 +552,7 @@ end)
 describe("receive path", function()
 	local function text(t, fields) return Codec():Encode(t, fields) end
 
-	it("decodes a message from AceComm and puts it on the Bus with the sender and the distribution", function()
+	it("decodes a message from the wire and puts it on the Bus with the sender and the distribution", function()
 		local seen = listen("NET_MESSAGE")
 		truthy(Mock.chat.Receive(PREFIX, text("REQ", { s = "accounts" }), "GUILD", "Sender-Realm"))
 		eq(#seen, 1)
@@ -702,7 +702,7 @@ describe("through ChatThrottleLib and the mock client", function()
 		truthy(C_ChatInfo.IsAddonMessagePrefixRegistered(PREFIX))
 	end)
 
-	it("splits a long message like AceComm and AceComm puts it back together", function()
+	it("splits a long message and puts it back together", function()
 		Mock.guild.Set({ name = "G" })
 		warm()
 		local recs, seed = {}, 11

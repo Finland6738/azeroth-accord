@@ -13,6 +13,11 @@ externals:
   AzerothAccord/Libs/LibDBIcon-1.0:
     url: https://github.com/wowace-clone/LibDBIcon-1.0
     tag: v8.0.4
+  # The shared library (ADR 0061): only Comm is loaded (embeds.xml); the packager applies the library's own `ignore:`, so its
+  # tests, documents and tools stay out of the zip.
+  AzerothAccord/Libs/AzerothLib:
+    url: https://github.com/Finland6738/azeroth-lib
+    tag: v0.5.0
 
 # The addon lives in a subfolder of the repository: the packager moves it to the top level of the package.
 move-folders:
