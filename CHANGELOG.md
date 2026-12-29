@@ -21,6 +21,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - **A long message whose sender leaves halfway is forgotten after two minutes**; it was kept until the logout.
 - **An urgent message no longer waits behind a long one of low priority** for more than a few pieces.
 
+### Tests and CI
+
+- **The traffic test of the builds measures the engine that is in use** ([SPEC-24 §12.3](docs/specs/SPEC-24-builds.md#123-estimate-and-measurements), [SPEC-10 Q115](docs/specs/SPEC-10-risks-open-questions.md)). Its counter of the kit's own messages looked at the old way of sending and read 0; now it counts what the engine sends, and the test fails if it reads 0. The typical use is checked on the average of three seeds, not on one. By the owner's decision the limit of the first exchange goes from 620 to **670 B/min** on average; the busiest client stays at 3072. The limits of the kit's own messages follow the first real measure: 25 to **42 B/min** in typical use (38.4 measured) and 200 to **260** in the worst case (237.5 measured). Tests and documents only: the addon does not change.
+
 ### Documentation
 
 - **M38, the plan to take two modules of the shared library `azeroth-lib`** (documents only; on 2026-12-28 the owner said yes to *Comm* and to the two additions to *Jobs*; the code of *Jobs* followed in M38.5; the owner also decided that all the code of M38 comes first, then one session in the game, with no release before it): [ADR 0061](docs/adr/0061-comm-then-jobs-of-azeroth-lib.md) weighs the eight modules against Accord's own code, with measures made offline. *Comm* comes first, for the long messages, and *Jobs* second, inside the Executor, after two additions to the library; *Bus*, *Timers*, *Safe*, *Client*, *Store* and *Report* stay out. The [steps](docs/roadmap/M38-azeroth-lib.md) and the questions Q454 to Q456 are written.

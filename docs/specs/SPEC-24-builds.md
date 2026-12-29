@@ -434,7 +434,7 @@ For the guild of 50 clients of [SPEC-02 §4](SPEC-02-network-protocol.md#4-synch
 | Chosen class, content and spec, "you have it", the worn part, the Wowhead link | nowhere | 0 |
 | `builds` | as in M15 | unchanged |
 | `buildkit`, guild aligned | `GUILD`, one `REC` per save | about ten saves a week of 0.3 to 3 KB: under **1 B/min** per client |
-| `buildkit`, first exchange | `GUILD`, one answer per wave of requests (§7.6) | a typical use (27 sets, 27 priorities, 15 guides) about 80 KB of records, about 50 KB on the wire, **once for the whole guild** plus one copy per wave of arrivals; in the 45 minutes of the SPEC-02 §4 scenario about **20 B/min** per client on average; the worst case about 150 KB on the wire, about **60 B/min** |
+| `buildkit`, first exchange | `GUILD`, one answer per wave of requests (§7.6) | a typical use (27 sets, 27 priorities, 15 guides) about 80 KB of records, about 50 KB on the wire, **once for the whole guild** plus one copy per wave of arrivals; in the 45 minutes of the SPEC-02 §4 scenario about **20 B/min** per client on average; the worst case about 150 KB on the wire, about **60 B/min**. Measured on the new engine on 2026-12-29 (below): 38.4 B/min without the guides, 237.5 in the worst case with them |
 | `bk` summary | `HELLO`, `DIGEST`, `BHELLO` | 11 B per officer with records in the `HELLO`; about 7 B in the `BHELLO` |
 
 **Measurements of M18.10–M18.12** (`Tests/test_buildkit.lua`, the simulator's M10.8 scenario: 50 clients, 45 minutes, logins and logouts): an officer writes the typical use and then the worst case while half the guild is offline; the average per client, the busiest client (the officer who answers) and the `BHELLO` of 1000 authors are measured. Limits: those of [SPEC-09 §7](SPEC-09-quality-release.md#7-shared-traffic-budget-m10) (450 B/min average with the guild moving, 2 KB/min the busiest; for the first exchange the ceilings accepted with SPEC-10 Q26 and Q39). The test also checks that a client without `buildkit` (or a mock `v0.18.0`) neither receives nor sends anything of the set beyond the `REC`s on `GUILD`, which it ignores. The measured numbers replace the estimates here.
@@ -446,6 +446,25 @@ For the guild of 50 clients of [SPEC-02 §4](SPEC-02-network-protocol.md#4-synch
 *Measurements of M18.12* (the same scenario, with 15 guides of about 1.8 KB of non-repeating text, written beforehand; a saved guide goes out on `GUILD`, so the officers online at that moment hold it, while sets and priorities stay only with their author as in M18.10 and M18.11; one player in five opens *Guides* 5 minutes after login, once, on their class). **With the guides in the waves of §7.6** the typical use exceeds the ceilings: 77 B/min of kit messages, average 627 B/min, busiest client 4245 B/min (with 5 minutes between two answers of the same author 49, 603 and 3478). **With the guides on request (§7.7)**: 28.1 B/min of kit messages, of which **18.6** from the set and priority waves and **9.5** from the guides requested (20 `REC` by whisper), average **594 B/min** (560 without the kit), busiest client **2544 B/min**: within the first-exchange ceilings (600 and 2560). A reader costs about 1 KB on the wire per guide of their class; asking for all classes instead of one cost 90–105 B/min. At the end of the 45 minutes 4 online readers out of 6 hold the guides of their class: the others asked when no officer holding them was online, and the page says so. The **worst case** (81 sets, 81 priorities, 40 guides with 48 000 bytes of text) stays **over the ceilings**: 164.6 B/min of kit messages (14.8 from the guides), average 693 B/min, busiest client 5381 B/min (SPEC-10 Q115, measured and not changed). The fullest guide is 3244 B (limit 4096).
 
 *Typical-use ceilings since 2026-12-04* (owner's choice, SPEC-10 Q115): **620 B/min on average** and **3072 B/min for the busiest client** in the first exchange, in place of 600 and 2560. After #474 the send queue sleeps instead of running every 0.2 s: with the test seed (42) an answer leaves one simulator step (0.5 s) later, latencies and losses drawn afterwards change and the run measures **602 B/min** on average and **2718** for the busiest (591 and 2545 before). It is not more traffic: with seed 7 the traffic is identical before and after, and over seeds 42 and 1–6 the average is **585 B/min** (from 567 to 602; 586 before) and the busiest client **2669 B/min** on average (from 2347 to 2900; 2588 before). A single seed oscillates by about 15 B/min on the average: before blaming a change several seeds are compared. The worst case stays only measured; in the full run of 2026-12-04 (seed 42): 184.5 B/min of kit messages (the test stops beyond 200), average 742 B/min, busiest client 7824 B/min (M18.12: 164.6, 693 and 5381).
+
+*Ceilings since 2026-12-29* (owner's decision, SPEC-10 Q115). The new engine sends the kit by its own way, and the test's counter still looked at the old one: it read 0, so the limits on the kit's own messages could not fail. It now counts what the engine sends: the contents of the kit, whole or in slices, and the questions that name them, each with its share of the message on the wire. The lists, beacons and claims of a whole shelf are not counted here, because they are not the kit's alone; the average of all the traffic has them. The test fails if the counter reads 0. Typical use runs on three seeds:
+
+| B/min | Seed 42 | Seed 43 | Seed 44 | Average | Worst case (seed 42) |
+|---|---:|---:|---:|---:|---:|
+| Average per client, all the traffic | 627.7 | 647.3 | 569.3 | **614.8** | 815.4 |
+| Busiest client | 2266 | 2206 | 1490 | **1988** | 4704 |
+| The kit's own, without the guides | 38.7 | 42.1 | 34.5 | **38.4** | 116.5 |
+| The guides | 103.5 | 73.6 | 66.2 | 81.1 | 121.0 |
+| The kit's own, all | 142.1 | 115.7 | 100.7 | 119.5 | **237.5** |
+
+| Limit, B/min | Before | Now | Measured |
+|---|---:|---:|---:|
+| Typical use, average per client | 620, one seed | **670**, three seeds | 614.8 |
+| Typical use, busiest client | 3072, one seed | 3072, three seeds | 1988 |
+| Typical use, the kit's own without the guides | 25, one seed | **42**, three seeds | 38.4 |
+| Worst case, the kit's own with the guides | 200 | **260** | 237.5 |
+
+The last two are the measured number and about a tenth more. Nothing is sent again and again: in typical use 570 to 909 contents of sets and priorities leave in 45 minutes, which is 11 to 17 times the 54 of the kit, and 26 to 31 clients online hold them all at the end; the guides leave 13 to 20 times each. In the worst case it is 6 times the 162 contents and 16 times each guide. They cost more than in M18.12 because a client takes the guides with the shelf of the pages, not only when it opens *Guides* ([SPEC-29 annex C §9](SPEC-29-m30-report.md#9-after-m317-2026-12-20)). The worst case is one seed.
 
 ### 12.4 What is never sent
 

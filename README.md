@@ -359,9 +359,10 @@ Every number is measured offline, on a mock client or in the simulator. None is 
 | `/reload` with that file | 4 s | 0.85 s |
 | Building the roster of 1,000 members | 1.5 s | 0.12 s |
 
-Three goals are **missed**, and the limits were not raised to hide it: the engine uses 1.5 times the memory of the one it
-replaced, the first exchange of the officers' gear sets sends 666 B/min against 620, and a newcomer waits 280 s instead of
-120 s for the first pages. Sources: [SPEC-29 §9.5](docs/specs/SPEC-29-sync-engine.md#95-traffic),
+Two goals are **missed**, and their limits were not raised to hide it: the engine uses 1.5 times the memory of the one it
+replaced, and a newcomer waits 280 s instead of 120 s for the first pages. A third limit was raised: the first exchange of
+the officers' gear sets sent 666 B/min against 620, and since 2026-12-29 the limit is 670, by the owner's decision
+([SPEC-10 Q115](docs/specs/SPEC-10-risks-open-questions.md)). Sources: [SPEC-29 §9.5](docs/specs/SPEC-29-sync-engine.md#95-traffic),
 [its report](docs/specs/SPEC-29-m30-report.md#9-after-m317-2026-12-20) and
 [SPEC-09 §5](docs/specs/SPEC-09-quality-release.md#5-polish-and-performance-m63).
 

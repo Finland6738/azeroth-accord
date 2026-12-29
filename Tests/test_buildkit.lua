@@ -482,9 +482,9 @@ end)
 
 ---------------------------------------------------------------------------------------------------------------------
 -- The traffic (SPEC-24 §12.3): the 45 minutes of churn of 50 clients (SPEC-15 §3.7, Tests/test_handbook.lua), first
--- exchange (half the guild never ran), with the availability maps; without the kit, with the typical use (27 gear sets
--- and 27 stat priorities) and with the worst case (81 full gear sets and 81 full priorities), written by one officer
--- before.
+-- exchange (half the guild never ran), with the availability maps; with the typical use (27 gear sets, 27 stat
+-- priorities and 15 guides) on three seeds, and with the worst case (81 full gear sets, 81 full priorities and 40
+-- guides) on one, written by one officer before.
 describe("the traffic of the kit", function()
 	local function features(Mk) Mk.features = { season = true, community = true, buildkit = true } end
 
@@ -589,42 +589,74 @@ describe("the traffic of the kit", function()
 		return n, guides
 	end
 
-	local function churn(how)
+	-- The kit's own bytes on the wire: its contents, whole or in slices, and the questions that name them. A message says more than one
+	-- thing: the kit pays its share, by the bytes before they are deflated. What is told of a whole shelf (the signed list of its writer, the
+	-- beacons, the claims) is not the kit's alone and is not here: the average of all the traffic counts it. `writer`: the client that
+	-- wrote the kit. Counted where a message enters the queue; a tap stays through the logins of its client.
+	local function watchKitBytes(sim, writer)
+		local kit = { bytes = 0, contents = 0, guides = 0, guideBytes = 0, questions = 0 }
+		local own, isGuide, short = writer:addon().Engine, {}, nil     -- the contents of the kit by name; its writer, as a question says it
+		local Parse = writer:addon().BuildKit.Parse
+		for leaf, rev in pairs(own.Live.state.node.ledger.revs) do
+			if rev.s == "buildkit" then isGuide[own.Revision.Name(leaf)], short = Parse(rev.i) == "guide", own.Gossip.Short(rev.w) end
+		end
+		for _, c in ipairs(sim.clients) do
+			c:tap(function(bytes, _, _, kind)
+				local Eng = c:addon().Engine
+				local W, X, ToText = Eng.Wire, Eng.Exchange, Eng.Bytes.ToText
+				local sets, guides = 0, 0                                 -- of the bytes of this message
+				local form = kind == "U" and bytes:byte(1)
+				if form == 1 or form == 3 then                            -- a list with contents, or contents
+					local at, by = 11, ToText(bytes:sub(2, 10))
+					if form == 1 then at, by = X.ContentsAt(bytes) end
+					while at and at <= #bytes do
+						local rev, nextAt = W.ReadRevision(bytes, at, by)
+						if not rev then break end
+						if rev.s == "buildkit" and Parse(rev.i) == "guide" then guides, kit.guides = guides + nextAt - at, kit.guides + 1
+						elseif rev.s == "buildkit" then sets, kit.contents = sets + nextAt - at, kit.contents + 1 end
+						at = nextAt
+					end
+				elseif form == 4 then                                     -- a slice of one content
+					local guide = isGuide[ToText(bytes:sub(7, 15))]
+					if guide then guides = #bytes elseif guide == false then sets = #bytes end
+					if bytes:byte(17) == 1 then
+						if guide then kit.guides = kit.guides + 1 elseif guide == false then kit.contents = kit.contents + 1 end
+					end
+				elseif kind == "W" then
+					local at = 1
+					while at <= #bytes do
+						local q, nextAt = X.ReadItem(bytes, at)
+						local named = 0
+						for _, name in ipairs(q.names ~= "all" and q.names or {}) do if isGuide[name] ~= nil then named = named + 9 end end
+						if q.names == "all" and q.short == short and q.shelf == 2 then named = nextAt - at end
+						if named > 0 then sets, kit.questions = sets + named, kit.questions + 1 end
+						at = nextAt
+					end
+				end
+				if sets + guides == 0 then return end
+				local lane, size = kind == "W" and "control" or "data", 0
+				for _, packet in ipairs(W.Packets({ id = 0 }, kind, bytes, lane)) do size = size + #packet + #W.PREFIX[lane] end
+				kit.bytes = kit.bytes + size * (sets + guides) / #bytes
+				kit.guideBytes = kit.guideBytes + size * guides / #bytes
+			end)
+		end
+		return kit
+	end
+
+	local function churn(how, seed)
 		local N, OFFICERS = 50, { 1, 11, 21, 31, 41 }
 		local offline = {}
 		for i = 2, N, 2 do offline[#offline + 1] = i end
 		local sim = Sim.new{ clients = N, officers = OFFICERS, setup = features, offline = offline, availability = true,
-			latency = { 0.05, 0.5 }, loss = 0.01, seed = 42 }
+			latency = { 0.05, 0.5 }, loss = 0.01, seed = seed }
 		sim:setStep(0.5)
 		-- the logins and logouts come from a generator of their own: the simulator's also draws the latency of every
 		-- delivery, so one message more would change who comes and goes, and the runs would not compare
-		local x = 12345
+		local x = 12345 + (seed - 42) * 1000
 		local rand = function()
 			x = (x * 1103515245 + 12345) % 2147483648
 			return x / 2147483648
 		end
-		-- the kit's own bytes: its REC and REQ, and the fields `bk` / `bkb` of the summaries
-		local kit = { bytes = 0, rec = 0, req = 0, whisper = 0, guideBytes = 0 }
-		-- a client that logs in again is a new copy of the addon: watched again after each login
-		local function watch(c)
-			local T_ = c:addon().Transport
-			local original = T_.Send
-			T_.Send = function(self, dist, msg, opts)
-				if msg.s == "buildkit" then
-					kit.bytes = kit.bytes + #c:addon().Codec:Encode(msg.t, msg)
-					if msg.t == "REC" then kit.rec = kit.rec + 1 elseif msg.t == "REQ" then kit.req = kit.req + 1 end
-					-- the guides asked for when the page opens: REQ with `gd`, and their answer by WHISPER
-					if dist == "WHISPER" and (msg.gd or msg.t == "REC") then
-						kit.guideBytes = kit.guideBytes + #c:addon().Codec:Encode(msg.t, msg)
-						if msg.t == "REC" then kit.whisper = kit.whisper + 1 end
-					end
-				elseif msg.bk or msg.bkb then
-					kit.bytes = kit.bytes + #(msg.bk or "") + #(msg.bkb or "") + 4
-				end
-				return original(self, dist, msg, opts)
-			end
-		end
-		for _, c in ipairs(sim.clients) do if c.online then watch(c) end end
 		-- the guides are in no summary (SPEC-24 §7.7): one player in five opens the Guides page 5 minutes after they log
 		-- in, once in the 45 minutes, and ask an officer for them
 		local since, opened = {}, {}
@@ -643,43 +675,40 @@ describe("the traffic of the kit", function()
 				seedMap(c)
 			end
 		end
-		local total, guides = 0, 0
-		if how then
-			-- on the new engine the moment of a version is signed and cannot be changed afterwards: the writer says nothing
-			-- while it writes, every clock goes two days on, and it comes in again with nothing waiting to be sent
-			if Mock.engine then sim:client(1):restrict({ lockdown = true }) end
-			total, guides = sets(sim:client(1), how)
-			-- held by its writer only, written over the days before (30 revisions an hour at most): nothing of it waits
-			-- for the batch, and the others learn it from the summaries
-			local A1 = sim:client(1):addon()
-			if Mock.engine then
-				sim:advance(300)                            -- a long content is written a moment later, one after the other
-				sim.epoch = sim.epoch + 2 * 86400
-				for _, c in ipairs(sim.clients) do
-					if c.online then c.Mock.SetServerTime(sim.epoch + math.floor(sim.time)) end
-				end
-				sim:client(1):logout()                       -- what waited to be sent goes with the session
-				sim:client(1):restrict({ lockdown = false })
-				sim:client(1):login()
-				watch(sim:client(1))
-				sim:resetStats()                             -- the time of the writing is not part of the exchange
+		-- on the new engine the moment of a version is signed and cannot be changed afterwards: the writer says nothing
+		-- while it writes, every clock goes two days on, and it comes in again with nothing waiting to be sent
+		if Mock.engine then sim:client(1):restrict({ lockdown = true }) end
+		local total, guides = sets(sim:client(1), how)
+		-- held by its writer only, written over the days before (30 revisions an hour at most): nothing of it waits
+		-- for the batch, and the others learn it from the summaries
+		local A1 = sim:client(1):addon()
+		if Mock.engine then
+			sim:advance(300)                            -- a long content is written a moment later, one after the other
+			sim.epoch = sim.epoch + 2 * 86400
+			for _, c in ipairs(sim.clients) do
+				if c.online then c.Mock.SetServerTime(sim.epoch + math.floor(sim.time)) end
 			end
-			for _, rec in pairs(not Mock.engine and A1.Store:Records("buildkit") or {}) do
-				rec.time = rec.time - 2 * 86400
-				if rec.created then rec.created = rec.created - 2 * 86400 end
-			end
-			A1.Sync:Invalidate()
-			-- a guide saved goes once on GUILD (SPEC-24 §7.7): the other officers online then hold it, so a reader may
-			-- ask any of them (the gear sets and priorities stay with their writer only, as in M18.10 and M18.11)
-			-- On the new engine nothing is put into them: no record of today's protocol enters it (SPEC-29 annex B), and the
-			-- guides travel with the shelf of the pages.
-			for _, o in ipairs(OFFICERS) do
-				local co = sim:client(o)
-				if o ~= 1 and co.online and not Mock.engine then
-					for id, rec in pairs(A1.Store:Records("buildkit")) do
-						if A1.BuildKit.Parse(id) == "guide" then
-							truthy(co:addon().Store:Accept("buildkit", rec, { sender = sim:client(1).name, dist = "GUILD" }))
-						end
+			sim:client(1):logout()                       -- what waited to be sent goes with the session
+			sim:client(1):restrict({ lockdown = false })
+			sim:client(1):login()
+			sim:resetStats()                             -- the time of the writing is not part of the exchange
+		end
+		for _, rec in pairs(not Mock.engine and A1.Store:Records("buildkit") or {}) do
+			rec.time = rec.time - 2 * 86400
+			if rec.created then rec.created = rec.created - 2 * 86400 end
+		end
+		A1.Sync:Invalidate()
+		local kit = watchKitBytes(sim, sim:client(1))
+		-- a guide saved goes once on GUILD (SPEC-24 §7.7): the other officers online then hold it, so a reader may
+		-- ask any of them (the gear sets and priorities stay with their writer only, as in M18.10 and M18.11)
+		-- On the new engine nothing is put into them: no record of today's protocol enters it (SPEC-29 annex B), and the
+		-- guides travel with the shelf of the pages.
+		for _, o in ipairs(OFFICERS) do
+			local co = sim:client(o)
+			if o ~= 1 and co.online and not Mock.engine then
+				for id, rec in pairs(A1.Store:Records("buildkit")) do
+					if A1.BuildKit.Parse(id) == "guide" then
+						truthy(co:addon().Store:Accept("buildkit", rec, { sender = sim:client(1).name, dist = "GUILD" }))
 					end
 				end
 			end
@@ -698,11 +727,10 @@ describe("the traffic of the kit", function()
 				elseif r < 0.06 then
 					c:login()
 					since[i] = sim.time
-					watch(c)
 					seedMap(c)
 					if not writes[i] then writeNext(c) end
 				end
-				if how and c.online and i % 5 == 0 and not opened[i] and since[i] and sim.time - since[i] >= 300 then
+				if c.online and i % 5 == 0 and not opened[i] and since[i] and sim.time - since[i] >= 300 then
 					opened[i] = true
 					c:addon().Sync:RequestGuides(c:addon().Compat.Player.ClassFile())
 				end
@@ -724,55 +752,74 @@ describe("the traffic of the kit", function()
 					if c:addon().BuildKit.Parse(id) ~= "guide" then others = others + 1
 					elseif rec.cls == mine then held = held + 1 end
 				end
-				if how and others == 2 * total then holders = holders + 1 end
+				if others == 2 * total then holders = holders + 1 end
 				-- a reader holds the guides of its class (the page asked for that class only)
 				local want = 0
 				for id, rec in pairs(sim:client(1):addon().Store:Records("buildkit")) do
 					if sim:client(1):addon().BuildKit.Parse(id) == "guide" and rec.cls == mine then want = want + 1 end
 				end
-				if how and opened[i] then
+				if opened[i] then
 					kit.opened = (kit.opened or 0) + 1
 					if held == want then readers = readers + 1 end
 				end
 			end
 		end
 		kit.readers = readers
-		kit.perMinute = kit.bytes / N / (st.elapsed / 60)
-		kit.guides = guides
+		kit.written = guides
 		return st, holders, total, kit
 	end
 
-	it("50 clients: the first exchange of the typical use stays inside the caps; the worst case is measured (SPEC-10 Q115)", function()
-		local base = churn(nil)
-		local typical, typicalHolders, typicalSets, tk = churn("typical")
-		local worst, worstHolders, worstSets, wk = churn("worst")
-		T.log(("buildkit, first exchange with the maps: %.0f B/min per client on average without the kit, %.0f with %d gear sets and priorities, %.0f with %d full ones; busiest client %.0f / %.0f / %.0f B/min; %d and %d online clients hold every set"):format(
-			base.avg.bytesPerMinute, typical.avg.bytesPerMinute, typicalSets, worst.avg.bytesPerMinute, worstSets,
-			base.max.bytesPerMinute, typical.max.bytesPerMinute, worst.max.bytesPerMinute, typicalHolders, worstHolders))
-		T.log(("buildkit, the kit's own messages: %.1f B/min per client with %d gear sets and priorities and %d guides (%d REC, %d REQ), %.1f with %d full ones and %d guides (%d REC, %d REQ)"):format(
-			tk.perMinute, typicalSets, tk.guides, tk.rec, tk.req, wk.perMinute, worstSets, wk.guides, wk.rec, wk.req))
-		T.log(("buildkit, the guides asked for on the page (one player in five, once): %.1f / %.1f B/min per client, %d / %d REC by WHISPER, %d of %d / %d of %d readers online hold the guides of their class"):format(
-			tk.guideBytes / 50 / (typical.elapsed / 60), wk.guideBytes / 50 / (worst.elapsed / 60), tk.whisper, wk.whisper,
-			tk.readers, tk.opened or 0, wk.readers, wk.opened or 0))
-		truthy(typicalHolders >= 10, "the typical kit spread: " .. typicalHolders)
-		truthy(worstHolders >= 10, "the worst kit spread: " .. worstHolders)
-		-- the typical use stays within the estimate of SPEC-24 §12.3 (about 20 B/min of its own messages) and the caps the
-		-- owner set for this first exchange on 2026-12-04 (SPEC-10 Q115): 620 B/min on average, as the maps' first exchange
-		-- (Q122), and 3072 B/min for the busiest client, as the handbook's and the mentors'. 600 and 2560 before: one seed
-		-- swings by about 15 B/min on average and a few hundred for the busiest client. With the stat priorities (M18.11)
-		-- the average rises by more than the kit's own bytes (the summaries that change bring more HELLO and DIGEST
-		-- rounds), so the average is checked against the cap, no longer against base + 20.
-		-- the waves (gear sets and priorities) within the estimate of about 20 B/min; the guides asked for on the page
-		-- (M18.12, SPEC-24 §7.7) on top of it
-		local waves = (tk.bytes - tk.guideBytes) / 50 / (typical.elapsed / 60)
-		T.log(("buildkit, the waves of the typical use without the guides asked for: %.1f B/min per client"):format(waves))
-		truthy(waves <= 25, "the typical kit's waves " .. waves)
+	-- Who comes and goes changes with the seed, and one seed swings by about 30 B/min on average and by much more for the busiest
+	-- client, which is one player: both are checked on the average of these seeds. The caps are the owner's (SPEC-10 Q115): 670 B/min
+	-- on average since 2026-12-29 (620 before), 3072 B/min for the busiest client since 2026-12-04.
+	-- The kit's own bytes: about a tenth over what was measured on 2026-12-29, the first time they were counted on the engine (SPEC-24
+	-- §12.3): 38.4 B/min of gear sets, priorities and questions in the typical use, 237.5 with the guides in the worst case.
+	local SEEDS, AVERAGE, BUSIEST, OWN_SETS, OWN_WORST = { 42, 43, 44 }, 670, 3072, 42, 260
+
+	-- One run, made once: each has a test of its own, so that its clients leave the memory and it can be run alone; the last test
+	-- takes the results, and makes the runs that are missing.
+	local runs = {}
+	local function run(how, seed)
+		local r = runs[how .. seed]
+		if r then return r end
+		local st, holders, total, kit = churn(how, seed)
+		local function rate(bytes) return bytes / 50 / (st.elapsed / 60) end
+		r = { average = st.avg.bytesPerMinute, busiest = st.max.bytesPerMinute, holders = holders, readers = kit.readers, opened = kit.opened or 0,
+			kit = rate(kit.bytes), sets = rate(kit.bytes - kit.guideBytes), guides = rate(kit.guideBytes) }
+		T.log(("buildkit, %s kit, seed %d: average %.1f B/min per client, busiest client %.0f B/min, %d online clients hold all %d gear sets and as many priorities"):format(
+			how, seed, r.average, r.busiest, holders, total))
+		T.log(("buildkit, %s kit, seed %d, the kit's own bytes: %.1f B/min per client, %.1f of gear sets, priorities and questions (%d contents, %d questions), %.1f of guides (%d sent, of %d); %d of %d readers online hold the guides of their class"):format(
+			how, seed, r.kit, r.sets, kit.contents, kit.questions, r.guides, kit.guides, kit.written, r.readers, r.opened))
+		truthy(holders >= 10, "the kit spread: " .. holders)
+		truthy(kit.contents > 0 and kit.guides > 0 and kit.questions > 0, "the counter of the kit's own bytes sees nothing")
+		runs[how .. seed] = r
+		return r
+	end
+
+	for _, seed in ipairs(SEEDS) do
+		it("50 clients, typical use, seed " .. seed .. ": the kit spreads and its own bytes are counted", function() run("typical", seed) end)
+	end
+
+	-- 81 full sets and 81 full priorities by one officer go over the caps: measured only, the choice is the owner's (SPEC-10 Q115,
+	-- M18.10, M18.11). The test fails here when it grows further.
+	it("50 clients, worst case: measured (SPEC-10 Q115)", function()
+		local r = run("worst", 42)
+		truthy(r.kit <= OWN_WORST, "the worst kit's own " .. r.kit)
+	end)
+
+	it("50 clients: the first exchange of the typical use stays inside the caps, on the average of three seeds (SPEC-10 Q115)", function()
+		local mean = { average = 0, busiest = 0, sets = 0, readers = 0, opened = 0 }
+		for _, seed in ipairs(SEEDS) do
+			local r = run("typical", seed)
+			for k in pairs(mean) do mean[k] = mean[k] + r[k] / #SEEDS end
+		end
+		T.log(("buildkit, typical kit, the average of %d seeds: %.1f B/min per client (cap %d), busiest client %.0f B/min (cap %d), gear sets, priorities and questions %.1f B/min"):format(
+			#SEEDS, mean.average, AVERAGE, mean.busiest, BUSIEST, mean.sets))
+		truthy(mean.average <= AVERAGE, "typical first exchange average " .. mean.average)
+		truthy(mean.busiest <= BUSIEST, "typical busiest client " .. mean.busiest)
 		-- a reader whose officers asked went offline, or never held the guides, waits for its next request
-		truthy(tk.readers * 3 >= (tk.opened or 0) * 2, ("typical readers with their guides: %d of %d"):format(tk.readers, tk.opened or 0))
-		truthy(typical.avg.bytesPerMinute <= 620, "typical first exchange average " .. typical.avg.bytesPerMinute)
-		truthy(typical.max.bytesPerMinute <= 3072, "typical busiest client " .. typical.max.bytesPerMinute)
-		-- the worst case (81 full sets and 81 full priorities by one officer) goes over them: measured and logged only,
-		-- the choice is the owner's (SPEC-10 Q115, M18.10, M18.11). A test fails here when it grows further.
-		truthy(wk.perMinute <= 200, "the worst kit's own " .. wk.perMinute)
+		truthy(mean.readers * 3 >= mean.opened * 2, ("typical readers with their guides, for each seed: %.1f of %.1f"):format(mean.readers, mean.opened))
+		-- the gear sets and priorities alone: the guides come on top of them
+		truthy(mean.sets <= OWN_SETS, "the typical kit's gear sets and priorities " .. mean.sets)
 	end)
 end)
