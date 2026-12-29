@@ -4,7 +4,7 @@
 
 - WoW Forever `1.60.1`, `## Interface: 16001`, engine 12.0: Guild window `CommunitiesFrame`, `C_Club`, `C_EncodingUtil`, addon restrictions and chat lockdown ([ADR 0002](../adr/0002-wow-forever-target-and-api-dump.md)).
 - API reference: the `WoW-Addons` dump (`../WoW-Addons/docs/api.json`), consulted and never copied.
-- Lua 5.1, embedded Ace3 libraries ([ADR 0011](../adr/0011-embedded-ace3-savedvariables-and-schema-versions.md)) and, for the long messages, *Comm* of `azeroth-lib` ([ADR 0061](../adr/0061-comm-then-jobs-of-azeroth-lib.md)).
+- Lua 5.1, embedded Ace3 libraries ([ADR 0011](../adr/0011-embedded-ace3-savedvariables-and-schema-versions.md)) and, for the long messages and the background work, *Comm* and *Jobs* of `azeroth-lib` ([ADR 0061](../adr/0061-comm-then-jobs-of-azeroth-lib.md)).
 
 ## 2. Architecture
 

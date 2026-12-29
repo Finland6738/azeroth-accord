@@ -201,7 +201,7 @@ describe("a fight, an instance and a change of guild", function()
 	it("an instance and a change of guild end the reading; a fight does not", function()
 		local st = reading(function() Mock.world.inInstance = true Mock.Fire("PLAYER_ENTERING_WORLD") end)
 		eq(st.phase, "cancelled") eq(st.why, "instance")
-		Mock.world.inInstance = false
+		Mock.world.inInstance = false Mock.Fire("PLAYER_ENTERING_WORLD")   -- the loading screen on the way out
 		st = reading(function() A().Bus:Emit("GUILD_CHANGED") end)
 		eq(st.phase, "cancelled") eq(st.why, "guild")
 		isNil(AH().Get(REALM, "alliance", "mine"))

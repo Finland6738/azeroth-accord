@@ -19,7 +19,10 @@ local clock = W.clock
 
 function GetTime() return clock.now end
 function GetTimePreciseSec() return clock.now end
-function debugprofilestop() return clock.now * 1000 end
+-- It goes on a little at every look (a ten-thousandth of a ms), as a computer's does: Jobs of azeroth-lib does not trust a clock that
+-- stands still, and gives way at every yield.
+local looks = 0
+function debugprofilestop() looks = looks + 1 return clock.now * 1000 + looks * 1e-4 end
 function GetServerTime() return math.floor(clock.epoch) end
 
 -- The computer's own clock, in ms: only for a test that measures how long a piece of work takes (it gives it to

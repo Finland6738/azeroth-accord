@@ -216,8 +216,9 @@ describe("the list (SPEC-30 §9.1, §9.2), pages in the " .. where, function()
 			steps[GetTime()] = (steps[GetTime()] or 0) + 1
 			return standing(self, key)
 		end
-		local clock = debugprofilestop
-		debugprofilestop = function() return (Mock.world.clockMs or 0) end
+		-- a look moves the clock by almost nothing: Jobs of azeroth-lib does not trust one that stands still
+		local clock, looks = debugprofilestop, 0
+		debugprofilestop = function() looks = looks + 1 return (Mock.world.clockMs or 0) + looks * 1e-4 end
 		truthy(V():Open())
 		size(1000)
 		local dots = 0

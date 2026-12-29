@@ -1,11 +1,11 @@
 # 0061. Accord takes Comm, then Jobs, of azeroth-lib; the other six modules stay out
 
-- Status: Accepted for *Comm* (the owner, 2026-12-28, Q454; built in M38.2). The two additions to *Jobs* are approved too (the owner, 2026-12-28, Q455); its code waits only for them in a released tag of the library. The owner also decided on 2026-12-28 that all the code of [M38](../roadmap/M38-azeroth-lib.md) is written first and tried in one session in the game, with no release before it; how the releases are split, and Q456, are asked then ([SPEC-10](../specs/SPEC-10-risks-open-questions.md)). It applies [ADR 0057](0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)
+- Status: Accepted for *Comm* (the owner, 2026-12-28, Q454; built in M38.2). Accepted for *Jobs* too, with two additions to the library (the owner, 2026-12-28, Q455) and a third that came from the step, the paused groups (the owner, 2026-12-29, Q457); built in M38.5 on `v0.6.0` of the library, which has the three. Not tried in the game, not in a release. The owner also decided on 2026-12-28 that all the code of [M38](../roadmap/M38-azeroth-lib.md) is written first and tried in one session in the game, with no release before it; how the releases are split, and Q456, are asked then ([SPEC-10](../specs/SPEC-10-risks-open-questions.md)). It applies [ADR 0057](0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)
 - Date: 2026-12-28
 
 ## Context
 
-ADR 0057 says that shared code comes from `azeroth-lib`, embedded at a tag, when its replacement is ready and one pull request makes the change. The library is at `v0.5.0`, with eight modules, checked in the game on 2026-12-27 with one client. Threatwarden, the first addon to adopt it, took *Jobs* only.
+ADR 0057 says that shared code comes from `azeroth-lib`, embedded at a tag, when its replacement is ready and one pull request makes the change. On this day the library is at `v0.5.0`, with eight modules, checked in the game on 2026-12-27 with one client. Threatwarden, the first addon to adopt it, took *Jobs* only.
 
 Accord is older than the library and already has most of these parts, some of them richer. So each module was weighed against the code it would replace, and may be refused.
 
@@ -77,6 +77,40 @@ These defects are **rare today**: since the change-over to the new engine the bi
 
 Accord's rule is no work in a fight (SYN-51), so this is a condition and not a wish. The first addition was tried in the copy: about ten lines.
 
+**As built (M38.5, 2026-12-29).** The library made both additions (its own ADR 0015, `MINOR` 2 of *Jobs*) and then a third, asked for by this step: **groups of jobs that an addon pauses** (its ADR 0016). All three are in `v0.6.0`, the tag that Accord embeds; of the eight modules only *Jobs* changed since `v0.5.0`. `Core/Executor.lua` is a Facade over it, 312 lines and not 385: a queue is a priority, the limit is given with `maxMs`, the jobs that must wait for the end of an instance are one group, paused by the events of the loading screen, and *hold* is left to the overload guard alone.
+
+Instructions in each frame, average / highest, of the Executor and the library only, counted one by one:
+
+| Case | Executor of before | With *Jobs*, those jobs in *hold* | **With *Jobs*, those jobs in a paused group** |
+|---|---|---|---|
+| Fight, any number of jobs waiting | 13 / 425 | 121 / 121 | **121 / 121** |
+| Instance, nothing to do, 10 waiting | 29 / 956 | 267 / 2,735 | **0 / 0** |
+| Instance, nothing to do, 200 waiting | 86 / 2,856 | 1,798 / 45,109 | **0 / 0** |
+| Instance, a short job in each frame, none waiting | 1,093 / 1,135 | 1,447 / 1,476 | **1,518 / 1,548** |
+| the same, 10 waiting | 1,172 / 2,099 | 2,524 / 4,287 | **1,518 / 1,532** |
+| the same, 200 waiting | 2,179 / 4,949 | 19,276 / 54,831 | **1,518 / 1,532** |
+
+The same with all of Accord round it, in an instance:
+
+| Case | Executor of before | With *hold* | **With a paused group** |
+|---|---|---|---|
+| Nothing to do, 10 waiting | 844 / 3,220 | 1,247 / 5,360 | **740 / 740** |
+| Nothing to do, 200 waiting | 925 / 6,340 | 3,785 / 75,960 | **727 / 2,390** |
+| A short job in each frame, 10 waiting | 2,684 / 5,050 | 4,954 / 7,890 | **3,210 / 3,230** |
+| A short job in each frame, 200 waiting | 4,379 / 9,750 | 32,746 / 92,100 | **3,222 / 7,320** |
+| A long job, 10 waiting | 2,167 / 2,910 | 3,381 / 6,330 | **2,620 / 2,620** |
+| A long job, 200 waiting | 2,137 / 2,870 | 17,626 / 75,770 | **2,600 / 2,600** |
+
+**The jobs that wait in an instance cost nothing now, however many they are.** What is left above the code of before does not depend on them: a job that runs costs about 430 instructions more, and a frame of a fight about 110 more on average, with a lower highest. That is a few thousandths of a millisecond on the test computer.
+
+They go on in the frame after the loading screen, in their order (write, check, receive, then age); with *hold* it could take half a second. In the simulator at most 7 jobs waited in an instance.
+
+Memory: the module 46.8 KB (42.6 without the groups) and the Executor 25.0 KB instead of 30.5, so 41 KB more and not the 26 of the trial.
+
+Two other ways were left out: a list of those jobs in Accord, a small second scheduler with its own order and events; and two objects of the library with one name, which mix the order of the queues (Q457).
+
+**What the library does not have:** a public way to finish all the waiting jobs now. Only the tests used it (`Executor:Flush`), so it is in the test harness.
+
 **What stays in Accord:** the names of the queues, the 300 jobs at most with `onDrop`, the urgent work, the work allowed in an instance, the statistics.
 
 **Risk:** the new sync engine works through the Executor. An error here slows or stops the sync, so it comes second. Whether its release also waits for Threatwarden's `v1.2.0`, the pilot of *Jobs*, to have been with the players without a defect is part of Q456.
@@ -117,5 +151,7 @@ A repetition of the library asks the client for a new timer at each turn. Accord
 - Since both are written before the session, a defect found there may be in either; commit `0600d531` holds *Comm* without *Jobs* for a release with *Comm* only.
 - The newest copy embedded by any addon is the one that runs. From here on another addon's update can change how Accord sends.
 - Tests of the Executor that stop the clock must let it move: *Jobs* does not trust a clock that stands still.
+- `/accord debug cap` takes 4 ms at most, and no longer 16: 4 ms is what the library gives to all the addons together.
+- The game's error handler hears each different error of a job once in a session, and no longer every time.
 - *Bus* and *Timers* stay double, here and in the library, and are kept by hand.
 - **Not checked in the game:** all of it.

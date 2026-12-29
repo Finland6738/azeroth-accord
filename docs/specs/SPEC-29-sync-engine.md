@@ -419,6 +419,8 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 
 **With the rules of each set in its module (M36.3, 2026-12-27): 11,996, unchanged.** The table `Store.SETS` is no longer written in `Net/Store.lua`: each module of `Data/` gives the rules of its sets with `Store.Define` ([annex A](SPEC-29-data-sets.md) says which one). **They still count, wherever they are written** ([ADR 0058](../adr/0058-code-layers-rules-of-a-set-in-its-module-pages-opened-by-name.md), point 6): 472 lines in the 52 calls and 2 in `Net/Store.lua`, 474 as before. The rest is as after M35.4. `python -I -X utf8 tools/check_data_sets.py` prints this count since then, so that nobody has to do it by hand. So 4 lines are left.
 
+**With the background work in *Jobs* of the shared library (M38.5, 2026-12-29): 11,923**, 73 lines less, all in `Core/Executor.lua` (312). The library is embedded and not counted, like Ace3. So 77 lines are left.
+
 **Like with like, the new engine is larger than today's sync.** The 8,992 lines of M25 have `Transport`, `Codec`, `Executor` and the whole `Store` in them, and no signatures. Against them stand these 11,360, or 10,640 without the signatures: about a quarter and a fifth more. The earlier counts of this section (6,503, 7,961, 8,443, 8,532) left `Transport`, `Codec`, `Executor`, `Store.SETS` and, by mistake, `Field25519` out, and so compared a part with the whole. The first goal, 6,500 lines, is missed whichever way it is counted. What M31.5 leaves of `Net/Store.lua` besides the table is the door of the facade; that step counts it too.
 
 **No file over 600 lines** holds for `Engine/` (the longest is 555). It cannot hold for `Net/Transport.lua`, which stays.

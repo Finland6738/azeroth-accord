@@ -259,14 +259,14 @@ flowchart LR
 - **Layers.** Modules talk through an internal event bus, and each page keeps its model apart from its drawing, so the
   models are tested without a screen ([SPEC-01](docs/specs/SPEC-01-platform-architecture.md)).
 - **Size.** 358 Lua files and about 165,000 lines, data tables included, plus 25 language tables of 6,211 texts. The sync engine has a size limit
-  of its own, 12,000 lines with everything it needs, and is at 11,996
+  of its own, 12,000 lines with everything it needs, and is at 11,923
   ([SPEC-29 §7.2](docs/specs/SPEC-29-sync-engine.md#72-simpler-measured)).
 - **Feature switches.** Code that lands before its milestone is complete stays behind a switch in
   [`Core/Features.lua`](AzerothAccord/Core/Features.lua): while it is off, nothing is shown, registered or sent.
 - **Saved data.** Guild data, the signed versions, diagnostics and the account's own characters are separate files with
   schema versions ([ADR 0011](docs/adr/0011-embedded-ace3-savedvariables-and-schema-versions.md)). The file of your own
   characters is never sent.
-- **Libraries.** Ace3, LibDataBroker, LibDBIcon and, for the long messages, *Comm* of
+- **Libraries.** Ace3, LibDataBroker, LibDBIcon and, for the long messages and the background work, *Comm* and *Jobs* of
   [`azeroth-lib`](https://github.com/Finland6738/azeroth-lib), pinned to a version and never committed
   ([third-party notices](docs/third-party.md)).
 

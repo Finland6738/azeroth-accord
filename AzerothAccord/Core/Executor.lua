@@ -1,5 +1,6 @@
 -- Executor: Accord's background work in slices, under a time cap per frame (SPEC-28 §8, SYN-03, SYN-50…SYN-54; M25.2).
--- Lua 5.1.
+-- Lua 5.1. Since M38.5 it is the facade over AzerothLib-Jobs-1.0 (ADR 0061): the library keeps the waiting jobs, cuts them
+-- into slices and shares the time of a frame among all the addons that use it. No other file of the addon names it.
 --
 -- Until M25.2 a received message, a rebuild of the roster or a read of the Action Center ran whole in the frame where it
 -- arrived: the owner's measured evenings (SPEC-28 §1, §1.1) show calls of 30-110 ms, and the game charges a frame that is
@@ -7,22 +8,21 @@
 --
 --   Executor:Run(queue, label, function(yield) ... yield() ... end, opts)
 --
--- Three queues (SYN-50): "receive" (received messages: requests), "check" (the comparison of summaries, later the
--- fingerprints of M25.4) and "write" (records written into the Store, and the modules told: the rebuild of the roster,
--- the Action Center, the login summary, a page redrawn after its data changed). One executor drains them, "write" first
--- (what was started is finished before new work starts), then "check", then "receive", in arrival order inside each.
+-- Three queues (SYN-50), which are three priorities of the library: "write" (records written into the Store, and the modules
+-- told: the rebuild of the roster, the Action Center, the login summary, a page redrawn after its data changed) goes first
+-- (what was started is finished before new work starts), then "check" (comparisons, readings), then "receive" (received
+-- messages), in arrival order inside each.
 --
--- The cap (SYN-51): CAP ms of job time per frame out of combat, 0 in combat and in an instance (where the sync pauses,
--- SPEC-02 §4.8); `/accord debug cap <ms>` changes it for the session, and /accord debug says how the queues did. A job
--- runs at once, in the frame it was given, while nothing waits and the frame still has room (so a single small message
--- costs no frame of delay; in an instance, while no instance job waits); else it waits for the next frames. Each frame, the executor resumes the first job while the
--- frame's job time is under the cap.
+-- The cap (SYN-51): CAP ms of Accord's job time per frame, under the limit that all the addons share (CAP_MAX); nothing in
+-- combat, and in an instance only the `instance` jobs (SPEC-02 §4.8). `/accord debug cap <ms>` changes it for the session, and
+-- /accord debug says how the queues did. A job runs at once, in the frame it was given, while nothing that may run waits and
+-- the frame still has room (so a single small message costs no frame of delay); else it waits for the next frames.
 --
--- A unit of work fits the cap on its own (SYN-52): a job is a coroutine, and it calls `yield()` between its units (a
--- record, a listener of a Bus event, a row of the roster, a provider of the Action Center). yield() returns at once while
--- the frame has room, and puts the job off to the next frame when it has none. The checks are cheap (one clock read).
--- yield() is only ever called by the job's own code, never from inside a pcall of it (Lua 5.1 cannot yield across one):
--- a function that may yield takes `yield` as an argument, and every other caller passes nothing.
+-- A unit of work fits the cap on its own (SYN-52): a job calls `yield()` between its units (a record, a listener of a Bus
+-- event, a row of the roster, a provider of the Action Center). yield() returns at once while the frame has room, and puts the
+-- job off to the next frame when it has none. The checks are cheap (one clock read). yield() is only ever called by the job's
+-- own code, never from inside a pcall of it (Lua 5.1 cannot yield across one): a function that may yield takes `yield` as an
+-- argument, and every other caller passes nothing.
 --
 -- opts:
 --   key       one waiting job per key: a newer one replaces the function of the one that waits (the latest summary of a
@@ -38,24 +38,24 @@ local Executor = {}
 ns.Executor, ns.modules = Executor, ns.modules or {}
 ns.modules.Executor = Executor
 
-local type, pairs, ipairs, tostring, min, max = type, pairs, ipairs, tostring, math.min, math.max
-local create, resume, status, running, yieldCo = coroutine.create, coroutine.resume, coroutine.status, coroutine.running, coroutine.yield
-local tremove, sort = table.remove, table.sort
+local type, pairs, ipairs, pcall, min, max, sort = type, pairs, ipairs, pcall, math.min, math.max, table.sort
 
 Executor.CAP = 2               -- ms of job time per frame out of combat (SYN-51: the starting point)
-Executor.CAP_COMBAT = 0        -- in combat nothing waits its turn here
-Executor.CAP_INSTANCE = 0      -- in an instance only the `instance` jobs run, under CAP
-Executor.CAP_MIN, Executor.CAP_MAX = 0.5, 16   -- what /accord debug cap accepts
-Executor.ORDER = { "write", "check", "receive" }
+Executor.CAP_MIN, Executor.CAP_MAX = 0.5, 4   -- what /accord debug cap accepts: 4 is the library's limit for all the addons together
 Executor.MAX = 300             -- jobs waiting in one queue; a new one past it is left out and counted
 Executor.TOP = 12              -- labels listed in /accord debug
 
-local queues = { write = {}, check = {}, receive = {} }
+local PRIORITY = { write = 3, check = 2, receive = 1 }
+
+-- A job: { queue, label, fn, key, onStart, onDrop, at, priority, group, started, parts, measured }. For the library it is the key,
+-- which no other job has, and the options. `group` is OUTSIDE, or nil for an `instance` job.
+local OUTSIDE = "outside"      -- the group that is paused in an instance: its jobs cost no frame anything while they wait
+local jobs                     -- the library's object; nil without the library
+local live = {}                -- the jobs that have not ended, as a set
+local count = { write = 0, check = 0, receive = 0 }   -- how many of them, by queue
 local byKey = {}               -- key -> the job that waits under it
-local current                  -- the job running now
-local frameAt, spent = nil, 0  -- the frame (GetTime: the same value for the whole frame) and the job time spent in it
-local sliceAt, sliceBase = 0, 0
-local driver                   -- the frame whose OnUpdate drains the queues; shown only while something waits
+local current                  -- the job whose slice runs now
+local inside = false           -- in an instance; an event changes it
 local stats
 
 local function newStats()
@@ -76,89 +76,42 @@ end
 
 local function paused() return ns.Perf ~= nil and ns.Perf.Paused() end
 
--- The cap now, in ms, and whether only the `instance` jobs may run.
-function Executor:Cap()
-	local C = compat()
-	if C and C.InCombat() then return Executor.CAP_COMBAT, false end
-	if C and C.InInstance() then
-		return Executor.CAP_INSTANCE > 0 and Executor.CAP_INSTANCE or Executor.CAP, true
-	end
-	return Executor.CAP, false
-end
-
--- /accord debug cap <ms>: the cap out of combat for this session. Returns the value set, or nil for a bad one.
-function Executor:SetCap(ms)
-	ms = tonumber(ms)
-	if not ms or ms ~= ms then return nil end
-	ms = max(Executor.CAP_MIN, min(Executor.CAP_MAX, ms))
-	Executor.CAP = ms
-	return ms
-end
-
-local function newFrame()
-	local t = now()
-	if t ~= frameAt then frameAt, spent = t, 0 end
-end
-
 local function labelStats(label)
 	local s = stats.byLabel[label]
 	if not s then s = { jobs = 0, steps = 0, total = 0, worst = 0 } stats.byLabel[label] = s end
 	return s
 end
 
-local function report(err)
-	stats.errors = stats.errors + 1
-	if ns.Diagnostics and ns.Diagnostics.Capture then pcall(ns.Diagnostics.Capture, err) end
-	if type(geterrorhandler) == "function" then pcall(function() geterrorhandler()(err) end) end
+local function enter(job)
+	live[job] = true
+	count[job.queue] = count[job.queue] + 1
 end
 
-local function waiting()
-	for _, name in ipairs(Executor.ORDER) do
-		if #queues[name] > 0 then return true end
-	end
-	return false
+local function leave(job)
+	if not live[job] then return end
+	live[job] = nil
+	count[job.queue] = count[job.queue] - 1
 end
 
-local function showDriver()
-	if driver and not driver:IsShown() then driver:Show() end
+---------------------------------------------------------------------------------------------------------------------
+-- What the library calls
+---------------------------------------------------------------------------------------------------------------------
+-- hold: nothing works once the overload guard has paused Accord. What waits for the end of an instance is in a paused group.
+local function hold() return paused() end
+
+local function beginSlice(job)
+	current, job.parts = job, nil
+	job.measured = ns.Perf and ns.Perf.Start("exec", job.label)
 end
 
--- The job's yield: back to the executor when the frame's job time reached the cap, else nothing.
-local function yieldFor(job)
-	return function()
-		if running() ~= job.co or job.whole then return end
-		local cap = job.cap or 0
-		if sliceBase + (clock() - sliceAt) >= cap then yieldCo() end
-	end
-end
-
--- One slice of `job`: resumes it until it yields or ends. Returns true when the job is over (done or failed).
-local function step(job, cap)
-	if not job.co then
-		job.co = create(job.fn)
-		job.yield = yieldFor(job)
-		job.startedAt = now()
-		local waited = job.startedAt - (job.at or job.startedAt)
-		if waited > stats.waitWorst then stats.waitWorst = waited end
-		if job.key and byKey[job.key] == job then byKey[job.key] = nil end
-		if job.onStart then pcall(job.onStart) end
-	end
-	job.cap, job.parts = cap, nil
+-- onMeasure: a slice of `job` took `ms`.
+local function endSlice(ms, job)
+	current = nil
 	local Perf = ns.Perf
-	local started = Perf and Perf.Start("exec", job.label)
-	-- an urgent job may run inside another one (a listener of a record that is written): the outer slice is put back
-	local outer, outerAt, outerBase = current, sliceAt, sliceBase
-	sliceAt, sliceBase = clock(), spent
-	current = job
-	local ok, err = resume(job.co, job.yield)
-	current = outer
-	local ms = clock() - sliceAt
-	sliceAt, sliceBase = outerAt, outerBase
-	if started then Perf.Stop("exec", job.label, started) end
-	if not outer then spent = spent + ms end   -- inside another job its time is counted in that one's slice
+	if job.measured then Perf.Stop("exec", job.label, job.measured) end
 	stats.steps = stats.steps + 1
 	if ms > stats.worst then stats.worst = ms end
-	if ms > cap then stats.overCap = stats.overCap + 1 end
+	if ms > Executor.CAP then stats.overCap = stats.overCap + 1 end
 	if ms > (Perf and Perf.SLOW or 16) then stats.slow = stats.slow + 1 end
 	local ls = labelStats(job.label)
 	ls.steps, ls.total = ls.steps + 1, ls.total + ms
@@ -168,13 +121,94 @@ local function step(job, cap)
 			if not ls.partMs or took > ls.partMs then ls.part, ls.partMs = name, took end
 		end
 	end
-	if not ok then report(err) return true end
-	if status(job.co) == "dead" then
-		ls.jobs = ls.jobs + 1
+end
+
+local function tellReport(err)
+	stats.errors = stats.errors + 1
+	if ns.Diagnostics and ns.Diagnostics.Capture then pcall(ns.Diagnostics.Capture, err) end
+end
+
+-- onError: the library tells the game's error handler. A mistake with `yield` comes here too and does not end the job.
+local function onError(err, job)
+	tellReport(err)
+	if not jobs:Waiting(job) then leave(job) end
+end
+
+-- What runs for a job: its own function, between the accounts of its beginning and of its end.
+local function bodyOf(job)
+	return function(yield)
+		job.started = true
+		stats.waitWorst = max(stats.waitWorst, now() - job.at)
+		if job.key and byKey[job.key] == job then byKey[job.key] = nil end
+		if job.onStart then pcall(job.onStart) end
+		beginSlice(job)
+		job.fn(function()
+			yield()
+			if current ~= job then beginSlice(job) end   -- it gave way, and this is another slice
+		end)
 		stats.jobs = stats.jobs + 1
-		return true
+		local ls = labelStats(job.label)
+		ls.jobs = ls.jobs + 1
+		leave(job)
 	end
-	return false
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- What the addon calls
+---------------------------------------------------------------------------------------------------------------------
+local function noYield() end
+
+-- Whole and now: what is urgent, and everything where the library is missing (its file came with an update, and the game was not
+-- started again). It may run inside another job, whose slice goes on after it.
+local function runWhole(job)
+	local outer, at = current, clock()
+	local ok, err = pcall(bodyOf(job), noYield)
+	endSlice(clock() - at, job)
+	current = outer
+	leave(job)
+	if not ok then
+		tellReport(err)
+		if type(geterrorhandler) == "function" then pcall(function() geterrorhandler()(err) end) end
+	end
+	return "done"
+end
+
+function Executor:Run(queue, label, fn, opts)
+	if type(fn) ~= "function" then return "dropped" end
+	if not PRIORITY[queue] then queue = "write" end
+	opts = opts or {}
+	if paused() then return "paused" end
+	local job = { queue = queue, label = type(label) == "string" and label or "?", fn = fn, key = opts.key,
+		onStart = opts.onStart, onDrop = opts.onDrop, at = now(), priority = PRIORITY[queue],
+		group = opts.instance ~= true and OUTSIDE or nil }
+	if opts.urgent then   -- what was handled at once before M25.2
+		stats.urgent = stats.urgent + 1
+		job.key = nil
+		return runWhole(job)
+	end
+	local old = job.key and byKey[job.key]
+	if old then
+		old.fn, old.label = job.fn, job.label
+		stats.replaced = stats.replaced + 1
+		return "replaced"
+	end
+	if job.key then byKey[job.key] = job end
+	enter(job)
+	if not (jobs and jobs:Run(bodyOf(job), job, job)) then return runWhole(job) end
+	if job.started then stats.inline = stats.inline + 1 end
+	if not live[job] then return "done" end
+	if not job.started and count[queue] > Executor.MAX then
+		jobs:Cancel(job)
+		leave(job)
+		if job.key then byKey[job.key] = nil end
+		stats.dropped = stats.dropped + 1
+		if job.onDrop then pcall(job.onDrop) end
+		return "dropped"
+	end
+	if count[queue] > stats.peak[queue] then stats.peak[queue] = count[queue] end
+	if job.started then return "started" end
+	stats.queued = stats.queued + 1
+	return "queued"
 end
 
 -- The running job says whose work `ms` of this slice was (a provider of the Action Center): the part that took most of
@@ -186,167 +220,59 @@ function Executor:Part(name, ms)
 	job.parts[name] = (job.parts[name] or 0) + ms
 end
 
--- The next job that may run now: the first of the first queue that has one (in an instance, of the `instance` jobs).
-local function nextJob(instanceOnly)
-	for _, name in ipairs(Executor.ORDER) do
-		local q = queues[name]
-		for i = 1, #q do
-			local job = q[i]
-			if not instanceOnly or job.instance then return job, q, i end
-		end
-	end
-	return nil
-end
-
--- While jobs wait that cannot run now (in combat, in an instance, Accord paused), the driver is hidden and looks again
--- every RECHECK seconds: a fight of ten minutes costs no check in each of its frames.
-Executor.RECHECK = 0.5
-local rechecking = false
-local function recheckLater()
-	if driver then driver:Hide() end
-	if rechecking then return end
-	local C = compat()
-	rechecking = true
-	if not (C and C.After and C.After(Executor.RECHECK, function()
-		rechecking = false
-		if waiting() and driver then driver:Show() end
-	end)) then
-		rechecking = false
-		if driver then driver:Show() end   -- no timers: the frames check, as before
-	end
-end
-
--- Runs waiting jobs while the frame has room. The driver's OnUpdate calls it every frame something waits.
-function Executor:Drain()
-	if paused() then recheckLater() return 0 end
-	local cap, instanceOnly = self:Cap()
-	if cap <= 0 then recheckLater() return 0 end
-	newFrame()
-	local n = 0
-	while spent < cap do
-		local job, q, i = nextJob(instanceOnly)
-		if not job then break end
-		n = n + 1
-		if step(job, cap) then tremove(q, i) end
-	end
-	if not waiting() then
-		if driver then driver:Hide() end
-	elseif not nextJob(instanceOnly) then
-		recheckLater()
-	end
-	return n
-end
-
-local function enqueue(job, front)
-	local q = queues[job.queue]
-	if front then
-		table.insert(q, 1, job)
-	else
-		q[#q + 1] = job
-	end
-	if #q > stats.peak[job.queue] then stats.peak[job.queue] = #q end
-	showDriver()
-end
-
-function Executor:Run(queue, label, fn, opts)
-	if type(fn) ~= "function" then return "dropped" end
-	if not queues[queue] then queue = "write" end
-	label = type(label) == "string" and label or "?"
-	opts = opts or {}
-	if paused() then return "paused" end
-	if opts.urgent then   -- whole, now: what was handled at once before M25.2
-		stats.urgent = stats.urgent + 1
-		local job = { queue = queue, label = label, fn = fn, whole = true, onStart = opts.onStart }
-		step(job, math.huge)
-		return "done"
-	end
-	local key = opts.key
-	local old = key and byKey[key]
-	if old then
-		old.fn, old.label = fn, label
-		stats.replaced = stats.replaced + 1
-		return "replaced"
-	end
-	local job = { queue = queue, label = label, fn = fn, key = key, instance = opts.instance == true,
-		onStart = opts.onStart, onDrop = opts.onDrop, at = now() }
-	-- at once while nothing waits and this frame still has room
-	local cap, instanceOnly = self:Cap()
-	if cap > 0 and not current and not nextJob(instanceOnly) and (job.instance or not instanceOnly) and not paused() then
-		newFrame()
-		if spent < cap then
-			stats.inline = stats.inline + 1
-			if step(job, cap) then return "done" end
-			enqueue(job, true)
-			return "started"
-		end
-	end
-	if #queues[queue] >= Executor.MAX then
-		stats.dropped = stats.dropped + 1
-		if job.onDrop then pcall(job.onDrop) end
-		return "dropped"
-	end
-	stats.queued = stats.queued + 1
-	if key then byKey[key] = job end
-	enqueue(job, false)
-	return "queued"
-end
-
--- True while the driver checks in every frame (the tests).
-function Executor:DriverShown() return driver ~= nil and driver:IsShown() end
-
 -- True while a job waits under `key` (not started yet).
 function Executor:Waiting(key) return byKey[key] ~= nil end
 
 -- The jobs of `queue` not finished yet (all queues when nil).
 function Executor:Count(queue)
-	if queue then return queues[queue] and #queues[queue] or 0 end
-	local n = 0
-	for _, name in ipairs(Executor.ORDER) do n = n + #queues[name] end
-	return n
+	if queue then return count[queue] or 0 end
+	return count.write + count.check + count.receive
 end
 
--- Runs everything now, whatever the cap (the tests; never in the game's frames).
-function Executor:Flush()
-	local guard = 0
-	while waiting() and guard < 100000 do
-		guard = guard + 1
-		local job, q, i = nextJob(false)
-		if step(job, math.huge) then tremove(q, i) end
-	end
-	if driver then driver:Hide() end
+-- The cap now, in ms, and whether only the `instance` jobs may run.
+function Executor:Cap()
+	local C = compat()
+	if C and C.InCombat() then return 0, false end
+	return Executor.CAP, inside
+end
+
+-- /accord debug cap <ms>: the cap out of combat for this session, held between CAP_MIN and CAP_MAX. Returns the value set, or nil
+-- for a bad one.
+function Executor:SetCap(ms)
+	ms = tonumber(ms)
+	if not ms or ms ~= ms then return nil end
+	ms = max(Executor.CAP_MIN, min(Executor.CAP_MAX, ms))
+	Executor.CAP = ms
+	if jobs then jobs:SetMaxMs(ms) end
+	return ms
 end
 
 -- Leaves out every waiting job (onDrop is called for each one not started).
 function Executor:Clear()
-	for _, name in ipairs(Executor.ORDER) do
-		local q = queues[name]
-		queues[name] = {}
-		for _, job in ipairs(q) do
-			if not job.co and job.onDrop then pcall(job.onDrop) end
-		end
+	local left = live
+	live, byKey, count = {}, {}, { write = 0, check = 0, receive = 0 }
+	for job in pairs(left) do
+		if jobs then jobs:Cancel(job) end
+		if not job.started and job.onDrop then pcall(job.onDrop) end
 	end
-	byKey = {}
-	if driver then driver:Hide() end
 end
 
 function Executor:Reset()
 	self:Clear()
 	stats = newStats()
-	frameAt, spent = nil, 0
 end
 
 function Executor:Stats() return stats end
 
 -- Counts and labels only: never a name.
 function Executor:DebugLines()
-	local cap = self:Cap()
 	local lines = {
-		("Executor (SPEC-28 §8): cap %.1f ms per frame now (out of combat %.1f, in combat %.1f, in an instance %s); /accord debug cap <ms> changes it"):format(
-			cap, Executor.CAP, Executor.CAP_COMBAT, Executor.CAP_INSTANCE > 0 and ("%.1f"):format(Executor.CAP_INSTANCE) or "only the instance work"),
+		("Executor (SPEC-28 §8): cap %.1f ms per frame now (out of combat %.1f, in combat 0.0, in an instance only the instance work), under the %.1f ms of all the addons that use the shared library; /accord debug cap <ms> changes it"):format(
+			(self:Cap()), Executor.CAP, Executor.CAP_MAX),
 		("  jobs done %d (%d at once, %d waited, %d replaced by a newer one, %d left out, %d urgent), %d step(s), %d error(s)"):format(
 			stats.jobs, stats.inline, stats.queued, stats.replaced, stats.dropped, stats.urgent, stats.steps, stats.errors),
-		("  waiting now: write %d, check %d, receive %d; peak %d, %d, %d; longest wait %.1f s"):format(#queues.write,
-			#queues.check, #queues.receive, stats.peak.write, stats.peak.check, stats.peak.receive, stats.waitWorst),
+		("  waiting now: write %d, check %d, receive %d; peak %d, %d, %d; longest wait %.1f s"):format(count.write, count.check,
+			count.receive, stats.peak.write, stats.peak.check, stats.peak.receive, stats.waitWorst),
 		("  worst step %.1f ms; steps over the cap %d; over %d ms %d"):format(stats.worst, stats.overCap,
 			ns.Perf and ns.Perf.SLOW or 16, stats.slow),
 	}
@@ -366,20 +292,21 @@ function Executor:DebugLines()
 	return lines
 end
 
--- The driver: a frame of its own, shown only while something waits (an OnUpdate of a hidden frame costs nothing).
 do
-	local make = CreateFrame
-	if type(make) == "function" then
-		local ok, frame = pcall(make, "Frame")
-		if ok and frame then
-			driver = frame
-			frame:Hide()
-			frame:SetScript("OnUpdate", function() Executor:Drain() end)
-		end
-	end
+	local lib = LibStub and LibStub("AzerothLib-Jobs-1.0", true)
+	jobs = lib and lib:New(ADDON_NAME, { maxMs = Executor.CAP, hold = hold, onError = onError, onMeasure = endSlice })
 end
 
 if ns.addon then
 	ns.addon.Executor = Executor
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Executor", function() return Executor:DebugLines() end) end
+	-- an instance is entered and left through a loading screen (as in Net/Sync.lua)
+	ns.EmbedEvents(Executor)
+	local function look()
+		inside = compat().InInstance()
+		if jobs then jobs:SetPaused(OUTSIDE, inside) end
+	end
+	Executor:RegisterEvent("PLAYER_ENTERING_WORLD", look)
+	Executor:RegisterEvent("ZONE_CHANGED_NEW_AREA", look)
+	look()   -- a /reload inside one
 end

@@ -196,7 +196,7 @@ time (for example the guild-window tab icon), never as files.
 
 ## Libraries (`AzerothAccord/Libs/`, fetched at packaging time)
 
-Ace3 (Release-r1403), LibDataBroker-1.1 (v1.1.4), LibDBIcon-1.0 (v8.0.4) and [azeroth-lib](https://github.com/Finland6738/azeroth-lib) (v0.5.0) are embedded by the packager from the
+Ace3 (Release-r1403), LibDataBroker-1.1 (v1.1.4), LibDBIcon-1.0 (v8.0.4) and [azeroth-lib](https://github.com/Finland6738/azeroth-lib) (v0.6.0) are embedded by the packager from the
 versions pinned in `.pkgmeta`; each is a whole repository at a tag, with whatever licence text that repository carries:
 
 | Library | Licence, as its repository states it |
@@ -207,7 +207,7 @@ versions pinned in `.pkgmeta`; each is a whole repository at a tag, with whateve
 | azeroth-lib | MIT, Copyright (c) 2026 Finland6738, `LICENSE` in its folder |
 
 The folders come whole, so the package also holds parts that the addon does not load. Of Ace3, AceComm-3.0 is not loaded since
-M38.2, only the ChatThrottleLib in its folder. Of azeroth-lib only `AzerothLib-Comm-1.0` is loaded
+M38.2, only the ChatThrottleLib in its folder. Of azeroth-lib only `AzerothLib-Comm-1.0` and `AzerothLib-Jobs-1.0` are loaded
 ([ADR 0061](adr/0061-comm-then-jobs-of-azeroth-lib.md)); its own `.pkgmeta` keeps its tests, documents and tools out of the
 package, and `tools/install_addon.py` leaves the same files out of a local copy.
 

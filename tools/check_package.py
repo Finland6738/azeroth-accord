@@ -21,8 +21,8 @@ Markdown files and other development files do not; no packaged Lua file can run 
 `--@debug@` block of Core/Config.lua is commented out by the packager, so Config.DEV is false in a release);
 every Lua file in the addon is loaded by the TOC.
 
-The shared library (ADR 0061): embeds.xml loads Comm, the one module taken of azeroth-lib, and no AceComm; a built zip holds
-the module with the library's MIT licence, and nothing of what the library's own .pkgmeta leaves out. left_out_of_library
+The shared library (ADR 0061): embeds.xml loads Comm and Jobs, the two modules taken of azeroth-lib, and no AceComm; a built zip holds
+them with the library's MIT licence, and nothing of what the library's own .pkgmeta leaves out. left_out_of_library
 gives tools/install_addon.py the same rule for a copy of the fetched library (as in Azeroth Threatwarden).
 
 Also called by tools/check_docs.py (with a self-test of the zip rules on small made-up zips).
@@ -54,10 +54,11 @@ REQUIRED_MEDIA = ([f"Media/{t}.tga" for t in TEXTURES]
                   + ["Media/symbols-LICENSE.txt"])   # Apache 2.0, with the icon atlas (tools/make_icons.py)
 LICENSE_FIRST_LINE = "GNU GENERAL PUBLIC LICENSE"
 
-# The shared library (ADR 0061, docs/third-party.md): only Comm is loaded; its MIT licence travels with it.
+# The shared library (ADR 0061, docs/third-party.md): these modules are loaded; its MIT licence travels with them.
 LIBRARY = "Libs/AzerothLib/"
-LIBRARY_LOADED = LIBRARY + "AzerothLib-Comm-1.0/AzerothLib-Comm-1.0.xml"
-LIBRARY_FILES = [LIBRARY + "LICENSE", LIBRARY_LOADED, LIBRARY + "AzerothLib-Comm-1.0/AzerothLib-Comm-1.0.lua"]
+LIBRARY_MODULES = ["AzerothLib-Comm-1.0", "AzerothLib-Jobs-1.0"]
+LIBRARY_LOADED = [f"{LIBRARY}{m}/{m}.xml" for m in LIBRARY_MODULES]
+LIBRARY_FILES = [LIBRARY + "LICENSE", *LIBRARY_LOADED, *(f"{LIBRARY}{m}/{m}.lua" for m in LIBRARY_MODULES)]
 LIBRARY_LEFT_OUT = {"Examples", "Tests", "assets", "docs", "tools"}   # the folders in the `ignore:` of its own .pkgmeta
 
 # Never in a package, whatever .pkgmeta says (matched on the path inside the package, folder by folder).
@@ -239,15 +240,16 @@ def check_contents(files, texts, problems, zip_mode, tag=None):
                 loaded.add(target)
                 if target not in files and (zip_mode or not target.startswith("Libs/")):   # sources: Libs/ is fetched
                     problems.append(f"{rel} loads {inc} but it is not in the package")
-    others = {t for t in loaded if t.startswith(LIBRARY) and t != LIBRARY_LOADED}
-    if LIBRARY_LOADED not in loaded:
-        problems.append(f"embeds.xml does not load {LIBRARY_LOADED} (ADR 0061)")
+    others = {t for t in loaded if t.startswith(LIBRARY) and t not in LIBRARY_LOADED}
+    for rel in LIBRARY_LOADED:
+        if rel not in loaded:
+            problems.append(f"embeds.xml does not load {rel} (ADR 0061)")
     if others:
-        problems.append(f"embeds.xml loads {sorted(others)}: Comm is the one module of the shared library in use (ADR 0061)")
+        problems.append(f"embeds.xml loads {sorted(others)}: Comm and Jobs are the modules of the shared library in use (ADR 0061)")
     if zip_mode:
         for rel in LIBRARY_FILES:
             if rel not in files:
-                problems.append(f"{rel} is not in the package (the shared library's Comm and its licence must ship)")
+                problems.append(f"{rel} is not in the package (the shared library's Comm, Jobs and licence must ship)")
         for path in sorted(files):
             inside = path[len(LIBRARY):] if path.startswith(LIBRARY) else ""
             if inside.split("/")[0] in LIBRARY_LEFT_OUT or inside.endswith(FORBIDDEN_SUFFIXES):
@@ -369,7 +371,7 @@ def _zip(files):
 GOOD = {
     "AzerothAccord/AzerothAccord.toc": "## Version: v1.0.0\nembeds.xml\nCore\\Config.lua\n",
     "AzerothAccord/embeds.xml": '<Ui><Script file="Libs\\Ace3\\x.lua"/>'
-                                '<Include file="' + LIBRARY_LOADED.replace("/", "\\") + '"/></Ui>',
+                                + "".join('<Include file="' + rel.replace("/", "\\") + '"/>' for rel in LIBRARY_LOADED) + "</Ui>",
     "AzerothAccord/Libs/Ace3/x.lua": "-- lib\n",
     **{f"AzerothAccord/{rel}": "" for rel in LIBRARY_FILES},
     "AzerothAccord/Core/Config.lua": "Config.DEV = false\n--[==[@debug@\nConfig.DEV = true\n--@end-debug@]==]\n",
@@ -405,13 +407,18 @@ def self_test(problems):
         "no Libs": ({k: v for k, v in GOOD.items() if "/Libs/" not in k}, "Libs"),
         "no Comm module": ({k: v for k, v in GOOD.items() if not k.endswith("/AzerothLib-Comm-1.0.lua")},
                            "AzerothLib-Comm-1.0.lua is not in the package"),
+        "no Jobs module": ({k: v for k, v in GOOD.items() if not k.endswith("/AzerothLib-Jobs-1.0.lua")},
+                           "AzerothLib-Jobs-1.0.lua is not in the package"),
         "no licence of the shared library": ({k: v for k, v in GOOD.items() if not k.endswith("/AzerothLib/LICENSE")},
                                              "AzerothLib/LICENSE is not in the package"),
         "embeds without Comm": ({**GOOD, "AzerothAccord/embeds.xml": '<Ui><Script file="Libs\\Ace3\\x.lua"/></Ui>'},
                                 "does not load Libs/AzerothLib"),
+        "embeds without Jobs": ({**GOOD, "AzerothAccord/embeds.xml":
+                                 GOOD["AzerothAccord/embeds.xml"].replace("AzerothLib-Jobs", "AzerothLib-Bus")},
+                                "does not load Libs/AzerothLib/AzerothLib-Jobs-1.0"),
         "embeds with another module": ({**GOOD, f"AzerothAccord/{LIBRARY}Bus.xml": "", "AzerothAccord/embeds.xml":
                                         GOOD["AzerothAccord/embeds.xml"].replace("</Ui>", '<Include file="Libs\\AzerothLib\\Bus.xml"/></Ui>')},
-                                       "the one module of the shared library in use"),
+                                       "the modules of the shared library in use"),
         "the shared library's tests": ({**GOOD, f"AzerothAccord/{LIBRARY}Tests/a.lua": ""},
                                        "development file of the shared library"),
         "the shared library's documents": ({**GOOD, f"AzerothAccord/{LIBRARY}README.md": ""},

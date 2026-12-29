@@ -89,8 +89,9 @@ local function KB() collectgarbage() collectgarbage() return collectgarbage("cou
 local charged, blocks, checks = 0, 0, 0
 local real = false                                   -- false: only what is charged, the same on every machine
 local function clocked()
-	local now = Mock.RealClock
-	debugprofilestop = function() return (real and now() * 1000 or 0) + charged end
+	local now, looks = Mock.RealClock, 0
+	-- a look moves it by almost nothing: Jobs of azeroth-lib does not trust a clock that stands still
+	debugprofilestop = function() looks = looks + 1 return (real and now() * 1000 or 0) + charged + looks * 1e-4 end
 end
 local function counting()
 	local sha, verify = A().Hash.SHA256, A().Ed25519.Verify

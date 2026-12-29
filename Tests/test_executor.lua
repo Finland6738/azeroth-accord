@@ -27,11 +27,20 @@ local function fakeClock(perCall)
 		return now
 	end
 	A().Perf.GUARD = false
+	Mock.StepClock(0.001)   -- another frame: the library takes its clock when a frame begins
 	return function(ms) now = now + ms end, function()
 		debugprofilestop = real
 		A().Perf.GUARD = true
 		A().Perf.Reset()
 	end
+end
+
+local LOOK = 0.5   -- seconds until the library asks again for the jobs that the overload guard holds
+
+-- The loading screen into an instance of `kind`, or out of it (nil).
+local function door(kind)
+	Mock.world.inInstance, Mock.world.instanceType = kind ~= nil, kind
+	Mock.Fire("PLAYER_ENTERING_WORLD", false, false)
 end
 
 -- Advances the game frame by frame until the executor has nothing left (at most `frames`); returns the frames used.
@@ -81,6 +90,20 @@ describe("the executor (SPEC-28 §8)", function()
 		eq(E():Stats().errors, 0)
 	end)
 
+	it("every slice counts as Accord's own time for the overload guard", function()
+		E():Reset()
+		local tick, restore = fakeClock()
+		A().Perf.Reset()
+		E():Run("write", "guarded", function(yield) for _ = 1, 5 do tick(1.5) yield() end end)
+		drain(50)
+		local s, p = E():Stats().byLabel["guarded"], A().Perf.Get("exec", "guarded")
+		local steps, total, n, sum, detail = s.steps, s.total, p.n, p.total, p.detail
+		restore()
+		eq(steps, 3) eq(n, 3)
+		near(total, 7.5, 0.01) near(sum, 7.5, 0.01)
+		isNil(detail, "a call of its own, not a part of another one")
+	end)
+
 	it("drains write, then check, then receive", function()
 		E():Reset()
 		Mock.world.inCombat = true
@@ -102,25 +125,130 @@ describe("the executor (SPEC-28 §8)", function()
 		eq(urgent, 1)
 		Mock.Advance(5)
 		eq(ran, 0, "the cap is 0 in combat")
-		eq(E():DriverShown(), false, "no check in every frame of the fight")
 		eq(E():Cap(), 0)
 		Mock.world.inCombat = false
-		Mock.Advance(E().RECHECK + 0.2)   -- the hidden driver looks again after RECHECK seconds
+		Mock.Advance(0.2)
 		eq(ran, 1)
 	end)
 
 	it("in an instance runs only the work the raid needs there", function()
 		E():Reset()
-		Mock.world.inInstance, Mock.world.instanceType = true, "raid"
+		door("raid")
 		local ran, raid = 0, 0
 		eq(E():Run("write", "roster", function() ran = ran + 1 end), "queued")
 		eq(E():Run("write", "raid", function() raid = raid + 1 end, { instance = true }), "done", "what waits cannot run here")
 		Mock.Advance(2)
 		eq(ran, 0)
 		eq(raid, 1)
-		Mock.world.inInstance = false
-		Mock.Advance(E().RECHECK + 0.2)
-		eq(ran, 1)
+		door(nil)
+		eq(ran, 0, "the event itself runs nothing")
+		Mock.Advance(0.02, 0.02)
+		eq(ran, 1, "the next frame does")
+	end)
+
+	it("after an instance what waited runs by queue and by age, also around an instance job that is not finished (SYN-50)", function()
+		E():Reset()
+		local tick, restore = fakeClock()
+		local log = {}
+		local function give(queue, name) eq(E():Run(queue, name, function() log[#log + 1] = name end), "queued") end
+		door("raid")
+		give("receive", "r1") give("check", "c1") give("write", "w1")
+		eq(E():Run("receive", "raid", function() log[#log + 1] = "raid" end, { instance = true }), "done")
+		eq(E():Run("check", "i", function(yield) log[#log + 1] = "i1" tick(3) yield() log[#log + 1] = "i2" end, { instance = true }), "started")
+		give("receive", "r2") give("write", "w2") give("check", "c2")
+		eq(E():Count("write") .. E():Count("check") .. E():Count("receive"), "232")
+		door(nil)
+		drain(50)
+		restore()
+		eq(table.concat(log, " "), "raid i1 w1 w2 c1 i2 c2 r1 r2")
+	end)
+
+	it("with the overload pause and an instance together, nothing runs until both are over, whichever ends first", function()
+		local Perf = A().Perf
+		local real = Perf.Paused   -- in the game that pause lasts until a /reload
+		for _, first in ipairs({ "overload", "instance" }) do
+			E():Reset()
+			local tick, restore = fakeClock(0.0001)   -- it moves by itself: with one that stands the library does one unit a frame
+			local ran, raid = 0, 0
+			door("raid")
+			eq(E():Run("check", "raid", function(yield) tick(3) yield() raid = raid + 1 end, { instance = true }), "started")
+			for _ = 1, 3 do eq(E():Run("write", "x", function() ran = ran + 1 end), "queued") end
+			Perf.Paused = function() return true end
+			Mock.Advance(2)
+			eq(ran, 0) eq(raid, 0, first)
+			if first == "overload" then Perf.Paused = real else door(nil) end
+			Mock.Advance(2)
+			eq(ran, 0, first .. " alone is not enough")
+			eq(raid, first == "overload" and 1 or 0, "the instance job waits for the overload pause only")
+			if first == "overload" then door(nil) else Perf.Paused = real end
+			Mock.Advance(LOOK + 0.2)
+			drain(50)
+			Mock.Advance(1)
+			Perf.Paused = real
+			restore()
+			eq(ran, 3, "each once") eq(raid, 1) eq(E():Count(), 0)
+		end
+	end)
+
+	it("a job that has begun stops at the door of an instance and goes on after it", function()
+		E():Reset()
+		local tick, restore = fakeClock()
+		local units = 0
+		eq(E():Run("write", "long", function(yield) for _ = 1, 6 do tick(1.5) units = units + 1 yield() end end, { key = "k" }), "started")
+		eq(units, 2)
+		door("raid")
+		Mock.Advance(3)
+		eq(units, 2, "it waits") eq(E():Count("write") >= 1, true) falsy(E():Waiting("k"), "but it has started")
+		local raid = 0
+		eq(E():Run("receive", "raid", function() raid = raid + 1 end, { instance = true }), "done")
+		eq(raid, 1)
+		door(nil)
+		drain(50)
+		restore()
+		eq(units, 6, "from where it was")
+	end)
+
+	it("in an instance the bound of a queue, a newer job under a key and Clear work as outside", function()
+		E():Reset()
+		door("raid")
+		E():Clear()   -- what the loading screen itself asked for
+		local dropped, ran, last = {}, 0, nil
+		local function give(name, key)
+			return E():Run("receive", name, function() ran, last = ran + 1, name end, { key = key,
+				onDrop = function() dropped[name] = (dropped[name] or 0) + 1 end })
+		end
+		eq(give("old", "k"), "queued") eq(give("new", "k"), "replaced") truthy(E():Waiting("k"))
+		for _ = 2, E().MAX do eq(give("x"), "queued") end
+		eq(give("late", "late"), "dropped") eq(dropped.late, 1) falsy(E():Waiting("late"))
+		eq(E():Count("receive"), E().MAX) eq(E():Count(), E().MAX)
+		E():Clear()
+		eq(dropped.old, 1, "the one under the key, once") isNil(dropped.new)
+		eq(dropped.x, E().MAX - 1) eq(dropped.late, 1, "not a second time")
+		eq(E():Count(), 0) falsy(E():Waiting("k"))
+		eq(give("old", "k"), "queued") eq(give("new", "k"), "replaced")
+		door(nil)
+		drain(50)
+		eq(ran, 1) eq(last, "new", "the newer one, and none of those left out")
+	end)
+
+	it("knows it is in an instance as soon as it is loaded, before any event (a /reload inside)", function()
+		Mock.world.inInstance, Mock.world.instanceType = true, "raid"
+		local events = {}
+		local X = { Compat = A().Compat, addon = {}, EmbedEvents = function(target)
+			function target:RegisterEvent(event, handler) events[event] = handler end
+		end }
+		loadstring(Mock.ReadSource("AzerothAccord/Core/Executor.lua"))("AzerothAccord", X)
+		local ran, raid = 0, 0
+		eq(X.Executor:Run("write", "x", function() ran = ran + 1 end), "queued")
+		eq(X.Executor:Run("write", "raid", function() raid = raid + 1 end, { instance = true }), "done")
+		Mock.Advance(2)
+		eq(ran, 0) eq(raid, 1)
+		local _, only = X.Executor:Cap()
+		eq(only, true)
+		Mock.world.inInstance, Mock.world.instanceType = false, nil
+		events.PLAYER_ENTERING_WORLD()
+		Mock.Advance(0.02, 0.02)
+		eq(ran, 1) eq(X.Executor:Count(), 0)
 	end)
 
 	it("keeps one waiting job per key: the newer replaces it", function()
@@ -134,6 +262,48 @@ describe("the executor (SPEC-28 §8)", function()
 		drain(10)
 		eq(table.concat(seen, ","), "2")
 		falsy(E():Waiting("k"))
+	end)
+
+	it("a job that has started is not replaced: the newer one with its key waits behind it", function()
+		E():Reset()
+		local tick, restore = fakeClock()
+		local log = {}
+		local function job(name)
+			return function(yield) for _ = 1, 3 do tick(1.5) log[#log + 1] = name yield() end end
+		end
+		local started = 0
+		eq(E():Run("write", "a", job("a"), { key = "k", onStart = function() started = started + 1 end }), "started")
+		eq(started, 1)
+		falsy(E():Waiting("k"), "it does not wait any more")
+		eq(E():Run("write", "b", job("b"), { key = "k", onStart = function() started = started + 1 end }), "queued")
+		eq(started, 1) truthy(E():Waiting("k"))
+		drain(50)
+		restore()
+		eq(table.concat(log), "aaabbb") eq(started, 2)
+	end)
+
+	it("in a fight and in an instance 200 waiting jobs ask the client no more than one does", function()
+		local combat, instance, asked = InCombatLockdown, IsInInstance, 0
+		InCombatLockdown = function() asked = asked + 1 return combat() end
+		IsInInstance = function() asked = asked + 1 return instance() end
+		for _, where in ipairs({ "fight", "instance" }) do
+			local n = {}
+			for i, jobs in ipairs({ 1, 200 }) do
+				E():Reset()
+				if where == "fight" then Mock.world.inCombat = true else door("raid") end
+				for _ = 1, jobs do eq(E():Run("receive", "x", function() end), "queued") end
+				Mock.Advance(0.1)
+				asked = 0
+				Mock.Advance(2, 0.02)
+				n[i] = asked
+				eq(E():Count("receive"), jobs)
+				E():Clear()
+				Mock.world.inCombat = false
+				door(nil)
+			end
+			truthy(n[2] <= n[1] + 5, ("%s: %d calls with 1 job, %d with 200"):format(where, n[1], n[2]))
+		end
+		InCombatLockdown, IsInInstance = combat, instance
 	end)
 
 	it("leaves out a job past the bound of its queue and counts it", function()
@@ -160,7 +330,41 @@ describe("the executor (SPEC-28 §8)", function()
 		drain(10)
 		eq(after, 1)
 		eq(E():Stats().errors, 1)
-		truthy(#Mock.errors >= 1 and Mock.errors[1].message:find("boom", 1, true), "passed to the game's error handler")
+		eq(E():Count(), 0)
+		eq(#Mock.errors, 1, "passed to the game's error handler, once")
+		contains(Mock.errors[1].message, "boom")
+		local told = A().Diagnostics.ErrorLines()
+		eq(#told, 1) contains(told[1], "boom") falsy(told[1]:find("^x%d"), "and to the report, once")
+		Mock.ClearErrors()
+	end)
+
+	it("an urgent job that raises stops nobody and is told once; the job around it goes on as the running one", function()
+		E():Reset()
+		local tick, restore = fakeClock()
+		E():Run("write", "outer", function()
+			tick(1)
+			eq(E():Run("receive", "inner", function() tick(1) error("bang") end, { urgent = true }), "done")
+			tick(1)
+			E():Part("after", 1)
+		end)
+		restore()
+		eq(E():Stats().errors, 1) eq(#Mock.errors, 1)
+		eq(E():Stats().byLabel["outer"].part, "after")
+		near(E():Stats().byLabel["inner"].total, 1, 0.01)
+		Mock.ClearErrors()
+	end)
+
+	it("without the library the work runs whole, at once", function()   -- an update without starting the game again
+		local real, X = LibStub, { Compat = A().Compat }
+		LibStub = function() return nil end
+		loadstring(Mock.ReadSource("AzerothAccord/Core/Executor.lua"))("AzerothAccord", X)
+		LibStub = real
+		local n, dropped = 0, 0
+		eq(X.Executor:Run("check", "x", function(yield) for _ = 1, 3 do n = n + 1 yield() end end, { key = "k",
+			onDrop = function() dropped = dropped + 1 end }), "done")
+		eq(n, 3) eq(dropped, 0) eq(X.Executor:Count(), 0) falsy(X.Executor:Waiting("k"))
+		eq(X.Executor:Run("check", "x", function() error("alone") end), "done")
+		eq(X.Executor:Count(), 0) eq(#Mock.errors, 1) eq(X.Executor:SetCap(3), 3)
 		Mock.ClearErrors()
 	end)
 
@@ -193,7 +397,19 @@ describe("the executor (SPEC-28 §8)", function()
 		contains(table.concat(Mock.PlainOutput(), "\n"), "4.0 ms")
 		Mock.Slash("/accord debug cap 99")
 		eq(E().CAP, E().CAP_MAX, "held to the bounds")
-		E().CAP = old
+		eq(E().CAP_MAX, 4, "what the library gives to all the addons together")
+		for _, typed in ipairs({ "0", "-3", "1e9" }) do   -- numbers that the library would refuse, or that say more than there is
+			Mock.Slash("/accord debug cap " .. typed)
+			truthy(E().CAP >= E().CAP_MIN and E().CAP <= E().CAP_MAX, typed .. " gives " .. E().CAP)
+		end
+		E():SetCap(3)
+		Mock.ClearOutput()
+		Mock.Slash("/accord debug cap fast")
+		Mock.Slash("/accord debug cap")
+		eq(E().CAP, 3, "no number changes nothing")
+		isNil(E():SetCap(0 / 0)) isNil(E():SetCap("x")) isNil(E():SetCap(nil))
+		contains(table.concat(Mock.PlainOutput(), "\n"), "4.0 ms per frame all together")
+		E():SetCap(old)
 		local text = table.concat(E():DebugLines(), "\n")
 		contains(text, "Executor (SPEC-28 §8): cap")
 		contains(text, "waiting now: write 0, check 0, receive 0")
@@ -271,6 +487,48 @@ describe("the roster, the Action Center and the login summary through the execut
 		drain(50)
 		local s = E():Stats().byLabel["actions"]
 		truthy(s and s.jobs >= 1)
+	end)
+end)
+
+-- How many jobs wait in an instance, played: they cost no frame anything (docs/adr/0061), but all of them run when it ends, so they have to be few.
+describe("the jobs that wait for the end of an instance", function()
+	it("are few, also after a login inside and with a guild that changes all the time", function()
+		local sim = Sim.new{ clients = 3, officers = { 1, 2 }, seed = 5, latency = { 0.05, 0.5 }, setup = function(M, _, c)
+			M.player.level = 60
+			M.features = { actions = true, auctions = true, auctionhouse = true, econ = true, bank = true, groups = true, raid = true, season = true,
+				community = true, professions = true, personal = true, events = true, digest = true }
+			c.E.AzerothAccordVaultDB = { format = 1, run = "on" }
+		end }
+		sim:setStep(0.5)
+		sim:advance(240)
+		local c, most = sim:client(2), 0
+		local W = c.Mock.world
+		W.inInstance, W.instanceType = true, "raid"
+		c.Mock.Fire("PLAYER_ENTERING_WORLD", false, false)
+		local function play(minutes)
+			for m = 1, minutes do
+				for i = 1, 3 do
+					local a = sim:client(i)
+					a:addon().Store:Put("accounts", a:guid(), { token = "T" .. m, chars = { { guid = a:guid() } } })
+					a.Mock.Fire("GUILD_ROSTER_UPDATE")
+				end
+				W.inCombat = true c.Mock.Fire("PLAYER_REGEN_DISABLED")
+				sim:advance(20)
+				W.inCombat = false c.Mock.Fire("PLAYER_REGEN_ENABLED")
+				sim:advance(40)
+				most = math.max(most, c:addon().Executor:Count())   -- what may run there has run
+			end
+		end
+		play(5)
+		c:logout() sim:advance(10) c:login()
+		sim:advance(60)
+		play(5)
+		T.log(("at most %d job(s) held"):format(most))
+		truthy(most >= 1 and most <= 20, most)
+		W.inInstance, W.instanceType = false, nil
+		c.Mock.Fire("PLAYER_ENTERING_WORLD", false, false)
+		sim:advance(20)
+		eq(c:addon().Executor:Count(), 0, "and all of them run outside")
 	end)
 end)
 

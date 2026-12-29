@@ -1,6 +1,6 @@
 # M38 — Two modules of azeroth-lib
 
-> **Asked by the owner on 2026-12-28:** Accord adopts the shared library `azeroth-lib`. **On the same day the owner said yes to the code of *Comm*** (Q454) and to the two additions to *Jobs* (Q455). The code of *Jobs* waits for those additions. Q456 is open ([SPEC-10](../specs/SPEC-10-risks-open-questions.md)).
+> **Asked by the owner on 2026-12-28:** Accord adopts the shared library `azeroth-lib`. **On the same day the owner said yes to the code of *Comm*** (Q454) and to the two additions to *Jobs* (Q455). On 2026-12-29 the owner said yes to a third one, the paused groups (Q457). The three are in `v0.6.0` of the library, and *Jobs* is in the code (M38.5). All the code of M38 is written; nothing of it was tried in the game or is in a release. Q456 is open ([SPEC-10](../specs/SPEC-10-risks-open-questions.md)).
 >
 > **The order, decided by the owner on 2026-12-28:** *first finish all the development and refactoring, then the tests.* All the code of M38 is written first (M38.4, then M38.5); then **one** session in the game checks everything. No release is made before it.
 
@@ -16,10 +16,10 @@
 | M38.2 (done) | *Comm* sends and receives | the owner's yes (2026-12-28) | Opus, high | Little code, but it carries messages between versions |
 | M38.3 (done) | A message to yourself, and the checklist | M38.2 | Sonnet, medium | One small command and a list |
 | M38.4 (done) | Three background readings go through the Executor | M38.3 | Sonnet, high | Three times the same change, with existing tests |
-| M38.5 | *Jobs* inside the Executor | the two additions to *Jobs* in a released tag | Opus, high | The sync depends on it |
+| M38.5 (done; not tried in the game) | *Jobs* inside the Executor | M38.4, and `v0.6.0` of the library | Opus, high | The sync depends on it |
 | – | **One session in the game for all of M38, then the release or releases** | M38.5 | the owner | |
 
-**The code of M38.5 waits for one thing only:** the two additions to *Jobs* (approved on 2026-12-28, Q455), in a released tag of the library. It waits for no release and no session in the game.
+**M38.5 needed one thing only:** the two additions to *Jobs* (approved on 2026-12-28, Q455) and its paused groups (approved on 2026-12-29, Q457), in a released tag of the library. They are in `v0.6.0` (2026-12-29), which `.pkgmeta` names.
 
 **What stays open until the session is done:** whether *Comm* and *Jobs* are released apart or together, and Q456 (how long to wait between two releases, and whether Threatwarden `v1.2.0` must first be with the players). If the owner wants a release with *Comm* only, commit `0600d531` (M38.3) holds *Comm* without *Jobs* and without the change of M38.4.
 
@@ -33,12 +33,15 @@
 6. **One client and one character** are enough for every check in the game.
 7. The session that coordinates reads the diff and runs the tests again before it says a step is done.
 
-## What the library must change first
+## What the library had to change first
+
+All of it is in `v0.6.0`.
 
 | Module | Change | Needed by |
 |---|---|---|
 | *Jobs* | A limit in ms for one addon, under the common one, that can be changed while playing | M38.5 |
 | *Jobs* | While no waiting job may run (a fight, or all of them held), nothing is done in each frame: it sleeps and looks again, at most every half second or when the fight ends | M38.5 |
+| *Jobs* | A group of jobs that the addon pauses and lets go on, at no cost in the frames while it is paused (step M6.7 of the library, asked for by M38.5) | M38.5 |
 | *Comm* | Nothing | – |
 
 Not needed now, only to look again at a module left out: in *Bus* a listener with no owner kept as the function alone; in *Timers* a repetition on one timer of the client.
@@ -93,14 +96,14 @@ Not needed now, only to look again at a module left out: in *Bus* a listener wit
 
 ### M38.5 — Jobs inside the Executor
 - Branch: `step/m38-5-jobs`. Size: medium.
-- Depends on: M38.4 and the two additions to *Jobs* in a released tag of the library.
+- Depends on: M38.4 and `v0.6.0` of the library, which has the two additions to *Jobs* and the paused groups.
 - Spec: [SPEC-28 §8](../specs/SPEC-28-sync-v2.md), SYN-50 to SYN-54.
-- Scope: `Core/Executor.lua` keeps `Run`, `Part`, `Waiting`, `Count`, `Stats`, `SetCap` and `DebugLines`, with the same arguments and answers. Inside, the queues are priorities of *Jobs*, *hold* keeps the work out of an instance and stops it while Accord is paused, urgent work runs at once as today. The queues, the coroutines, the driver and the second look leave. The limit of Accord stays 2 ms.
+- Scope: `Core/Executor.lua` keeps `Run`, `Part`, `Waiting`, `Count`, `Stats`, `SetCap` and `DebugLines`, with the same arguments and answers. Inside, the queues are priorities of *Jobs*, a paused group keeps the work out of an instance, *hold* stops it while Accord is paused, urgent work runs at once as today. The queues, the coroutines, the driver and the second look leave. The limit of Accord stays 2 ms.
 - Done when:
-  - [ ] `Run` gives the same answers, `onStart` and `onDrop` are called in the same cases;
-  - [ ] at most 2 ms a frame with Accord alone, measured as `test_executor` does;
-  - [ ] with 200 jobs waiting, a frame of a fight and one of an instance cost no more than today;
-  - [ ] an error in a job reaches `Diagnostics` and the next jobs run.
+  - [x] `Run` gives the same answers, `onStart` and `onDrop` are called in the same cases;
+  - [x] at most 2 ms a frame with Accord alone, measured as `test_executor` does;
+  - [ ] with 200 jobs waiting, a frame of a fight and one of an instance cost no more than today. **Met for what waits, not for every average.** In an instance the 200 cost nothing, with the paused groups of the library (Q457): 727 instructions a frame with nothing to do (925 before), 3,222 with a short job in each frame (4,379 before). A long job there has 2,600 on average (2,137 before, the highest is lower), and a fight 121 (13 before, the highest is lower): a few thousandths of a millisecond at most, the same with no job waiting. Numbers in [ADR 0061](../adr/0061-comm-then-jobs-of-azeroth-lib.md);
+  - [x] an error in a job reaches `Diagnostics` and the next jobs run.
 - Tests: `test_executor`, `test_engine_live`, `test_engine_instance`, `test_engine_weight`, `test_roster_paced`, `test_actions_paced`, `test_profession_slices`, `test_ah_scan`, `test_ah_page`, `test_ah_popup`, `test_ah_tree`, `test_ah_lane`. Some of them stop the clock (`test_profession_slices`, `test_engine_weight`) or look at the driver: the pull request says what changed in them.
 - Docs: SPEC-01, SPEC-28 §8, SPEC-09, the checklist, `CHANGELOG.md`.
 - Real client: an evening with a raid: `/accord debug` before and after, no slow frame of Accord, the sync goes on in the instance and after it; once with Threatwarden installed too.

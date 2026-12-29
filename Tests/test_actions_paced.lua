@@ -65,10 +65,11 @@ local function boot(M)
 	M.items.cached[LINEN] = true
 end
 
--- The clock of the game with the work in it: it stands still but for the calls that cost, `cost` ms each.
+-- The clock of the game with the work in it: the calls that cost move it by `cost` ms each, and a look at it by almost nothing (Jobs
+-- of azeroth-lib does not trust a clock that stands still).
 local function workClock(cost)
 	local real, t = debugprofilestop, 0
-	debugprofilestop = function() return t end
+	debugprofilestop = function() t = t + 1e-4 return t end
 	local undo = {}
 	local function costs(object, name)
 		local f = object[name]

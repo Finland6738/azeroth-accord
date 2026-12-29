@@ -133,8 +133,8 @@ function ACC:OnDebugCommand(input)
 		local _, _, value = self:GetArgs(input or "", 3)
 		local set = ns.Executor:SetCap(value)
 		if set then return self:Print(("executor cap out of combat: %.1f ms per frame, for this session."):format(set)) end
-		return self:Print(("executor cap out of combat: %.1f ms per frame. Type /accord debug cap <ms> (%.1f to %.1f) to change it for this session."):format(
-			ns.Executor.CAP, ns.Executor.CAP_MIN, ns.Executor.CAP_MAX))
+		return self:Print(("executor cap out of combat: %.1f ms per frame. Type /accord debug cap <ms> (%.1f to %.1f) to change it for this session. The addons that use the same shared library have %.1f ms per frame all together: Accord cannot take more."):format(
+			ns.Executor.CAP, ns.Executor.CAP_MIN, ns.Executor.CAP_MAX, ns.Executor.CAP_MAX))
 	end
 	if word == "wire" and ns.WireCheck then return ns.WireCheck.Run() end
 	if word == "gc" and ns.DiagLog then

@@ -196,6 +196,19 @@ function H.boot(opts)
 	-- A lost guild key counts at once (#683): the tests leave the guild and look. Tests/test_guild_loss.lua sets the waits
 	-- of the game back.
 	if addonObject and addonObject.Role then addonObject.Role.LOSS_READS = {} end
+	-- Executor:Flush(), for the tests only: frames without time, on a clock that goes on only a little, until no job is left.
+	if addonObject and addonObject.Executor then
+		function addonObject.Executor:Flush()
+			local real = E.debugprofilestop
+			local ms = real()
+			E.debugprofilestop = function() ms = ms + 1e-4 return ms end
+			for _ = 1, 100000 do
+				if self:Count() == 0 then break end
+				Mock.RunOnUpdate(0.01)
+			end
+			E.debugprofilestop = real
+		end
+	end
 	if addonObject and addonObject.Actions then addonObject.Actions.MIN_GAP = 0 end
 	if addonObject and addonObject.Digest then addonObject.Digest.REFRESH_MIN = 0 end
 	-- no sample of the diagnostics every five minutes: the tests count timers and saved tables (Tests/test_diag_log.lua)

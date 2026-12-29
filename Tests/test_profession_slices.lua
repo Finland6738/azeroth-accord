@@ -29,10 +29,11 @@ local function setup(M)
 		{ name = "Testchar", rank = 3, guid = ME, level = 60, class = "WARRIOR", online = true } } }
 end
 
--- The game's clock with the work in it: it stands still but for the calls that cost, `cost` ms each.
+-- The game's clock with the work in it: the calls that cost move it by `cost` ms each, and a look at it by almost nothing (Jobs of
+-- azeroth-lib does not trust a clock that stands still).
 local function workClock(cost)
 	local real, t, undo = debugprofilestop, 0, {}
-	debugprofilestop = function() return t end
+	debugprofilestop = function() t = t + 1e-4 return t end
 	for _, name in ipairs({ "GetRecipeInfo", "GetRecipeSchematic", "GetRecipeCooldown" }) do
 		local f = C_TradeSkillUI[name]
 		if f then
