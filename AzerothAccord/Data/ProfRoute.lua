@@ -33,7 +33,7 @@
 --                              owned = { [item] = n }, price = function(item) | { [item] = copper }, ranks }
 --   Route:Inputs(line, opts)   the input from the game and the modules, or nil and why
 --   Route:ComputeNow(line)     computes at once (tests, /accord debug); Route:Request(line, done) in the background,
---                              CHUNK points a frame, never in combat
+--                              a job of the executor (SPEC-28 §8), never in combat; Route:Computing(line)
 --   Route:Get(line)            the route held (nil until asked once); a stale one starts a new computation
 --   Route:Held(line)           the route held, as it is (the levelling page; the changes are computed by themselves)
 --   Route:Current(line)        the step that holds the character's level now, its index and the route
@@ -59,10 +59,8 @@ local type, pairs, ipairs, next, tostring, floor, ceil, min, max = type, pairs, 
 local sort = table.sort
 
 Route.TARGET = 300
-Route.CHUNK = 25          -- points computed per frame in the background
 Route.DELAY = 0.5         -- seconds the input changes are gathered
 Route.LOOT_DELAY = 1      -- seconds without an inventory change before the material counts are compared
-Route.COMBAT_WAIT = 2     -- seconds between two looks out of combat
 Route.FISH_AREAS = 3      -- areas shown for a fish
 Route.COLOUR_RANK = { orange = 1, yellow = 2, green = 3, grey = 4 }
 Route.OPTIONS = { criterion = "cheapest", alts = true, mail = true, trainer = true, fishing = false }
@@ -132,7 +130,8 @@ end
 -- (how many a craft, 1), learned, cost (copper to learn), level (character level to learn), free = { [item] = true },
 -- fish = { [item] = areas }, estimated } }.
 -- Returns { steps, from, to, stop, stopRank, crafts, cost, unpriced = { [item] = true }, estimated (steps) }.
-function Route.Plan(input)
+-- `yield`: called after each point (the executor's; nil: in one go).
+function Route.Plan(input, yield)
 	local rank, cap = input.rank or 1, input.maxRank or input.rank or 1
 	local target = input.target or Route.TARGET
 	local fewest = input.criterion == "fewest"
@@ -145,9 +144,7 @@ function Route.Plan(input)
 	local candidates = input.candidates or {}
 	local trained, unpriced = {}, {}
 	local out = { steps = {}, from = rank, to = rank, crafts = 0, cost = 0, unpriced = unpriced, estimated = 0 }
-	local s, step, points = rank, nil, 0
-	local co = coroutine.running()
-	local yieldEvery = input.chunk
+	local s, step = rank, nil
 
 	local function evaluate(c, s)
 		local p = Route.CHANCE(s, c.th)
@@ -239,8 +236,7 @@ function Route.Plan(input)
 			step.exact = step.exact + bestE
 			s = s + 1
 			step.to = s
-			points = points + 1
-			if co and yieldEvery and points % yieldEvery == 0 then coroutine.yield() end
+			if yield then yield() end
 		end
 	end
 	closeStep(step, unitPrice, stock)
@@ -468,6 +464,17 @@ local function finish(line, input, route, done)
 	return route
 end
 
+-- True while a computation of `line` waits or runs. A job that an error ended (the executor told it) leaves its
+-- coroutine dead.
+function Route:Computing(line)
+	local job = state.running[line]
+	if job and job.co and coroutine.status(job.co) == "dead" then
+		state.running[line] = nil
+		state.stats.last = ("skill line %d: an error"):format(line)
+	end
+	return state.running[line] ~= nil
+end
+
 function Route:ComputeNow(line, opts)
 	local input, why = self:Inputs(line, opts)
 	if not input then return nil, why end
@@ -476,60 +483,40 @@ function Route:ComputeNow(line, opts)
 	return finish(line, input, Route.Plan(input))
 end
 
--- Computes in the background, CHUNK points a frame, out of combat. `done(route)` when it ends.
+-- Computes in the background, as a job of the executor: never in combat. `done(route)` when it ends. Returns true, or
+-- false and why ("off", "paused", "dropped").
 function Route:Request(line, done)
 	if not Route.Enabled() then return false, "off" end
-	local epoch = state.epoch
-	local token = {}
-	state.running[line] = token
-	local C = compat()
-	local co, input
-	local function step()
-		if epoch ~= state.epoch or state.running[line] ~= token then return end
-		if C.InCombat() then
-			if not C.After(Route.COMBAT_WAIT, step) then state.running[line] = nil end
+	local job = {}
+	state.running[line] = job
+	local how = ns.Executor:Run("check", "profession route", function(yield)
+		job.co = coroutine.running()
+		if state.running[line] ~= job then return end   -- a newer request or a reset dropped it
+		local input = Route:Inputs(line)
+		if not input then
+			state.running[line] = nil
 			return
 		end
-		if not co then
-			local why
-			input, why = Route:Inputs(line)
-			if not input then
-				state.running[line] = nil
-				return
-			end
-			remember(line, input)
-			input.chunk = Route.CHUNK
-			co = coroutine.create(function() return Route.Plan(input) end)
-		end
-		local ok, route = coroutine.resume(co)
-		if not ok then
-			state.running[line] = nil
-			state.stats.last = "error: " .. tostring(route)
-			return
-		end
-		if coroutine.status(co) == "dead" then
-			state.running[line] = nil
-			finish(line, input, route, done)
-			return
-		end
-		if not C.After(0, step) then
-			-- no timer (should not happen in the client): finish at once
-			while coroutine.status(co) ~= "dead" do ok, route = coroutine.resume(co) end
-			state.running[line] = nil
-			finish(line, input, route, done)
-		end
+		remember(line, input)
+		local route = Route.Plan(input, yield)
+		if state.running[line] ~= job then return end
+		state.running[line] = nil
+		finish(line, input, route, done)
+	end, { key = "route." .. tostring(line), instance = true, onDrop = function() state.running[line] = nil end })
+	if how == "paused" or how == "dropped" then
+		state.running[line] = nil
+		return false, how
 	end
-	step()
 	return true
 end
 
 -- The route held for a line (nil until something asked once). A stale one is still answered, and a new computation
--- starts in the background.
+-- starts in the background (not ahead of the one Changed gathers: a page that redraws meanwhile would compute twice).
 function Route:Get(line)
 	if not Route.Enabled() then return nil end
 	local route = state.routes[line]
-	if (not route or route.stale) and not state.running[line] then self:Request(line) end
-	return route
+	if (not route or route.stale) and not state.pending[line] and not self:Computing(line) then self:Request(line) end
+	return state.routes[line]   -- a small one ends in the call
 end
 
 -- The route held for a line, as it is: nothing is computed.

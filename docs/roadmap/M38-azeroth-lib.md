@@ -1,10 +1,12 @@
 # M38 — Two modules of azeroth-lib
 
-> **Asked by the owner on 2026-12-28:** Accord adopts the shared library `azeroth-lib`. **On the same day the owner said yes to the code of *Comm*** (Q454) and to the two additions to *Jobs* (Q455). The code of *Jobs* waits: see below. Q456 is open ([SPEC-10](../specs/SPEC-10-risks-open-questions.md)).
+> **Asked by the owner on 2026-12-28:** Accord adopts the shared library `azeroth-lib`. **On the same day the owner said yes to the code of *Comm*** (Q454) and to the two additions to *Jobs* (Q455). The code of *Jobs* waits for those additions. Q456 is open ([SPEC-10](../specs/SPEC-10-risks-open-questions.md)).
+>
+> **The order, decided by the owner on 2026-12-28:** *first finish all the development and refactoring, then the tests.* All the code of M38 is written first (M38.4, then M38.5); then **one** session in the game checks everything. No release is made before it.
 
 **Goal:** the long messages travel by *Comm*, the long work runs by *Jobs*, and the code they replace leaves the addon. The reasons, the measures and the six modules left out are in [ADR 0061](../adr/0061-comm-then-jobs-of-azeroth-lib.md).
 
-**Exit criterion:** both releases were with the players for the agreed time with no defect of messages or of the sync.
+**Exit criterion:** the release or releases that carry the two modules were with the players for the agreed time (Q456) with no defect of messages or of the sync.
 
 ## The steps
 
@@ -13,12 +15,13 @@
 | M38.1 (done) | The plan | – | Opus, high | A decision for the whole addon |
 | M38.2 (done) | *Comm* sends and receives | the owner's yes (2026-12-28) | Opus, high | Little code, but it carries messages between versions |
 | M38.3 (done) | A message to yourself, and the checklist | M38.2 | Sonnet, medium | One small command and a list |
-| – | **Session in the game, then a release with *Comm* only** | M38.3 | the owner | |
-| M38.4 | Three background readings go through the Executor | that release is out | Sonnet, high | Three times the same change, with existing tests |
-| M38.5 | *Jobs* inside the Executor | see below | Opus, high | The sync depends on it |
-| – | **Session in the game, then a release with *Jobs* only** | M38.5 | the owner | |
+| M38.4 (done) | Three background readings go through the Executor | M38.3 | Sonnet, high | Three times the same change, with existing tests |
+| M38.5 | *Jobs* inside the Executor | the two additions to *Jobs* in a released tag | Opus, high | The sync depends on it |
+| – | **One session in the game for all of M38, then the release or releases** | M38.5 | the owner | |
 
-**M38.5 waits for the owner's answer to Q456, and for three things:** the additions to the library (approved on 2026-12-28, Q455), in a released tag; Threatwarden `v1.2.0` with the players for the time of Q456 without a defect of *Jobs*; the release with *Comm* with the players for the same time.
+**The code of M38.5 waits for one thing only:** the two additions to *Jobs* (approved on 2026-12-28, Q455), in a released tag of the library. It waits for no release and no session in the game.
+
+**What stays open until the session is done:** whether *Comm* and *Jobs* are released apart or together, and Q456 (how long to wait between two releases, and whether Threatwarden `v1.2.0` must first be with the players). If the owner wants a release with *Comm* only, commit `0600d531` (M38.3) holds *Comm* without *Jobs* and without the change of M38.4.
 
 ## Rules of the steps
 
@@ -79,18 +82,18 @@ Not needed now, only to look again at a module left out: in *Bus* a listener wit
 
 ### M38.4 — Three background readings go through the Executor
 - Branch: `step/m38-4-one-executor`. Size: small.
-- Depends on: the release with *Comm*.
+- Depends on: M38.3.
 - Spec: [SPEC-28 §8](../specs/SPEC-28-sync-v2.md), SYN-51 and SYN-53.
 - Scope: `Data/Partners.lua`, `Data/Social.lua` and `Data/ProfRoute.lua` each run a coroutine by themselves, one piece a frame, outside the limit of 2 ms. They become jobs of the Executor, allowed in an instance, and their three loops leave. It needs nothing of the library; it comes before M38.5 so that *Jobs* finds all the long work in one place.
-- Done when: [ ] the results are the same as before on the same data; [ ] a change of guild during the reading drops it, as today; [ ] no `coroutine.resume` is left in `Data/`, except the one of the Action Center.
+- Done when: [x] the results are the same as before on the same data; [x] a change of guild during the reading drops it, as today; [x] no `coroutine.resume` is left in `Data/`, except the one of the Action Center.
 - Tests: `test_social`, `test_social_ui`, `test_partners`, `test_prof_route` (or the files that hold them), `test_executor`.
 - Docs: SPEC-28 §8, `CHANGELOG.md`.
-- Real client: *Played with*, the group map and the profession route open as before.
+- Real client: *Played with*, the group map and the profession route open as before; checked in the one session of M38 ([checklist](../checklists/M38.md)), not tried yet.
 - What the player could notice: *Played with* and the social index opened during a fight are filled when the fight ends; today they are worked out during it.
 
 ### M38.5 — Jobs inside the Executor
 - Branch: `step/m38-5-jobs`. Size: medium.
-- Depends on: M38.4 and the three conditions above.
+- Depends on: M38.4 and the two additions to *Jobs* in a released tag of the library.
 - Spec: [SPEC-28 §8](../specs/SPEC-28-sync-v2.md), SYN-50 to SYN-54.
 - Scope: `Core/Executor.lua` keeps `Run`, `Part`, `Waiting`, `Count`, `Stats`, `SetCap` and `DebugLines`, with the same arguments and answers. Inside, the queues are priorities of *Jobs*, *hold* keeps the work out of an instance and stops it while Accord is paused, urgent work runs at once as today. The queues, the coroutines, the driver and the second look leave. The limit of Accord stays 2 ms.
 - Done when:

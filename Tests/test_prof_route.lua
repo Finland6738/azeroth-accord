@@ -150,18 +150,17 @@ describe("the pure engine (SPEC-21 §6)", function()
 		eq(route.steps[1].crafts, 5)
 	end)
 
-	it("computes in chunks inside a coroutine", function()
+	it("calls the yield it is given after each point, and none of its own inside a coroutine", function()
 		local yields = 0
-		local input = { rank = 1, maxRank = 300, criterion = "cheapest", candidates = profession(), price = {}, chunk = 25 }
-		local co = coroutine.create(function() return RT().Plan(input) end)
-		local ok, route = coroutine.resume(co)
-		while coroutine.status(co) ~= "dead" do
-			yields = yields + 1
-			ok, route = coroutine.resume(co)
-		end
-		truthy(ok)
-		eq(yields, 11, "299 points, 25 a chunk")
+		local input = { rank = 1, maxRank = 300, criterion = "cheapest", candidates = profession(), price = {} }
+		local route = RT().Plan(input, function() yields = yields + 1 end)
+		eq(yields, 299, "one a point")
 		eq(route.to, 300)
+		local co = coroutine.create(function() return RT().Plan(input) end)
+		local ok, whole = coroutine.resume(co)
+		truthy(ok)
+		eq(coroutine.status(co), "dead", "without a yield it runs in one go")
+		eq(whole.to, 300)
 	end)
 
 	it("best recipe now: the colour first, then how many are possible, then the cost", function()

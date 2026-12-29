@@ -89,7 +89,7 @@ Each decision once, under its main theme. In italics: superseded.
 | [0058](0058-code-layers-rules-of-a-set-in-its-module-pages-opened-by-name.md) | Layers of the code: a module names only its own layer or a lower one, the rules of a data set live in its module, pages are opened by name | accepted (built in M36) |
 | [0059](0059-time-together-counts-what-a-second-account-confirms.md) | Time together counts what a second account confirms; the rest only when nobody could contradict it (amends 0008) | accepted (built in M37.2) |
 | [0060](0060-a-bank-deposit-counts-when-two-accounts-or-an-officer-saw-it.md) | A bank deposit counts when two accounts saw it, or an officer (amends 0009) | accepted (built in M37.3) |
-| [0061](0061-comm-then-jobs-of-azeroth-lib.md) | Accord takes Comm, then Jobs, of azeroth-lib; Bus, Timers, Safe, Client, Store and Report stay out, with the reasons and the measures (applies 0057) | accepted for *Comm* (M38.2); *Jobs* waits for its two additions in the library (approved, Q455), Q456 and the two releases |
+| [0061](0061-comm-then-jobs-of-azeroth-lib.md) | Accord takes Comm, then Jobs, of azeroth-lib; Bus, Timers, Safe, Client, Store and Report stay out, with the reasons and the measures (applies 0057) | accepted for *Comm* (M38.2); *Jobs* waits for its two additions in the library (approved, Q455); all the code first, one session in the game, no release before it |
 
 ## Writing a new ADR
 

@@ -77,6 +77,7 @@ The index divides that by the number of active players.
 - All the characters of a player count together.
 - An hour with four guildmates counts as four hours with guildmates. Under **5 hours** it says *not enough data*.
 - You see your own index. Officers and the Guild Master see everyone's.
+- Accord works it out in the background and never during a fight: if you open it then, it fills when the fight ends.
 
 ![Reputation, Social: your own index with its breakdown and what it measures, and for officers every player's index](../specs/mockups/previews/reputation-social-index.webp)
 

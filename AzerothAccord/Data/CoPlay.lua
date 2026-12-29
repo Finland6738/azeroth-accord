@@ -33,8 +33,8 @@ CoPlay.TICK = 60                -- seconds between two counts (SOC-01)
 CoPlay.PUBLISH_EVERY = 3600     -- seconds between two publications (SOC-03)
 CoPlay.CHUNK_PAIRS = 100        -- pairs per record
 CoPlay.MAX_MINUTES = 1440       -- a pair cannot have more than a day of minutes
-CoPlay.STEP_PAIRS = 2000        -- pairs read per frame when CoPlay.Witnessed runs in steps
-CoPlay.RECORD_WORK = 50          -- a record read weighs as much as this many pairs: at most 40 records a frame
+CoPlay.STEP_PAIRS = 2000        -- pairs read between two calls of yield, when CoPlay.Witnessed is given one
+CoPlay.RECORD_WORK = 50          -- a record read weighs as much as this many pairs: at most 40 records a step
 
 local state = {
 	days = {},                  -- day -> { pairs = { [key] = minutes }, dirty = bool, loaded = bool }

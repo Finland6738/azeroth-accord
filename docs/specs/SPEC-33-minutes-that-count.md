@@ -67,7 +67,7 @@ rest is seen by one player; `CoPlay.Counted` gives the minutes that count. Every
 - A day of a pair counts at most 1440 minutes.
 - A result is worked out again when a co-play record, an account, a contact or a **census record** changes, at the usual
   times of each reader (the index and *Played with* at most every ten minutes).
-- The work that ran in steps still does: about 2,000 pairs a frame, at most 40 records.
+- The work that ran in steps still does: units of about 2,000 pairs, at most 40 records (jobs of the executor since M38.4).
 
 ## 5. Known limits
 

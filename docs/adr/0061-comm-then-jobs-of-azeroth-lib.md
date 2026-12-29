@@ -1,6 +1,6 @@
 # 0061. Accord takes Comm, then Jobs, of azeroth-lib; the other six modules stay out
 
-- Status: Accepted for *Comm* (the owner, 2026-12-28, Q454; built in M38.2). The two additions to *Jobs* are approved too (the owner, 2026-12-28, Q455); its code waits for them in a released tag of the library, for the answer to Q456 and for the two releases of [M38](../roadmap/M38-azeroth-lib.md) ([SPEC-10](../specs/SPEC-10-risks-open-questions.md)). It applies [ADR 0057](0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)
+- Status: Accepted for *Comm* (the owner, 2026-12-28, Q454; built in M38.2). The two additions to *Jobs* are approved too (the owner, 2026-12-28, Q455); its code waits only for them in a released tag of the library. The owner also decided on 2026-12-28 that all the code of [M38](../roadmap/M38-azeroth-lib.md) is written first and tried in one session in the game, with no release before it; how the releases are split, and Q456, are asked then ([SPEC-10](../specs/SPEC-10-risks-open-questions.md)). It applies [ADR 0057](0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)
 - Date: 2026-12-28
 
 ## Context
@@ -29,7 +29,7 @@ Accord is older than the library and already has most of these parts, some of th
 | **Store** | 27 KB | No | `Core/Config.lua` gives the same guarantees; only about 100 of its 843 lines could go |
 | **Report** | 67 KB | No | `Core/Diagnostics.lua` also hides the names of the guild's members; most of it would stay |
 
-1. **One module at a time**, each in a release of its own, never two in one version.
+1. **One module at a time** in the code, each in its own pull requests. Whether the two are released apart or in one version is decided after the session in the game.
 2. **What is around a module stays Accord's.** `Net/Transport.lua` keeps its queue and `Core/Executor.lua` its functions: the rest of the addon does not see the change (an Adapter over the library).
 3. **The old code leaves in the same pull request.** There is no switch: two ways of sending would both have to be kept and tested. Going back is one `git revert`, and the previous release can be installed again.
 4. **Library code comes in unchanged**, embedded at a tag. What Accord needs different is asked of the library.
@@ -79,7 +79,7 @@ Accord's rule is no work in a fight (SYN-51), so this is a condition and not a w
 
 **What stays in Accord:** the names of the queues, the 300 jobs at most with `onDrop`, the urgent work, the work allowed in an instance, the statistics.
 
-**Risk:** the new sync engine works through the Executor. An error here slows or stops the sync, so it comes second, and only after Threatwarden's `v1.2.0`, the pilot of *Jobs*, has been with the players without a defect.
+**Risk:** the new sync engine works through the Executor. An error here slows or stops the sync, so it comes second. Whether its release also waits for Threatwarden's `v1.2.0`, the pilot of *Jobs*, to have been with the players without a defect is part of Q456.
 
 ### Bus: no, for now
 
@@ -113,7 +113,8 @@ A repetition of the library asks the client for a new timer at each turn. Accord
 ## Consequences
 
 - Positive: three defects repaired; less code of our own; one limit for the long work of all the addons.
-- Negative: about 60 KB more after both; five steps, two releases and two sessions in the game for a change that players should not notice.
+- Negative: about 60 KB more after both; five steps and a session in the game for a change that players should not notice.
+- Since both are written before the session, a defect found there may be in either; commit `0600d531` holds *Comm* without *Jobs* for a release with *Comm* only.
 - The newest copy embedded by any addon is the one that runs. From here on another addon's update can change how Accord sends.
 - Tests of the Executor that stop the clock must let it move: *Jobs* does not trust a clock that stands still.
 - *Bus* and *Timers* stay double, here and in the library, and are kept by hand.

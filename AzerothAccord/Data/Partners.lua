@@ -13,7 +13,7 @@
 --                                        w = { [own GUID] = minutes } } } } }
 --                 Every day older than ROLL_AFTER days and newer than `upto` is added once, then `upto` moves on: a day
 --                 never counts twice, and the page adds this table to the days after `upto` still in the records. At most
---                 MAX_PARTNERS per guild (the one with the oldest last day goes). Done at login, in steps (SOC-06), at
+--                 MAX_PARTNERS per guild (the one with the oldest last day goes). Done at login, in slices (SOC-06), at
 --                 most once a day (once `upto` has reached today - ROLL_AFTER there is nothing to add).
 -- Statistics      (Q183) only this account's, only from what the client already has: hours with the guild in the last 30
 --                 and 90 days and the distinct partners; likes given (local) and received (the ledger's total), never who
@@ -22,7 +22,8 @@
 -- Never sent      nothing here goes into a record, a message, the backup or an export (SPEC-23 PER-01, ADR 0036).
 --
 --   Partners.Enabled()             the switch `personal`
---   Partners:Refresh(force)        the reading of the records in steps; Bus PARTNERS_UPDATED() when it ends
+--   Partners:Refresh(force)        the reading of the records, a job of the executor (SPEC-28 §8); Bus PARTNERS_UPDATED()
+--                                  when it ends
 --   Partners:Rows(guildKey)        -> { { key, guid, name, classFile, minutes, days, last, with, chars } } (by minutes)
 --   Partners:Guilds()              -> the guild keys with data, the current one first
 --   Partners.Graph(rows, max)      -> the drawing's graph for Data/GroupMap.lua's layout: the player pinned at the centre
@@ -43,7 +44,7 @@ Partners.ROLL_AFTER = 30          -- days: older days are added to the Personal 
                                   -- an absence up to 60 days loses no day whose record expires at 90 (PER-03)
 Partners.MAX_PARTNERS = 500       -- per guild in the Personal file
 Partners.GRAPH_MAX = 40           -- partners in the graph (the ones with most hours)
-Partners.STEP = 40                -- records per frame
+Partners.STEP = 40                -- days of records between two looks at the time left
 Partners.START_DELAY = 100        -- seconds after login (after the social index's first computation)
 Partners.MIN_INTERVAL = 600       -- at most once every 10 minutes unless asked again
 Partners.ME = "me"                -- the key of the player's node in the graph
@@ -232,7 +233,7 @@ function Partners:Forget()
 end
 
 ---------------------------------------------------------------------------------------------------------------------
--- The reading in steps
+-- The reading, by the executor
 ---------------------------------------------------------------------------------------------------------------------
 local function inputs()
 	local own = Partners.Own()
@@ -253,43 +254,45 @@ local function finish(collected, key)
 	emit("PARTNERS_UPDATED")
 end
 
--- Reads the records again when they changed and the last reading is older than MIN_INTERVAL (or `force`). Returns
--- "started", "running", "recent", "done" (no timers: read in one go) or "off".
+-- True while a reading waits or runs. A job that an error ended (the executor told it) leaves its coroutine dead.
+function Partners:Computing()
+	local co = state.job and state.job.co
+	if co and coroutine.status(co) == "dead" then state.job = nil end
+	return state.job ~= nil
+end
+
+-- Reads the records again, as a job of the executor, when they changed and the last reading is older than MIN_INTERVAL
+-- (or `force`). Returns "started", "running", "recent", "off" or "paused"; with no timer of the client also "done" (read
+-- in this call) or "dropped" (the executor's queue is full).
 function Partners:Refresh(force)
 	if not Partners.Enabled() or demo() then return "off" end
-	if state.job then return "running" end
+	if self:Computing() then return "running" end
 	local key = ns.GuildKey and ns.GuildKey:Current()
 	if not key then return "recent" end
 	if not force and state.result and state.result.key == key and state.result.day == today()
 		and (not state.stale or now() - (state.computedAt or 0) < Partners.MIN_INTERVAL) then
 		return "recent"
 	end
-	local records, own, mine, users = inputs()
-	local co = coroutine.create(function()
-		return Partners.Collect(records, own, mine, coroutine.yield, ns.Departed and ns.Departed:Skip(), accountOf, users)
-	end)
-	local job = { co = co }
+	if ns.Perf and ns.Perf.Paused() then return "paused" end   -- no timer of Accord runs: nothing would reach the executor
+	local job = {}
 	state.job = job
-	local function step()
+	local function submit()
 		if state.job ~= job then return end   -- a change of guild dropped it
-		local ok, result = coroutine.resume(co)
-		if not ok then
-			state.job = nil
-			if ns.Diagnostics then ns.Diagnostics.Capture(result) end
-			if geterrorhandler then geterrorhandler()(result) end
-			return
-		end
-		if coroutine.status(co) == "dead" then
-			finish(result, key)
-		elseif not compat().After(0, step) then
-			step()
-		end
+		local how = ns.Executor:Run("check", "played with", function(yield)
+			job.co = coroutine.running()
+			if state.job ~= job then return end
+			local records, own, mine, users = inputs()
+			local collected = Partners.Collect(records, own, mine, yield, ns.Departed and ns.Departed:Skip(), accountOf, users)
+			if state.job == job then finish(collected, key) end
+		end, { key = "partners.reading", instance = true, onDrop = function() state.job = nil end })
+		if how == "paused" or how == "dropped" then state.job = nil end
+		return how
 	end
-	if not compat().After(0, step) then
-		step()
-		return "done"
-	end
-	return "started"
+	-- On the next frame, as the reading always started: never inside the caller (a page being drawn, a change of guild or
+	-- an erasure still being told to the modules). With no timer the executor takes it at once, and its frames drive it.
+	if compat().After(0, submit) then return "started" end
+	local how = submit()
+	return (how == "done" or how == "paused" or how == "dropped") and how or "started"
 end
 
 -- Reads in one go (tests, /accord debug).
@@ -302,8 +305,6 @@ function Partners:ComputeNow()
 	finish(Partners.Collect(records, own, mine, nil, ns.Departed and ns.Departed:Skip(), accountOf, users), key)
 	return state.result
 end
-
-function Partners:Computing() return state.job ~= nil end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- The rows of the page
@@ -561,7 +562,7 @@ function Partners:DebugLines()
 	local live = 0
 	for _ in pairs(state.result and state.result.collected or {}) do live = live + 1 end
 	return { ("Partners: %d partner character(s) in the records, %d kept in the Personal file for %d guild(s); %d read(s)%s, %d day(s) added, %d dropped"):format(
-		live, partners, guilds, state.runs, state.job and " (running)" or "", state.rolled, state.dropped) }
+		live, partners, guilds, state.runs, self:Computing() and " (running)" or "", state.rolled, state.dropped) }
 end
 
 if ns.addon then

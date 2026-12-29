@@ -11,9 +11,9 @@
 --      four hours), p_b = m_ab / M, effective partners N = exp(-Σ p_b ln p_b), distinct partners, the top five shares;
 --   4. A = the accounts with at least ACTIVE_MINUTES in the window; index = min(100, round(100 · N / (A − 1))), only for an
 --      account with at least ENOUGH_MINUTES (5 hours, SOC-04: below that the index is "not enough data") and A ≥ 2.
--- SOC-06: computed locally, at most once every MIN_INTERVAL seconds unless asked again, in steps of STEP records or pairs
--- per frame (a coroutine driven by C_Timer.After(0)), so a big guild never freezes the client. The result also keeps the
--- account graph (m) for the group map and the suggestions.
+-- SOC-06: computed locally, at most once every MIN_INTERVAL seconds unless asked again, as a job of the executor
+-- (Core/Executor.lua, SPEC-28 §8): in slices under its time cap and never in a fight, so a big guild never freezes the
+-- client. The result also keeps the account graph (m) for the group map and the suggestions.
 -- Bus: SOCIAL_UPDATED() when a computation ended.
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -30,7 +30,7 @@ Social.WINDOW_DAYS = 30
 Social.ACTIVE_MINUTES = 60        -- an account counts in A with at least this many minutes in the window
 Social.ENOUGH_MINUTES = 300       -- SOC-04: 5 hours
 Social.MIN_INTERVAL = 600         -- SOC-06: at most once every 10 minutes
-Social.STEP = 40                  -- accounts per frame (records and pairs: CoPlay.STEP_PAIRS)
+Social.STEP = 40                  -- accounts between two looks at the time left (records and pairs: CoPlay.STEP_PAIRS)
 Social.TOP = 5                    -- SOC-05
 Social.START_DELAY = 90           -- seconds after login before the first computation
 
@@ -108,7 +108,7 @@ function Social.IndexOf(n, active)
 end
 
 -- The whole computation. `records`: the co-play records held; `accountOf(guid)` -> account key; `cutoff`: the first day
--- (YYYYMMDD) of the window; `yield`: called between two parts of the computation when it runs in steps (nil: in one go);
+-- (YYYYMMDD) of the window; `yield`: called between two parts of the computation (the executor's; nil: in one go);
 -- `usesAccord(account)`: from the addon census (CoPlay.CensusUsers), nil for none.
 -- Returns { accounts = { [key] = { key, minutes, byOne (those of them seen by one player, nil for none), partners,
 --           effective, enough, index, top = { { key, minutes, share } } } },
@@ -177,11 +177,11 @@ function Social.Build(records, accountOf, cutoff, yield, skip, usesAccord)
 end
 
 ---------------------------------------------------------------------------------------------------------------------
--- The module: computation in steps, results by character
+-- The module: computation by the executor, results by character
 ---------------------------------------------------------------------------------------------------------------------
 local state
 local function resetState()
-	state = { result = nil, computedAt = nil, stale = true, job = nil, runs = 0, lastSteps = 0, lastMs = nil }
+	state = { result = nil, computedAt = nil, stale = true, job = nil, runs = 0, lastMs = nil }
 	Social.state = state
 end
 resetState()
@@ -210,49 +210,49 @@ function Social:ComputeNow()
 	return result
 end
 
-local function finish(result, steps)
+local function finish(result)
 	state.job = nil
 	state.result, state.computedAt, state.stale = result, now(), false
-	state.runs, state.lastSteps = state.runs + 1, steps
+	state.runs = state.runs + 1
 	emit("SOCIAL_UPDATED")
 end
 
--- Starts a computation in steps when the data changed and the last one is older than MIN_INTERVAL (or `force`).
--- Returns "started", "running", "recent" (nothing new or computed less than MIN_INTERVAL ago) or "done" (no timers:
--- computed in one go).
+-- True while a computation waits or runs. A job that an error ended (the executor told it) leaves its coroutine dead.
+function Social:Computing()
+	local co = state.job and state.job.co
+	if co and coroutine.status(co) == "dead" then state.job = nil end
+	return state.job ~= nil
+end
+
+-- Starts a computation, a job of the executor, when the data changed and the last one is older than MIN_INTERVAL (or
+-- `force`). Returns "started", "running", "recent" (nothing new or computed less than MIN_INTERVAL ago) or "paused"; with
+-- no timer of the client also "done" (computed in this call) or "dropped" (the executor's queue is full).
 function Social:Refresh(force)
-	if state.job then return "running" end
+	if self:Computing() then return "running" end
 	if not force and state.result and (not state.stale or now() - (state.computedAt or 0) < Social.MIN_INTERVAL) then
 		return "recent"
 	end
 	if not (ns.GuildKey and ns.GuildKey:Current()) then return "recent" end
-	local records, cutoff, users = inputs()
-	local co = coroutine.create(function()
-		return Social.Build(records, accountOf, cutoff, coroutine.yield, ns.Departed and ns.Departed:Skip(), users)
-	end)
-	local job = { co = co, steps = 0 }
+	if ns.Perf and ns.Perf.Paused() then return "paused" end   -- no timer of Accord runs: nothing would reach the executor
+	local job = {}
 	state.job = job
-	local function step()
+	local function submit()
 		if state.job ~= job then return end   -- a change of guild dropped it
-		job.steps = job.steps + 1
-		local ok, result = coroutine.resume(co)
-		if not ok then
-			state.job = nil
-			if ns.Diagnostics then ns.Diagnostics.Capture(result) end
-			if geterrorhandler then geterrorhandler()(result) end
-			return
-		end
-		if coroutine.status(co) == "dead" then
-			finish(result, job.steps)
-		elseif not compat().After(0, step) then
-			step()
-		end
+		local how = ns.Executor:Run("check", "social index", function(yield)
+			job.co = coroutine.running()
+			if state.job ~= job then return end
+			local records, cutoff, users = inputs()
+			local result = Social.Build(records, accountOf, cutoff, yield, ns.Departed and ns.Departed:Skip(), users)
+			if state.job == job then finish(result) end
+		end, { key = "social.index", instance = true, onDrop = function() state.job = nil end })
+		if how == "paused" or how == "dropped" then state.job = nil end
+		return how
 	end
-	if not compat().After(0, step) then
-		step()
-		return "done"
-	end
-	return "started"
+	-- On the next frame, as the reading always started: never inside the caller (a page being drawn, a change of guild or
+	-- an erasure still being told to the modules). With no timer the executor takes it at once, and its frames drive it.
+	if compat().After(0, submit) then return "started" end
+	local how = submit()
+	return (how == "done" or how == "paused" or how == "dropped") and how or "started"
 end
 
 -- The last result (nil before the first computation); asks for a new one in the background when it is out of date.
@@ -321,15 +321,15 @@ end
 
 function Social:DebugLines()
 	local r = state.result
-	if not r then return { "Social: not computed yet" .. (state.job and " (running)" or "") } end
+	if not r then return { "Social: not computed yet" .. (self:Computing() and " (running)" or "") } end
 	local n, enough = 0, 0
 	for _, e in pairs(r.accounts) do
 		n = n + 1
 		if e.enough then enough = enough + 1 end
 	end
 	return {
-		("Social: %d account(s) with group play in %d day(s), %d active, %d with enough data; computed %s ago in %d step(s)%s%s"):format(
-			n, r.days, r.active, enough, tostring(now() - (state.computedAt or now())) .. " s", state.lastSteps or 0,
+		("Social: %d account(s) with group play in %d day(s), %d active, %d with enough data; computed %s ago%s%s"):format(
+			n, r.days, r.active, enough, tostring(now() - (state.computedAt or now())) .. " s",
 			state.lastMs and (", " .. floor(state.lastMs) .. " ms") or "", state.stale and ", data changed since" or ""),
 	}
 end

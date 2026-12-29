@@ -185,13 +185,21 @@ describe("from the co-play records", function()
 		A().Departed:Reset()
 		local d = today()
 		for i = 1, 150 do observe(ME, So().AddDays(d, -(i % 20)), { { ME, ("Player-1-%08X"):format(0x5000 + i), 61 } }) end
+		-- every read of the clock costs a millisecond: the executor cuts the job after a couple of units
+		local real, clock = debugprofilestop, 1000
+		A().Perf.GUARD = false
+		debugprofilestop = function() clock = clock + 1 return clock end
 		eq(So():Refresh(), "started")
 		eq(So():Refresh(), "running")
 		isNil(So().state.result)
 		Mock.Advance(1)
+		debugprofilestop = real
+		A().Perf.GUARD = true
+		A().Perf.Reset()
 		local r = So().state.result
 		notNil(r)
-		truthy(So().state.lastSteps > 2, "steps: " .. tostring(So().state.lastSteps))
+		local steps = A().Executor:Stats().byLabel["social index"].steps
+		truthy(steps > 2, "steps: " .. tostring(steps))
 		eq(r.accounts[ME].partners, 150)
 		eq(So():Refresh(), "recent")
 		observe(ME, d, { { ME, CAT, 500 } })

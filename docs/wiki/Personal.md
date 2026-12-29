@@ -128,6 +128,9 @@ The guildmates your characters were in a group with, from the same data as the
 - **Statistics**: your time with guildmates, likes given and received (numbers only), your usual hours, your social
   index.
 
+Accord reads these data in the background and never during a fight: if you open the page then, it fills when the fight
+ends.
+
 The time is counted as for the social index: [[what a second player's addon confirms|Likes-and-Social-Index#what-counts]],
 or what one addon saw when the other player does not use Accord. How much of your time was seen by one player is on your
 member card and your social index.

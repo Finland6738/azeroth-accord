@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **Three background readings share Accord's time limit** (M38.4, [SPEC-28 §8](docs/specs/SPEC-28-sync-v2.md)): *Played with*, the social index (with the group map) and the profession route are worked out in slices under Accord's limit of 2 ms a frame, like the rest of its background work. **What you may notice:** *Played with* and the social index opened during a fight are filled when the fight ends; before, they were worked out during it. The profession route already waited for the end of a fight. Not tried in the game.
 - **The long messages between players travel by *Comm* of the shared library `azeroth-lib`** (M38.2, [ADR 0061](docs/adr/0061-comm-then-jobs-of-azeroth-lib.md); library `v0.5.0`, MIT). The bytes sent are the same, so every version of Accord from `v1.0.0` still understands the others, and no saved data changes. The code that cut the messages leaves `Net/Transport.lua`, and AceComm is not loaded any more. Not tried in the game.
 
 ### Fixed
@@ -20,7 +21,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Documentation
 
-- **M38, the plan to take two modules of the shared library `azeroth-lib`** (documents only; on 2026-12-28 the owner said yes to *Comm* and to the two additions to *Jobs*; the code of *Jobs* waits for them in a released tag, for Q456 and for the two releases): [ADR 0061](docs/adr/0061-comm-then-jobs-of-azeroth-lib.md) weighs the eight modules against Accord's own code, with measures made offline. *Comm* comes first, for the long messages, and *Jobs* second, inside the Executor, after two additions to the library; *Bus*, *Timers*, *Safe*, *Client*, *Store* and *Report* stay out. The [steps](docs/roadmap/M38-azeroth-lib.md) and the questions Q454 to Q456 are written.
+- **M38, the plan to take two modules of the shared library `azeroth-lib`** (documents only; on 2026-12-28 the owner said yes to *Comm* and to the two additions to *Jobs*; the code of *Jobs* waits for them in a released tag only; the owner also decided that all the code of M38 comes first, then one session in the game, with no release before it): [ADR 0061](docs/adr/0061-comm-then-jobs-of-azeroth-lib.md) weighs the eight modules against Accord's own code, with measures made offline. *Comm* comes first, for the long messages, and *Jobs* second, inside the Executor, after two additions to the library; *Bus*, *Timers*, *Safe*, *Client*, *Store* and *Report* stay out. The [steps](docs/roadmap/M38-azeroth-lib.md) and the questions Q454 to Q456 are written.
 
 ## [1.0.4] - 2026-12-28
 
