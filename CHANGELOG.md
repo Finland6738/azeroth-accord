@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **A clearer logo in the game**: the banner in its ring is drawn again for small sizes, with a plain background and less empty margin. You see it on the minimap button, in the list of addons, on the tab of the Guild window, in the title bar, on the *Info* page and, faintly, behind the *What is new* window, where every text keeps 4.5:1 or more in the three themes, a little more than before. Not tried in the game.
 - **Three background readings share Accord's time limit** (M38.4, [SPEC-28 §8](docs/specs/SPEC-28-sync-v2.md)): *Played with*, the social index (with the group map) and the profession route are worked out in slices under Accord's limit of 2 ms a frame, like the rest of its background work. **What you may notice:** *Played with* and the social index opened during a fight are filled when the fight ends; before, they were worked out during it. The profession route already waited for the end of a fight. Not tried in the game.
 - **The long messages between players travel by *Comm* of the shared library `azeroth-lib`** (M38.2, [ADR 0061](docs/adr/0061-comm-then-jobs-of-azeroth-lib.md); library `v0.5.0`, MIT). The bytes sent are the same, so every version of Accord from `v1.0.0` still understands the others, and no saved data changes. The code that cut the messages leaves `Net/Transport.lua`, and AceComm is not loaded any more. Not tried in the game.
 

@@ -225,7 +225,7 @@ def contrast(alpha=LOGO_ALPHA, size=256):
     { theme: { token: (plain, worst) } } and the least and greatest luminance of the pixels under the circle."""
     from PIL import Image
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    img = Image.open(os.path.join(root, "assets", "logo-source.webp")).convert("RGB").resize((size, size), Image.LANCZOS)
+    img = Image.open(os.path.join(root, "assets", "logo-icon.jpg")).convert("RGB").resize((size, size), Image.LANCZOS)
     pixels = list(img.get_flattened_data() if hasattr(img, "get_flattened_data") else img.getdata())
     cover = []
     for i in range(size * size):

@@ -16,7 +16,7 @@ file belongs to a theme. All files are 32-bit uncompressed TGA with power-of-two
   circle            64x64    filled circle
   circle_ring_32/40 64x64    ring of that circle, 1 point wide at 32 / 40 high: the ends of a segmented button (#440)
   blob_radial       128x128  radial fall-off for generated covers and soft spots
-  logo_256, logo_64          the addon logo from assets/logo-source.webp
+  logo_256, logo_64          the addon logo drawn for small sizes, from assets/logo-icon.jpg, without its margin
   logo_news_256              the same logo for the news window (issue #753, SPEC-04 section 11.9): the drawing opaque, and in the alpha
                              channel a circle that is whole up to 78 % of its radius and fades to nothing at its edge (a smoothstep),
                              so the window can draw it at 10 % behind the text, 540 points wide, with no square edge
@@ -42,6 +42,9 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "AzerothAccord", "Media")
 SS = 4   # supersampling
+# The square of assets/logo-icon.jpg (left, top, right, bottom) that the logo textures show: the picture without its empty
+# margin, wide enough that a round mask cuts nothing that matters.
+LOGO_CROP = (80, 27, 960, 907)
 
 
 def white(mask):
@@ -141,7 +144,7 @@ def main(only=()):
     os.makedirs(OUT, exist_ok=True)
     made = []
     if only:
-        logo = Image.open(os.path.join(ROOT, "assets", "logo-source.webp")).convert("RGBA")
+        logo = Image.open(os.path.join(ROOT, "assets", "logo-icon.jpg")).convert("RGBA")
         known = {"logo_news_256": lambda: news_logo(logo)}
         for name in only:
             if name not in known:
@@ -166,9 +169,9 @@ def main(only=()):
     for h in (32, 40):   # a ring of 1 point on a control h points high
         made.append(save(white(rounded((64, 64), 32, ring=64 / h)), f"circle_ring_{h}"))
     made.append(save(white(radial(128)), "blob_radial"))
-    logo = Image.open(os.path.join(ROOT, "assets", "logo-source.webp")).convert("RGBA")
+    logo = Image.open(os.path.join(ROOT, "assets", "logo-icon.jpg")).convert("RGBA")
     for size in (256, 64):
-        made.append(save(logo.resize((size, size), Image.LANCZOS), f"logo_{size}"))
+        made.append(save(logo.crop(LOGO_CROP).resize((size, size), Image.LANCZOS), f"logo_{size}"))
     made.append(save(news_logo(logo), "logo_news_256"))
     art = Image.open(os.path.join(ROOT, "assets", "guild-finder-icon.webp"))
     for size in (128, 64):
