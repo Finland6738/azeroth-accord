@@ -39,27 +39,6 @@ local function on(rank)
 end
 local function off(Mk) Mk.features = { census = false } guild(3) installed(Mk) end
 
--- Every message handed to the transport from now on.
-local function capture()
-	local out, T_ = {}, A().Transport
-	local original = T_.Send
-	T_.Send = function(self, dist, msg, opts)
-		out[#out + 1] = { dist = dist, msg = msg, target = opts and opts.target }
-		return original(self, dist, msg, opts)
-	end
-	return out
-end
-
-local function censusSent(list)
-	local out = {}
-	for _, e in ipairs(list) do
-		if e.msg.t == "REC" and e.msg.s == "addons" then
-			for _, rec in ipairs(e.msg.r) do out[#out + 1] = rec end
-		end
-	end
-	return out
-end
-
 -- The first HELLO of the session, then long enough for the first check.
 local function login()
 	A().Bus:Emit("SYNC_HELLO", true)
@@ -118,7 +97,6 @@ describe("the switch `census`, off", function()
 		local read = 0
 		local original = C_AddOns.GetAddOnInfo
 		C_AddOns.GetAddOnInfo = function(...) read = read + 1 return original(...) end
-		local sent = capture()
 		login()
 		Mock.Fire("ADDON_LOADED", "Questie")
 		A().Bus:Emit("SETTINGS_CHANGED", "backup")
@@ -128,7 +106,6 @@ describe("the switch `census`, off", function()
 		isNil((S():Put("addons", ME, { l = { { "Questie" } } })))
 		eq(S():Receive("addons", { record(BOB, { { "Questie" } }) }, "Bob", "GUILD"), 0)
 		eq(S():Count("addons"), 0)
-		eq(#censusSent(sent), 0)
 		eq(read, 0, "the addon list is never read")
 	end)
 
@@ -225,7 +202,6 @@ describe("when the list goes out", function()
 	before_boot(on(3))
 
 	it("goes out 60 to 120 seconds after the first HELLO of a session, once", function()
-		local sent = capture()
 		Mock.Advance(300)
 		isNil(own(), "nothing before the first HELLO")
 		A().Bus:Emit("SYNC_HELLO", true)
@@ -298,7 +274,6 @@ describe("the addon list, always shared (ADR 0031)", function()
 
 	it("goes out also with a switch saved off by an earlier version", function()
 		AzerothAccordDB.settings.shareAddons = false
-		local sent = capture()
 		login()
 		Mock.Advance(700)
 		notNil(own()); isNil(own().del); notNil(own().l)
@@ -697,25 +672,10 @@ local function everyoneHolds(sim, list, of)
 	return true
 end
 
--- Every census message each client hands to its transport.
-local function watchWire(sim)
-	local seen = {}
-	for i, c in ipairs(sim.clients) do
-		local T_ = c:addon().Transport
-		local original = T_.Send
-		T_.Send = function(self, dist, msg, opts)
-			if msg.t == "REC" and msg.s == "addons" then
-				seen[#seen + 1] = { from = i, dist = dist, target = opts and opts.target }
-			end
-			return original(self, dist, msg, opts)
-		end
-	end
-	return seen
-end
-
 describe("the census between clients", function()
 	it("reaches everyone, and whoever comes later: from the authors, and from an officer for who is offline", function()
 		local sim = Sim.new{ clients = 5, officers = { 1 }, offline = { 5 }, setup = simulated, latency = { 0.05, 0.3 }, seed = 31 }
+		local seen = sim:records({ addons = true })
 		sim:advance(200)
 		truthy(everyoneHolds(sim, { 1, 2, 3, 4 }, { 1, 2, 3, 4 }))
 		sim:client(4):logout()
@@ -726,11 +686,12 @@ describe("the census between clients", function()
 		eq(c.Census:Summary().total, 5)
 		local n, total = c.Census:Count("Gargul")
 		eq(n, 3); eq(total, 5)
+		truthy(#seen >= 5, "the lists that travelled were seen: " .. #seen)
 		-- in step: nothing of the census travels any more
 		sim:advance(120)
-		local seen = watchWire(sim)
+		local before = #seen
 		sim:advance(45 * 60)
-		eq(#seen, 0)
+		eq(#seen, before)
 		for i = 1, 5 do
 			if sim:client(i).online then eq(sim:client(i):addon().Store.stats.rejected, 0, "client " .. i) end
 		end
@@ -738,7 +699,7 @@ describe("the census between clients", function()
 
 	it("sends nothing of the census with the switch off", function()
 		local sim = Sim.new{ clients = 3, setup = function(Mk, i) simulated(Mk, i) Mk.features = { census = false } end, seed = 43 }
-		local seen = watchWire(sim)
+		local seen = sim:records({ addons = true })
 		sim:advance(600)
 		eq(#seen, 0)
 		for i = 1, 3 do eq(sim:client(i):addon().Store:Count("addons"), 0) end

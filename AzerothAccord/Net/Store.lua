@@ -220,7 +220,7 @@ function Store.IsOfficerTool(set)
 end
 
 -- false for an unknown set, for the set of a feature whose switch is off (Core/Features.lua) and for one whose `active`
--- says no: such a set takes no record, local or received, and is not sent.
+-- says no: this client writes and shows nothing of such a set, but its engine may pass on the records of others (SPEC-29 §6.5).
 function Store.IsActive(set)
 	local def = Store.SETS[set]
 	if def == nil then return false end

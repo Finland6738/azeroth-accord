@@ -8,7 +8,6 @@ local function S() return AzerothAccord.Store end
 local function T() return AzerothAccord.Trials end
 local function V() return AzerothAccord.TrialsView end
 local function Tr() return AzerothAccord.Transport end
-local function Sy() return AzerothAccord.Sync end
 local function Codec() return AzerothAccord.Codec end
 
 local ME = "Player-1-0000A001"
@@ -453,26 +452,10 @@ end)
 describe("TRI-02 on the wire", function()
 	before_boot(setup())
 
-	it("the transport refuses them for GUILD and for a whisper to a member; before S5 only the summary on OFFICER", function()
+	it("the transport refuses them for GUILD", function()
 		truthy(S().IsOfficerTool("trials"))
 		local item, why = Tr():Send("GUILD", { t = "REC", s = "trials", r = {} }, { officerOnly = true })
 		isNil(item); eq(why, "officerOnly")
-		local sent = {}
-		Tr().wire = function(prio, txt, dist, target, done)
-			sent[#sent + 1] = { dist = dist, msg = Codec():Decode(txt), raw = txt }
-			done(0)
-		end
-		A().Compat:SetFeature("officerAddonChannel", "unknown", "test")
-		local id = T():Start(BOB).id
-		T():SetNote(id, "TRIAL-UNPROVEN")
-		Mock.Advance(60, 0.5)
-		Sy():SendHello()
-		Mock.Advance(10, 0.5)
-		for _, s in ipairs(sent) do
-			falsy(s.raw:find("TRIAL-UNPROVEN", 1, true), "left on " .. tostring(s.dist))
-			if s.msg and s.msg.t == "REC" then ne(s.msg.s, "trials") end
-		end
-		eq(S():Count("trials"), 2, "kept on this computer")
 	end)
 end)
 

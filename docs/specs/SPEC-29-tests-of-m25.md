@@ -93,6 +93,20 @@ The simulations of a whole guild (50 clients) had been left out of the runs of M
 | the second of two `REC` is lost and asked for at the next `HELLO` | `test_sync_sim` (*a lost record written in the same second*) | the first packet of the engine's data is lost, and the lists bring it back (ENG-F7) |
 | after NET-01 the own version has a higher number than the guild's, and the officer sent the records back | `test_sync_sim` | only the content is asked for: versions have no number to pass, and nothing is sent back |
 
+## The checks that looked at the old way (2026-12-30)
+
+A record of a set never passes `Transport:Send` on the engine. A test that looked there for "nothing of this set travels" was green whatever the engine sent. Each one now reads the engine's own messages (`Sim:records`, `Tests/lib/engine_records.lua`) and fails if it sees no record where there must be one.
+
+| What the test looked at | Where | Now |
+|---|---|---|
+| no `REC` of the set, in the simulator | `test_addons_census`, `test_buildkit`, `test_polls`, `test_orders`, `test_news` | the records in the engine's messages |
+| a client with the switch off sends no order and no announcement (50 clients) | `test_orders`, `test_news` | it writes none and shows none; it may hand on those of others ([SPEC-29 §6.5](SPEC-29-sync-engine.md#65-the-facade-todays-calls-m301)) |
+| the same with a single client | `test_handbook` (past revisions), `test_polls` (an officer's own vote), `test_rallies` (switch off, expiry, no position), `test_timeline` | in the simulator: the engine of a single client sends nothing, so there it proved nothing |
+| "nothing about a pair travels" | `test_mentors` | it was only in the name of the test: now it is checked |
+| at most 3 writes per boss, counted as `REC` | `test_legacy` | gone: the versions that the engine holds were already counted beside it |
+| **gone:** a `HELLO` without pages gets no page by whisper | `test_handbook` | no client answers a `HELLO` any more |
+| **gone:** no `REC` before the officer channel is proven, with a single client | `test_officer_notes`, `test_trials` | the simulator already checks it on every message (*stays on the writer's computer*) |
+
 ## `test_sync_levels.lua`
 
 | Group | Test | | Reason |

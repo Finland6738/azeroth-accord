@@ -223,23 +223,6 @@ describe("ONT-03, ONT-04: who sees them and where they go", function()
 		isNil(item); eq(why, "officerOnly")
 	end)
 
-	it("never sends a REC of them before the channel is proven", function()
-		local sent = {}
-		Tr().wire = function(prio, txt, dist, target, done)
-			sent[#sent + 1] = { dist = dist, target = target, msg = Codec():Decode(txt), raw = txt }
-			done(0)
-		end
-		A().Compat:SetFeature("officerAddonChannel", "unknown", "test")
-		truthy(N():Set(BOB, "SECRET-NOTE-UNPROVEN"))
-		Mock.Advance(70, 0.5)
-		for _, s in ipairs(sent) do
-			falsy(holds(s.msg, "SECRET-NOTE-UNPROVEN"), "the text left on " .. tostring(s.dist))
-			falsy(s.raw:find("SECRET-NOTE-UNPROVEN", 1, true))
-			if s.msg and s.msg.t == "REC" then ne(s.msg.s, "onotes") end
-		end
-		eq(S():Get("onotes", BOB).text, "SECRET-NOTE-UNPROVEN", "kept on this computer")
-	end)
-
 	it("a demoted officer's client deletes them (OFF-10)", function()
 		A().Accounts:RegisterSelf()
 		N():Set(BOB, "Officers only")

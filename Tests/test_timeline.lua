@@ -645,13 +645,12 @@ describe("OFF-05, OFF-07: nothing travels before the officer channel is proven",
 	before_boot(function() guild() end)
 
 	it("keeps the records on this computer while the channel is unproven", function()
-		local sent = capture()
 		A().Compat:SetFeature("officerAddonChannel", "unknown", "test")
 		eq(A().Officer.ChannelProven(), false)
 		local t = GetServerTime()
 		eq(T():Write({ ev("level", g(1), t - 60, t, { f = 10, t = 11 }) }), 1)
 		Mock.Advance(30, 0.5)
-		eq(#typesOf(sent, "REC", "timeline"), 0, "no REC of the timeline, on no distribution")
+		eq(S():Count("timeline"), 1)   -- that none of them travels is in the simulator, below
 	end)
 
 	it("the transport refuses such a message for GUILD, for a member, and when the target was demoted meanwhile", function()
@@ -688,6 +687,7 @@ describe("OFF-04..OFF-09: officers share the timeline among themselves (simulato
 
 	it("travels on OFFICER to the other officers and to nobody else", function()
 		local sim = Sim.new{ clients = 5, officers = { 1, 2, 3 }, seed = 11 }
+		local travelled = sim:records({ timeline = true })
 		sim:advance(60)
 		eq(write(sim, 1, 1), 1)
 		sim:advance(30)
@@ -695,15 +695,21 @@ describe("OFF-04..OFF-09: officers share the timeline among themselves (simulato
 		eq(stored(sim, 4), 0, "a member never receives it"); eq(stored(sim, 5), 0)
 		local m = sim:client(4)
 		eq(#m:addon().Timeline:All(), 0)
+		truthy(#travelled > 0, "the entry that travelled was seen")
+		for _, seen in ipairs(travelled) do
+			truthy(seen.from <= 3 and seen.dist ~= "GUILD", "only between officers, never on GUILD: " .. seen.from .. " " .. seen.dist)
+		end
 	end)
 
 	it("stays on the writer's computer when OFFICER carries nothing (S5 failing), whatever the time", function()
 		local sim = Sim.new{ clients = 4, officers = { 1, 2, 3 }, officerChannel = false, seed = 12 }
+		local travelled = sim:records({ timeline = true })
 		sim:advance(60)
 		eq(write(sim, 1, 1), 1)
 		sim:advance(2400)
 		eq(stored(sim, 1), 1)
 		eq(stored(sim, 2), 0); eq(stored(sim, 3), 0); eq(stored(sim, 4), 0)
+		eq(#travelled, 0, "on no distribution")
 		eq(sim:client(1):addon().Officer.ChannelProven(), false)
 		local st = sim:client(1):addon().Transport:Stats()
 		eq(st.sentBy.GUILD > 0, true, "the guild sync itself works")

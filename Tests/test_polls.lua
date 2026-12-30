@@ -552,16 +552,15 @@ end)
 describe("an officer's own vote", function()
 	before_boot(setup(1))
 
-	it("is notarized here, without a message, and published only after a pause", function()
+	it("is notarized here, without a message", function()
 		ready()
 		local p = open()
 		local sent = capture()
 		truthy(P():Vote(p.id, 1))
 		local r = P():Get(p.id)
 		eq(r.you, "voted"); eq(r.voters, 1)
-		for _, e in ipairs(sent) do ne(e.msg.t, "BALLOT") end
 		Mock.Advance(50)
-		for _, e in ipairs(sent) do falsy(e.msg.t == "REC" and e.msg.s == "ballots", "not yet on GUILD") end
+		for _, e in ipairs(sent) do ne(e.msg.t, "BALLOT") end
 	end)
 end)
 
@@ -764,10 +763,22 @@ describe("polls between clients", function()
 		return #list > 0
 	end
 
+	it("an officer's own vote travels only after a pause", function()
+		local sim = Sim.new{ clients = 3, officers = { 1 }, setup = simulated, accounts = true, notary = true, likes = true, seed = 152,
+			latency = { 0.05, 0.3 } }
+		sim:advance(180)
+		local officer = sim:client(1):addon()
+		local p = must(officer.Polls:Create({ q = "Raid night?", options = { "Wednesday", "Sunday" }, hours = 2 }))
+		local ballots, votedAt = sim:records({ ballots = true }), sim.time
+		truthy(officer.Polls:Vote(p.id, 1))
+		truthy(sim:advanceUntil(function() return #ballots > 0 end, 600), "the ballot was seen")
+		truthy(ballots[1].at - votedAt >= 60, "after a pause: " .. (ballots[1].at - votedAt))
+	end)
+
 	it("one vote per account through the notary; the same totals on every client, also one that comes later (criterion)", function()
 		local sim = Sim.new{ clients = 6, officers = { 1 }, offline = { 6 }, setup = simulated, accounts = true, notary = true,
 			likes = true, seed = 151, latency = { 0.05, 0.3 } }
-		local log = watch(sim)
+		local log, ballots = watch(sim), sim:records({ ballots = true })
 		sim:advance(180)
 		local officer = sim:client(1):addon()
 		truthy(officer.Notary:CanNotarize(), "the officer created the salt")
@@ -787,10 +798,9 @@ describe("polls between clients", function()
 		-- the votes never went on GUILD, and the ballots went on GUILD only after the pause
 		for _, e in ipairs(log) do
 			if e.t == "BALLOT" then eq(e.dist, "WHISPER") end
-			if e.t == "REC" and e.s == "ballots" and e.dist == "GUILD" then
-				truthy(e.at - votedAt >= 60, "published after a pause: " .. (e.at - votedAt))
-			end
 		end
+		truthy(#ballots > 0, "the ballots that travelled were seen")
+		for _, e in ipairs(ballots) do truthy(e.at - votedAt >= 60, "published after a pause: " .. (e.at - votedAt)) end
 		-- the member's view shows only the number of voters until the closing
 		local member = sim:client(3):addon().Polls:Get(p.id)
 		eq(member.voters, 4); isNil(member.counts)

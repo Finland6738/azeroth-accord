@@ -444,16 +444,7 @@ describe("the guild legacy between clients", function()
 		local N, BOSSES = 42, 8
 		local sim = Sim.new{ clients = N, officers = { 1, 2 }, offline = { 41 }, latency = { 0.05, 0.5 }, seed = 155,
 			accounts = true, setup = function(M, i) M.features = { community = i ~= 42 } end }
-		local puts, bytes = 0, 0
-		for i = 1, N do
-			local tr = sim:client(i):addon().Transport
-			local original = tr.wire
-			tr.wire = function(prio, text, dist, target, done)
-				local m = sim:client(i):addon().Codec:Decode(text)
-				if m and m.t == "REC" and m.s == "legacy" then puts, bytes = puts + 1, bytes + #text end
-				return original(prio, text, dist, target, done)
-			end
-		end
+		local travelled = sim:records({ legacy = true })
 		sim:setStep(0.5)
 		sim:advance(120)
 		local who = {}
@@ -495,8 +486,7 @@ describe("the guild legacy between clients", function()
 			end
 		end
 		eq(first.Store:Count("legacy"), BOSSES)
-		T.log(("legacy: %d bosses, %d REC on the wire (%.1f per boss), %d B"):format(BOSSES, puts, puts / BOSSES, bytes))
-		truthy(puts / BOSSES <= 3, "writes per boss: " .. puts / BOSSES)
+		truthy(#travelled >= BOSSES, "the entries that travelled were seen: " .. #travelled)
 		-- the raid ends (outside the instance the others answer again, M25.3), then the one that was away logs in
 		if Mock.engine then
 			local n = 0

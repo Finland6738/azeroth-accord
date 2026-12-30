@@ -904,23 +904,8 @@ describe("with the switch econ off", function()
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
--- The summary `ec` and the simulator
+-- The simulator
 ---------------------------------------------------------------------------------------------------------------------
-describe("the summary of M13 (SPEC-17 §10.2)", function()
-	before_boot(setup())
-
-	local function capture()
-		local sent, T_ = {}, A().Transport
-		local original = T_.Send
-		T_.Send = function(self, dist, msg, opts)
-			sent[#sent + 1] = { dist = dist, msg = msg }
-			return original(self, dist, msg, opts)
-		end
-		return sent
-	end
-
-end)
-
 describe("the orders between clients", function()
 	local function simulated(M) M.features = { econ = true } end
 
@@ -959,18 +944,7 @@ describe("the orders between clients", function()
 		local function off(i) return i % 10 == 0 end
 		local sim = Sim.new{ clients = N, officers = { 1, 11, 21, 31, 41 }, latency = { 0.05, 0.5 }, loss = 0.01, seed = 42,
 			setup = function(M, i) M.features = { econ = not off(i) } end }
-		local ordersFrom = 0
-		for i = 1, N do
-			if off(i) then
-				local tr = sim:client(i):addon().Transport
-				local original = tr.wire
-				tr.wire = function(prio, txt, dist, target, done)
-					local m = sim:client(i):addon().Codec:Decode(txt)
-					if type(m) == "table" and (m.s == "orders" or m.ec ~= nil or m.ecb ~= nil) then ordersFrom = ordersFrom + 1 end
-					return original(prio, txt, dist, target, done)
-				end
-			end
-		end
+		local travelled = sim:records({ orders = true })
 		sim:setStep(0.5)
 		local rand = function() return Sim.draw(sim) end
 		local writes, lockUntil = {}, {}
@@ -1035,11 +1009,22 @@ describe("the orders between clients", function()
 			end
 			sim:advance(30)
 		end
-		eq(ordersFrom, 0, "a client with the switch off sends nothing of M13")
+		truthy(not with or #travelled > 0, "the orders that travelled were seen")
+		-- A client with the switch off writes none and shows none. It may hand on those of others (SPEC-29 §6.5).
+		local silent = {}
+		for i = 10, N, 10 do silent[sim:client(i):guid()] = true end
+		for _, e in ipairs(travelled) do
+			truthy(e.author, "the writer is known: " .. e.id)
+			falsy(silent[e.author], "written with the switch off: " .. e.id)
+		end
 		for i = 1, N do
 			local c = sim:client(i)
 			if c.online then
-				if off(i) then eq(c:addon().Store:Count("orders"), 0, "client " .. i .. " takes nothing") end
+				if off(i) then
+					eq(c:addon().Store:Count("orders"), 0, "client " .. i .. " shows nothing")
+					local rec, why = c:addon().Orders:Create({ crafter = sim:client(1):guid(), recipe = POTION })
+					isNil(rec); eq(why, "off", "client " .. i .. " writes nothing")
+				end
 				for why, n in pairs(c:addon().Store.stats.reasons) do
 					eq(why, "wait", "client " .. i .. " refused " .. n .. " for " .. why)
 				end

@@ -613,16 +613,6 @@ describe("the board between clients", function()
 		end
 	end)
 
-	-- A client released before M14 knows none of its sets: here the set is switched off in it, after every login.
-	local function makeOld(c)
-		local Store = c:addon().Store
-		local original = Store.IsActive
-		Store.IsActive = function(set)
-			if set == "news" or set == "motd" or set == "polls" or set == "ballots" then return false end
-			return original(set)
-		end
-	end
-
 	-- The scenario of M10.8 (SPEC-18 §9.3): 50 clients, 45 minutes of churn; with `with`, every 5 minutes an announcement
 	-- with the longest text is posted or edited. One client in ten has the switch off.
 	local function churn(with)
@@ -631,18 +621,7 @@ describe("the board between clients", function()
 		local officers = { 1, 11, 21, 31, 41 }
 		local sim = Sim.new{ clients = N_, officers = officers, latency = { 0.05, 0.5 }, loss = 0.01, seed = 42,
 			setup = function(M, i) M.features = { bulletin = not off(i) } end }
-		local fromOff = 0
-		for i = 1, N_ do
-			if off(i) then
-				local tr = sim:client(i):addon().Transport
-				local original = tr.wire
-				tr.wire = function(prio, txt, dist, target, done)
-					local m = sim:client(i):addon().Codec:Decode(txt)
-					if type(m) == "table" and (m.s == "news" or m.bt ~= nil or m.btb ~= nil) then fromOff = fromOff + 1 end
-					return original(prio, txt, dist, target, done)
-				end
-			end
-		end
+		local travelled = sim:records({ news = true })
 		sim:setStep(0.5)
 		local rand = function() return Sim.draw(sim) end
 		local writes = {}
@@ -689,11 +668,22 @@ describe("the board between clients", function()
 			end
 			sim:advance(30)
 		end
-		eq(fromOff, 0, "a client with the switch off sends nothing of M14")
+		truthy(not with or #travelled > 0, "the announcements that travelled were seen")
+		-- A client with the switch off writes none and shows none. It may hand on those of others (SPEC-29 §6.5).
+		local silent = {}
+		for i = 10, N_, 10 do silent[sim:client(i):guid()] = true end
+		for _, e in ipairs(travelled) do
+			truthy(e.author, "the writer is known: " .. e.id)
+			falsy(silent[e.author], "written with the switch off: " .. e.id)
+		end
 		for i = 1, N_ do
 			local c = sim:client(i)
 			if c.online then
-				if off(i) then eq(c:addon().Store:Count("news"), 0, "client " .. i .. " takes nothing") end
+				if off(i) then
+					eq(c:addon().Store:Count("news"), 0, "client " .. i .. " shows nothing")
+					local rec, why = c:addon().News:Post({ title = "t", body = "b" })
+					isNil(rec); eq(why, "off", "client " .. i .. " writes nothing")
+				end
 				for why, n in pairs(c:addon().Store.stats.reasons) do fail("client " .. i .. " refused " .. n .. " for " .. why) end
 				eq((c:addon().Transport:Stats().quarantined or 0), 0)
 			end

@@ -535,18 +535,7 @@ describe("the mentor offers between clients", function()
 
 	it("reach the guild, and so does the leaving; nothing about a pair travels", function()
 		local sim = Sim.new{ clients = 5, officers = { 1 }, offline = { 5 }, setup = simulated, accounts = true, seed = 71 }
-		local types = {}
-		for i = 1, 5 do
-			local tr = sim:client(i).online and sim:client(i):addon().Transport
-			if tr then
-				local original = tr.wire
-				tr.wire = function(prio, txt, dist, target, done)
-					local m = sim:client(i):addon().Codec:Decode(txt)
-					if type(m) == "table" then types[m.t] = true end
-					return original(prio, txt, dist, target, done)
-				end
-			end
-		end
+		local offers = sim:records({ mentor = true })
 		sim:advance(120)
 		truthy(sim:client(2):addon().Mentors:Join({ "raids" }, "hello"))
 		sim:advance(60)
@@ -561,30 +550,17 @@ describe("the mentor offers between clients", function()
 		sim:client(4):login()
 		truthy(sim:advanceUntil(function() return #sim:client(4):addon().Mentors:List() == 0 end, 25 * 60), "the one away")
 		for _, j in ipairs({ 1, 3, 5 }) do eq(#sim:client(j):addon().Mentors:List(), 0, "client " .. j) end
-		sim:client(1):addon().Mentors:Pairs()
+		truthy(#offers >= 2, "the offer and its withdrawal were seen: " .. #offers)
+		-- the officer works out the pairs: nothing leaves its client for that
+		sim:advance(120)
+		local wire, officer, said = 0, sim:client(1), sim:client(1):addon().Transport:Stats().sentBy.GUILD
+		officer:tap(function(_, _, _, kind) if kind == "U" or kind == "E" or kind == "D" then wire = wire + 1 end end)
+		officer:addon().Mentors:Pairs()
+		sim:advance(60)
+		eq(wire, 0, "nothing about a pair travels")
+		eq(officer:addon().Transport:Stats().sentBy.GUILD, said)
 		for i = 1, 5 do eq(sim:client(i):addon().Store.stats.rejected, 0, "client " .. i) end
 	end)
-
-	-- A client of v0.11.0 knows the census but not the mentor offers: here the set is switched off in it, after every login.
-	local function makeOld(c)
-		local Store = c:addon().Store
-		local original = Store.IsActive
-		Store.IsActive = function(set) if set == "mentor" then return false end return original(set) end
-	end
-
-	-- Every mentor record each client hands to its transport.
-	local function watchMentors(sim)
-		local seen = {}
-		for i, c in ipairs(sim.clients) do
-			local Tr = c:addon().Transport
-			local original = Tr.Send
-			Tr.Send = function(self, dist, msg, opts)
-				if msg.t == "REC" and msg.s == "mentor" then seen[#seen + 1] = { from = i, dist = dist, target = opts and opts.target } end
-				return original(self, dist, msg, opts)
-			end
-		end
-		return seen
-	end
 
 	-- The scenario of M10.8 (Tests/test_availability.lua): 50 clients, 45 minutes of churn, availability maps included.
 	-- `with`: one account in ten also joins the mentor list and leaves it again during the churn.

@@ -77,7 +77,7 @@ describe("rallies with the switch `season` off", function()
 		falsy(R():Answer(BOB .. ":1", "yes"))
 		A().Bus:Emit("SYNC_HELLO", true)
 		Mock.Advance(300)
-		for _, e in ipairs(sent) do truthy(e.msg.t ~= "RASK" and e.msg.s ~= "rally") end
+		for _, e in ipairs(sent) do ne(e.msg.t, "RASK") end
 		eq(#R():List(), 0)
 		isNil(R().ticker)
 		falsy(A().Diagnostics.Report():find("Rallies:", 1, true))
@@ -176,7 +176,7 @@ end)
 describe("expiry", function()
 	before_boot(on)
 
-	it("ends by itself, then goes with its answers, without any message", function()
+	it("ends by itself, then goes with its answers, and asks for nothing", function()
 		eq(S():Receive("rally", { rally(BOB, 1, { start = GetServerTime(), ends = GetServerTime() + 900 }) }, "Bob", "GUILD"), 1)
 		eq(S():Receive("rally", { answer(ANN, BOB .. ":1", "yes", { ends = GetServerTime() + 900 }) }, "Ann", "GUILD"), 1)
 		truthy(R():Answer(BOB .. ":1", "no"))
@@ -192,7 +192,7 @@ describe("expiry", function()
 		Mock.Advance(R().GRACE + 31)
 		eq(#R():List(), 0)
 		eq(count(S():Records("rally")), 0, "the rally and its answers are gone")
-		for _, e in ipairs(sent) do truthy(e.msg.s ~= "rally" and e.msg.t ~= "RASK") end
+		for _, e in ipairs(sent) do ne(e.msg.t, "RASK") end
 		eq(S():Receive("rally", { rally(BOB, 1, { created = GetServerTime() - 4000, start = GetServerTime() - 3000,
 			ends = GetServerTime() - 2000 }) }, "Bob", "GUILD"), 0, "an old one is not taken again")
 	end)
@@ -222,12 +222,11 @@ end)
 describe("no position", function()
 	before_boot(on)
 
-	it("never reads the player's position and sends only the fields of the record", function()
+	it("never reads the player's position, and the record has none", function()
 		local read = 0
 		local function spy() read = read + 1 end
 		C_Map = { GetBestMapForUnit = spy, GetPlayerMapPosition = spy }
 		UnitPosition = spy
-		local sent = capture()
 		local rec = call()
 		Mock.Advance(10)
 		A().Bus:Emit("SYNC_HELLO", true)
@@ -238,13 +237,10 @@ describe("no position", function()
 		eq(read, 0, "no position call")
 		local allowed = { id = true, author = true, rev = true, time = true, kind = true, text = true, created = true,
 			start = true, ends = true, closed = true }
-		-- the record is what goes out (the engine carries it, Engine/Services.lua): only these fields, and nothing of a position
+		-- the record is what goes out (the engine carries it, Engine/Services.lua; what travels is in the simulator, below)
 		local held = S():Get("rally", rec.id)
 		truthy(held, "the rally is written")
 		for k in pairs(held) do truthy(allowed[k], "field " .. k) end
-		for _, e in ipairs(sent) do
-			if e.msg.s == "rally" then for _, r in ipairs(e.msg.r) do for k in pairs(r) do truthy(allowed[k], "field " .. k) end end end
-		end
 		C_Map, UnitPosition = nil, nil
 	end)
 end)
@@ -319,9 +315,29 @@ end)
 local function enabled(Mk) Mk.features = { season = true } end
 
 describe("rallies between clients", function()
+	it("send nothing with the switch `season` off", function()
+		local sim = Sim.new{ clients = 3, officers = { 1 }, setup = function(Mk, i) Mk.features = { season = i ~= 3, raid = i ~= 3 } end, seed = 4, rallies = true }
+		local seen = sim:records({ rally = true })
+		sim:advance(40)
+		falsy(sim:client(3):addon().Rallies:Call({ kind = "pvp", text = "x", ahead = 600, duration = 900 }))
+		truthy(sim:client(2):addon().Rallies:Call({ kind = "pvp", text = "the crossroads", ahead = 600, duration = 900 }))
+		sim:advance(300)
+		truthy(#seen > 0, "the rally that travelled was seen")
+		for _, e in ipairs(seen) do eq(e.from, 2) end
+		eq(sim:client(3):addon().Store:Count("rally"), 0)
+	end)
+
 	it("reach everyone with their answers, expire everywhere and come to who logs in later", function()
 		local sim = Sim.new{ clients = 5, offline = { 5 }, officers = { 1 }, setup = enabled, latency = { 0.05, 0.3 }, seed = 3,
 			rallies = true }
+		local seen, fields = sim:records({ rally = true }), {}
+		for _, c in ipairs(sim.clients) do
+			c:tap(function(bytes, _, _, kind)
+				local Eng = c:addon().Engine
+				if kind ~= "E" or Eng.Sets.ByCode(bytes:byte(1)).name ~= "rally" then return end
+				for k in pairs(Eng.Revision.Decode(bytes:sub(3 + bytes:byte(2)))) do fields[k] = true end
+			end)
+		end
 		sim:advance(40)
 		local rec = sim:client(2):addon().Rallies:Call({ kind = "pvp", text = "the crossroads", ahead = 600, duration = 900 })
 		sim:advance(10)
@@ -344,7 +360,14 @@ describe("rallies between clients", function()
 		eq(#late:Answers(rec.id).yes, 1); eq(#late:Answers(rec.id).no, 1)
 		eq(select(2, late:Ask(true)), "recent")
 		eq(sim:client(1):addon().Rallies.state.stats.asksAnswered, 0, "a client with nothing of its own stays quiet")
+		-- what travelled says nothing of a position, and the end needs no message
+		truthy(fields.text and fields.answer, "the rally and its answers were seen")
+		for k in pairs(fields) do
+			truthy(({ rev = 1, time = 1, kind = 1, text = 1, created = 1, start = 1, ends = 1, closed = 1, answer = 1 })[k], "field " .. k)
+		end
+		local before = #seen
 		sim:advance(600 + 900 + 700)
+		eq(#seen, before, "it ended without a message")
 		for i = 1, 5 do
 			eq(sim:client(i):addon().Store:Count("rally"), 0, "client " .. i)
 			eq(sim:client(i):addon().Store.stats.rejected, 0, "client " .. i)

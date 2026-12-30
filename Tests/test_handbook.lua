@@ -25,17 +25,6 @@ local function member(Mk) Mk.features = { raid = true } guild(3) end
 local function officer(Mk) Mk.features = { raid = true } guild(1) end
 local function off(Mk) Mk.features = { raid = false, season = true } guild(1) end
 
-local function capture()
-	local out, T_ = {}, A().Transport
-	local original = T_.Send
-	T_.Send = function(self, dist, msg, opts)
-		out[#out + 1] = { dist = dist, msg = msg, target = opts and opts.target, prio = opts and opts.prio }
-		return original(self, dist, msg, opts)
-	end
-	return out
-end
-
-local function hear(msg, sender, dist) A().Bus:Emit("NET_MESSAGE", msg, sender, dist or "GUILD") end
 
 -- A page as a writer's client would send it.
 local function page(author, slug, fields)
@@ -79,7 +68,6 @@ describe("the handbook with the switch `raid` off", function()
 
 	it("takes, sends and shows nothing", function()
 		falsy(S().IsActive("handbook"))
-		local sent = capture()
 		local rec, why = H():Save("P:rules", { title = "Rules", body = "x", order = 20 })
 		isNil(rec); eq(why, "off")
 		isNil((S():Put("handbook", "P:rules", { title = "Rules", body = "x", order = 20 })))
@@ -89,7 +77,7 @@ describe("the handbook with the switch `raid` off", function()
 		eq(#H():Pages(true), 0)
 		falsy(H():CanWrite())
 		Mock.Advance(30)
-		for _, e in ipairs(sent) do truthy(e.msg.s ~= "handbook") end
+		eq(S():Count("handbook"), 0)
 		for _, row in ipairs(A().Actions:Rows()) do truthy(row.provider ~= "handbook") end
 		falsy(A().Diagnostics.Report():find("Handbook:", 1, true))
 	end)
@@ -283,8 +271,7 @@ describe("an officer writes", function()
 		eq((S():Receive("handbook", old, "Lead", "GUILD")), 40)
 	end)
 
-	it("keeps the last 5 past revisions on this client, and sends none of them", function()
-		local sent = capture()
+	it("keeps the last 5 past revisions on this client", function()
 		H():Save("P:rules", { title = "Rules", body = "v1", order = 20 })
 		for i = 2, 8 do
 			truthy(H():Save("P:rules", { title = "Rules", body = "v" .. i }, { base = S():Get("handbook", "P:rules").rev }))
@@ -294,7 +281,6 @@ describe("an officer writes", function()
 		eq(revs[1].body, "v8"); eq(revs[1].current, true)
 		eq(revs[2].body, "v7"); eq(revs[6].body, "v3")
 		Mock.Advance(10)
-		for _, e in ipairs(sent) do falsy(e.msg.t == "REC" and e.msg.s == "handbook", "no REC of today's protocol: the engine carries the pages") end
 		-- nothing of the revisions is in the store's record
 		isNil(S():Get("handbook", "P:rules").revs)
 		-- restore writes a new revision
@@ -415,22 +401,6 @@ describe("two edits of the same revision (HBK-04)", function()
 end)
 
 ---------------------------------------------------------------------------------------------------------------------
-describe("the handbook's summary", function()
-	before_boot(officer)
-
-	it("is never pushed: a HELLO without pages gets no WHISPER of them", function()
-		H():Save("P:rules", { title = "Rules", body = "x", order = 1 })
-		Mock.Advance(10)
-		local sent = capture()
-		hear({ t = "HELLO", d = {}, s = "", av = "0.11.0" }, "Bob")
-		hear({ t = "HELLO", d = {}, s = "", hb = "", av = "0.11.0" }, "Ann")
-		Mock.Advance(30)
-		for _, e in ipairs(sent) do truthy(not (e.msg.t == "REC" and e.msg.s == "handbook"), "nothing of the handbook goes") end
-	end)
-
-end)
-
----------------------------------------------------------------------------------------------------------------------
 -- The simulator
 local function simulated(Mk) Mk.features = { raid = true } end
 
@@ -475,6 +445,29 @@ describe("the handbook between clients", function()
 		eq(#sim:client(1):addon().Handbook:Conflicts(), 1, "the losing author is told")
 		for i = 2, 4 do eq(#sim:client(i):addon().Handbook:Conflicts(), 0, "client " .. i) end
 		for i = 1, 4 do eq(sim:client(i):addon().Store.stats.rejected, 0, "client " .. i) end
+	end)
+
+	it("sends the current revision of a page, never a past one, also to who comes later", function()
+		local sim = Sim.new{ clients = 3, officers = { 1 }, offline = { 3 }, setup = simulated, latency = { 0.05, 0.3 }, seed = 52 }
+		sim:advance(120)
+		local pages, past, now = sim:records({ handbook = true }), 0, 0
+		for _, c in ipairs(sim.clients) do
+			c:tap(function(bytes)
+				if bytes:find("PAST-REVISION", 1, true) then past = past + 1 end
+				if bytes:find("CURRENT-REVISION", 1, true) then now = now + 1 end
+			end)
+		end
+		local HB, S_ = sim:client(1):addon().Handbook, sim:client(1):addon().Store
+		for i = 1, 5 do
+			truthy(HB:Save("P:rules", { title = "Rules", body = (i < 5 and "PAST-REVISION " or "CURRENT-REVISION ") .. i, order = 20 },
+				{ base = i > 1 and S_:Get("handbook", "P:rules").rev or nil }))
+		end
+		eq(#HB:Revisions("P:rules"), 5, "they are kept on this client")
+		truthy(sim:advanceUntil(function() return holdsAll(sim, { 2 }, { "P:rules" }) end, 180))
+		sim:client(3):login()
+		truthy(sim:advanceUntil(function() return holdsAll(sim, { 3 }, { "P:rules" }) end, 25 * 60), "who comes later")
+		truthy(#pages > 0 and now > 0, "the page that travelled was seen")
+		eq(past, 0, "no past revision left the client")
 	end)
 
 	it("brings the pages to who comes later, asked for and sent once on GUILD, never by WHISPER", function()

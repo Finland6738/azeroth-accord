@@ -726,25 +726,4 @@ describe("one catalogue reaches the guild (simulator)", function()
 		eq(sim:client(3):addon().Crafters:CountOf(learned[1]), 2)
 	end)
 
-	-- A client of v0.11.0 knows the census but not the catalogue: here the set is switched off in it, after every login.
-	local function makeOld(c)
-		local Store = c:addon().Store
-		local original = Store.IsActive
-		Store.IsActive = function(set) if set == "recipecat" then return false end return original(set) end
-	end
-
-	-- Every catalogue record each client hands to its transport.
-	local function watchCatalogue(sim)
-		local seen = {}
-		for i, c in ipairs(sim.clients) do
-			local Tr = c:addon().Transport
-			local original = Tr.Send
-			Tr.Send = function(self, dist, msg, opts)
-				if msg.t == "REC" and msg.s == "recipecat" then seen[#seen + 1] = { from = i, dist = dist, target = opts and opts.target } end
-				return original(self, dist, msg, opts)
-			end
-		end
-		return seen
-	end
-
 end)

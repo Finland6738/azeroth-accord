@@ -262,7 +262,8 @@ flowchart LR
   of its own, 12,000 lines with everything it needs, and is at 11,923
   ([SPEC-29 §7.2](docs/specs/SPEC-29-sync-engine.md#72-simpler-measured)).
 - **Feature switches.** Code that lands before its milestone is complete stays behind a switch in
-  [`Core/Features.lua`](AzerothAccord/Core/Features.lua): while it is off, nothing is shown, registered or sent.
+  [`Core/Features.lua`](AzerothAccord/Core/Features.lua): while it is off, the client writes and shows
+  nothing of the feature, but it may pass on the records of others ([SPEC-29 §6.5](docs/specs/SPEC-29-sync-engine.md#65-the-facade-todays-calls-m301)).
 - **Saved data.** Guild data, the signed versions, diagnostics and the account's own characters are separate files with
   schema versions ([ADR 0011](docs/adr/0011-embedded-ace3-savedvariables-and-schema-versions.md)). The file of your own
   characters is never sent.

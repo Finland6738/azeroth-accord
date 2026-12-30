@@ -1,7 +1,8 @@
 -- Features: the switches that keep an unfinished feature out of a release. Lua 5.1.
 -- A release carries no half-finished feature (owner's decision, 2026-11-25): code that landed ahead of its milestone
 -- stays in the addon, tested, with its switch off. While a switch is off, nothing of the feature is visible, it
--- registers no callback and it sends nothing. The modules ask Features.On(name) when they act, never once at load.
+-- registers no callback and it writes nothing, but the engine may pass on the records of others (SPEC-29 §6.5): "sent" below
+-- means the own ones. The modules ask Features.On(name) when they act, never once at load.
 --
 --   season the M10 features (docs/roadmap/M10-calendar-raids.md, SPEC-14): the detection of the raid and loot addons and
 --          the guild's choice of the source of the season roster (M10.2, the data set `guildcfg`), the seasons and the

@@ -48,9 +48,11 @@
 --             proves the receiver would do nothing with it may spare the simulator the work); counted in sim.skipped
 -- With the engine a message with anything of the officers' shelf for a member is an error in every
 -- scenario, and Client:tap(fn) tells fn(bytes, dist, target, kind) of every message of it before it is compressed.
+-- sim:records(sets) lists the records of some sets that travel in them.
 -- Time starts at 0 when the clients exist; sim:resetStats() starts a fresh measurement.
 local H, T = ...
 local leak = T.include("engine_leak.lua")
+local eachRecord = T.include("engine_records.lua")
 
 local Sim = {}
 Sim.__index = Sim
@@ -524,6 +526,22 @@ local function bootClient(sim, i, opts)
 		boot()
 	end
 	return c
+end
+
+-- Every record of the sets `sets` ({ name = true }) that a client hands to the engine's wire from now on, in a list that grows:
+-- { from, dist, target, set, id, at }. `from`: only that client.
+function Sim:records(sets, from)
+	local seen = {}
+	for i, c in ipairs(self.clients) do
+		if not from or i == from then
+			c:tap(function(bytes, dist, target, kind)
+				eachRecord(c:addon().Engine, kind, bytes, function(set, id, _, first, author)
+					if first and sets[set] then seen[#seen + 1] = { from = i, dist = dist, target = target, set = set, id = id, author = author, at = self.time } end
+				end)
+			end)
+		end
+	end
+	return seen
 end
 
 -- The engine opens its file some seconds after a login, and the tests write and look at once.

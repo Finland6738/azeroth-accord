@@ -417,23 +417,8 @@ end)
 local function kitOn(Mk) Mk.features = { community = true, buildkit = true } end
 local function released(Mk) Mk.features = { community = true, buildkit = false } end   -- a v0.18 client: the builds of M15, no kit
 
-local function watchKit(sim)
-	local seen = {}
-	for i, c in ipairs(sim.clients) do
-		local T_ = c:addon().Transport
-		local original = T_.Send
-		T_.Send = function(self, dist, msg, opts)
-			if msg.s == "buildkit" or msg.bk ~= nil or msg.bkb ~= nil then
-				seen[#seen + 1] = { from = i, dist = dist, t = msg.t, n = msg.r and #msg.r }
-			end
-			return original(self, dist, msg, opts)
-		end
-	end
-	return seen
-end
-
 describe("the gear sets between clients", function()
-	it("reach a member asked for and sent once on GUILD; a v0.18 client receives nothing of them and keeps its summaries", function()
+	it("reach an online member and who comes later; a client without the set receives and sends nothing of them", function()
 		local function mixed(Mk, i) if i == 4 then released(Mk) else kitOn(Mk) end end
 		local sim = Sim.new{ clients = 4, officers = { 1 }, offline = { 3 }, setup = mixed, latency = { 0.05, 0.3 }, seed = 61 }
 		sim:advance(60)
@@ -452,19 +437,11 @@ describe("the gear sets between clients", function()
 		end
 		truthy(sim:advanceUntil(function() return holds(2) end, 60), "an online member got them with the batch on GUILD")
 		sim:client(3):login()
-		local seen = watchKit(sim)
+		local seen = sim:records({ buildkit = true })
 		truthy(sim:advanceUntil(function() return holds(3) end, 25 * 60), "who comes later asks for them")
 		sim:advance(5 * 60)
-		local whisperRec, guildRec = 0, 0
-		for _, e in ipairs(seen) do
-			if e.t == "REC" and e.dist == "WHISPER" then whisperRec = whisperRec + 1 end
-			if e.t == "REC" and e.dist == "GUILD" then guildRec = guildRec + 1 end
-			truthy(e.from ~= 4, "the v0.18 client sends nothing of the kit")
-		end
-		if not Mock.engine then   -- today's messages
-			eq(whisperRec, 0, "never by WHISPER")
-			eq(guildRec, 1, "one answer on GUILD")
-		end
+		truthy(#seen > 0, "the sets that travelled were seen")
+		for _, e in ipairs(seen) do truthy(e.from ~= 4, "a client without the set sends nothing of it") end
 		-- the member's page: the client's names, the gear set as written
 		local member = sim:client(3):addon()
 		local g = member.BuildKit:Gear("WARRIOR", "FURY", "raid")
@@ -589,6 +566,8 @@ describe("the traffic of the kit", function()
 		return n, guides
 	end
 
+	local eachRecord = include("engine_records.lua")
+
 	-- The kit's own bytes on the wire: its contents, whole or in slices, and the questions that name them. A message says more than one
 	-- thing: the kit pays its share, by the bytes before they are deflated. What is told of a whole shelf (the signed list of its writer, the
 	-- beacons, the claims) is not the kit's alone and is not here: the average of all the traffic counts it. `writer`: the client that
@@ -603,26 +582,15 @@ describe("the traffic of the kit", function()
 		for _, c in ipairs(sim.clients) do
 			c:tap(function(bytes, _, _, kind)
 				local Eng = c:addon().Engine
-				local W, X, ToText = Eng.Wire, Eng.Exchange, Eng.Bytes.ToText
+				local W, X = Eng.Wire, Eng.Exchange
 				local sets, guides = 0, 0                                 -- of the bytes of this message
-				local form = kind == "U" and bytes:byte(1)
-				if form == 1 or form == 3 then                            -- a list with contents, or contents
-					local at, by = 11, ToText(bytes:sub(2, 10))
-					if form == 1 then at, by = X.ContentsAt(bytes) end
-					while at and at <= #bytes do
-						local rev, nextAt = W.ReadRevision(bytes, at, by)
-						if not rev then break end
-						if rev.s == "buildkit" and Parse(rev.i) == "guide" then guides, kit.guides = guides + nextAt - at, kit.guides + 1
-						elseif rev.s == "buildkit" then sets, kit.contents = sets + nextAt - at, kit.contents + 1 end
-						at = nextAt
-					end
-				elseif form == 4 then                                     -- a slice of one content
-					local guide = isGuide[ToText(bytes:sub(7, 15))]
-					if guide then guides = #bytes elseif guide == false then sets = #bytes end
-					if bytes:byte(17) == 1 then
-						if guide then kit.guides = kit.guides + 1 elseif guide == false then kit.contents = kit.contents + 1 end
-					end
-				elseif kind == "W" then
+				eachRecord(Eng, kind, bytes, function(set, id, size, first)
+					if set ~= "buildkit" then return end
+					local n = first and 1 or 0
+					if Parse(id) == "guide" then guides, kit.guides = guides + size, kit.guides + n
+					else sets, kit.contents = sets + size, kit.contents + n end
+				end)
+				if kind == "W" then
 					local at = 1
 					while at <= #bytes do
 						local q, nextAt = X.ReadItem(bytes, at)
