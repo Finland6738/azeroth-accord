@@ -49,15 +49,15 @@ function Live.SameAccount(a, b)
 	return nil
 end
 
--- opts: g the guild's tables, guildKey, key or nil, roster, me(), now(), clock(), random(), send(...), hold(), may(what),
--- guidOf(sender), online(), officersHere(), intro(yield), paged(), wants(set, writer), job(label, fn), emit(set, id, origin, what,
+-- opts: g the guild's tables, guildKey, key or nil, roster, me(), now(), clock(), random(), send(...), hold(), blocked(), may(what),
+-- guidOf(sender), online(), officersHere(), intro(yield), paged(), wants(set, writer), job(label, fn, always), emit(set, id, origin, what,
 -- yield). Returns the facade and the node.
 function Live.Build(opts)
 	local facade
 	local node
-	local function resting(set) return node ~= nil and node:IsAway() and not Eng.Sets.Get(set).raid and not (node.byHand and node.byHand.set == set) end
+	local function resting(set) return node ~= nil and node:IsAway() and not Eng.Sets.Get(set).away and not (node.byHand and node.byHand.set == set) end
 	node = Eng.Node.New({ g = opts.g, key = opts.key, closed = opts.closed, guildKey = opts.guildKey, now = opts.now, clock = opts.clock, random = opts.random, me = opts.me,
-		send = opts.send, hold = opts.hold, away = opts.away, may = opts.may, roster = opts.roster, guidOf = opts.guidOf, online = opts.online,
+		send = opts.send, hold = opts.hold, blocked = opts.blocked, away = opts.away, may = opts.may, roster = opts.roster, guidOf = opts.guidOf, online = opts.online,
 		wants = opts.wants, paged = opts.paged, plain = Live.Plain, job = opts.job, event = opts.event, intro = opts.intro, officersHere = opts.officersHere,
 		sameAccount = Live.SameAccount,
 		rule = function(rev) if facade then return facade:Rule(rev) end end, never = function(rev) if facade then return facade:Rule(rev, true) end end,
@@ -286,9 +286,9 @@ Live.LATER = { ["engine sign"] = true, ["engine meet"] = true, ["engine sweep"] 
 Live.THERE = { ["engine raid"] = true, ["engine sign"] = true, ["engine write"] = true, ["engine show"] = true, ["engine publish"] = true,
 	["engine answer"] = true, ["engine announcement"] = true, ["engine key"] = true, ["engine direct"] = true, ["engine hand"] = true,
 	["engine receive"] = true }
-function Live.Job(label, fn)
-	local onDrop = Live.LATER[label] and function() compat().After(1, function() Live.Job(label, fn) end) end or nil
-	return ns.Executor:Run("receive", label, fn, { onDrop = onDrop, instance = Live.THERE[label] })
+function Live.Job(label, fn, always)
+	local onDrop = Live.LATER[label] and function() compat().After(1, function() Live.Job(label, fn, always) end) end or nil
+	return ns.Executor:Run("receive", label, fn, { onDrop = onDrop, instance = Live.THERE[label], always = always })
 end
 
 -- The node of the known guild. Called when the guild is certain, and again when the key is made.
@@ -313,8 +313,8 @@ local function open()
 		local facade, node = Live.Build({ g = g, guildKey = key, key = own, roster = state.roster, yield = yield,
 			gone = function() return state.g ~= g end, me = function() return me end, now = now, clock = clock, random = math.random, send = send,
 			-- today's rules of silence (SPEC-02 §4.8): in a fight, the pause after it and a boss encounter everything waits; in an instance,
-			-- on a flight and in a vehicle the raid's sets go on (Engine/Away.lua)
-			hold = function()
+			-- on a flight and in a vehicle the raid's sets go on (Engine/Away.lua). Security (M39.2) waits only for the client itself
+			blocked = function() return ns.Transport.Blocked() end, hold = function()
 				return ns.Transport.Blocked() or ns.Transport.BossSilence() or C.InCombat() or (ns.Sync ~= nil and ns.Sync:Holding())
 			end,
 			away = function() return C.InInstance() == true or ns.Sync ~= nil and ns.Sync:Paused() end,

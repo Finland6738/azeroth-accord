@@ -484,7 +484,7 @@ function Writer:ToEndorse(mine, yield)
 	end
 	if not self.old then for leaf in pairs(mine or {}) do look(leaf) end end   -- a file from long ago is no reason to go on
 	local named, doubt = {}, {}
-	for leaf, rev in pairs(candidates) do
+	for leaf, rev in pairs(candidates) do if yield then yield() end
 		for _, name in ipairs(rev.r or {}) do named[rev.s .. name] = true end
 		for other in pairs(ledger:Leaves(rev.s, Revision.Tag(rev.s, rev.i))) do
 			local q = ledger.revs[other]

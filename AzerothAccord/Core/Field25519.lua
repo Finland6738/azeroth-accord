@@ -15,12 +15,6 @@ local B17 = 131072            -- 2^17, the limb radix of the field
 local NL = 15                 -- limbs
 
 -- ---- code generation ---------------------------------------------------------------------------------------------
-local function names(prefix, from, to)
-	local t = {}
-	for i = from, to do t[#t + 1] = prefix .. i end
-	return concat(t, ", ")
-end
-
 local function carryCode()
 	local s = { "local m" }
 	for i = 0, 13 do

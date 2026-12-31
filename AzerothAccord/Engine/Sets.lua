@@ -15,8 +15,9 @@
 --             module says whose it is: its `owner`, and `authority` for what only an officer may write in it, as the decision
 --             on a bank request or the removal of a mentor's offer). `whoOf`: the kinds that differ, by the start of the id.
 --             The module of the set may say no to what this allows (the ranks that write announcements, the steps of an order)
---   raid      it travels also inside an instance, first hand (Engine/Away.lua): what a raid needs while it plays. The same sets as
---             M25's INSTANCE_SETS (SPEC-02 §4.8)
+--   raid      it travels also inside an instance, first hand (Engine/Away.lua): what a raid needs while it plays (SPEC-02 §4.8)
+--   everybody of the shelf `page`, but every client asks for it without a page: who answers for the guild needs it (SPEC-29 §9.3.1)
+--   always    security needs it: it goes on in an instance, on a flight and in a fight (M39.2, ADR 0062). `away`, made below: raid or always
 --   ephemeral short-lived, first hand only: never a revision (SPEC-29 §6.1)
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -66,14 +67,14 @@ Sets.LIST = {
 	builds = { code = 38, max = 768, shelf = "page", policy = "review", who = "officers" },
 	quests = { code = 39, max = 6144, shelf = "page", policy = "own", who = "account", leaves = 0 },
 	buildkit = { code = 40, max = 4096, shelf = "page", policy = "review", who = "officers" },
-	gprofile = { code = 41, max = 2560, shelf = "page", policy = "review", who = "officers" },
+	gprofile = { code = 41, max = 2560, shelf = "page", policy = "review", who = "officers", everybody = true },
 	glogo = { code = 42, max = 15360, shelf = "page", policy = "review", who = "officers" },
-	gcat = { code = 43, max = 128, shelf = "page", policy = "review", who = "officers" },
+	gcat = { code = 43, max = 128, shelf = "page", policy = "review", who = "officers", everybody = true },
 	gstats = { code = 44, max = 384, shelf = "page", policy = "own", days = 60, who = "account" },
-	secwatch = { code = 45, max = 8192, shelf = "officer", policy = "own", kinds = { { "^life:", "steps" }, { "", "own" } }, who = "officers" },
-	seclabel = { code = 46, max = 512, shelf = "officer", policy = "review", who = "officers" },
-	gapp = { code = 47, max = 1536, shelf = "officer", policy = "steps", who = "officers" },
-	gblock = { code = 48, max = 256, shelf = "officer", policy = "review", who = "officers" },
+	secwatch = { code = 45, max = 8192, shelf = "officer", policy = "own", kinds = { { "^life:", "steps" }, { "", "own" } }, who = "officers", always = true },
+	seclabel = { code = 46, max = 512, shelf = "officer", policy = "review", who = "officers", always = true },
+	gapp = { code = 47, max = 1536, shelf = "officer", policy = "steps", who = "officers", always = true },
+	gblock = { code = 48, max = 256, shelf = "officer", policy = "review", who = "officers", always = true },
 	-- the officers' restricted sheets of `bank`: a set of its own here, so that the shelf never depends on the content
 	["bank!"] = { code = 49, max = 12288, shelf = "officer", policy = "own", who = "officers" },
 	events = { code = 50, max = 2048, shelf = "now", policy = "review", kinds = { { "^S:", "own" }, { "", "review" } }, who = "member", whoOf = { { "^[EL]:o", "writers" }, { "^[RT]:", "writers" }, { "^K:", "officers" }, { "^S:", "account" } }, raid = true },
@@ -82,10 +83,10 @@ Sets.LIST = {
 	cdown = { code = 53, max = 512, shelf = "page", policy = "own", days = 14, who = "account", leaves = 0 },
 	ahscan = { code = 54, max = 160, shelf = "now", policy = "own", who = "account", leaves = 0 },
 	-- the engine's own (SPEC-29 §10.3, §10.4, §8.7)
-	_bind = { code = 60, max = 512, shelf = "now", policy = "own", who = "officers" },        -- this key speaks for this character
-	_revoke = { code = 61, max = 512, shelf = "now", policy = "append", who = "officers" },   -- this key is worth nothing from this list on
-	_endorse = { code = 62, max = 256, shelf = "now", policy = "own", who = "officers" },     -- a good change of a former officer, members' shelves
-	["_endorse!"] = { code = 63, max = 256, shelf = "officer", policy = "own", who = "officers" },   -- the same for the officers' shelf
+	_bind = { code = 60, max = 512, shelf = "now", policy = "own", who = "officers", always = true },        -- this key speaks for this character
+	_revoke = { code = 61, max = 512, shelf = "now", policy = "append", who = "officers", always = true },   -- this key is worth nothing from this list on
+	_endorse = { code = 62, max = 256, shelf = "now", policy = "own", who = "officers", always = true },     -- a good change of a former officer, members' shelves
+	["_endorse!"] = { code = 63, max = 256, shelf = "officer", policy = "own", who = "officers", always = true },   -- the same for the officers' shelf
 	_left = { code = 64, max = 128, shelf = "now", policy = "append", days = 400, who = "officers" },   -- a character left the guild
 }
 
@@ -94,7 +95,7 @@ Sets.SHELF = { "now", "page", "officer" }
 
 local byCode = {}
 for name, set in pairs(Sets.LIST) do
-	set.name = name
+	set.name, set.away = name, set.raid or set.always
 	byCode[set.code] = set
 end
 

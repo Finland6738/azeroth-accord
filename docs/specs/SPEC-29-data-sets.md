@@ -8,7 +8,7 @@ The end dates come from what the modules do today. **Where a set has no end toda
 
 | Column | Meaning |
 |---|---|
-| **Shelf** | `now`: always in sync. `page`: when a page needs it. `officer`: officers only |
+| **Shelf** | `now`: always in sync. `page`: when a page needs it; `gprofile` and `gcat` without one ([SPEC-29 §9.3.1](SPEC-29-sync-engine.md#931-pages-on-request-m391)). `officer`: officers only |
 | **Writes** | who may write, as today (NET-10 to NET-13 and the rules of each module) |
 | **Policy** | what happens to two concurrent revisions ([SPEC-29 §8.5](SPEC-29-sync-engine.md#85-concurrent-revisions)) |
 | **End** | the day after which a revision is valid for nobody. "After the last step" is counted from the stamp of the revision |

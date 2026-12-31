@@ -13,8 +13,8 @@
 -- (what was started is finished before new work starts), then "check" (comparisons, readings), then "receive" (received
 -- messages), in arrival order inside each.
 --
--- The cap (SYN-51): CAP ms of Accord's job time per frame, under the limit that all the addons share (CAP_MAX); nothing in
--- combat, and in an instance only the `instance` jobs (SPEC-02 §4.8). `/accord debug cap <ms>` changes it for the session, and
+-- The cap (SYN-51): CAP ms of Accord's job time per frame, under the limit that all the addons share (CAP_MAX); in combat only
+-- the `always` jobs, FIGHT ms, and in an instance also the `instance` jobs (SPEC-02 §4.8). `/accord debug cap <ms>` changes it for the session, and
 -- /accord debug says how the queues did. A job runs at once, in the frame it was given, while nothing that may run waits and
 -- the frame still has room (so a single small message costs no frame of delay); else it waits for the next frames.
 --
@@ -29,6 +29,7 @@
 --             sender, one rebuild of the roster); a job already started is not replaced, the new one waits behind it
 --   urgent    run now and whole, whatever the cap (what was handled at once before: the presence reply, short-lived sets)
 --   instance  work the raid needs inside an instance (SPEC-02 §4.8): it runs there too, under the normal cap
+--   always    work that security needs (M39.2, ADR 0062): in an instance and in combat too, there with the library's smaller limit
 --   onStart   called when the job starts (it no longer waits); onDrop when it is left out (a full queue)
 -- Run returns "done" (ran whole now), "started" (ran in part now, the rest waits), "queued", "replaced", "dropped" or
 -- "paused" (the overload guard of Core/Perf.lua has paused Accord: nothing runs; SYN-54, #623).
@@ -42,13 +43,14 @@ local type, pairs, ipairs, pcall, min, max, sort = type, pairs, ipairs, pcall, m
 
 Executor.CAP = 2               -- ms of job time per frame out of combat (SYN-51: the starting point)
 Executor.CAP_MIN, Executor.CAP_MAX = 0.5, 4   -- what /accord debug cap accepts: 4 is the library's limit for all the addons together
-Executor.MAX = 300             -- jobs waiting in one queue; a new one past it is left out and counted
+Executor.FIGHT = 1             -- the library's limit in combat, for the `always` jobs of all the addons together
+Executor.MAX = 300             -- jobs waiting in one queue; a new one past it is left out and counted. For an `always` job twice as many: a fight fills it
 Executor.TOP = 12              -- labels listed in /accord debug
 
 local PRIORITY = { write = 3, check = 2, receive = 1 }
 
 -- A job: { queue, label, fn, key, onStart, onDrop, at, priority, group, started, parts, measured }. For the library it is the key,
--- which no other job has, and the options. `group` is OUTSIDE, or nil for an `instance` job.
+-- which no other job has, and the options. `group` is OUTSIDE, or nil for an `instance` or `always` job, `combat` true for an `always` one.
 local OUTSIDE = "outside"      -- the group that is paused in an instance: its jobs cost no frame anything while they wait
 local jobs                     -- the library's object; nil without the library
 local live = {}                -- the jobs that have not ended, as a set
@@ -180,7 +182,7 @@ function Executor:Run(queue, label, fn, opts)
 	if paused() then return "paused" end
 	local job = { queue = queue, label = type(label) == "string" and label or "?", fn = fn, key = opts.key,
 		onStart = opts.onStart, onDrop = opts.onDrop, at = now(), priority = PRIORITY[queue],
-		group = opts.instance ~= true and OUTSIDE or nil }
+		group = not (opts.instance or opts.always) and OUTSIDE or nil, combat = opts.always and true or nil }
 	if opts.urgent then   -- what was handled at once before M25.2
 		stats.urgent = stats.urgent + 1
 		job.key = nil
@@ -197,7 +199,7 @@ function Executor:Run(queue, label, fn, opts)
 	if not (jobs and jobs:Run(bodyOf(job), job, job)) then return runWhole(job) end
 	if job.started then stats.inline = stats.inline + 1 end
 	if not live[job] then return "done" end
-	if not job.started and count[queue] > Executor.MAX then
+	if not job.started and count[queue] > Executor.MAX * (job.combat and 2 or 1) then
 		jobs:Cancel(job)
 		leave(job)
 		if job.key then byKey[job.key] = nil end
@@ -229,10 +231,10 @@ function Executor:Count(queue)
 	return count.write + count.check + count.receive
 end
 
--- The cap now, in ms, and whether only the `instance` jobs may run.
+-- The cap now, in ms (in combat for the `always` jobs, the others wait), and whether only the `instance` and `always` jobs may run.
 function Executor:Cap()
 	local C = compat()
-	if C and C.InCombat() then return 0, false end
+	if C and C.InCombat() then return Executor.FIGHT, inside end
 	return Executor.CAP, inside
 end
 
@@ -267,8 +269,8 @@ function Executor:Stats() return stats end
 -- Counts and labels only: never a name.
 function Executor:DebugLines()
 	local lines = {
-		("Executor (SPEC-28 §8): cap %.1f ms per frame now (out of combat %.1f, in combat 0.0, in an instance only the instance work), under the %.1f ms of all the addons that use the shared library; /accord debug cap <ms> changes it"):format(
-			(self:Cap()), Executor.CAP, Executor.CAP_MAX),
+		("Executor (SPEC-28 §8): cap %.1f ms per frame now (out of combat %.1f; in combat %.1f and only for security, in an instance only for the instance work and security), under the %.1f ms of all the addons that use the shared library; /accord debug cap <ms> changes it"):format(
+			(self:Cap()), Executor.CAP, Executor.FIGHT, Executor.CAP_MAX),
 		("  jobs done %d (%d at once, %d waited, %d replaced by a newer one, %d left out, %d urgent), %d step(s), %d error(s)"):format(
 			stats.jobs, stats.inline, stats.queued, stats.replaced, stats.dropped, stats.urgent, stats.steps, stats.errors),
 		("  waiting now: write %d, check %d, receive %d; peak %d, %d, %d; longest wait %.1f s"):format(count.write, count.check,

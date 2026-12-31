@@ -188,6 +188,11 @@ The sync pauses by itself so that raids and fights are not disturbed. There is n
 Things you do with a click keep working: sign-ups, groups and rallies, likes, votes, a guildmate's recipes. While the
 sync pauses, the title bar says *sync paused for now* and this card says *Paused now*.
 
+**The security of the guild never waits.** A key that somebody took back is told and heard everywhere, also in a fight. So is
+what the officers' computers share for [[security|Guild-Security]], the applications and the players they blocked. In a fight
+Accord uses at most a thousandth of a second of each frame for it, together with the other addons that use the same library.
+The pages show the news after the fight. If the game itself lets no addon message out, it leaves first when that ends.
+
 ## What I share
 
 This page shows everything **this character** publishes to your guild, as it was last sent. Every card says who receives

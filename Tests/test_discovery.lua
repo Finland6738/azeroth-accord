@@ -603,6 +603,37 @@ describe("two clients and an outsider", function()
 		isNil(a3.Store:Get("gprofile", "profile"), "nothing enters the outsider's store")
 		eq(#Mock.errors, 0)
 	end)
+
+	it("a member who comes later has it without a page, and answers for the guild; the page Profile still says that it loads (M39.2)", function()
+		local function roster(i)
+			local list = {}
+			for j = 1, 2 do
+				if j ~= i then list[#list + 1] = { name = Sim.nameOf(j), guid = Sim.guidOf(j), rank = j == 1 and 1 or 3 } end
+			end
+			return list
+		end
+		local sim = Sim.new{ clients = 3, officers = { 1 }, offline = { 2 }, latency = { 0.05, 0.2 }, seed = 43,
+			setup = function(Mk, i)
+				Mk.features = { discovery = true }
+				if i == 3 then Mk.guild.Leave()
+				else Mk.guild.Set{ name = "Sim Guild", myRank = i == 1 and 1 or 3, officerRanks = 1, members = roster(i) } end
+			end }
+		sim:advance(200)
+		notNil(sim:client(1):addon().GuildProfile:Commit(content(), nil, { pub = 31, on = true }))
+		sim:advance(60)
+		sim:client(2):login()
+		sim:advance(1500)
+		local a2, a3 = sim:client(2):addon(), sim:client(3):addon()
+		notNil(a2.Store:Get("gprofile", "profile"), "no page was opened")
+		eq(a2.Sync:Lacks("gprofile"), false)
+		notNil(a3.Discovery:Ask({ name = Sim.nameOf(2) }))
+		sim:advance(10)
+		notNil(a3.Discovery:Held("Sim Guild"), "the member answers")
+		eq(a2.Sync:Loading({ "gprofile", "glogo", "gstats", "gcat" }), false, "no page is open")
+		eq(a2.Sync:Want({ "gprofile", "glogo", "gstats", "gcat" }), true, "the page opens: it still asks")
+		eq(a2.Sync:Loading({ "gprofile", "glogo", "gstats", "gcat" }), true)
+		eq(#Mock.errors, 0)
+	end)
 end)
 
 ---------------------------------------------------------------------------------------------------------------------

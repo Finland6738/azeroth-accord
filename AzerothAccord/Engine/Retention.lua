@@ -110,7 +110,7 @@ function Retention:Back(writer, shelf, t, yield, n)
 	for _, back in pairs(closed) do if back.t == t and (n == nil or back.n == n) then at = back end end
 	if not at then return nil, "none" end
 	while at and #steps < 200 do   -- up to a list that is open now
-		steps[#steps + 1] = at
+		steps[#steps + 1] = { t = at.t, n = at.n, g = at.g, d = at.d, o = at.o, f = at.f, p = at.p, add = at.add, remove = at.remove }   -- as now: `across` may change it in a pause
 		local key = at.next .. ":" .. at.nextn
 		if open[key] then
 			local from = open[key]
@@ -198,7 +198,7 @@ function Retention:Sweep(yield)
 					local mine = waiting[rev.w]
 					if not mine then mine = { bytes = 0 } waiting[rev.w] = mine end
 					mine.bytes = mine.bytes + bytes
-					mine[#mine + 1] = { leaf = leaf, since = since, bytes = bytes }
+					mine[#mine + 1] = { leaf = leaf, since = since, bytes = bytes, rev = rev, ended = ended }
 				end
 			end
 		end
@@ -214,13 +214,14 @@ function Retention:Sweep(yield)
 		local w = tremove(most)
 		if not w then break end
 		most.bytes, size = most.bytes - w.bytes, size - w.bytes
-		forget(w.leaf)
+		if w.ended or not (ledger:Entry(w.leaf, w.rev) or ledger.endorsers[w.leaf]) then forget(w.leaf) end   -- one that a list named in a pause stays
 		pause()
 	end
 	for leaf in pairs(saved.going) do if not ledger.revs[leaf] then saved.going[leaf] = nil end pause() end
 	-- closed lists
 	for writer, shelves in pairs(saved.closed) do
 		for shelf, list in pairs(shelves) do
+			pause()   -- before it goes: `next` cannot go on from a key that went and whose place was taken in the pause
 			for i = #list, 1, -1 do
 				if today - list[i].day >= Retention.GRACE then
 					drop(list, i)
@@ -228,7 +229,6 @@ function Retention:Sweep(yield)
 				end
 			end
 			if #list == 0 then shelves[shelf] = nil end
-			pause()
 		end
 		if next(shelves) == nil then saved.closed[writer] = nil end
 	end
@@ -238,9 +238,8 @@ function Retention:Sweep(yield)
 		local gaps = {}
 		-- who is no officer any more deleted what they wrote as one (Engine/Demoted.lua), and nobody can give it to them: no gap
 		local asks = name ~= "officer" or ledger.host.officer(self.writer.key.writer, self.writer.host.author()) == true
-		for leaf in pairs(asks and ledger:Entries(self.writer.key.writer, shelf) or {}) do
+		for leaf in pairs(asks and ledger:Entries(self.writer.key.writer, shelf) or {}) do   -- in one go: a list signed in a pause takes some out
 			if not ledger.revs[leaf] then gaps[#gaps + 1] = leaf end
-			pause()
 		end
 		for _, leaf in ipairs(gaps) do
 			here[leaf] = true

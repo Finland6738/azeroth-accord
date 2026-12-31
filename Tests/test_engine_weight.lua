@@ -215,5 +215,38 @@ describe("the weight of the sync", function()
 		-- ENG-N7 asks for today's at most and is missed: 1.5 times (SPEC-29 §7.1). This says when it grows
 		truthy(not today or mem <= today * 1.65, ("memory %.1f MB against %.1f"):format(mem, today or 0))
 		eq(#Mock.errors, 0)
+		-- M39.2: what security does in a fight, unit by unit (from one yield to the next), for an officer of this guild of 400. The native work alone is the
+		-- same on every machine; the Lua of the addon is this machine's, so of five looks the best one counts: the others may hold a pause of the machine
+		local node, job, clock = Live.state.node, Live.state.node.job, function() return debugprofilestop() end
+		local worst = {}
+		node.job = function(label, fn, always)
+			if not always then return job(label, fn, always) end
+			return job(label, function(yield)
+				local at = clock()
+				local function unit() worst[label] = math.max(worst[label] or 0, clock() - at) end
+				fn(function() unit() yield() at = clock() end)
+				unit()
+			end, always)
+		end
+		Mock.world.inCombat = true
+		Mock.Advance(1, 1 / 60)
+		local best = {}
+		for look = 1, 6 do
+			real, worst = look > 1, {}
+			node.careAt = 0
+			node:Write("gblock", "look" .. look, { v = look })
+			Mock.Advance(20, 1 / 60)
+			falsy(node.writer:Pending(3), "signed in the fight")
+			for label, ms in pairs(worst) do
+				if look == 1 then truthy(ms <= 1.0, label .. ": a unit of " .. ms .. " ms of native work in a fight")
+				else best[label] = math.min(best[label] or ms, ms) end
+			end
+		end
+		for _, label in ipairs({ "care", "sign", "security" }) do truthy(best[label], label .. " did not run in the fight") end
+		for label, ms in pairs(best) do
+			log(("security in a fight, %s: longest unit %.2f ms"):format(label, ms))
+			truthy(ms <= 1.0, label .. ": a unit of " .. ms .. " ms in a fight")
+		end
+		Mock.world.inCombat, node.job, real = false, job, false
 	end)
 end)

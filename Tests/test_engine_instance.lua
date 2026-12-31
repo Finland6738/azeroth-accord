@@ -195,14 +195,17 @@ describe("the engine inside an instance", function()
 		deepEq(sent, { I = 1 })
 	end)
 
-	it("costs nothing while the others go on: no job, no packet, no list looked at", function()
+	it("costs nothing while the others go on: no job but the look at the keys, no packet, no list looked at", function()
 		local net = guild(6, { 1 })
 		local raider, late = net.clients[2], net.clients[3]
 		late:Logout()
 		raider.inside = true
 		net:advance(5)
 		local jobs, sent, job = {}, watch(net, raider), raider.node.job
-		raider.node.job = function(label, fn) jobs[label] = (jobs[label] or 0) + 1 return job(label, fn) end
+		raider.node.job = function(label, fn, always)
+			if label ~= "care" then jobs[label] = (jobs[label] or 0) + 1 end   -- the look at the keys never stops (M39.2)
+			return job(label, fn, always)
+		end
 		local lists = raider.node.gate.stats.taken.list
 		for n = 1, 60 do
 			local c = net.clients[4 + n % 3]

@@ -1,5 +1,4 @@
--- Engine/Wire: packets, the pace of the channels, and the byte forms of what travels (M29.1, SPEC-29 §9.1). Lua 5.1. The engine
--- is off.
+-- Engine/Wire: packets, the pace of the channels, and the byte forms of what travels (M29.1, SPEC-29 §9.1). Lua 5.1.
 --
 -- Two prefixes: control (questions, beacons) and data (lists and revisions), because the client counts each prefix apart: a
 -- long transfer never delays a question. The unit of cost is the packet of 255 bytes. A message is at most PARTS packets: a
@@ -13,8 +12,8 @@
 -- measure B-C). Which bytes the client really loses is one of the measures of M26.6 (/accord measure
 -- bytes): Wire.FORBIDDEN is the list, and Wire.Use("base64") the way back.
 --
--- The host: send(prefix, text, dist, target) -> the client's result code (0 = accepted); hold() true while nothing may go out
--- (a lockdown, a fight, an instance, the guild not certain); clock() seconds; random() in 0..1; got(type, bytes, dist, sender) a
+-- The host: send(prefix, text, dist, target) -> the client's result code (0 = accepted); hold() true while only what security
+-- needs may go out (a fight, a boss); blocked() while nothing may, because the client lets nothing out; clock() seconds; random() in 0..1; got(type, bytes, dist, sender) a
 -- whole message.
 local ADDON_NAME, ns = ...
 ns = ns or {}
@@ -27,7 +26,7 @@ ns.modules.EngineWire = Wire
 local type, pairs, ipairs, setmetatable, tonumber, tostring = type, pairs, ipairs, setmetatable, tonumber, tostring
 local floor, ceil, min = math.floor, math.ceil, math.min
 local byte, char, sub, gsub = string.byte, string.char, string.sub, string.gsub
-local concat, tremove = table.concat, table.remove
+local concat, tinsert, tremove = table.concat, table.insert, table.remove
 local Bytes, Sets, Revision, Seal = ns.Engine.Bytes, ns.Engine.Sets, ns.Engine.Revision, ns.Engine.Seal
 local num, read = Bytes.Number, Bytes.Read
 
@@ -277,8 +276,9 @@ end
 
 -- Puts a message in its lane. Returns true, or false and "full" or "long", or "closed": what the officers wrote stays here until their
 -- channel was seen to work (OFF-07); the beacons, which show it, tell them afterwards what is missing. `key`: a waiting message with the
--- same key is taken out first (the newer one says more).
-function Wire:Send(kind, bytes, dist, target, lane, key)
+-- same key is taken out first (the newer one says more). `always`: security needs it, as all on OFFICER and a revocation: it goes in a fight too, and before the rest.
+function Wire:Send(kind, bytes, dist, target, lane, key, always)
+	always = always or dist == "OFFICER" or kind == "R"
 	if kind == "U" and dist == "OFFICER" and self.host.closed and self.host.closed() then return false, "closed" end
 	lane = lane or "control"
 	local packets = self:Packets(kind, bytes, lane)
@@ -286,18 +286,20 @@ function Wire:Send(kind, bytes, dist, target, lane, key)
 	local queue = self.lanes[lane].queue
 	if key then for i = #queue, 1, -1 do if queue[i].key == key and not queue[i].started then tremove(queue, i) end end end
 	local waiting = 0
-	for _, m in ipairs(queue) do waiting = waiting + #m.packets - m.sent end
+	for _, m in ipairs(queue) do if m.always or not always then waiting = waiting + #m.packets - m.sent end end
 	if waiting + #packets > Wire.QUEUE[lane] then self.stats.full = self.stats.full + 1 return false, "full" end
-	queue[#queue + 1] = { kind = kind, packets = packets, sent = 0, dist = dist, target = target, key = key }
+	local at = #queue + 1
+	while always and at > 1 and not (queue[at - 1].always or queue[at - 1].started) do at = at - 1 end
+	tinsert(queue, at, { kind = kind, packets = packets, sent = 0, dist = dist, target = target, key = key, always = always })
 	return true
 end
 
--- Packets waiting in a lane, and how many of them are no whispers.
+-- Packets waiting in a lane, of those that may go out now, and how many of them are no whispers.
 function Wire:Waiting(lane)
-	local n, open = 0, 0
+	local n, open, held = 0, 0, self.host.hold()
 	for _, m in ipairs(self.lanes[lane].queue) do
-		n = n + #m.packets - m.sent
-		if m.dist ~= "WHISPER" then open = open + #m.packets - m.sent end
+		local left = (m.always or not held) and #m.packets - m.sent or 0
+		n, open = n + left, open + (m.dist ~= "WHISPER" and left or 0)
 	end
 	return n, open
 end
@@ -319,8 +321,8 @@ local function count(self, kind, size)
 	by[1], by[2] = by[1] + 1, by[2] + size
 end
 
--- One lane: each rests by itself when the client says no to it.
-local function pump(self, lane, t)
+-- One lane: each rests by itself when the client says no to it. `held`: only what security needs.
+local function pump(self, lane, t, held)
 	local host, l, went, i = self.host, self.lanes[lane], 0, 1
 	l.tokens = min(Wire.BURST, l.tokens + (t - l.at) * Wire.REFILL)
 	l.whispers = min(Wire.WHISPERS, l.whispers + (t - l.whisperAt) * Wire.WHISPERS)
@@ -329,7 +331,7 @@ local function pump(self, lane, t)
 	while l.queue[i] do
 		local m = l.queue[i]
 		local whisper = m.dist == "WHISPER"
-		if (whisper and l.whispers or l.tokens) < 1 then i = i + 1     -- the other kind may still go
+		if held and not m.always or (whisper and l.whispers or l.tokens) < 1 then i = i + 1     -- the other kind may still go
 		else
 			local packet = m.packets[m.sent + 1]
 			local code = host.send(Wire.PREFIX[lane], packet, m.dist, m.target)
@@ -358,9 +360,10 @@ end
 
 -- Sends what the pace allows now: called a few times a second. Returns the packets that went out.
 function Wire:Pump()
-	if self.host.hold() then return 0 end
+	local held = self.host.hold()
+	if held and self.host.blocked() then return 0 end
 	local t, went = self.host.clock(), 0
-	for _, lane in ipairs(Wire.LANES) do went = went + pump(self, lane, t) end
+	for _, lane in ipairs(Wire.LANES) do went = went + pump(self, lane, t, held) end
 	return went
 end
 

@@ -22,6 +22,10 @@
 -- seconds, Accord PAUSES ITSELF until the next /reload: its timers, its game events (but PLAYER_LOGOUT, so the data
 -- are saved), its Bus events and the addon messages it receives do nothing more. One chat line says so. The window,
 -- the commands and /accord debug still work, and the report says what used the time.
+--
+-- LIGHT work goes on after that (M39.2, ADR 0062, SPEC-26 §3.10): what an officer's client observes for the guild security, which
+-- nobody can make up for later. It has labels of its own, and stops too when it is part of the trouble: when the guard named
+-- one of its scripts, or when LIGHT_MAX of its scripts were very slow, or did not finish, after the pause.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 local Perf = {}
@@ -39,6 +43,8 @@ Perf.WINDOW = 5              -- seconds of one window of the guard
 Perf.BUDGET = 2500           -- ms of Accord's own time in one window: two windows in a row over it pause Accord
 Perf.UNFINISHED_MAX = 5      -- unfinished scripts within UNFINISHED_WINDOW seconds that pause Accord
 Perf.UNFINISHED_WINDOW = 30
+Perf.LIGHT = "light"         -- the `always` of Perf.Wrap for the work that goes on while Accord is paused
+Perf.LIGHT_MAX = 3           -- very slow or unfinished light scripts after the pause that end this too
 Perf.LISTENER = 1            -- ms from which one listener of a Bus event is listed by itself (Core/Bus.lua)
 Perf.GUARD = true            -- false: measure only, never pause (the tests of other modules that fake the clock)
 Perf.ALWAYS = { PLAYER_LOGOUT = true }   -- game events handled even while paused: the saved data
@@ -49,7 +55,8 @@ local activeKind, activeName, activeAt          -- the outermost script running 
 local activeMem                                 -- collectgarbage("count") when it started: what it allocated
 local windowAt, windowMs, windowsOver = nil, 0, 0
 local unfinishedAt, unfinishedCount = nil, 0
-local paused                 -- nil, or { why, at (ms since the first measure), label }
+local paused                 -- nil, or { why, at (ms since the first measure), label, light = very slow light scripts since }
+local lightLabels = {}       -- "kind name" -> true
 
 local function entry(kind, name)
 	local byName = stats[kind]
@@ -61,13 +68,29 @@ end
 
 local function pause(why, label, t)
 	if paused or not Perf.GUARD then return end
-	paused = { why = why, label = label, at = since and (t - since) / 1000 or 0 }
+	paused = { why = why, label = label, at = since and (t - since) / 1000 or 0,
+		light = lightLabels[label] and Perf.LIGHT_MAX or 0 }
 	local L = ns.L
 	local text = L and L["PERF_PAUSED"] or "Azeroth Accord paused itself: it was using too much of the game's time. Type /accord debug and send the report; /reload starts it again."
 	if ns.Compat and ns.Compat.ChatLine then pcall(ns.Compat.ChatLine, "|cffffd100Azeroth Accord|r: " .. text) end
 end
 
 function Perf.Paused() return paused ~= nil end
+
+-- Does the light work go on although Accord is paused?
+function Perf.LightGoesOn() return paused ~= nil and paused.light < Perf.LIGHT_MAX end
+
+-- One light script while Accord is paused. It counts as very slow before it runs, and no more once it was not: so a script that
+-- the game stopped, or that failed, counts too.
+local function runLight(fn, ...)
+	if not Perf.LightGoesOn() then return end
+	local clock = debugprofilestop
+	if type(clock) ~= "function" then return end   -- nothing can be measured: then it stops with the rest
+	local pausedNow, at = paused, clock()
+	pausedNow.light = pausedNow.light + 1
+	fn(...)
+	if clock() - at <= Perf.VERY_SLOW then pausedNow.light = pausedNow.light - 1 end
+end
 
 -- The clock is looked up on every call: the tests replace it, and a client without it measures nothing.
 function Perf.Start(kind, name)
@@ -133,12 +156,13 @@ function Perf.Note(kind, name, ms)
 end
 
 -- `fn` as a function that is timed under kind / name each time it runs, and does nothing while Accord is paused
--- (`always`: it runs even then, untimed).
+-- (`always`: it runs even then, untimed; Perf.LIGHT: it runs as long as the light work goes on).
 function Perf.Wrap(kind, name, fn, always)
 	if type(fn) ~= "function" then return fn end
+	if always == Perf.LIGHT then lightLabels[kind .. " " .. name] = true end
 	return function(...)
 		if paused then
-			if always then fn(...) end
+			if always == Perf.LIGHT then runLight(fn, ...) elseif always then fn(...) end
 			return
 		end
 		local started = Perf.Start(kind, name)
@@ -157,12 +181,15 @@ function Perf.Caller(level)
 	return file and (file .. ":" .. line) or "?"
 end
 
--- AceEvent on `target`, with every handler it registers timed as "event <NAME>" and silent while Accord is paused.
-function ns.EmbedEvents(target)
+-- AceEvent on `target`, with every handler it registers timed as "event <NAME>" and silent while Accord is paused. `light`: its
+-- handlers are light work, timed as "event <NAME> (light)", or the guard could not tell them from the others of the same event.
+function ns.EmbedEvents(target, light)
 	LibStub("AceEvent-3.0"):Embed(target)
 	local register = target.RegisterEvent
 	target.RegisterEvent = function(self, event, handler, ...)
-		if type(handler) == "function" then handler = Perf.Wrap("event", tostring(event), handler, Perf.ALWAYS[event]) end
+		if type(handler) == "function" then
+			handler = Perf.Wrap("event", tostring(event) .. (light and " (light)" or ""), handler, Perf.ALWAYS[event] or light and Perf.LIGHT)
+		end
 		return register(self, event, handler, ...)
 	end
 	return target
@@ -233,9 +260,10 @@ function Perf.DebugLines()
 	local seconds = since and (debugprofilestop() - since) / 1000 or 0
 	local lines = {
 		("Performance: %d entr(ies) measured over %d s; times include what each one calls"):format(#list, seconds),
-		paused and ("  PAUSED ITSELF after %d s (%s, last: %s): timers, events and messages do nothing until /reload"):format(
+		paused and ("  PAUSED ITSELF after %d s (%s, last: %s): timers, events and messages do nothing until /reload; the officers' observation %s"):format(
 			paused.at, paused.why == "budget" and ("more than %d ms in %d s, twice in a row"):format(Perf.BUDGET, Perf.WINDOW)
-				or ("%d scripts did not finish within %d s"):format(Perf.UNFINISHED_MAX, Perf.UNFINISHED_WINDOW), paused.label)
+				or ("%d scripts did not finish within %d s"):format(Perf.UNFINISHED_MAX, Perf.UNFINISHED_WINDOW), paused.label,
+			Perf.LightGoesOn() and "goes on" or lightLabels[paused.label] and "stopped too: it was the last" or "stopped too: it was too slow")
 			or "  overload guard: not paused",
 		("  calls over %d ms: %d; over %d ms (a visible freeze): %d; did not finish (stopped by the game, or over %d ms): %d"):format(
 			Perf.SLOW, slow, Perf.VERY_SLOW, verySlow, Perf.UNFINISHED, unfinished),

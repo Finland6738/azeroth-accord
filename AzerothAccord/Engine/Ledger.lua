@@ -1,5 +1,4 @@
 -- Engine/Ledger: the lists and the revisions of one guild, and which of them are valid (M27.3, SPEC-29 §8.3). Lua 5.1.
--- On since M31.4.
 --
 -- Four rules, the same for all the sets:
 --   1  a seal is CLOSED when a newer seal of the same writer and shelf knows its moment (Seal.Knows);
@@ -178,8 +177,10 @@ end
 function Ledger:Relist(writer, shelf, before, yield)
 	local open = self:OpenSeals(writer, shelf)
 	local fresh, heard = self.fresh and self.fresh.writer == writer and self.fresh[shelf] or NONE, self.heard[writer .. shelf]
+	local first = (self.seals[writer] or NONE)[shelf]
 	if before and #open == 1 and next(fresh) == nil and not heard then   -- the usual case: one list after another, only the pages that differ are opened
 		local add, remove = Seal.Differences(before.L, open[1].L, yield)
+		if (self.seals[writer] or NONE)[shelf] ~= first then return self:Relist(writer, shelf, nil, yield) end
 		local put = {}   -- the new ones first: a record whose version changes is never without any in between
 		for _, e in ipairs(add) do put[e.l] = true self:Put(e.l, e, writer, shelf) end
 		for leaf in pairs(remove) do if not put[leaf] then self:Take(leaf, writer, shelf) end end
@@ -192,7 +193,9 @@ function Ledger:Relist(writer, shelf, before, yield)
 		n = n + 1
 		if yield and n % 50 == 0 then yield() end
 	end
+	if (self.seals[writer] or NONE)[shelf] ~= first then return self:Relist(writer, shelf, nil, yield) end   -- security changed them in a pause, in a fight
 	local gone = {}
+	heard = self.heard[writer .. shelf]   -- also what was heard meanwhile
 	for leaf, e in pairs(self:Entries(writer, shelf)) do
 		if not now[leaf] then
 			local own, said = fresh[leaf], heard and heard[leaf]

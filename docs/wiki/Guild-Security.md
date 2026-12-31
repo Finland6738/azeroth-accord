@@ -88,3 +88,5 @@ Labels, scores and facts are never in an export or a backup. An officer who is d
 ## Limits
 
 Accord sees nothing while no officer with Accord is online; the page says how many hours were observed.
+It goes on in a fight, in an instance and on a flight, and what the officers' computers share goes on there too. It goes on
+also after Accord has paused itself for using too much of the game's time, unless the observation was part of the problem.

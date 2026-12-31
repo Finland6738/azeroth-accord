@@ -139,7 +139,7 @@ The traffic and time limits that the tests enforce today stay. None is raised fo
 
 | # | Measure | Limit | From | Tests |
 |---|---|---|---|---|
-| **ENG-N1** | Our work in a frame | 2 ms; 0 in a fight. One unit at most 1 ms in the real client | today; the unit is PROPOSAL | T33 |
+| **ENG-N1** | Our work in a frame | 2 ms; 0 in a fight, but for security: at most 1 ms a frame, shared with the other addons that use the library (owner, 2026-12-31, Q460). One unit at most 1 ms in the real client | today; the unit is PROPOSAL, and not proved for security (§6.6.1) | T33 |
 | **ENG-N2** | Sent per client at rest, average / busiest | 100 / 200 B/min | today | T30 |
 | **ENG-N3** | Sent with logins and logouts, average / busiest | 500 / 2,048 B/min | today | T30 |
 | **ENG-N4** | Cost of one login for the guild, when many log in together | 10 KB | today | T30 |
@@ -302,7 +302,7 @@ Rules of the facade, each with a test (`engine_facade`, `engine_live`); what the
 
 ### 6.6 Inside an instance (M30.2)
 
-**The same as today** ([SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation) point 8): in a dungeon, a raid, a battleground, on a flight and in a vehicle the exchange rests, and the sets that a raid needs while it plays go on: `raidev`, `events` (M32.2), `season`, `guildcfg`, `legacy` (`raid` in `Engine/Sets.lua`, the same list as `Sync.INSTANCE_SETS`; a test compares them) and the short-lived ones. In a fight, in the pause after it, during a boss and while the client holds messages back, everything waits.
+**The same as today** ([SPEC-02 §4](SPEC-02-network-protocol.md#4-synchronisation) point 8): in a dungeon, a raid, a battleground, on a flight and in a vehicle the exchange rests, and the sets that a raid needs while it plays go on: `raidev`, `events` (M32.2), `season`, `guildcfg`, `legacy` (`raid` in `Engine/Sets.lua`, the same list as `Sync.INSTANCE_SETS`; a test compares them) and the short-lived ones. In a fight, in the pause after it, during a boss and while the client holds messages back, everything waits. **Security is the exception to both rules since M39.2 (§6.6.1).**
 
 | Inside | What happens (`Engine/Away.lua`) |
 |---|---|
@@ -320,6 +320,27 @@ Rules of the facade, each with a test (`engine_facade`, `engine_live`); what the
 - **A content that does not fit in a message** (a line-up of 3 KB) follows its list in slices, without being asked for: who is inside cannot ask. Outside this costs nothing more, because the question is spared.
 - **Afterwards** each client goes on at a moment of its own, 5 to 60 s later, like today.
 - **What gets lost inside** (1 packet in 100) comes with the lists after the instance, like today.
+
+#### 6.6.1 Security never stops (M39.2)
+
+The owner, 2026-12-31 (Q460, [ADR 0062](../adr/0062-pages-on-request-officers-keep-everything-security-never-stops.md)): everything that security needs is done without ever stopping, on a flight, in an instance and in a fight. It is an exception to the pauses of 2026-12-04 and 2026-12-07, for these sets only (`always` in `Engine/Sets.lua`): `secwatch`, `seclabel`, `gapp`, `gblock` and the officers' confirmations of the officers' shelf (`_endorse!`), on OFFICER; the keys confirmed and revoked and the officers' confirmations (`_bind`, `_revoke`, `_endorse`), on GUILD.
+
+| | In an instance, on a flight, in a vehicle | In a fight, after it, during a boss |
+|---|---|---|
+| the officers' channel | beacons, lines, questions and answers as always, but only the contents of these sets are asked for and given. The timeline, the notes and the trials rest: they are asked for afterwards | the same |
+| a key taken back (`REVOKE`) | said and heard | the same |
+| the three sets on GUILD | first hand, like the raid's sets above | the same; the message is also kept for the end of the fight, and then read as always |
+| the look at the keys, every minute | as always | the same |
+| an own change in these sets | signed and told after 5 s | the same, and what else waits on that shelf is signed with it |
+| everything else | as above | waits, as before |
+
+- **The client's own refusal** (a lockdown, a restriction: `Transport.Blocked`) stops security too: nothing can be sent then. What waits is told first when it ends, before every other message of its lane, and a lane that is full of others has room for it. Whether the client refuses in an ordinary fight or only with a boss is not known ([to look at in the game](../roadmap/M39-pages-on-request-security.md#m392--security-never-stops)). Where it does, security can check and save, and no code can make it send.
+- **The work in a fight** is in jobs marked `always` (`Core/Executor.lua`), which the library lets run in a fight with at most 1 ms a frame for all the addons together; the others stand still. `engine show`, `engine records`, `engine roster` and `engine leaves` are not marked: in a fight the data are checked and saved, and **the pages and the notices show them after it**.
+- **One unit of that work at most 1 ms.** `Tests/test_engine_weight.lua` measures every unit in a fight, for an officer of a guild of 400, and fails over 1 ms. **It was written and not run, so the limit is not proved.** The look at the former officers' changes gives way more often than before for this.
+- **Two jobs on one list.** A job of security may change a list while an ordinary job that works it out stands still. `Ledger:Relist` sees it and begins again; without that, a list whose key was revoked in the fight could come back after it. The same for the contents that waited for their list (`Gate:Retry`), for a closed list that is made again (`Retention:Back`), and for the daily sweep (`Retention:Sweep`): what it looked at before a pause is looked at again after it, and it does not stop in the middle of a table from which security takes something out.
+- **A login or a `/reload` in the middle of a fight:** the engine reads its file after the fight, so security begins then.
+- **What is not done in a fight:** a key announced in it is checked after it (its signature costs 15 ms, in slices), so what that key says first counts only then. Who missed a `_bind` or a `_revoke` on GUILD asks for it afterwards; the officers' channel asks at once.
+- **Never run**, like M39.1: `Tests/test_engine_security.lua`.
 - **Different from today:** a question by hand made in the middle of a fight goes out after it, not at once.
 
 **Cost**, measured in `Tests/test_engine_instance.lua`: while the others write 60 records of other sets in 20 minutes and one comes in and asks for them, the client inside sends nothing and starts no job; each record of the raid's sets is one job (a fingerprint, about 5 ms for each KB, in slices).
@@ -425,6 +446,8 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 **After the correction for many newcomers (§9.5.1, 2026-12-31): 11,997**, 74 lines more, all in `Engine/` (8,666). So 3 lines are left.
 
 **With pages on request (M39.1, 2026-12-31): 11,993**, 4 lines less: `Engine/` 8,663, `Net/Codec.lua` 200. The order that held the rest back went away, and two functions that only the tests called (`Writer:SealAll`, `Services:Direct`) are in the tests. So 7 lines are left. The role icons (M40.1), for which 3 of them were kept, took none.
+
+**With security that never stops (M39.2, 2026-12-31): 11,997**, 4 lines more: `Engine/` 8,674, the signatures 713, `Core/Executor.lua` 314, `Net/Transport.lua` 1,514. About 40 lines are new. The others were made free: a function and a constant of the signatures and a rate of `Net/Transport.lua` that nothing used any more, and lines of comment that were no longer true (*the engine is off*) or said nothing (*on since M31.4*). So 3 lines are left.
 
 **Like with like, the new engine is larger than today's sync.** The 8,992 lines of M25 have `Transport`, `Codec`, `Executor` and the whole `Store` in them, and no signatures. Against them stand these 11,360, or 10,640 without the signatures: about a quarter and a fifth more. The earlier counts of this section (6,503, 7,961, 8,443, 8,532) left `Transport`, `Codec`, `Executor`, `Store.SETS` and, by mistake, `Field25519` out, and so compared a part with the whole. The first goal, 6,500 lines, is missed whichever way it is counted. What M31.5 leaves of `Net/Store.lua` besides the table is the door of the facade; that step counts it too.
 
@@ -644,7 +667,7 @@ vault = { format = 1,
 - **The unit of cost is the packet of 255 bytes**, not the message. Everything that repeats fits in one packet. No message is over 6 packets: losing one packet loses the message.
 - Header in clear: the version `3`, one letter for the type, the number of the message and of the part: an unknown type or version is dropped before decoding.
 - Everything in a fixed binary form; a content is its canonical text (§8.1), so it needs no CBOR. The whole message is deflated when that is shorter, and then written as text with nearly every byte as it is: every byte is moved by 97 first, and only four of the 256 take two characters, never the zero, which numbers are full of. Which bytes the client really carries is measured in M26.6; the way back is Base64.
-- In a fight, as today: control and data wait, nothing is prepared, and the answers that were planned are dropped. In an instance the same, but for what a raid needs (§6.6). (The first code went on preparing them: they went out minutes later, when somebody else had said the same.)
+- In a fight, as today, but for security (§6.6.1): control and data wait, nothing is prepared, and the answers that were planned are dropped. In an instance the same, but for what a raid needs (§6.6). (The first code went on preparing them: they went out minutes later, when somebody else had said the same.)
 - **What can be worked out is not sent.** A content that travels with its list has no entry in the message: the receiver makes it from the content, and the signature says whether it is right (but for the sets of a later version, §9.8). The same for the names of what it replaces, for the GUID in the id of what a player writes about themselves, for the writer, and for every count that is zero. That is about a quarter less for a change.
 
 **In the code** (`Engine/Wire.lua`, M29.1): the text is **23.6% shorter than Base64** on 3,000 random bytes (the goal of B-C was 15%; the bytes that the client carries are still to be measured in the game). Each prefix rests by itself for 2 s when the client refuses a packet, and control goes first, so a transfer that the client slows down never stops a question. What waits for a player who went offline is dropped at the first refusal. The numbers of the messages begin anywhere at each login: with numbers that begin at zero, the half message of before a `/reload` and the first one of after it could be put together.
@@ -750,10 +773,12 @@ After an hour without a beacon of its own a client sends one anyway (less often 
 | The signed lists of every writer, both shelves | always, as before: a list is signed whole, so it cannot be asked for in part |
 | The sets of the shelf `now` | always, as before |
 | The old contents of a set of the shelf `page` | after a page that shows it (`Shell.PAGE_SETS`) or reads it (`Shell.PAGE_READS`) was opened in this session |
+| `gprofile` and `gcat`, the guild's profile and its choice of the catalogue | always, by every client, without a page (`everybody` in `Engine/Sets.lua`; the owner, 2026-12-31). The logo, `glogo`, stays on request |
 | The same, for the card of a member | only what the keys of that member's account wrote |
 | What is written while this client is online | at once, of every set (`node.fresh`): it goes once to everybody, and the notices need it |
 | Everything on the shelf `page`, on an officer's client | slowly: at most 30 contents in a minute, always by name, and only what no page of the officer asks for |
 
+- **The two sets that everybody asks for** (M39.2). A player without a guild asks **one** member about the guild ([SPEC-25 §6.2](SPEC-25-guild-discovery.md#62-who-answers)), and only that member can answer: without the profile it keeps silent, and without the choice of the catalogue it answers no automatic question. They stay on the shelf `page`, which the protocol fixes. They are no opened page: their lists are in no hurry, and the page *Profile* still asks and says that it loads. An officer's client, which keeps everything anyway, names them before the rest and does not wait for them: a profile that nobody online has would stop the slow loading of that writer.
 - **What is here stays.** Nothing saved is deleted, and a set that is not opened in the next session is not asked for again.
 - **A page names every set that it reads.** Before, a forgotten one came all the same.
 - ***All* is asked for only when all of it is wanted** (§9.3). A question for *all* is answered with every set of that writer's shelf. Who lacks something that it does not want asks by name, 60 at a time, also for more than half of a list.

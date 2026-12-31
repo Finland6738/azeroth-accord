@@ -2934,8 +2934,8 @@ end
 -- C_Timer wrappers. After(seconds, fn) -> true when scheduled. NewTicker(seconds, fn) -> handle with :Cancel(), or nil
 -- when timers are not available (the caller must cope: no timer, no sending).
 -- Every timer of Accord is timed in /accord debug under the line that set it, and does nothing while the overload
--- guard has paused Accord (Core/Perf.lua). Level 4: Perf.Caller, this function, the wrapper below, its caller.
-local function timed(fn, level) return ns.Perf and ns.Perf.Wrap("timer", ns.Perf.Caller(level or 4), fn) or fn end
+-- guard has paused Accord (Core/Perf.lua), but for light work. Level 4: Perf.Caller, this function, the wrapper below, its caller.
+local function timed(fn, level, light) return ns.Perf and ns.Perf.Wrap("timer", ns.Perf.Caller(level or 4), fn, light and ns.Perf.LIGHT) or fn end
 
 function Compat.After(seconds, fn)
 	local state = Compat.Call("C_Timer.After", seconds, timed(fn))
@@ -2948,13 +2948,13 @@ end
 -- send queue did that at every pass: 113493 passes in 53 seconds in the owner's report, the game at 2 fps.
 -- So the handle returned is always this table: Cancel marks it and the callback then does nothing, whatever the
 -- client's own handle is and whether or not it can be cancelled; the client's Cancel is called too when it has one.
-local function clientTimer(path, seconds, fn)
+local function clientTimer(path, seconds, fn, light)
 	local handle = { cancelled = false }
 	local function guarded(...)
 		if handle.cancelled then return end
 		return fn(...)
 	end
-	local state, native = Compat.Call(path, seconds, timed(guarded, 5))   -- level 5: the caller of NewTimer / NewTicker
+	local state, native = Compat.Call(path, seconds, timed(guarded, 5, light))   -- level 5: the caller of NewTimer / NewTicker
 	if state ~= AVAILABLE then return nil end
 	function handle:Cancel()
 		if self.cancelled then return end
@@ -2965,16 +2965,16 @@ local function clientTimer(path, seconds, fn)
 	return handle
 end
 
--- C_Timer.NewTimer(seconds, fn) -> a handle with :Cancel(), or nil when the client has no timers.
-function Compat.NewTimer(seconds, fn)
+-- C_Timer.NewTimer(seconds, fn) -> a handle with :Cancel(), or nil when the client has no timers. `light`: Perf.LIGHT.
+function Compat.NewTimer(seconds, fn, light)
 	if type(fn) ~= "function" then return nil end
-	local handle = clientTimer("C_Timer.NewTimer", seconds, fn)   -- not a tail call: the label counts the levels
+	local handle = clientTimer("C_Timer.NewTimer", seconds, fn, light)   -- not a tail call: the label counts the levels
 	return handle
 end
 
-function Compat.NewTicker(seconds, fn)
+function Compat.NewTicker(seconds, fn, light)
 	if type(fn) ~= "function" then return nil end
-	local handle = clientTimer("C_Timer.NewTicker", seconds, fn)   -- not a tail call: the label counts the levels
+	local handle = clientTimer("C_Timer.NewTicker", seconds, fn, light)   -- not a tail call: the label counts the levels
 	return handle
 end
 

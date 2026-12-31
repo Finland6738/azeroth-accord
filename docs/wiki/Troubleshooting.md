@@ -35,7 +35,7 @@ Common problems and what to do about them. If yours is not here, type `/accord d
 | The bank is old, or empty | it is as recent as the last visit of a member with Accord to the vault; each tab shows its age |
 | My alt is not under my main | log in once with the alt, with Accord on. Both characters must list each other |
 | My like says *pending* | no officer with Accord is online. It is delivered by itself when one is, also after you log out |
-| My changes do not go out | the sync pauses in combat, in instances, on a flight path and in a vehicle; what you change is saved and goes out afterwards ([When the sync waits](Settings#when-the-guild-sync-waits)) |
+| My changes do not go out | the sync pauses in combat, in instances, on a flight path and in a vehicle, but for the security of the guild; what you change is saved and goes out afterwards ([When the sync waits](Settings#when-the-guild-sync-waits)) |
 | Likes, kudos, votes or the Secret Santa do nothing | look at the **Hash** section of `/accord debug`: if it says `hash: FAILS`, send the report |
 
 ## Performance and chat
@@ -44,7 +44,7 @@ Common problems and what to do about them. If yours is not here, type `/accord d
 |---|---|
 | Frame drops in a dungeon or a raid | the cause of the drops that players reported is not confirmed. Send `/accord debug` taken during or right after the fight, and say whether they also happen with Accord disabled |
 | Stutters or memory that grow over a long session | type `/accord debug save` when it happens ([A problem that builds up over time](Reporting-Bugs-and-Feedback#a-problem-that-builds-up-over-time)) |
-| Accord says in the chat that it paused itself | it used too much of the game's time. The game stays playable, `/accord debug` still works and says what was running; `/reload` starts Accord again |
+| Accord says in the chat that it paused itself | it used too much of the game's time. The game stays playable, `/accord debug` still works and says what was running; `/reload` starts Accord again. On an officer's computer the [observation for the guild security](Guild-Security) goes on alone, unless it was part of the problem |
 | Yellow lines *No player named … is currently playing* | the game prints them when a hidden addon whisper cannot be delivered. Accord hides those of its own whispers; if you still see many, send `/accord debug` |
 
 ## Problems explained on their own page

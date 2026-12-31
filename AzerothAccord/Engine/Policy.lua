@@ -1,5 +1,4 @@
--- Engine/Policy: what a record shows when it has more than one current revision (M27.5, SPEC-29 §8.5). Lua 5.1. The engine
--- is off.
+-- Engine/Policy: what a record shows when it has more than one current revision (M27.5, SPEC-29 §8.5). Lua 5.1.
 --
 --   own      one account owns it: the newest counts
 --   append   written once: the first one counts, whatever comes later

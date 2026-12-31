@@ -267,6 +267,52 @@ describe("a page that is opened", function()
 	end)
 end)
 
+describe("the guild's profile and its choice of the catalogue (the owner, 2026-12-31)", function()
+	-- The Guild Master has written them, with the logo and `n` pages of the handbook; client 3 holds none of it and opens no page.
+	local function scene(seed, officers, n)
+		local net = Net.new{ clients = 3, officers = officers, seed = seed }
+		for _, c in ipairs(net.clients) do c.opened = { all = true } c:Login() end
+		net:advance(60)
+		local boss, late = net.clients[1], net.clients[3]
+		written(net, boss, "gprofile", 1) written(net, boss, "gcat", 1) written(net, boss, "glogo", 1)
+		net:advance(10)
+		written(net, boss, "handbook", n)
+		truthy(net:settle(3600))
+		for _, c in ipairs(net.clients) do c:Logout() end
+		forget(late, function() return false end)
+		late.opened = {}
+		return net, boss, late
+	end
+
+	it("come to every client without a page; the logo does not", function()
+		local net, boss, late = scene(17, { 1 }, 5)
+		boss:Login() late:Login()
+		eq(late.node.paged(), false, "it is no opened page: the lists of the shelf do not hurry for it")
+		net:advance(400)
+		eq(count(late, "gprofile"), 1) eq(count(late, "gcat"), 1)
+		eq(count(late, "glogo"), 0) eq(count(late, "handbook"), 0)
+	end)
+
+	it("an officer's client names them before the rest that it keeps", function()
+		local net, boss, late = scene(18, { 1, 3 }, 40)
+		late:Login()
+		local _, kept = E().Exchange.Part.missing(late.node.exchanges.GUILD, boss.keys.writer, 2)
+		eq(#kept, 43)
+		local first = { [kept[1].s] = true, [kept[2].s] = true }
+		truthy(first.gprofile and first.gcat, "older than the handbook, and first all the same")
+	end)
+
+	it("and does not wait for them: nobody has the profile, the handbook comes", function()
+		local net, _, late = scene(19, { 1, 3 }, 40)
+		local other = net.clients[2]
+		forget(other, function(rev) return rev.s == "handbook" end)
+		other.opened = {}
+		other:Login() late:Login()                               -- the Guild Master stays away
+		net:advance(3600, 1)
+		eq(count(late, "handbook"), 40) eq(count(late, "gprofile"), 0)
+	end)
+end)
+
 describe("the traffic of a day with pages on request", function()
 	it("30 clients that come and go, one page each (before M39: 8,240 B/min with this seed)", function()
 		local average = day{ clients = 30, officers = { 1, 11, 21 }, seed = 1 }

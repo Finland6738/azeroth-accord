@@ -107,7 +107,8 @@ icons.
 
 Accord asks the guild only for the pages you open, the first time you open each one after a login. A page whose data
 has not arrived yet shows what it already has, and the sync line says *loading this page from the guild*. What
-guildmates write while you are online arrives by itself. If a page ever fails to draw, it shows a short message and the others keep working.
+guildmates write while you are online arrives by itself, and so does the guild's public profile, without its logo, so that
+your Accord can answer a player who is looking for a guild. If a page ever fails to draw, it shows a short message and the others keep working.
 
 ## Send feedback
 

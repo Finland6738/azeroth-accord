@@ -1,5 +1,4 @@
 -- Engine/Guild: which guild this is, as a state with proofs and not as one reading (M28.1, SPEC-29 §10.2). Lua 5.1.
--- On since M31.4.
 --
 --   unknown     no guild known yet in this login                  confirmed   the guild is known and the client gives it
 --   uncertain   a known guild is not given, or another one is     none        proven: no guild

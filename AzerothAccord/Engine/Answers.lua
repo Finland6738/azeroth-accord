@@ -319,14 +319,14 @@ local function sorted(names) local out = keysOf(names) sort(out) return out end
 
 -- Sends a list: from the one that the others have, whole, or in pieces that go one at a time (Exchange:NextPiece). `offer`: the answer
 -- that it belongs to. One or two who asked get the pieces by whisper, four times as fast as on the channel. The second answer: the
--- contents that went along, or nil. The third: the stamp of the list from which the answer goes on, when there is more to say.
-function Exchange:SendList(seal, from, contents, yield, known, since, offer)
+-- contents that went along, or nil. The third: the stamp of the list from which the answer goes on, when there is more to say. `always`: Wire:Send.
+function Exchange:SendList(seal, from, contents, yield, known, since, offer, always)
 	local bytes, pk, stamp, went = self:PackList(seal, yield, from, contents, known, since)
 	if not pk then return false end
 	local ok, why = nil, "long"
 	if bytes then
 		told(self, seal.w, seal.h, seal.t, stamp)
-		ok, why = self.node.wire:Send("U", bytes, self.audience, nil, "data", "U" .. seal.w .. seal.h .. ":" .. seal.t)
+		ok, why = self.node.wire:Send("U", bytes, self.audience, nil, "data", "U" .. seal.w .. seal.h .. ":" .. seal.t, always)
 		if ok then self.stats.units = self.stats.units + 1 return true, went end
 	end
 	if why ~= "long" then return false end
@@ -440,12 +440,12 @@ end
 -- A change of this computer: told at once, from the list before it. What was just written in the raid's sets goes along whatever its size, and
 -- what does not fit follows without being asked for: who is in an instance cannot ask (Engine/Away.lua).
 Exchange.JUST_WRITTEN = 3600   -- seconds
-function Exchange:Announce(seal, before, yield)
+function Exchange:Announce(seal, before, yield, always)
 	local raid, node, t = {}, self.node, self.node.clock()
 	for _, e in ipairs(self.audience == "GUILD" and (Seal.Differences(before and before.L or Seal.EmptyList(), seal.L, yield)) or {}) do
 		if (Sets.Get(e.s) or {}).raid and node.ledger.revs[e.l] and node.host.now() - Revision.Time(e.t) < Exchange.JUST_WRITTEN then raid[e.l] = true end
 	end
-	local _, went = self:SendList(seal, before, (seal.h ~= 2 or next(raid) ~= nil) and true or "small", yield)
+	local _, went = self:SendList(seal, before, (seal.h ~= 2 or next(raid) ~= nil) and true or "small", yield, nil, nil, nil, always)
 	for leaf in pairs(raid) do
 		if not (went and went[leaf]) then
 			local key = seal.w .. char(seal.h)

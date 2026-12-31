@@ -23,6 +23,7 @@ local realm = 1
 local function guidOf(i) return ("Player-%d-%08X"):format(realm, 0xA000 + i) end
 
 -- opts: clients, officers (their indexes; the first is the Guild Master), loss, latency { min, max }, seed, wants(client, set),
+-- A client that is `held` lets no message out, one in a `fight` is held but for security, and its jobs wait but for security's (M39.2); `inside`: an instance.
 -- limit (false: no limit of the client), realm (true: a sender comes as "C1-Realm", as from the game), slices (a number: the jobs wait in one queue, as in Core/Executor.lua, and each client does
 -- so many pieces of them in a step; without it a job runs at once and whole), server (the number in the GUIDs: 1, or as long as a real one).
 function Net.new(opts)
@@ -76,7 +77,7 @@ function Client:Login(g)
 	if g then self.g = g end
 	for _, part in ipairs({ "seals", "revs", "writer", "keep", "writers", "refused", "waiting", "half" }) do self.g[part] = self.g[part] or {} end
 	self.login = (self.login or 0) + 1
-	self.online, self.since, self.jobs = true, net.t, {}
+	self.online, self.since, self.jobs, self.after = true, net.t, {}, {}
 	self.keys = self.keys or {}
 	if not self.keys.pk then
 		self.keys.seed = ("seed %d %d"):format(self.index, net.t)
@@ -101,7 +102,7 @@ function Client:Login(g)
 			net:deliver(self, prefix, text, dist, target)
 			return 0
 		end,
-		hold = function() return self.held == true end, away = function() return self.inside == true end, may = function(what) return self.doubt ~= true or what == "own" end,
+		hold = function() return self.held == true or self.fight == true end, blocked = function() return self.held == true end, away = function() return self.inside == true end, may = function(what) return self.doubt ~= true or what == "own" end,
 		roster = net.roster, guidOf = function(sender) local i = tonumber(sender:match("%d+")) return guidOf(i) end,
 		online = function() return net:Online() end,
 		wants = function(set, writer)   -- opened[set]: true, or the writers of one member's card
@@ -117,7 +118,8 @@ function Client:Login(g)
 		direct = self.direct, short = self.short,
 		paged = function() return next(self.opened) ~= nil end,
 		plain = self.plain,
-		job = function(_, fn)
+		job = function(_, fn, always)
+			if self.fight and not always then self.after[#self.after + 1] = fn return end
 			if not net.opts.slices then fn(function() end) return end
 			self.jobs[#self.jobs + 1] = coroutine.create(fn)
 		end,
@@ -130,10 +132,10 @@ function Client:Login(g)
 		end,
 		sameAccount = function(a, b) return a == b end })
 	local wire, put = self.node.wire, self.node.wire.Send   -- what each type of message costs, and how many went
-	wire.Send = function(w, kind, bytes, dist, target, lane, key)
+	wire.Send = function(w, kind, bytes, dist, target, lane, key, always)
 		local why = leak(net, kind, bytes, dist, target)
 		if why and net.leak then net.leak(self.name .. ": " .. why) elseif why then error(self.name .. ": " .. why) end
-		local ok, why = put(w, kind, bytes, dist, target, lane, key)
+		local ok, why = put(w, kind, bytes, dist, target, lane, key, always)
 		if ok then
 			local name = kind .. (kind == "U" and bytes:byte(1) or "")
 			local all = net.byType[name] or { n = 0, bytes = 0 }
@@ -158,6 +160,11 @@ end
 
 -- The first jobs of the queue, a few pieces of them.
 function Client:work()
+	if not self.fight and #self.after > 0 then   -- what waited for the end of the fight
+		local after = self.after
+		self.after = {}
+		for _, fn in ipairs(after) do self.node.host.job(nil, fn) end
+	end
 	for _ = 1, self.net.opts.slices or 0 do
 		local co = self.jobs[1]
 		if not co then return end

@@ -31,7 +31,6 @@ local F = ns.Field25519
 local mul, sq, mulLoop, fadd, fsub = F.mul, F.sq, F.mulLoop, F.add, F.sub
 local fe, fcopy, fset, ftobytes, ffrombytes, bytesEqualZero, hexbytes = F.new, F.copy, F.set, F.toBytes, F.fromBytes, F.isZero, F.hexbytes
 local D, D2, SQRTM1, ZERO, ONE = F.D, F.D2, F.SQRTM1, F.ZERO, F.ONE
-local NL = 15                 -- limbs of a field element
 local BASE = hexbytes("5866666666666666666666666666666666666666666666666666666666666666")   -- the base point
 Ed.generated = F.generated
 

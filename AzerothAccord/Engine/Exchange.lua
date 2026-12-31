@@ -202,6 +202,9 @@ function Exchange:Confirmed()
 	return out
 end
 
+-- While the exchange rests, the officers' channel goes on with what security needs: the contents of their other sets are neither asked for nor given.
+local function rests(self, set) return self.audience == "OFFICER" and self.node.quiet and not (Sets.Get(set) or {}).always end
+
 -- The contents of a writer's shelf that are missing here: those that this client asks for, those that it only keeps for the others, and how
 -- many it does not take at all. `only`: of this one set, whether it is wanted or not.
 local function missing(self, writer, shelf, confirmed, only)
@@ -209,8 +212,9 @@ local function missing(self, writer, shelf, confirmed, only)
 	local function refused(leaf) return node.gate:IsRefused(leaf) end
 	local function put(e)
 		seen[e.l] = true
-		if e.s == only or not only and (node.wants(e.s, writer) or node.fresh(e.s, e.t)) then out[#out + 1] = e
-		elseif node.keeps(e.s) then kept[#kept + 1] = e else others = others + 1 end
+		if rests(self, e.s) then others = others + 1
+		elseif e.s == only or not only and (node.wants(e.s, writer) or node.fresh(e.s, e.t)) then out[#out + 1] = e
+		elseif node.keeps(e.s) then table.insert(kept, Sets.Get(e.s).everybody and 1 or #kept + 1, e) else others = others + 1 end
 	end
 	for _, e in ipairs(node.ledger:Missing(writer, shelf, nil, refused)) do put(e) end
 	for _, c in ipairs(only and {} or confirmed or self:Confirmed()) do
@@ -222,10 +226,10 @@ end
 -- The contents of a writer's shelf that are here, and what they are called: { [leaf] = revision }.
 local function holding(self, writer, shelf)
 	local revs, out = self.node.ledger.revs, {}
-	for leaf in pairs(self.node.ledger:Entries(writer, shelf)) do out[leaf] = revs[leaf] end
+	for leaf in pairs(self.node.ledger:Entries(writer, shelf)) do out[leaf] = revs[leaf] and not rests(self, revs[leaf].s) and revs[leaf] or nil end
 	for _, c in ipairs(self:Confirmed()) do
 		local rev = revs[c.l]
-		if rev and rev.w == writer and c.shelf == shelf and Sets.SHELVES[Sets.Get(rev.s).shelf] == shelf then out[c.l] = rev end
+		if rev and rev.w == writer and c.shelf == shelf and not rests(self, rev.s) and Sets.SHELVES[Sets.Get(rev.s).shelf] == shelf then out[c.l] = rev end
 	end
 	return out
 end
@@ -340,7 +344,8 @@ function Exchange:Ask(yield)
 			local slow = #list == 0
 			if slow then list = kept end
 			if slow ~= (gap.slow == true) then gap.slow, gap.left = slow, nil end
-			if #list == 0 then self.gaps[key], gap = nil, nil
+			if #list == 0 and others > 0 and node.quiet then gap.at = t + Exchange.AGAIN[1]   -- the other sets: after the pause
+			elseif #list == 0 then self.gaps[key], gap = nil, nil
 			elseif slow and room <= 0 then gap.at = self.slowAt + gap.wait / 8
 			elseif gap.left and t - (self.flowAt or -1e9) < Exchange.FLOW then
 				gap.wait, gap.at = Exchange.AGAIN[1], t + Exchange.FLOW + node.random() * 5
@@ -406,7 +411,7 @@ function Exchange:Tick()
 	if t >= (self.sweepAt or 0) then self.sweepAt = t + 600 self:Sweep() end
 	if self.wantAt and t >= self.wantAt then
 		self.wantAt = t + Exchange.AGAIN[1]                     -- should the job never come
-		self.node.job("ask", function(yield) self:Ask(yield) end)
+		self.node.job("ask", function(yield) self:Ask(yield) end, self.audience == "OFFICER")
 	end
 	if #self.toClaim > 0 then
 		local claims = concat(self.toClaim, "", 1, min(#self.toClaim, 40))
@@ -447,7 +452,7 @@ function Exchange:Answers(t)
 					if other then self:Join(offer, other) end   -- asked for something more meanwhile
 					self.offers[key] = offer
 				end
-			end)
+			end, self.audience == "OFFICER")
 		end
 	end
 end

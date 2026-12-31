@@ -272,20 +272,21 @@ function Gate:Revision(rev, name, yield, done)
 	return word, why, leaf
 end
 
--- A list came: the revisions of this writer that waited for it are tried again.
+-- A list came: the revisions of this writer that waited for it are tried again. After each pause looked at anew: in a fight security goes on meanwhile.
 function Gate:Retry(writer, shelf, yield)
 	local ready = {}
 	for leaf, w in pairs(self.waiting) do
 		if w[1].w == writer and Sets.SHELVES[Sets.Get(w[1].s).shelf] == shelf and self.host.ledger:IsListed(leaf, w[1]) then ready[#ready + 1] = leaf end
 	end
 	for _, leaf in ipairs(ready) do
-		local rev = self.waiting[leaf][1]
-		self:Drop(leaf)
-		local word, why = judge(self, rev, leaf)
-		answer(self, "revision", word, why, rev)
-		if yield then yield() end
+		local w = self.waiting[leaf]
+		if w and self.host.ledger:IsListed(leaf, w[1]) then
+			self:Drop(leaf)
+			local word, why = judge(self, w[1], leaf)
+			answer(self, "revision", word, why, w[1])
+			if yield then yield() end
+		end
 	end
-	return #ready
 end
 
 -- The roster, the keys or somebody's characters changed: what was refused only for its right may be asked for again. `writer` nil: all

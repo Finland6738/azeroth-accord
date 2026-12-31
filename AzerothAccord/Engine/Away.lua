@@ -1,5 +1,4 @@
 -- Engine/Away: the engine while the player is in an instance, on a flight or in a vehicle (M30.2, SPEC-29 §6.6, SPEC-02 §4.8). Lua 5.1.
--- On since M31.4.
 --
 -- Nothing of the exchange runs then: no beacon, no line, no question, no answer, nobody's list is looked at. What goes on:
 --   the raid's sets  (`raid` in Engine/Sets.lua) travel FIRST HAND. Who writes one signs its list as always and tells it with the content; who
@@ -7,7 +6,9 @@
 --                    sends, as in today's sync. The list comes after the instance, and from then on it alone says what is valid
 --   by hand          what the player asks for, and its answers
 --   short-lived data, messages between two players, and the announcement of the own key when one of these needs it
--- In a fight, during a boss and while the client holds messages back everything waits (host.hold).
+--   security         (`always` in Engine/Sets.lua, M39.2) never stops: the officers' channel, but for the contents of their other sets; the keys
+--                    confirmed and revoked, on GUILD first hand like the raid's sets. In a fight or during a boss (host.hold) it alone goes on, in
+--                    jobs of 1 ms a frame; while the client lets no message out (host.blocked) it waits too, and goes first
 --
 -- After it each client goes on at a moment of its own, RESUME seconds later: a raid that leaves together does not speak at once.
 local ADDON_NAME, ns = ...
@@ -27,11 +28,11 @@ local GOES_ON = { E = true, D = true, I = true }   -- of what waits to be sent w
 
 function Node:IsAway() return self.host.away ~= nil and self.host.away() == true end
 
--- Is something of the raid, or of a member for the officers, still to be signed on this shelf?
-function Node:RaidPending(shelf)
+-- Is something of the raid, of security, or of a member for the officers still to be signed on this shelf? `mark`: only of the sets with it.
+function Node:RaidPending(shelf, mark)
 	for leaf in pairs(self.writer and self.writer.saved.shelves[shelf].fresh or {}) do
 		local rev = self.ledger.revs[leaf]
-		if rev and (Sets.Get(rev.s).raid or shelf == 3 and not self:IsOfficer()) then return true end
+		if rev and (Sets.Get(rev.s)[mark or "away"] or not mark and shelf == 3 and not self:IsOfficer()) then return true end
 	end
 	return false
 end
@@ -43,7 +44,7 @@ function Node:Resting(t)
 		if not self.resting then
 			self.resting = true
 			self:Quiet()
-			self.wire:Drop(function(m) return not GOES_ON[m.kind] and not m.started end)
+			self.wire:Drop(function(m) return not GOES_ON[m.kind] and not m.always and not m.started end)
 		end
 	elseif self.resting then
 		self.backAt = self.backAt or t + Node.RESUME[1] + (Node.RESUME[2] - Node.RESUME[1]) * self.random()
@@ -52,8 +53,8 @@ function Node:Resting(t)
 	return self.resting == true
 end
 
--- The little that goes on.
-function Node:TickAway(t)
+-- The little that goes on, beside security. `second`: another second has passed.
+function Node:TickAway(t, second)
 	if self.raidAt and t >= self.raidAt then
 		if self.introAt then self:AnnounceKey() end                  -- who does not know the key could not take it
 		self:SignNow(function(shelf) return self:RaidPending(shelf) end)
@@ -63,23 +64,19 @@ function Node:TickAway(t)
 		asked.again = t + Node.HAND_AGAIN
 		self.exchanges.GUILD:AskFor(asked.lines, asked.shelf, asked.set)
 	end
-	if t >= (self.secondAt or 0) then
-		self.secondAt = t + 1
-		self.services:Tick()
-		self.exchanges.GUILD:Answers(t)                              -- the rest of what this client announced itself
-	end
-	self.wire:Pump()
+	if second then self.services:Tick() self.exchanges.GUILD:Answers(t) end   -- the rest of what this client announced itself
 end
 
--- What comes here meanwhile. Returns true when it is dealt with; what is not looked at costs nothing but its type.
+-- What comes here meanwhile. Returns true when it is dealt with. `away` false: a fight outside; security is taken now, and the message still waits its turn.
 local SAID = { B = true, L = true, W = true, C = true, Q = true }
-function Node:GotAway(kind, bytes, dist, sender)
-	if SAID[kind] then return true end
-	if kind ~= "U" then return false end
+function Node:GotAway(kind, bytes, dist, sender, away)
+	if dist == "OFFICER" then return false end
+	if kind ~= "U" then return SAID[kind] == true and away end
 	if self:AskedByHand(bytes) then self.byHand.came = true return false end
-	local revs = dist == "GUILD" and self.exchanges.GUILD:FirstHand(bytes, sender) or nil
-	if revs then self.job("raid", function(yield) for _, rev in ipairs(revs) do self.gate:FirstHand(rev, self.host.guidOf(sender), sender, yield) end end) end
-	return true
+	local revs, secure = nil, nil
+	if dist == "GUILD" then revs, secure = self.exchanges.GUILD:FirstHand(bytes, sender, away and "away" or "always") end
+	if revs then self.job("raid", function(yield) for _, rev in ipairs(revs) do self.gate:FirstHand(rev, self.host.guidOf(sender), sender, yield) end end, secure) end
+	return away
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -141,22 +138,23 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- First hand
 ---------------------------------------------------------------------------------------------------------------------
--- The contents of the raid's sets in a message, or nil. Nothing is worked out but where they begin.
-function Exchange:FirstHand(bytes, sender)
+-- The contents in a message of the sets with `mark`, or nil, and whether one is security's. Nothing is worked out but where they begin.
+function Exchange:FirstHand(bytes, sender, mark)
 	local kind, at, writer = byte(bytes, 1), nil, nil
 	if kind == 1 then at, writer = Exchange.ContentsAt(bytes)
-	elseif kind == 4 then
+	elseif kind == 4 and mark == "away" then
 		bytes, at = self:OwnSlice(bytes, sender), 1
 		if not bytes then return nil end
 	end
-	local out = nil
+	local out, secure = nil, nil
 	while at and at <= #bytes do
 		local rev, nextAt = Wire.ReadRevision(bytes, at, writer)
 		if not rev then break end
-		if (Sets.Get(rev.s) or {}).raid then out = out or {} out[#out + 1] = rev end
+		local def = Sets.Get(rev.s) or {}
+		if def[mark] then out = out or {} out[#out + 1], secure = rev, secure or def.always end
 		at = nextAt
 	end
-	return out
+	return out, secure
 end
 
 -- A slice of a content that its own writer sends to everybody: all of it when none is missing. The key has to be known as the sender's, so

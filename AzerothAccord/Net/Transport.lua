@@ -81,9 +81,7 @@ Transport.SAVED_MAX_AGE = 86400   -- a saved message older than this (server tim
 Transport.RATE = { HELLO = { 1, 300 }, BHELLO = { 1, 300 }, OHELLO = { 1, 300 }, DIGEST = { 1, 2 }, GASK = { 1, 600 },
 	RASK = { 2, 600 },   -- RASK: the rallies' question, with the answers or without (SPEC-14 §9)
 	-- what the page's refresh button sends (#569), counted apart from the automatic ones: opts.rate names the entry
-	HELLO_CLICK = { 1, 60 }, GASK_CLICK = { 1, 10 }, RASK_CLICK = { 1, 10 },
-	-- the rows of this client's own records announced on GUILD (Net/Vouch.lua, SPEC-28 SYN-30): the latest waits with its key
-	MANIFEST_OWN = { 1, 600 } }
+	HELLO_CLICK = { 1, 60 }, GASK_CLICK = { 1, 10 }, RASK_CLICK = { 1, 10 } }
 Transport.FLOOD = { 262144, 60 }  -- decoded bytes a sender may make this client decode per window of seconds
 -- NET-03 (review 2026-12-02): a message in several pieces waits while another one in several pieces is still leaving on
 -- the same lane (a distribution, or one whisper target), at most LANE_HOLD seconds. A receiver puts together one message

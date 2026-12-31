@@ -415,16 +415,16 @@ function Facade:Put(set, id, fields)
 	if def.replaced and old and now then def.replaced(old, now, "local") end
 	if now or old then host.emit(set, id, "local", now == nil and "gone" or now.del and "deleted" or old and not old.del and "changed" or "new") end
 	if set == "accounts" then node:AccountsChanged() end
-	if pause then self:Publish(at) elseif self.long[at] and self.long[at][id] then self:WriteLong() end
+	if pause then self:Publish(at) elseif self.long[at] and self.long[at][id] then self:WriteLong(nil, Sets.Get(at).always) end
 	return now or rec
 end
 
 -- The long contents, one after the other. What is written again meanwhile is written again here, so that each one names the one before.
-function Facade:WriteLong(yield)
+function Facade:WriteLong(yield, always)
 	if not yield then
 		if self.writing and clock(self) - self.writing < Facade.STUCK then return end
 		self.writing = clock(self)
-		self.host.node.job("write", function(pause) self:WriteLong(pause) self.writing = nil end)
+		self.host.node.job("write", function(pause) self:WriteLong(pause) self.writing = nil end, always)
 		return
 	end
 	while true do
@@ -498,8 +498,9 @@ function Facade:Waited()
 	if next(self.dirty) then self:Soon() end
 end
 
--- The roster changed: everything that depends on a right is looked at again.
-function Facade:All()
+-- The roster changed, or a key was revoked: all that depends on a right is looked at again, in the job of Soon: a revocation comes in a fight too.
+function Facade:All() self.whole = true self:Soon() end
+local function everything(self, yield)
 	for set in pairs(Sets.LIST) do
 		local view = self.views[TOGETHER[set] or set]
 		if view then
@@ -507,13 +508,14 @@ function Facade:All()
 			self.dirty[set] = dirty
 			ids(self, set, function(id) dirty[id] = true end)
 			for id in pairs(self.host.later and self.host.later[set] or {}) do dirty[id] = true end
+			yield()
 		end
 	end
-	self:Soon()
 end
 
 -- A set that has something to be looked at, and what. Inside an instance only those that travel there: the others wait for its end.
-local function waiting(self)
+local function waiting(self, yield)
+	while self.whole do self.whole = nil everything(self, yield) end
 	for set, dirty in pairs(self.dirty) do if not (self.host.resting and self.host.resting(set)) then return set, dirty end end
 end
 
@@ -523,11 +525,11 @@ function Facade:Soon()
 	self.host.node.job("show", function(yield)
 		local news = false
 		while true do
-			local set, dirty = waiting(self)
+			local set, dirty = waiting(self, yield)
 			if not set and news then   -- something new is here: perhaps what another record waits for
 				news = false
 				self:Waited()
-				set, dirty = waiting(self)
+				set, dirty = waiting(self, yield)
 			end
 			if not set then break end
 			self.dirty[set] = nil

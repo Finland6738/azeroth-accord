@@ -1,6 +1,6 @@
 # 0062. A client asks only for the pages that are opened, the officers' clients keep everything, and security never stops
 
-- Status: Accepted (the owner, 2026-12-31, Q458, Q459, Q460). Points 1 and 2 are built in M39.1; point 3 is M39.2, not built yet. Not tried in the game, not in a release; this version of M39.1 was never run: its tests are written, and it goes to `main` without them by the owner's choice of 2026-12-31. It amends the pause decided on 2026-12-04 and 2026-12-07 ([SPEC-28 §12](../specs/SPEC-28-sync-v2.md#12-owner-decisions-2026-12-07) point 5) for security only
+- Status: Accepted (the owner, 2026-12-31, Q458, Q459, Q460). Points 1 and 2 are built in M39.1, point 3 in M39.2. Not tried in the game, not in a release; neither was ever run: their tests are written and were not run, by the owner's choice of 2026-12-31. It amends the pause decided on 2026-12-04 and 2026-12-07 ([SPEC-28 §12](../specs/SPEC-28-sync-v2.md#12-owner-decisions-2026-12-07) point 5) for security only
 - Date: 2026-12-31
 
 ## Context
@@ -27,8 +27,13 @@ A client that takes less also holds fewer copies for the others. What a member w
 ## Decision
 
 1. **Pages on request.** A client asks for the old contents of a set of the shelf `page` only after a page that shows or reads it was opened in this session. The card of a member asks for that member's records only. What is written while the player is online still comes, of every set: it travels once for everybody, the notices need it, and it spreads the copies. The signed lists still go to everybody, whole. Nothing that is saved is deleted.
+   - **Exception** (the owner, 2026-12-31, built with M39.2): every client asks for the guild's profile (`gprofile`) and its choice of the catalogue (`gcat`) by itself, without a page. A player without a guild asks one member, and that member has to be able to answer. The logo (`glogo`) stays on request.
 2. **The officers' clients keep everything.** Shared copies never reached 95%, so the rule chose. An officer's client loads the contents of the shelf `page` slowly in the background, at most 30 in a minute, and after the first time only what is new. The page that the officer opens comes first, at full speed.
 3. **Security never stops** (M39.2): the sets that security needs go on in flight, in an instance and in a fight, there with at most 1 ms a frame, shared with the other addons of the library. Only the client's own refusal to send stops it, and then security leaves first.
+   - The sets are eight: the officers' observations, labels, applications and blocked players, the keys confirmed and revoked, and the officers' confirmations of a former officer's changes. The officers' other sets rest as before.
+   - In a fight the data are checked, saved and sent; the pages show them after it. The jobs that draw take 20 and 31 ms.
+   - The officers' observation goes on after the overload guard has paused Accord, unless it is part of the trouble.
+   - It is an exception to the pauses of 2026-12-04 and 2026-12-07, which stay as they are for everything else.
 
 No message, no saved data and no signature changes, so this version works beside `v1.0.x`.
 
@@ -37,6 +42,8 @@ No message, no saved data and no signature changes, so this version works beside
 - **The whole shelf at the first page, as before.** The second page was often there already. It cost four times the traffic, and the owner had decided otherwise.
 - **Copies shared among the officers.** An officer's client would hold 30% to 60%. With one officer online too much could not be seen (the table above).
 - **A few members keep copies**, the same choice on every client. It works in a guild with no officer online, and it is more code and a new kind of fault. Not needed by the owner's answer.
+- **For point 3, all the officers' sets**, and not only security's: simpler, and more work in a fight than the owner asked for.
+- **For point 3, keys and revocations only outside a fight**: less work there, and a stolen key would be good for as long as the fight.
 - **Nobody keeps more than what it opened.** With one officer online a quarter of the old contents could not be seen.
 
 ## Consequences
@@ -46,5 +53,9 @@ No message, no saved data and no signature changes, so this version works beside
 - **Not even with every officer keeping everything is all of it visible**: what was written while no officer was online is only with who was there. The page then says that it is known and missing.
 - An officer's client on its first day loads for a long time: 30 contents a minute are about an hour for 2,000. It goes on where it stopped at the next login.
 - A page has to name every set that it reads (`Shell.PAGE_SETS`, `Shell.PAGE_READS`), or it shows nothing of it. Before, a set that was forgotten came all the same with the first page.
+- A member who never opened the page *Profile* may answer without the guild's logo. Who asked then sees the crest, also in place of a logo that another member had given before.
 - An older client that opens a page still asks for everything, and gets what somebody has.
+- In a fight an officer's client now works, up to 1 ms a frame, and sends. That no piece of this work is longer is written as a test and **not proved**: the test was not run.
+- Where the client itself refuses to send in a fight, security still waits, and no code can change that.
+- An ordinary job can stand still in a fight while one of security changes the same list: whoever works on a list has to look again after each pause.
 - **Not checked in the game**, all of it.

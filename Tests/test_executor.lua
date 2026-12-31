@@ -124,11 +124,63 @@ describe("the executor (SPEC-28 §8)", function()
 		eq(E():Run("write", "presence", function() urgent = urgent + 1 end, { urgent = true }), "done")
 		eq(urgent, 1)
 		Mock.Advance(5)
-		eq(ran, 0, "the cap is 0 in combat")
-		eq(E():Cap(), 0)
+		eq(ran, 0, "nothing of it in combat")
+		eq(E():Cap(), E().FIGHT, "the limit there is for the `always` jobs")
 		Mock.world.inCombat = false
 		Mock.Advance(0.2)
 		eq(ran, 1)
+	end)
+
+	it("what security needs goes on in combat and in an instance, at most 1 ms a frame, and other work does not take its place (M39.2)", function()
+		E():Reset()
+		eq(E().FIGHT, 1)
+		local tick, restore = fakeClock(0.0001)
+		Mock.world.inCombat = true
+		door("raid")
+		local frames, inFrame, other = 0, 0, 0
+		for _ = 1, E().MAX do E():Run("receive", "other", function() other = other + 1 end) end
+		eq(E():Run("receive", "other", function() end), "dropped", "the queue is full")
+		local all = 0
+		local word = E():Run("receive", "security", function(yield)
+			for _ = 1, 40 do
+				tick(0.25)
+				all, inFrame = all + 1, inFrame + 1
+				yield()
+			end
+		end, { always = true })
+		falsy(word == "dropped", "not for security")
+		local most = inFrame
+		for _ = 1, 60 do
+			inFrame = 0
+			Mock.Advance(0.02, 0.02)
+			if inFrame > 0 then frames = frames + 1 end
+			most = math.max(most, inFrame)
+		end
+		eq(all, 40, "it ended in the fight") eq(other, 0)
+		truthy(most <= 5, most .. " units of 0.25 ms in one frame") truthy(frames >= 8)
+		Mock.world.inCombat = false
+		Mock.Advance(1)
+		eq(other, 0, "still in the instance")
+		door(nil)
+		drain(100)
+		Mock.Advance(1)
+		restore()
+		eq(other, E().MAX)
+	end)
+
+	it("a job that began before a fight waits in it, and one of security passes it", function()
+		E():Reset()
+		local tick, restore = fakeClock(0.0001)
+		local log = {}
+		E():Run("receive", "other", function(yield) for i = 1, 3 do log[#log + 1] = "o" .. i tick(5) yield() end end)
+		Mock.world.inCombat = true
+		E():Run("receive", "security", function(yield) for i = 1, 2 do log[#log + 1] = "s" .. i tick(5) yield() end end, { always = true })
+		Mock.Advance(1, 0.02)
+		eq(table.concat(log, " "), "o1 s1 s2")
+		Mock.world.inCombat = false
+		Mock.Advance(1, 0.02)
+		restore()
+		eq(table.concat(log, " "), "o1 s1 s2 o2 o3")
 	end)
 
 	it("in an instance runs only the work the raid needs there", function()

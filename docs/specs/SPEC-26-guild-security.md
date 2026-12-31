@@ -149,6 +149,16 @@ The same observers read the same sources (§3.2): **nothing new is read from the
 - **SEC-34 Data-format version.** A weekly part record carries `v = 2`; a record without `v` is format 1. A format-1 row **decodes** with the new fields **absent (`nil`), not 0**; the signals that need them are N/A for that week (§5.1: they need at least 14 observed days with format-2 data), and the window mixes weeks of both formats without error. A client without format 2 ignores the trailing fields it does not know (they are appended after `zq` and after `L` in `Security.FIELDS` and `Security.LIFE`) and keeps working with the first version's score.
 - **Social and group time.** The group time and the social index are read as before (§3.8); the only addition is that the score reads the **companions one by one** (the `coplay` pair records already say which account), to apply the per-companion cap and the cohort rule of §5.1. Nothing more is recorded.
 - **Guild reference activity `Gm`** and the **comparison cohort** are computed when the score is computed, from the merged rows (§6.3): the median of the observed minutes `m` of the characters in the same level class (at maximum level or not) with at least 3 sessions in the window, the character itself excluded. Nothing is stored (Q341, decided; also at least 10 such characters and 70% social-index coverage, else the signal is N/A).
+### 3.10 After the overload guard (M39.2)
+
+When Accord uses too much of the game's time it pauses itself until the next `/reload` (`Core/Perf.lua`). The observation goes on alone (owner, 2026-12-31, [ADR 0062](../adr/0062-pages-on-request-officers-keep-everything-security-never-stops.md)), because nobody can make up for it later: the system lines, the club's presence, the count of the guild chat and the read of the roster every 60 s. They touch only this officer's own data, and the game saves them at the logout.
+
+- **What waits for the `/reload`:** all that needs the sync or the executor: the records for the other officers (`secwatch`), the fold of old weeks, the pages.
+- **It stops too when it is part of the trouble:** when the script that the guard named is one of its own (they have labels of their own in `/accord debug`), or when three of its scripts take over 50 ms, fail or do not finish after the pause. The report says which.
+- The events that tell a new rank or another guild are silent then, so it reads both from the game before each read of the roster, and stops when the character is no officer any more or is in another guild.
+- The read of the roster is one piece, about 5 ms with 1000 rows offline (§3.1), as before: it is not cut into slices, and this step did not change it.
+- `Tests/test_light_work.lua`, written and not run.
+
 ## 4. The compact index
 
 ### 4.1 The open session

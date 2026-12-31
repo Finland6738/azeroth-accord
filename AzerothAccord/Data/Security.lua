@@ -20,6 +20,9 @@
 --   Guild chat (SEC-03, SEC-15) CHAT_MSG_GUILD adds one to its sender's count: the handler takes the sender's GUID (or its
 --              name, looked up in the roster) and never reads, compares, saves or sends the text.
 --   Coverage   (SEC-14) the minutes of the week with a complete read in the last CUT seconds (`cov`).
+--   Overload   (M39.2, ADR 0062) when the overload guard has paused Accord (Core/Perf.lua), the observation goes on alone until
+--              the /reload: the events and the two timers of this file are light work, and touch only this officer's own data.
+--              What it writes for the other officers waits: the set `secwatch`, the folding of old weeks.
 --   Weeks      the ISO week in UTC, written YYYYWW (Q206, Q217): the same for every officer, in every time zone.
 --
 -- Saved, only in the officer's own data of the guild (GuildKey:Data().officer, which OFF-10 deletes on a demotion):
@@ -92,11 +95,13 @@ local function compat() return ns.Compat end
 local function now() return compat().ServerTime() end
 local function zones() return ns.SecurityZones end
 local function cross() return ns.SecurityCross end
+local function overloaded() return ns.Perf ~= nil and ns.Perf.Paused() end
 
 local state
 local function resetState()
 	state = {
 		running = false, ticker = nil, readTimer = nil, lastRead = nil,
+		guild = nil,        -- the guild key it was started for
 		rows = {},          -- week -> GUID -> decoded row (the saved strings, decoded at their first use)
 		dirty = {},         -- week -> GUID -> true: rows to encode again (at the next reader of the saved rows, or logout)
 		sec = nil,          -- the saved table `rows` and `dirty` belong to
@@ -383,6 +388,10 @@ end
 function Security:Eligible()
 	if not (ns.Features and ns.Features.On(Security.FEATURE)) then return false, "switch off" end
 	if ns.Demo and ns.Demo:IsActive() then return false, "demo" end
+	if overloaded() and ns.Role then   -- the role and the guild are read by events that are silent now, and nobody is told of a change
+		ns.Role:Refresh()
+		if state.running and ns.Role:GuildKey() ~= state.guild then return false, "another guild" end
+	end
 	if not (ns.GuildKey and ns.GuildKey:Current()) then return false, "no guild" end
 	if not (ns.Role and ns.Role:IsOfficer()) then return false, "not an officer" end
 	if ns.Config and ns.Config.IsReadOnly and ns.Config:IsReadOnly("account") then return false, "read only" end
@@ -750,7 +759,8 @@ function Security:Observe(rows, t, complete)
 		return "incomplete", 0
 	end
 	t = floor(t)
-	self:Roll(t)
+	local alone = overloaded()
+	if not alone then self:Roll(t) end
 	local CUT = Security.CUT
 	local tp = open.at
 	if tp and tp > t then tp = t end
@@ -830,7 +840,7 @@ function Security:Observe(rows, t, complete)
 	if X then X:OnOnline(onlineSet) end   -- two characters online together are not one game account
 	open.at = t
 	local SS = ns.SecurityScore
-	if SS then SS:AfterRead(t) end   -- the week in progress goes to the set `secwatch` (at most once an hour, M21.4)
+	if SS and not alone then SS:AfterRead(t) end   -- the week in progress goes to the set `secwatch` (at most once an hour, M21.4)
 	return "read", online
 end
 
@@ -923,7 +933,7 @@ function Security:OnRosterEvent()
 	state.readTimer = compat().NewTimer(wait, function()
 		state.readTimer = nil
 		Security:Read()
-	end)
+	end, true)
 end
 
 local function askRoster()
@@ -957,7 +967,7 @@ local EVENTS = {
 function Security:Start()
 	if not self:Eligible() then self:Stop() return false end
 	if state.running then return true end
-	state.running = true
+	state.running, state.guild = true, ns.Role and ns.Role:GuildKey()
 	self:LoadBand()
 	local Z = zones()
 	if Z then Z:Build() end
@@ -968,7 +978,7 @@ function Security:Start()
 	if self.AUTO then
 		state.ticker = compat().NewTicker(Security.POLL, function()
 			if Security:Eligible() then askRoster() else Security:Stop() end
-		end)
+		end, true)
 		askRoster()
 	end
 	return true
@@ -1151,7 +1161,7 @@ end
 if ns.addon then
 	ns.addon.Security = Security
 	if ns.addon.AddDebugSection then ns.addon:AddDebugSection("Security", function() return Security:DebugLines() end) end
-	ns.EmbedEvents(Security)
+	ns.EmbedEvents(Security, true)   -- light work: it goes on after the overload guard
 	if ns.Bus then
 		ns.Bus:On("GUILD_CHANGED", function() Security:Stop() if Security.AUTO then Security:Start() end end)
 		ns.Bus:On("ROLE_CHANGED", function() if Security.AUTO then Security:Start() end end)

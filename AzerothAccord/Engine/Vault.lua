@@ -1,5 +1,4 @@
--- Engine/Vault: the saved file of the new sync engine, AzerothAccordVaultDB (M27.6, SPEC-29 §8.8). Lua 5.1. On since M31.4:
--- the table is not made until somebody opens it, and the files of the present sync are never written from here.
+-- Engine/Vault: the saved file of the new sync engine, AzerothAccordVaultDB (M27.6, SPEC-29 §8.8). Lua 5.1. Not made until somebody opens it.
 --
 --   { format = 1,
 --     key = { seed = text, pk = text },                        this computer's key, in plain text (ENG-X7)
