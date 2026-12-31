@@ -1,13 +1,13 @@
-"""Ship a finished step: one squashed commit, push, pull request, wait for CI, fast-forward main (ADR 0012).
+"""Ship a finished step: one squashed commit, push, pull request, fast-forward main (ADR 0012).
 
 The owner authorised this automation: a milestone step (or a fix) reaches main without waiting for a manual review,
-but ONLY when the local checks and the required CI checks are green. On any failure the script stops and leaves the
-pull request open, with the reason printed.
+but ONLY when the local checks are green. On any failure the script stops and says why; a pull request that is
+already open stays open.
 
 Why a fast-forward and not GitHub's squash merge: GitHub writes the squash commit itself and authors it with the
 account's primary email, which is personal, and it refuses the noreply address as --author-email ("Invalid email
 address"). So the script squashes the step locally into ONE commit authored and committed by the noreply identity,
-lets CI check exactly that commit in the pull request, and then pushes the same commit to main as a fast-forward.
+opens the pull request with exactly that commit, and then pushes the same commit to main as a fast-forward.
 GitHub marks the pull request as merged because its head commit is now on main.
 
 Usage, from the repository root, on the step branch (never on main):
@@ -17,21 +17,24 @@ Usage, from the repository root, on the step branch (never on main):
   --co-author "Name <email>"
                        the Co-Authored-By trailer to add when the --commit message has none. Without it the default
                        is used (the environment variable AZACCORD_CO_AUTHOR, else Claude Opus 5.5)
-  --no-merge           stop after the pull request is open and CI is green
-  --skip-tests         run only tools/check_docs.py locally (not Tests/run_tests.py) and do not wait for CI: main is
-                       fast-forwarded right after the pull request opens. No workflow runs the addon tests since
-                       2026-12-26 (ADR 0014): the checks of a pull request are "Docs rule" and the DCO warning.
+  --no-merge           stop after the pull request is open
+  --full-tests         ONLY when the owner said yes to it (ADR 0012, point 12): run the whole suite (Tests/run_tests.py,
+                       hours) before shipping, stop when a test fails, and wait for the checks of the pull request
+                       ("Docs rule" and the DCO warning: no workflow runs the addon tests, ADR 0014)
+  --skip-tests         do not ask and do not run the suite. In a session this is already the default; the option stays
+                       for the commands written before
   --dry-run            print what would happen, change nothing
 
 Steps:
   1. refuses to run on main or with a dirty tree (unless --commit);
-  2. runs the local checks: tools/check_docs.py and, when it exists, Tests/run_tests.py;
+  2. runs tools/check_docs.py. The whole suite is optional: in a terminal the script asks (Enter = no), without one
+     it does not run, and the last line says so. The tests of the files the step touches are run before, by hand;
   3. merges origin/main into the branch if main moved (a conflict stops the script);
   4. squashes the branch into one commit on top of origin/main, message = --title and the --commit message,
      noreply author and committer;
   5. pushes the branch (--force-with-lease: the squash rewrites it) and opens the pull request (or reuses it);
-  6. waits for the CI checks of the pull request (gh pr checks --watch);
-  7. fast-forwards main to the checked commit (git push origin <sha>:main), stopping if main moved meanwhile,
+  6. with --full-tests or a yes, waits for the checks of the pull request (gh pr checks --watch);
+  7. fast-forwards main to that commit (git push origin <sha>:main), stopping if main moved meanwhile,
      deletes the branch, updates the local main and stops if the new main commit is not fully noreply.
 The wiki is published by the "Wiki sync" workflow after the push to main, not by this script.
 """
@@ -100,16 +103,23 @@ def commit_message(message, co_author=None, title=None):
     return text + ("\n" if in_block else "\n\n") + co_author_line(co_author)
 
 
-def local_checks(dry, skip_tests=False):
+def wants_full_tests(a):
+    """The whole suite takes hours and is the owner's choice: --full-tests, or a yes typed in a terminal. Else no."""
+    if a.full_tests or a.skip_tests or a.dry_run or not (sys.stdin and sys.stdin.isatty()):
+        return a.full_tests
+    try:
+        answer = input("Run the whole test suite first? It takes hours. [y/N] ")
+    except EOFError:   # the null device of Windows says it is a terminal
+        return False
+    return answer.strip().lower() in ("y", "yes", "s", "si", "s\u00ec")
+
+
+def local_checks(dry, full_tests=False):
     run([sys.executable, "-I", "-X", "utf8", "tools/check_docs.py"], capture=False, dry=dry)
-    if skip_tests:
-        print("Skipping Tests/run_tests.py (--skip-tests).")
-        return
-    tests = os.path.join(ROOT, "Tests", "run_tests.py")
-    if os.path.isfile(tests):
-        # No -I here: lupa may live in the user's site-packages, which isolated mode ignores (CI installs it system-wide
-        # and does use -I). The tests fetch the libraries themselves when they are missing.
-        run([sys.executable, "-X", "utf8", tests], capture=False, dry=dry)
+    if full_tests:
+        # No -I here: lupa may live in the user's site-packages, which isolated mode ignores. The tests fetch the
+        # libraries themselves when they are missing.
+        run([sys.executable, "-X", "utf8", os.path.join(ROOT, "Tests", "run_tests.py")], capture=False, dry=dry)
 
 
 def squash(title, message, co_author, dry):
@@ -147,8 +157,8 @@ def wait_for_checks(number):
 def fast_forward_main(branch, number, sha):
     run(["git", "fetch", "origin", "main"])
     if out(["git", "rev-parse", f"{sha}^"]) != out(["git", "rev-parse", "origin/main"]):
-        sys.exit(f"Stopped: main moved while CI was running. Run the script again on {branch}: it merges main, "
-                 f"squashes and waits for CI on the new commit. Pull request #{number} stays open.")
+        sys.exit(f"Stopped: main moved meanwhile. Run the script again on {branch}: it merges main and squashes "
+                 f"again. Pull request #{number} stays open.")
     run(["git", "push", "origin", f"{sha}:refs/heads/main"])
     for _ in range(6):   # GitHub needs a moment to notice that the head commit is on main
         if out(["gh", "pr", "view", number, "--json", "state", "--jq", ".state"]) == "MERGED":
@@ -171,7 +181,9 @@ def main(argv):
     ap.add_argument("--commit")
     ap.add_argument("--co-author")
     ap.add_argument("--no-merge", action="store_true")
-    ap.add_argument("--skip-tests", action="store_true")
+    suite = ap.add_mutually_exclusive_group()
+    suite.add_argument("--full-tests", action="store_true")
+    suite.add_argument("--skip-tests", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
     dry = a.dry_run
@@ -181,15 +193,16 @@ def main(argv):
         sys.exit("Stopped: run this on a step branch (step/m1-..., fix/..., docs/...), never on main.")
     if not os.path.isfile(os.path.join(ROOT, a.body_file)) and not os.path.isfile(a.body_file):
         sys.exit(f"Stopped: {a.body_file} not found.")
+    if out(["git", "status", "--porcelain"]) and not a.commit:
+        sys.exit("Stopped: there are uncommitted changes. Commit them or pass --commit \"message\".")
+    full = wants_full_tests(a)
 
     if out(["git", "status", "--porcelain"]):
-        if not a.commit:
-            sys.exit("Stopped: there are uncommitted changes. Commit them or pass --commit \"message\".")
-        local_checks(dry, a.skip_tests)
+        local_checks(dry, full)
         run(["git", "add", "-A"], dry=dry)
         run(["git", *IDENTITY, "commit", "-m", commit_message(a.commit, a.co_author)], dry=dry)
     else:
-        local_checks(dry, a.skip_tests)
+        local_checks(dry, full)
 
     run(["git", "fetch", "origin", "main"], dry=dry)
     if out(["git", "rev-list", "--count", "HEAD..origin/main"]) not in ("", "0"):
@@ -197,24 +210,26 @@ def main(argv):
         if merge.returncode != 0:
             run(["git", "merge", "--abort"], check=False, dry=dry)
             sys.exit("Stopped: merging origin/main gives conflicts. Resolve them by hand, run the checks, ship again.")
-        local_checks(dry, a.skip_tests)
+        local_checks(dry)   # the suite is not repeated: the owner said yes to one run
+        if full:
+            print("main moved: the suite ran before origin/main was merged into the branch.")
     squash(a.title, a.commit, a.co_author, dry)
 
     run(["git", "push", "--force-with-lease", "-u", "origin", branch], dry=dry)
     number = open_pr(branch, a.title, a.body_file, dry)
     if dry:
-        print("(dry run) would wait for CI and fast-forward main")
+        print("(dry run) would fast-forward main")
         return 0
     sha = out(["git", "rev-parse", "HEAD"])
-    if a.skip_tests:
-        print(f"Not waiting for CI (--skip-tests): no workflow runs the addon tests (ADR 0014), pull request #{number}.")
-    else:
+    if full:
         wait_for_checks(number)
     if a.no_merge:
-        print(f"CI is green. Pull request #{number} left open (--no-merge).")
+        print(f"Pull request #{number} left open (--no-merge).")
         return 0
     fast_forward_main(branch, number, sha)
     print(f"Shipped pull request #{number}: main is now {sha[:7]}. The wiki is published by the 'Wiki sync' workflow.")
+    if not full:
+        print("The whole suite did not run: it is optional. Ask the owner whether to run it (ADR 0012, point 12).")
     return 0
 
 

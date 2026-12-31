@@ -15,10 +15,10 @@ For every milestone step or fix:
 
 1. Branch from an up-to-date `main`: `step/m<N>-<k>-<name>` (or `fix/…`, `docs/…`, `chore/…`). Never commit to `main`.
 2. Do the work. In the same branch update `CHANGELOG.md`, the affected specs/ADRs (and the ADR index), `README.md` when features or status change, and `docs/wiki/` for anything user-visible.
-3. Run `python -I -X utf8 tools/check_docs.py` and the test files you touched (`python -X utf8 Tests/run_tests.py <filter>`). Do not run the whole suite or the long tests: the owner deferred them until all milestone steps are done (2026-11-25, ADR 0012 point 9).
-4. Write the pull request body (what and why, what was **not** verified in the real client, and that the full tests and CI were not waited for) and ship **without asking**:
-   `python -I -X utf8 tools/ship_step.py --skip-tests --title "M<N>: <summary>" --body-file <file> --commit "<message>"`
-   It squashes the step into one noreply commit, pushes, opens the PR and fast-forwards `main` without waiting for CI. If it stops, leave the PR open and report why.
+3. Run `python -I -X utf8 tools/check_docs.py` and the test files you touched (`python -X utf8 Tests/run_tests.py <filter>`). **The whole suite and the long tests are optional and only the owner decides to run them** (2026-12-31, ADR 0012 point 12): never start them on your own. When the step is finished, ask the owner once whether they want the whole suite run, and say that it takes hours. The question holds nothing up: ship without waiting for the answer, and no answer means no.
+4. Write the pull request body (what and why, what was **not** verified in the real client, which tests ran, and that the whole suite did not run) and ship **without asking**:
+   `python -I -X utf8 tools/ship_step.py --title "M<N>: <summary>" --body-file <file> --commit "<message>"`
+   It squashes the step into one noreply commit, pushes, opens the PR and fast-forwards `main`; it does not run the whole suite. Add `--full-tests` only when the owner has already said yes. If it stops, leave the PR open and report why.
 5. The wiki is published by the `Wiki sync` workflow after the merge: never edit the wiki on GitHub.
 
 Do not decide alone what belongs to the owner (licence, names, scope, deleting their data): ask, or open an issue with the options. Open questions are listed in `docs/specs/SPEC-10-risks-open-questions.md`.

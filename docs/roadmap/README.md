@@ -85,7 +85,7 @@ M0 can change the plan: each check names the specs and ADRs it may revise. M1 ma
 ## Definition of done (every step)
 
 - [ ] The acceptance criteria of the step are met.
-- [ ] `python -I -X utf8 tools/check_docs.py` and, from M1.2 on, `python -X utf8 Tests/run_tests.py` pass locally and in CI.
+- [ ] `python -I -X utf8 tools/check_docs.py` and the tests of the touched files (`python -X utf8 Tests/run_tests.py test_<file>`) pass locally. The whole suite is optional: the owner is asked ([ADR 0012](../adr/0012-git-flow-and-automated-shipping.md), point 12).
 - [ ] `CHANGELOG.md` ("Unreleased"), the affected specs and ADRs, both READMEs when features or status change, and `docs/wiki/` for anything a user can see are updated in the same pull request.
 - [ ] The pull request lists what was **not** verified in the real client.
 - [ ] No personal data; every new API is checked against the Forever dump and guarded by Compat.

@@ -1,4 +1,4 @@
-"""Self-test of the commit message of tools/ship_step.py, on a throwaway git repository (no network, no GitHub).
+"""Self-test of the commit message and of the optional whole suite of tools/ship_step.py, on a throwaway git repository (no network, no GitHub).
 
 Usage: python -I -X utf8 tools/test_ship_step.py
 """
@@ -9,7 +9,9 @@ import os
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("ship_step", os.path.join(HERE, "ship_step.py"))
@@ -17,6 +19,7 @@ ship = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ship)
 
 OTHER = "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+REAL_CHECKS = ship.local_checks   # Repository replaces it
 
 
 class Message(unittest.TestCase):
@@ -46,6 +49,37 @@ class Message(unittest.TestCase):
     def test_joins_the_trailer_block(self):
         self.assertEqual(ship.commit_message("S\n\nSigned-off-by: A", co_author=OTHER),
                          f"S\n\nSigned-off-by: A\n{OTHER}")
+
+
+class WholeSuite(unittest.TestCase):
+    """The whole suite runs only when the owner says so (ADR 0012, point 12)."""
+
+    def ask(self, answer=None, tty=True, **options):
+        a = types.SimpleNamespace(**{"full_tests": False, "skip_tests": False, "dry_run": False, **options})
+        effect = answer if isinstance(answer, type) else [answer]
+        with mock.patch.object(ship.sys, "stdin", mock.Mock(isatty=lambda: tty)), \
+                mock.patch("builtins.input", side_effect=effect) as asked:
+            return ship.wants_full_tests(a), asked.called
+
+    def test_a_session_has_no_terminal_and_does_not_run_it(self):
+        self.assertEqual(self.ask(tty=False), (False, False))
+
+    def test_a_terminal_asks_and_only_a_yes_runs_it(self):
+        for answer, wanted in (("y", True), ("Yes", True), ("si", True), ("s\u00ec", True), ("", False), ("n", False),
+                               (EOFError, False)):
+            self.assertEqual(self.ask(answer), (wanted, True), answer)
+
+    def test_the_options_do_not_ask(self):
+        self.assertEqual(self.ask(full_tests=True), (True, False))
+        self.assertEqual(self.ask(skip_tests=True), (False, False))
+        self.assertEqual(self.ask(dry_run=True), (False, False))
+
+    def test_the_local_checks_run_the_suite_only_when_told(self):
+        for full, count in ((False, 1), (True, 2)):
+            with mock.patch.object(ship, "run") as run:
+                REAL_CHECKS(False, full)
+            self.assertEqual(run.call_count, count)
+            self.assertEqual("run_tests.py" in str(run.call_args), full)
 
 
 class Repository(unittest.TestCase):
