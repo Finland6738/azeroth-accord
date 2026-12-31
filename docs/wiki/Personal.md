@@ -36,7 +36,7 @@ to do.
 
 ## My characters
 
-One row for each character: item level, level, faction, realm, guild, gold, free slots in the bags and the bank, last
+One row for each character: item level, level, faction, realm (only where the game has realms), guild, gold, free slots in the bags and the bank, last
 mail, professions, rested experience and when it was last seen. On top, the total gold and the gold waiting in the mail.
 
 - `~` before the rested experience means an estimate, *(inn)* that the character was resting.

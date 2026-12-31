@@ -307,7 +307,7 @@ function Recruit:Build(format)
 		local cut = Recruit.CutWords(description, f.description)
 		description = cut ~= "" and cut or nil
 	end
-	local contact = settings.contact or ns.L["RECRUIT_WHISPER"]:format(ns.Compat.Player.Name() or "?")
+	local contact = settings.contact or ns.L["RECRUIT_WHISPER"]:format(ns.Compat.Player.FullName() or "?")
 	local p = { head = head_, description = description, roles = roles, extra = settings.extra, contact = contact }
 	shorten(f, p, "description")
 	shorten(f, p, "extra")

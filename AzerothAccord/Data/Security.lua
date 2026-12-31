@@ -702,11 +702,13 @@ local function indexNames(rows)
 	state.names, state.known = names, known
 end
 
--- The GUID of a roster name ("Name" or "Name-Realm"), or nil when the last read has no such member or two share it.
+-- The GUID of a roster name ("Name", "Name-Realm" or any form of Compat.ShownName), or nil when the last read has no such member or two share it.
 function Security:GuidOfName(name)
+	local shown = lower(compat().ShownName(name))
 	name = lower(name)
 	if not name or name == "" then return nil end
 	local guid = state.names[name]
+	if guid == nil then guid = state.names[shown] end
 	if guid == nil then
 		local short = name:match("^([^%-]+)%-")
 		if short then guid = state.names[short] end

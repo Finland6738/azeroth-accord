@@ -60,12 +60,12 @@ local function yesNo(v) return v and "yes" or "no" end
 ---------------------------------------------------------------------------------------------------------------------
 local function plainRealm(realm) return (realm:gsub("[%s%-']", "")):lower() end
 
--- The realm to write: "" for the player's own realm and when none is known.
+-- The realm to write: "" for the player's own realm, on a client without realms and when none is known.
 function Export.Realm(realm)
 	if type(realm) ~= "string" or realm == "" then return "" end
 	local own = compat().Player.Realm()
 	if own and plainRealm(own) == plainRealm(realm) then return "" end
-	return realm
+	return compat().ShownRealm(realm)
 end
 
 -- name, realm of a character: from its roster entry, else from the member of an account group, else from `fallback`
@@ -77,7 +77,7 @@ local function nameRealm(guid, member, fallback)
 		name, realm = entry.short or entry.name, entry.realm
 	else
 		local full = (member and member.name) or fallback
-		if type(full) == "string" then name, realm = compat().SplitName(full) end
+		if type(full) == "string" then name, realm = compat().SplitName(compat().ShownName(full)) end
 		realm = realm or (member and member.realm)
 	end
 	return name or "?", Export.Realm(realm)

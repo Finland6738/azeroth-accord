@@ -539,7 +539,7 @@ function Backup:Preview(content)
 		for _, guid in ipairs(sortedKeys(list)) do
 			local mine = findChar(db.chars, guid)
 			if not mine then
-				p.added[#p.added + 1] = { name = list[guid].name, realm = realm }
+				p.added[#p.added + 1] = { name = list[guid].name, realm = realm, classID = list[guid].classID }
 			else
 				p.present = p.present + 1
 				if (list[guid].seen or 0) > (mine.seen or 0) then p.replaced = p.replaced + 1 end
@@ -549,7 +549,7 @@ function Backup:Preview(content)
 	local me = compat() and compat().Player.GUID()
 	if me and not guidsOf(content.account.chars)[me] then
 		local e = findChar(db.chars, me)
-		p.selfMissing = e and e.name or (compat().Player.Name() or "?")
+		p.selfMissing = e and e.name or (compat().Player.FullName() or "?")
 	end
 	local mains = type(db.mains) == "table" and db.mains or {}
 	for _, realm in ipairs(sortedKeys(content.account.mains)) do
@@ -810,17 +810,33 @@ local function show(v)
 	return tostring(v)
 end
 
+-- What stands beside a character's name: its realm, or its class on a client without realms.
+local function beside(c)
+	local realm = compat().ShownRealm(c.realm)
+	if realm ~= "" then return realm end
+	return ns.Roster.ClassName(ns.Roster.ClassFile(c.classID)) or "?"
+end
+
+-- The guild of a key as shown: without the realm on a client without realms.
+local function guildText(key)
+	local realm, name = ns.GuildKey.Split(key)
+	return realm and compat().ShownRealm(realm) == "" and name or key
+end
+
 -- The lines of a preview, in the player's language.
 function Backup.PreviewLines(p)
 	local L = ns.L
 	local lines = { L["BACKUP_PV_TITLE"] }
 	lines[#lines + 1] = p.token == "kept" and L["BACKUP_PV_TOKEN_KEPT"] or L["BACKUP_PV_TOKEN_REPLACED"]
-	for _, c in ipairs(p.added) do lines[#lines + 1] = L["BACKUP_PV_CHAR_ADDED"]:format(c.name, c.realm) end
+	for _, c in ipairs(p.added) do lines[#lines + 1] = L["BACKUP_PV_CHAR_ADDED"]:format(c.name, beside(c)) end
 	if p.present > 0 then lines[#lines + 1] = L["BACKUP_PV_CHARS_PRESENT"]:format(p.present, p.replaced) end
 	if p.selfMissing then lines[#lines + 1] = L["BACKUP_PV_SELF"]:format(p.selfMissing) end
-	for _, m in ipairs(p.mains) do lines[#lines + 1] = L["BACKUP_PV_MAIN"]:format(m.realm, show(m.old), m.new) end
+	for _, m in ipairs(p.mains) do
+		lines[#lines + 1] = compat().ShownRealm(m.realm) ~= "" and L["BACKUP_PV_MAIN"]:format(m.realm, show(m.old), m.new)
+			or ("%s: %s -> %s"):format(L["COL_INA_MAIN"], show(m.old), m.new)
+	end
 	for _, s in ipairs(p.settings) do lines[#lines + 1] = L["BACKUP_PV_SETTING"]:format(s.key, show(s.old), show(s.new)) end
-	for _, g in ipairs(p.guilds) do lines[#lines + 1] = L["BACKUP_PV_RECORDS"]:format(g.key, g.restore, g.keep) end
+	for _, g in ipairs(p.guilds) do lines[#lines + 1] = L["BACKUP_PV_RECORDS"]:format(guildText(g.key), g.restore, g.keep) end
 	local blocked = false
 	for _, part in ipairs({ { p.todo, "TODO", ns.Todo }, { p.blacklist, "BLACKLIST", ns.Blacklist } }) do
 		local x, key, module = part[1], part[2], part[3]

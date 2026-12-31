@@ -18,7 +18,7 @@ whom it looks for. It is the one thing Accord shows to people outside a guild, s
 ### Discover a guild
 
 1. **Right-click a player** of your faction and choose **Discover guild**. If the entry is not there, type
-   `/accord guild Name-Realm`, or `/accord guild` with the player targeted.
+   `/accord guild Name Surname` (`Name-Realm` where the game has realms), or `/accord guild` with the player targeted.
 2. The answer takes a few seconds, up to 15.
 3. Read the page: the emblem and the banner, **Looking for** with the classes and specs they want, **About**,
    **Activity** with days and hours in **your** time zone, **Requirements** checked against your character, and, when

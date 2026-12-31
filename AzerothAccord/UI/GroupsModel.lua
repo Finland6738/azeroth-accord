@@ -201,7 +201,7 @@ function Model.ActivityChoices()
 end
 
 local function leaderName(guid)
-	if guid == compat().Player.GUID() then return compat().Player.Name() or "?" end
+	if guid == compat().Player.GUID() then return compat().Player.FullName() or "?" end
 	return G().ShortName(guid)
 end
 

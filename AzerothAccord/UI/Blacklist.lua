@@ -188,7 +188,7 @@ function View:OpenForm(spec)
 			self.form = nil
 			return self:Open(listed.id)
 		end
-		self.form = { name = spec.name or "", guid = spec.guid, why = "" }
+		self.form = { name = ns.Compat.ShownName(spec.name) or "", guid = spec.guid, why = "" }
 	end
 	self.armed, self.message = nil, nil
 	local shown = self:Open()
@@ -254,7 +254,7 @@ function View:UseTarget()
 		self:Redraw()
 		return false
 	end
-	self.form.name, self.form.guid, self.form.error = u.name, u.guid, nil
+	self.form.name, self.form.guid, self.form.error = ns.Compat.ShownName(u.name), u.guid, nil
 	self:Redraw()
 	return true
 end

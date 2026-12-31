@@ -101,11 +101,11 @@ function A.IsFinal(s) return A.FINAL[s] ~= nil end
 function A.IsId(id) return type(id) == "string" and id:find("^%x%x%x%x%x%x%x%x$") ~= nil end
 function A.IsToken(t) return type(t) == "string" and t:find("^%x%x%x%x%x%x%x%x$") ~= nil end
 
--- "Name Surname", "Name-Surname" and the case are one character (as in Net/Transport.lua); so are "Name" and
+-- "Name Surname", "Name-Surname", both with "-Forever", and the case are one character (Compat.FormKey); so are "Name" and
 -- "Name-<this player's realm>" (the server gives a sender of the own realm without it, Discovery.SameName).
 function A.FormKey(name)
 	if type(name) ~= "string" or name == "" then return nil end
-	local key = (lower(name):gsub(" ", "-"))
+	local key = compat().FormKey(name)
 	local realm = compat().Player.Realm()
 	if type(realm) == "string" and realm ~= "" then
 		local tail = "-" .. (lower(realm):gsub(" ", ""))
@@ -553,7 +553,7 @@ function A:SendAgain(id, name)
 	emit("APPLICATION_CHANGED", id, rec.st, rec.st)
 	emit("APPLICATION_RESEND", id, name)
 	emit("APPLICATION_OUTBOX", id)
-	say(L("APP_SENT_AGAIN"):format(rec.g, name))
+	say(L("APP_SENT_AGAIN"):format(rec.g, compat().ShownName(name)))
 	return rec
 end
 

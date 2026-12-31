@@ -441,11 +441,16 @@ function Roster:Member(guid)
 	return out
 end
 
--- By "Name" or "Name-Realm" (the roster's own spelling first, then the name without the realm when it is unambiguous).
+-- By "Name", "Name-Realm" or any form of a name without realms (Compat.ShownName): the roster's own spelling first, then the
+-- surname, then the name without the realm when it is unambiguous. A first name never finds a member who has a surname too: a stranger
+-- "Anna-Smith" is not the guild's "Anna Bell". (Net/Transport.lua may do that, for the senders of its own messages.)
 function Roster:ByName(name)
 	refresh(self)
 	if type(name) ~= "string" then return nil end
 	local e = state.byName[lower(name)]
+	if e then return e end
+	local shown = compat().ShownName(name)
+	e = shown ~= name and state.byName[lower(shown)] or nil
 	if e then return e end
 	local short = Roster.SplitName(name)
 	local found

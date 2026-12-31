@@ -264,7 +264,7 @@ Header in English, fixed (not translated, for whoever reads the file with a prog
 | `Inactive accounts` (one row per account) | `main`, `realm`, `characters`, `highest_rank`, `days_inactive`, `tier`, `last_seen_date`, `last_seen_character`, `last_seen_source`, `grouped_by_note`, `away_until` |
 | `Timeline` (one row per merged event, §2.3) | `date_utc`, `since_utc`, `event`, `name`, `realm`, `from`, `to`, `observers` |
 
-Values: `class` the class name in English (`classFile`); `rank` the rank name; `main` empty if the character is the main or has no group; `tier` 0–4 (0 = active) or empty if unknown; `days_inactive` empty if unknown; `has_addon` and `grouped_by_note` `yes`/`no`; `characters` the names of the characters in the guild separated by `; `; `last_seen_source` `game`, `shared` or `you`; `event` `join`, `leave`, `rank`, `level`, `note`; `from`/`to` the rank names, the levels or the note texts (empty for `join`/`leave`); `observers` the number of observers. `realm` empty for the player's realm.
+Values: `class` the class name in English (`classFile`); `rank` the rank name; `main` empty if the character is the main or has no group; `tier` 0–4 (0 = active) or empty if unknown; `days_inactive` empty if unknown; `has_addon` and `grouped_by_note` `yes`/`no`; `characters` the names of the characters in the guild separated by `; `; `last_seen_source` `game`, `shared` or `you`; `event` `join`, `leave`, `rank`, `level`, `note`; `from`/`to` the rank names, the levels or the note texts (empty for `join`/`leave`); `observers` the number of observers. `realm` empty for the player's realm, and on a client without realms (M41.1).
 
 ### 6.3 CSV escape
 

@@ -133,7 +133,7 @@ View.EntryLine = entryLine
 local function ownLines(m, add)
 	local own = m.own
 	if not m.isCurrent then
-		if own then add(L["SEASON_OWN_OLD"]:format(entryLine({ rec = own, name = ns.Compat.Player.Name() }).text), "sub") end
+		if own then add(L["SEASON_OWN_OLD"]:format(entryLine({ rec = own, name = ns.Compat.Player.FullName() }).text), "sub") end
 		return
 	end
 	if m.why == "account" and own then

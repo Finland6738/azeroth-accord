@@ -76,7 +76,7 @@ function Page.Model()
 			if f.ready then
 				f.source = F.Source()
 				f.rules = F.Rules()
-				local me = ns.Compat.Player.Name()
+				local me = ns.Compat.Player.FullName()
 				f.mine = me and F.Credits(me) or nil
 			end
 		end

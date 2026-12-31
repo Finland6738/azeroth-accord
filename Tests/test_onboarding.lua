@@ -202,6 +202,39 @@ describe("ONB-01: the game's guild log", function()
 	end)
 end)
 
+describe("ONB-01: the guild log without realms (M41.1)", function()
+	before_boot(function(M)
+		noGuild()(M)
+		M.player.realm = ""
+		function UnitFullName(unit) if unit == "player" then return "Testchar", "Stone" end end
+	end)
+
+	local function read(events)
+		QueryGuildEventLog = function() end
+		GetNumGuildEvents = function() return #events end
+		GetGuildEventInfo = function(i)
+			local e = events[i]
+			return e[1], e[2], nil, nil, 0, 0, e[3], 0
+		end
+		join()
+		received(5 * DAY)
+		Mock.Advance(O().LOG_DELAY + O().LOG_WAIT + 1)
+		return O():Entry()
+	end
+
+	for _, own in ipairs({ "Testchar Stone", "Testchar-Stone", "Testchar-Stone-Forever" }) do
+		it("finds the own join as " .. own .. ", not the later one of a namesake", function()
+			local e = read({ { "join", "Testchar Hill", 1 }, { "join", own, 3 } })
+			eq(e.how, "log")
+			truthy(math.abs(GetServerTime() - 3 * DAY - e.joined) <= O().LOG_WAIT + 5)
+		end)
+	end
+
+	it("a namesake, or the first name alone, is not the own join", function()
+		eq(read({ { "join", "Testchar Hill", 1 }, { "join", "Testchar", 2 } }).none, true)
+	end)
+end)
+
 describe("ONB-04: the items", function()
 	before_boot(noGuild({ recruit = true, season = true, raid = true, actions = true }))
 

@@ -103,7 +103,7 @@ function Upgrade:OldClients()
 	local out = {}
 	for _, p in ipairs(T:V1Peers()) do
 		local e = ns.Roster and ns.Roster.ByName and ns.Roster:ByName(p.name)
-		out[#out + 1] = { name = e and (e.short or e.name) or p.name, at = p.at }
+		out[#out + 1] = { name = e and (e.short or e.name) or ns.Compat.ShownName(p.name), at = p.at }
 	end
 	return out
 end

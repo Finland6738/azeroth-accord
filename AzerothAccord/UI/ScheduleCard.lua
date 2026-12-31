@@ -81,7 +81,7 @@ function Card.Propose(char, st)
 		if own and (own.unsure or ns.Season.EntryChar(own) ~= char.guid) then own = nil end
 	elseif ns.Integrations and char.guid == ns.Compat.Player.GUID() then
 		local p = ns.Integrations:Provider("raid")
-		own = p and p.Entry and p.Entry(ns.Compat.Player.Name())
+		own = p and p.Entry and p.Entry(ns.Compat.Player.FullName())
 	end
 	local first, second = find(own and own.ms1), find(own and own.ms2)
 	local function full(s)

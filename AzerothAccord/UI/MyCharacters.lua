@@ -206,7 +206,7 @@ function View:Rows()
 	local needle = self.search ~= "" and Fold(self.search) or nil
 	for _, r in ipairs(M() and M():Rows({ hidden = self.showHidden }) or {}) do
 		if not needle or Fold((r.name or "")):find(needle, 1, true) or Fold(View.GuildText(r)):find(needle, 1, true)
-			or Fold((r.realm or "")):find(needle, 1, true) then
+			or Fold(ns.Compat.ShownRealm(r.realm) or ""):find(needle, 1, true) then
 			out[#out + 1] = r
 		end
 	end
@@ -276,7 +276,7 @@ local function columns()
 		opts.id, opts.title = id, L[key]
 		return opts
 	end
-	return {
+	local list = {
 		col("name", "MYCH_COL_NAME", { flex = 1.2, text = View.NameText, value = function(r) return r.name end,
 			render = function(cell, r)
 				cell:SetText(View.NameText(r))
@@ -309,6 +309,9 @@ local function columns()
 			value = function(r) return r.isSelf and math.huge or r.seen end,
 			token = function(r) return r.isSelf and "text-1" or (View.AgeToken(r.seen) or "text-2") end }),
 	}
+	-- without realms there is no realm to show, and the names get its room
+	for i, c in ipairs(list) do if c.id == "realm" and ns.Compat.Player.NoRealms() then table.remove(list, i) break end end
+	return list
 end
 
 local function setupRow(row)

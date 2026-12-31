@@ -142,7 +142,7 @@ local function characterOf(guid, own, ownLevel)
 	local online = isSelf or (e ~= nil and e.online == true)
 	return {
 		guid = guid, isSelf = isSelf, online = online,
-		name = e and e.name or (isSelf and compat().Player.Name()) or nil,
+		name = e and e.name or (isSelf and compat().Player.FullName()) or nil,
 		short = e and e.short or nil,
 		classFile = e and e.classFile or nil,
 		level = isSelf and ownLevel or (e and e.level) or nil,

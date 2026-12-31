@@ -44,9 +44,9 @@ end
 
 local function isMe(entry) return entry ~= nil and entry.guid ~= nil and entry.guid == C().Player.GUID() end
 
--- "Dunstan-Realm" and "Dunstan" are the same name here: the first name, in lower case.
+-- "Dunstan-Realm" and "Dunstan" are the same name here, and so are the forms of a name with a surname; in lower case.
 local function key(name)
-	local short = C().SplitName(name)
+	local short = C().ShortName(name)
 	return type(short) == "string" and short:lower() or nil
 end
 

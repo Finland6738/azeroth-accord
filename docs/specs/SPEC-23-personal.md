@@ -62,7 +62,7 @@ View `characters` (`UI/MyCharacters.lua`), data from `Data/MyCharacters.lua`.
 | *Level* | `level` of the entry | level |
 | *iLvl* | the average item level of what the character wears, read **on this computer** by the character itself (the `il` part, §6.3, #504), with its age in the age colour; *Never read* until the character has logged in with this version; never the guild's value | level |
 | *Faction* | Alliance or Horde; "?" for a seeded entry | faction |
-| *Realm* | `realm` (on Forever always `Forever`) | realm |
+| *Realm* | `realm`; without realms the column is not there (M41.1) | realm |
 | *Guild* | the name from the guild key; *No guild* for `""`; "?" until it is known | name (without guild at the bottom) |
 | *Gold* | the `money` part like the bank (`12g 34s 56c`) | copper |
 | *Bags* | the `slots` part: free slots / all, bags 0–5 | free slots |

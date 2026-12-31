@@ -48,7 +48,7 @@ nothing is posted to other players.
 |---|---|
 | `/accord away 2026-12-31` | declares that you are away until that day, for the officers only; `/accord away off` clears it, `/accord away` shows it ([Declared absences](Guild-Roster#declared-absences)) |
 | `/accord blacklist Name` | opens the form of your private blacklist with that name; the reason is still to write |
-| `/accord guild Name-Realm` | asks a player for their guild's public profile, from a character without a guild; without a name, the player you target ([Guild discovery](Guild-Discovery)) |
+| `/accord guild Name Surname` (or `Name-Realm`) | asks a player for their guild's public profile, from a character without a guild; without a name, the player you target ([Guild discovery](Guild-Discovery)) |
 | `/accord rares share` | shares your target, or the rare that waits, with the guildmates who want it ([Rare sightings](Rare-Sightings)) |
 | `/accord recruit` | officers: the [recruitment text](Season-Roster#recruitment-text), to copy and post yourself |
 

@@ -160,14 +160,15 @@ function Onboarding:Joined(guid, from, to)
 	return true
 end
 
--- The seconds since this character joined, from the guild log: the most recent "join" of its name, or nil.
+-- The seconds since this character joined, from the guild log: the most recent "join" of its name, or nil. Without realms the whole
+-- names are compared: the entry of another "Anna" is not the own one, and neither is one that has the first name alone.
 local function loggedJoin()
 	local C = compat()
-	local name = C.Player.Name()
-	local want = name and (C.SplitName(name)):lower()
+	local name = C.ShortName(C.Player.FullName())
+	local want = name and name:lower()
 	local best
 	for _, ev in ipairs(want and C.Guild.EventLog() or {}) do
-		if ev.type == "join" and ev.name and (C.SplitName(ev.name)):lower() == want then
+		if ev.type == "join" and ev.name and C.ShortName(ev.name):lower() == want then
 			local age = ev.hours * 3600
 			if not best or age < best then best = age end
 		end

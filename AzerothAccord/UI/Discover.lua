@@ -131,7 +131,7 @@ function View:Ask()
 	if request then
 		self.refused, self.opened = nil, nil
 	else
-		self.refused = (why == "wait" or why == "busy") and { why = why, left = left, name = u.name } or nil
+		self.refused = (why == "wait" or why == "busy") and { why = why, left = left, name = ns.Compat.ShownName(u.name) } or nil
 		if why == "wait" then
 			-- the player asked a moment ago: their guild's copy, when there is one, with the wait above it
 			local held = u.guild and ns.Discovered and ns.Discovered:Find(u.guild) or nil
@@ -187,7 +187,7 @@ local function refreshButton(f)
 	local u = View.Target()
 	f.ask:SetShown(u ~= nil)
 	if u then
-		f.ask:SetLabel(L["DISC_ASK_TARGET"]:format(u.name or "?"))
+		f.ask:SetLabel(L["DISC_ASK_TARGET"]:format(ns.Compat.ShownName(u.name) or "?"))
 		local ok, why = D():CanAsk(u)
 		f.ask:SetEnabled(ok == true or why == "wait")
 	end

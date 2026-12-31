@@ -119,7 +119,7 @@ end
 
 function Store:RosterChanged() roster.dirty = true end
 
--- The roster entry of a sender name ("Name" or "Name-Realm"), or nil (not a member, ambiguous, roster not loaded).
+-- The roster entry of a sender name ("Name", "Name-Realm" or any form of Compat.ShownName), or nil (not a member, ambiguous, roster not loaded).
 function Store:Member(name)
 	if type(name) ~= "string" or name == "" then return nil end
 	if roster.dirty then self:IndexRoster() end
@@ -127,7 +127,7 @@ function Store:Member(name)
 	if entry then return entry end
 	-- WoW Forever: a sender "Name-Surname" is the roster's "Name Surname" (no realm on that client)
 	if ns.Compat and not ns.Compat.Player.Realm() and name:find("-", 1, true) then
-		entry = roster.byName[lower((name:gsub("%-", " ")))]
+		entry = roster.byName[lower((name:gsub("%-", " ")))] or roster.byName[lower(ns.Compat.ShownName(name))]
 		if entry then return entry end
 	end
 	-- "Name" means the player's realm; a roster name without a realm also means the player's realm

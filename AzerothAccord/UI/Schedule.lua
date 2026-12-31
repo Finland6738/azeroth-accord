@@ -80,7 +80,7 @@ function View.OwnChars()
 		local m = guid and ns.Roster:Member(guid)
 		if m then out[#out + 1] = { guid = guid, name = m.short or c.name, classFile = m.classFile or c.classFile, level = m.level or c.level, rankIndex = m.rankIndex } end
 	end
-	add(me, { name = ns.Compat.Player.Name(), classFile = ns.Compat.Player.ClassFile(), level = ns.Compat.Player.Level() })   -- first, also before its account is written
+	add(me, { name = ns.Compat.Player.FullName(), classFile = ns.Compat.Player.ClassFile(), level = ns.Compat.Player.Level() })   -- first, also before its account is written
 	for _, c in ipairs(ns.Accounts and ns.Accounts:OwnChars(true) or {}) do
 		if c.guid ~= me and c.inGuild and ns.Store:SameAccount(me, c.guid) then add(c.guid, { name = c.name, classFile = ns.Roster.ClassFile(c.classID), level = c.level }) end
 	end

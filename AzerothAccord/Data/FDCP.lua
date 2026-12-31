@@ -123,11 +123,17 @@ local function oneOf(v, allowed)
 	return nil
 end
 
+-- A player's name as Accord's roster has it (FDCP writes "Anna-Bell-Forever" or "Anna Bell-Forever" without realms, ADR 0064).
+local function player(v)
+	v = text(v)
+	return v and ns.Compat.ShownName(v)
+end
+
 local function names(v)
 	if type(v) ~= "table" then return nil end
 	local out = {}
 	for _, x in ipairs(v) do
-		local s = text(x)
+		local s = player(x)
 		if s then out[#out + 1] = s end
 		if #out >= FDCP.MAX_LIST then break end
 	end
@@ -153,13 +159,13 @@ end
 local function poolEntry(e)
 	if type(e) ~= "table" then return nil end
 	local function f(k) return field(e, k) end
-	local name = text(f("name"))
+	local name = player(f("name"))
 	if not name then return nil end
 	return {
 		name = name, faction = text(f("faction")), class = text(f("class")), role = text(f("role")),
 		ms1 = number(f("ms1")), ms2 = number(f("ms2")), os = number(f("os")),
 		status = oneOf(f("status"), STATUS) or "ACTIVE",
-		alts = names(f("alts")) or {}, twin = text(f("twin")), viaAlt = f("viaAlt") == true or nil,
+		alts = names(f("alts")) or {}, twin = player(f("twin")), viaAlt = f("viaAlt") == true or nil,
 		avail = days(f("avail")),
 	}
 end
@@ -167,7 +173,7 @@ end
 local function creditEntry(c)
 	if type(c) ~= "table" then return nil end
 	local function f(k) return field(c, k) end
-	local name, credits = text(f("name")), number(f("credits"))
+	local name, credits = player(f("name")), number(f("credits"))
 	if not name or not credits then return nil end
 	return { name = name, credits = credits, place = number(f("place")), of = number(f("of")), faction = text(f("faction")),
 		viaAlt = f("viaAlt") == true }

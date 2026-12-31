@@ -132,8 +132,9 @@ local function count(t, key) t[key] = (t[key] or 0) + 1 end
 
 function D.Enabled() return ns.Features ~= nil and ns.Features.On("discovery") end
 
--- "Name Surname", "Name-Surname" and the case are one spelling (as in Net/Transport.lua).
-local function formKey(name) return type(name) == "string" and (lower(name):gsub(" ", "-")) or nil end
+-- "Name Surname", "Name-Surname", both with "-Forever", and the case are one spelling.
+local function formKey(name) return compat().FormKey(name) end
+local function shown(name) return compat().ShownName(name) end
 D.FormKey = formKey
 
 -- true when a sender the game gave is the name asked: the same spelling, or the same name with the player's realm on
@@ -422,7 +423,7 @@ function D:Ask(spec, quiet, loadLogo)
 	if not ok then
 		count(stats.refused, reason)
 		if not quiet then
-			if reason == "wait" then say(L("DISC_WAIT"):format(target.name, max(1, ceil(left / 60))))
+			if reason == "wait" then say(L("DISC_WAIT"):format(shown(target.name), max(1, ceil(left / 60))))
 			elseif reason == "busy" then say(L("DISC_BUSY"):format(max(1, ceil(left / 60))))
 			elseif reason == "guild" then say(L("DISC_IN_GUILD"))
 			elseif reason == "faction" then say(L("DISC_FACTION"))
@@ -445,7 +446,7 @@ function D:Ask(spec, quiet, loadLogo)
 	state.asks[#state.asks + 1] = request
 	stats.asks = stats.asks + 1
 	if target.unit then readGame(request, target) end
-	if not quiet then say(L("DISC_ASKING"):format(target.name)) end
+	if not quiet then say(L("DISC_ASKING"):format(shown(target.name))) end
 	emit("DISCOVERY_UPDATED", request)
 	compat().After(D.WAIT, function()
 		if request.status == "asking" and state.requests[key] == request then

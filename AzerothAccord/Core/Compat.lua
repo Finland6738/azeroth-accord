@@ -182,6 +182,47 @@ function Compat.SplitName(name)
 	return name, nil
 end
 
+-- The names of players on a client without realms (WoW Forever; ADR 0064). A character is "Name Surname" there. Its name comes in
+-- as "Anna Bell" (the roster, the sender of a message), "Anna-Bell" (a player link, a unit), "Anna Bell-Forever" and
+-- "Anna-Bell-Forever" (the files of the addons, FDCP). These functions are the one place that knows the forms. With realms, and while
+-- it is not known yet whether there are any (Player.NoRealms), every name comes back as it was given.
+
+-- The two whole forms with "Forever" as "Anna Bell"; any other name unchanged. For the keys that are in signed ids (FormKey below,
+-- Blacklist.NameKey): what they gave for a form before M41 they give now.
+function Compat.WithoutForever(name)
+	if type(name) ~= "string" or IsSecret(name) or not Compat.Player.NoRealms() then return name end
+	local whole, last = name:match("^([^%s%-]+[%s%-]+[^%s%-].*)%-([^%-]+)$")
+	if last and last:lower() == Compat.Player.NO_REALM:lower() then return (whole:gsub("%-", " ")) end
+	return name
+end
+
+-- The one reader: every form above -> "Anna Bell", the form of the roster and of the screen. What follows a surname and a hyphen is a
+-- realm, also one the client adds. "Anna-Forever" is "Anna": a first name alone is never completed. "Anna-Bell" is read as a surname;
+-- it may also be a realm that the client added inside an instance, so whoever looks for a member asks the roster (Roster:ByName).
+function Compat.ShownName(name)
+	if type(name) ~= "string" or IsSecret(name) or not Compat.Player.NoRealms() or name:find("^Player%-%d") then return name end
+	local first, gap, surname = name:match("^([^%s%-]+)([%s%-]+)([^%-]+)")
+	surname = surname and surname:match("^(.-)%s*$")
+	if not surname or surname == "" then return name end
+	if gap == "-" and #name == #first + 1 + #surname and surname:lower() == Compat.Player.NO_REALM:lower() then return first end
+	return first .. " " .. surname
+end
+
+-- The name for the places that leave the realm out: ShownName, and with realms the name before the realm. nil for no name.
+function Compat.ShortName(name) return (Compat.SplitName(Compat.ShownName(name))) end
+
+-- One key for the spellings of a name: lower case, a hyphen for the space. It is in ids that are signed (Applications.FormKey).
+function Compat.FormKey(name)
+	if type(name) ~= "string" then return nil end
+	return (Compat.WithoutForever(name):lower():gsub(" ", "-"))
+end
+
+-- The realm for the screen and the exports: "" for the "Forever" that stands for none, else the realm as it is.
+function Compat.ShownRealm(realm)
+	if realm == Compat.Player.NO_REALM and Compat.Player.NoRealms() then return "" end
+	return realm
+end
+
 -- true for a character name the addon may hand to the client (a whisper, an invitation): no escape sequence, no control
 -- character, no space at either end or twice in a row. One space inside is a Forever full name ("Name Surname").
 function Compat.PlainName(name)
@@ -485,7 +526,7 @@ function Guild.QueryEventLog()
 	return state == AVAILABLE
 end
 
--- The log as the client holds it: { { type = "join" | ..., name = the first name, hours = its age } }.
+-- The log as the client holds it: { { type = "join" | ..., name = the first of its two names, hours = its age } }.
 function Guild.EventLog()
 	local out = {}
 	if not Guild.HasEventLog() then return out end
@@ -701,14 +742,21 @@ end
 -- Forever there is none, and the second result of UnitFullName is the character's SURNAME ("Finland", "Wintermane" for
 -- "Finland Wintermane"), never a realm: it was taken for one on 2026-11-27 and split one account's characters and the
 -- guild's key by surname.
+local realmSeen, inWorld = false, false   -- the client gave a realm in this session; the player entered the world
 function Player.Realm()
 	local v = first("GetNormalizedRealmName")
 	if not str(v) then
 		v = first("GetRealmName")
 		if type(v) == "string" then v = v:gsub("[%s%-']", "") end
 	end
-	return str(v)
+	v = str(v)
+	realmSeen = realmSeen or v ~= nil
+	return v
 end
+
+-- true on a client that surely has no realms. Before the player is in the world a realm may still come, and a client that gave one and
+-- does not give it for a moment has realms.
+function Player.NoRealms() return Player.Realm() == nil and not realmSeen and inWorld end
 
 -- The surname of a Forever character (the second result of UnitFullName when the client has no realm), else nil.
 function Player.Surname()
@@ -986,12 +1034,13 @@ end
 function Group.RaidRoster()
 	if not Group.InRaid() then return nil end
 	local out, me = { rows = {}, hidden = 0, rank = 0 }, Player.Name()
+	local own = Player.NoRealms() and Player.FullName() or me   -- another player of the raid may have the same first name
 	for i = 1, min(Group.Size(), 40) do
 		local row = Group.RaidRosterRow(i)
 		if row then
 			row.index = i
 			out.rows[#out.rows + 1] = row
-			if row.name == me or (Compat.SplitName(row.name)) == me then out.rank, out.me = row.rank or 0, i end
+			if row.name == me or Compat.ShortName(row.name) == own then out.rank, out.me = row.rank or 0, i end
 		else
 			out.hidden = out.hidden + 1
 		end
@@ -2708,7 +2757,11 @@ do
 	if type(make) == "function" then ok, frame = pcall(make, "Frame") end
 	if ok and type(frame) == "table" then
 		for _, event in ipairs(Compat.BLOCKED_EVENTS) do pcall(frame.RegisterEvent, frame, event) end
-		pcall(frame.SetScript, frame, "OnEvent", function(_, event, addon, fn) Compat.ActionBlocked(event, addon, fn) end)
+		pcall(frame.RegisterEvent, frame, "PLAYER_ENTERING_WORLD")   -- Player.NoRealms
+		pcall(frame.SetScript, frame, "OnEvent", function(_, event, addon, fn)
+			if event == "PLAYER_ENTERING_WORLD" then inWorld = true return end
+			Compat.ActionBlocked(event, addon, fn)
+		end)
 	end
 end
 

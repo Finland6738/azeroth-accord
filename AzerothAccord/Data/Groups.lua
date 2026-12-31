@@ -1578,10 +1578,10 @@ local function centre()
 	return Groups.Enabled() and N and N.Enabled() and N or nil
 end
 
--- The name to show for a character: the roster's short one, else `name`.
+-- The name to show for a character: the roster's short one, else `name` in the form of the screen.
 function Groups.ShortName(guid, name)
 	local e = ns.Roster and guid and ns.Roster:ByGUID(guid)
-	return e and (e.short or e.name) or name or "?"
+	return e and (e.short or e.name) or compat().ShownName(name) or "?"
 end
 
 -- "<name> wants to join as <role>", one text key per role so the history reads in today's language.

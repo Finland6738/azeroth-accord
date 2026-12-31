@@ -37,15 +37,15 @@ function Reach.Resolve(who)
 		e = R:ByName(who)
 		-- only the roster's own spelling or its link form: ByName also matches a first name alone, and an applicant
 		-- "Name-Realm" outside the guild is not the guildmate "Name"
-		local low = who:lower()
-		if e and not (type(e.name) == "string" and (e.name:lower() == low or (C().LinkName(e.name) or ""):lower() == low)) then
+		local low, read = who:lower(), C().ShownName(who):lower()
+		if e and not (type(e.name) == "string" and (e.name:lower() == low or e.name:lower() == read or (C().LinkName(e.name) or ""):lower() == low)) then
 			e = nil
 		end
 	end
 	if e and e.notInGuild then e = nil end
 	if e and e.name then return e, Reach.Spelling(e.name), escape(e.short or e.name) end
 	if who:find("%d") or not C().PlainName(who) then return nil end
-	return nil, who, escape(who)
+	return nil, C().WithoutForever(who), escape(C().ShownName(who))   -- the game does not know a name with "Forever"
 end
 
 -- The spelling a whisper or an invitation to a member of the roster takes now (Transport.WhisperTarget, PR #209), else

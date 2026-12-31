@@ -93,7 +93,7 @@ function View:AskDecline(id)
 	local rec = ns.AppInbox:Get(id)
 	if not rec then return false, "unknown" end
 	self.pendingDecline = id
-	local text = L["APPDESK_DECLINE_TEXT"]:format(rec.who)
+	local text = L["APPDESK_DECLINE_TEXT"]:format(ns.Compat.ShownName(rec.who))
 	self.declineText = text
 	if CreateFrame and UIParent then
 		self.declineDialog = self.declineDialog or confirmDialog(View.DECLINE_DIALOG, L["APPDESK_DECLINE_TITLE"],
@@ -190,9 +190,9 @@ end
 
 local function columns()
 	return {
-		col("who", "APPDESK_COL_WHO", { flex = 1.1, text = function(r) return r.who end,
+		col("who", "APPDESK_COL_WHO", { flex = 1.1, text = function(r) return r.name end,
 			render = function(cell, r)
-				local text = r.blocked and (r.who .. "  ·  " .. L["APPDESK_BLOCKED_MARK"]) or r.who
+				local text = r.blocked and (r.name .. "  ·  " .. L["APPDESK_BLOCKED_MARK"]) or r.name
 				if r.notes then   -- on the guild's blacklist (GBL-20): the page's icon, the notes in the row's tooltip
 					local red, green, blue = Theme.Color("warn")
 					text = text .. "  " .. ns.Assets.IconText(ns.Shell.PAGE_ICONS.gblacklist, 16, true, red, green, blue)
@@ -263,7 +263,7 @@ local function rowSetup(row)
 	Widgets.Tooltip.Attach(row, function(r)
 		local d = r.data
 		if not d then return nil end
-		local lines = { d.who, { text = d.class .. ", " .. L["APPDESK_LEVEL"]:format(d.level) .. (d.roles ~= "" and (", " .. d.roles) or ""),
+		local lines = { d.name, { text = d.class .. ", " .. L["APPDESK_LEVEL"]:format(d.level) .. (d.roles ~= "" and (", " .. d.roles) or ""),
 			token = "text-2" }, { text = d.status, token = d.token } }
 		if d.lang then lines[#lines + 1] = { text = L["APPDESK_LANG"]:format(d.lang), token = "text-2" } end
 		if d.ilvl then lines[#lines + 1] = { text = L["APPDESK_ILVL"]:format(d.ilvl), token = "text-2" } end
@@ -296,7 +296,7 @@ end
 
 local function blockColumns()
 	return {
-		col("who", "APPDESK_COL_BLOCKED", { flex = 1.2, text = function(r) return r.who end }),
+		col("who", "APPDESK_COL_BLOCKED", { flex = 1.2, text = function(r) return r.name end }),
 		col("by", "APPDESK_COL_BY", { flex = 1, text = function(r) return r.by end, token = function() return "text-2" end }),
 		col("date", "APPDESK_COL_BLOCK_DATE", { width = 110, mono = true, text = function(r) return r.day end,
 			value = function(r) return r.at end, token = function() return "text-2" end }),

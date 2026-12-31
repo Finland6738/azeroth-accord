@@ -103,8 +103,8 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- Names
 ---------------------------------------------------------------------------------------------------------------------
--- The spelling kept for a name: "Name" or "Name Surname" (a Forever link's "Name-Surname" becomes "Name Surname"); on a
--- client with realms "Name-Realm" splits into the name and the realm. nil for a name the addon would not keep.
+-- The spelling kept for a name: "Name" or "Name Surname" (a Forever link's "Name-Surname" becomes "Name Surname", and so do the
+-- two forms with "Forever" at the end); on a client with realms "Name-Realm" splits into the name and the realm. nil for a name the addon would not keep.
 function B.Parse(text)
 	if type(text) ~= "string" then return nil end
 	text = trim(text)
@@ -116,7 +116,7 @@ function B.Parse(text)
 		local short, r = C.SplitName(text)
 		name, realm = short, r or realm
 	else
-		name, realm = (gsub(text, "%-", " ")), C.Player.RealmKey()
+		name, realm = (gsub(C.WithoutForever(text), "%-", " ")), C.Player.RealmKey()
 	end
 	name = trim(gsub(name, "%s+", " "))
 	if #name < B.NAME_MIN or #name > B.NAME_MAX or not C.PlainName(name) then return nil end
@@ -126,7 +126,7 @@ end
 -- The key of a name for comparing: lower case, the realm when the client has realms.
 local function keyOf(name, realm)
 	if not name then return nil end
-	return lower(name) .. "|" .. lower(realm or compat().Player.RealmKey())
+	return lower(compat().WithoutForever(name)) .. "|" .. lower(realm or compat().Player.RealmKey())
 end
 
 B.NameKey = keyOf

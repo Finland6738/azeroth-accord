@@ -195,7 +195,7 @@ local function isOwn(author, guid)
 end
 
 local function senderName(author)
-	local short = ns.Roster and ns.Roster.SplitName and ns.Roster.SplitName(author)
+	local short = compat().ShortName(author)
 	local name = type(short) == "string" and short ~= "" and short or author
 	return (name:gsub("[%c|]", ""):sub(1, 40))
 end

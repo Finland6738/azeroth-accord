@@ -46,7 +46,7 @@ function Page.Texts(p)
 	if p.why then out.status = L["CHG_WHY_" .. p.why:upper()]
 	else
 		local me = ns.Compat.Player.GUID()
-		out.status = L["CHG_SIGNED"]:format(ns.Provenance.AuthorName(me) or UnitName("player") or "?", ns.OwnKey.Name(p.writer))
+		out.status = L["CHG_SIGNED"]:format(ns.Provenance.AuthorName(me) or ns.Compat.Player.FullName() or "?", ns.OwnKey.Name(p.writer))
 		out.button = p.new > 0 and L["CHG_BUTTON"]:format(p.new) or L["CHG_NOTHING"]
 	end
 	local c = p.copy

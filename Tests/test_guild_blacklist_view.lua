@@ -729,7 +729,7 @@ describe("a listed player who applies to the guild (GBL-20)", function()
 		truthy(A().OfficersView:OpenPage("applications"))
 		Mock.Advance(1)
 		local t = A().AppDeskView.frame.table
-		local row = { id = "x", who = "Zed-Far", class = "Mage", level = 20, roles = "", message = "Hello", cell = "Hello", day = "-", at = 1,
+		local row = { id = "x", who = "Zed-Far", name = "Zed-Far", class = "Mage", level = 20, roles = "", message = "Hello", cell = "Hello", day = "-", at = 1,
 			status = "Waiting", icon = "hourglass_top", token = "warn", rank = 1, notes = notes }
 		t:SetData({ row })
 		local r = t:VisibleRows()[1]

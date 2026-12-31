@@ -47,7 +47,7 @@ A new season starts empty. The current one and the 3 before it stay readable.
 
 **Recruitment text** (or `/accord recruit`) builds an advert from what the guild already has: name, faction and realm;
 the first paragraph of the handbook's *Guild info* page; **Looking for**, the roles that are missing; an extra line and
-a contact, which you write.
+a contact, which you write. Without one, the contact is *Whisper* and your character's name with the surname.
 
 Choose **Chat line** (at most 255 bytes) or **Discord**, press **Ctrl+C** and post it yourself. **Accord never posts
 it.** The window says why a part is missing.

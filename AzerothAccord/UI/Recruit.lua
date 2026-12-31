@@ -70,7 +70,7 @@ local function build()
 	f.warning:SetText(L["RECRUIT_WARNING"])
 
 	f.contact = lineBox(card, -76, "RECRUIT_CONTACT", "contact", book().CONTACT_MAX,
-		L["RECRUIT_WHISPER"]:format(ns.Compat.Player.Name() or "?"))
+		L["RECRUIT_WHISPER"]:format(ns.Compat.Player.FullName() or "?"))
 	f.extra = lineBox(card, -124, "RECRUIT_EXTRA", "extra", book().EXTRA_MAX, L["RECRUIT_EXTRA_HINT"])
 
 	local scroll, edit

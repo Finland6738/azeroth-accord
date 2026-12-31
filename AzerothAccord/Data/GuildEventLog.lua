@@ -202,6 +202,7 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- The member of the guild that a name of the raid is. "Bob-Other" is not the guild's Bob: the roster would find him by the first name alone.
 local function memberOf(name)
+	name = ns.Compat.ShownName(name)   -- without realms "Bob-Bell" is "Bob Bell", who has no realm
 	local _, realm = ns.Compat.SplitName(name)
 	local member = ns.Roster:ByName(name)
 	local function plain(text) return (tostring(text):gsub("[%s%-']", "")):lower() end

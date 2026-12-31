@@ -128,14 +128,14 @@ function Model.AskNow(guildSpec)
 	local u = ns.Compat.Unit.Player("target")
 	if not u then return refuse("target", L("APP_ASK_TARGET"):format(guild.g)) end
 	if u.guild and not sameGuild(u.guild, guild.g) then
-		return refuse("other", L("APP_ASK_OTHER"):format(u.name, guild.g))
+		return refuse("other", L("APP_ASK_OTHER"):format(ns.Compat.ShownName(u.name), guild.g))
 	end
 	Model.asking = true
 	local request, why, left = D:Ask({ unit = "target" }, true)
 	Model.asking = false
 	if not request then
 		local minutes = math.max(1, math.ceil((left or 0) / 60))
-		if why == "wait" then return refuse(why, L("DISC_WAIT"):format(u.name, minutes)) end
+		if why == "wait" then return refuse(why, L("DISC_WAIT"):format(ns.Compat.ShownName(u.name), minutes)) end
 		if why == "busy" then return refuse(why, L("DISC_BUSY"):format(minutes)) end
 		if why == "faction" then return refuse(why, L("DISC_FACTION")) end
 		if why == "demo" then return refuse(why, L("DISC_DEMO")) end
@@ -151,10 +151,11 @@ function Model.AskState(guildSpec)
 	if not (guild and last and sameGuild(last.g, guild.g)) then return nil end
 	local r = last.request
 	if not r then return { text = last.text, token = "warn", busy = false } end
-	if r.status == "asking" then return { text = L("DISC_PANEL_ASKING"):format(r.name), token = "text-2", busy = true } end
-	if r.status == "noanswer" then return { text = L("APP_ASK_NONE"):format(r.name), token = "warn", busy = false } end
+	local name = ns.Compat.ShownName(r.name)
+	if r.status == "asking" then return { text = L("DISC_PANEL_ASKING"):format(name), token = "text-2", busy = true } end
+	if r.status == "noanswer" then return { text = L("APP_ASK_NONE"):format(name), token = "warn", busy = false } end
 	if sameGuild(r.guildName, guild.g) then return nil end   -- found: Apply is on
-	return { text = L("APP_ASK_OTHER"):format(r.name, guild.g), token = "warn", busy = false }
+	return { text = L("APP_ASK_OTHER"):format(name, guild.g), token = "warn", busy = false }
 end
 
 -- The message of the form (APP-05): the clean text, or nil and why.

@@ -7,7 +7,9 @@
 --   Desk.Rows(filter, search, now)         the rows of a filter: "open" | "accepted" | "declined" | "closed" | "all" |
 --                                          "archived" (an application no longer open can be archived; `all` leaves them out)
 --   Desk.Counts(now)                       { open, accepted, declined, closed, all, archived }
---   Desk.BlockedRows()                     { who, by (name of the officer), at, day, token } newest first
+--                                          In every row `who` is the stored name, for what acts or looks up, and `name` the
+--                                          one to show (Compat.ShownName)
+--   Desk.BlockedRows()                     { who, name, by (name of the officer), at, day, token } newest first
 --   Desk:Whisper(id, click), Desk:Invite(id, click)         the player's chat box / the game's guild invite
 --   Desk:ReplyText(id), Desk:SaveReply(text), Desk:ResetReply(), Desk:Reply(id, text, click)
 --   Desk:Decline(id, click), Desk:Archive(id, click), Desk:Unarchive(id, click)
@@ -101,7 +103,7 @@ local function rowOf(rec, now)
 	local E_ = E()
 	local open = Ap().IsOpen(st)
 	local blocked = Inbox():IsBlocked(rec.who, rec.ac) ~= nil
-	return { id = rec.id, who = rec.who, class = E_ and E_.ClassLabel(rec.c) or "?", level = rec.lv or 0,
+	return { id = rec.id, who = rec.who, name = ns.Compat.ShownName(rec.who), class = E_ and E_.ClassLabel(rec.c) or "?", level = rec.lv or 0,
 		roles = roleText(rec.ro), rolesMask = rec.ro or 0, message = rec.m or "", cell = oneLine(rec.m, Desk.MESSAGE_CELL),
 		at = rec.at or 0, day = Ap().DayText(rec.at), st = st, status = L(look.key), icon = look.icon, token = look.token,
 		rank = look.rank, open = open, archived = Desk.IsArchived(rec.id), blocked = blocked,
@@ -141,7 +143,7 @@ function Desk.Rows(filter, search, now, yield)
 		if yield then yield() end
 		local row = rowOf(rec, now)
 		if inFilter(row, filter or "open") and (not needle
-			or Fold(row.who):find(needle, 1, true) or Fold(row.message):find(needle, 1, true)) then
+			or Fold(row.name):find(needle, 1, true) or Fold(row.message):find(needle, 1, true)) then
 			row.notes = Desk.GuildNotes(row.who)
 			out[#out + 1] = row
 		end
@@ -177,7 +179,7 @@ function Desk.BlockedRows()
 	local out = {}
 	if not (Desk.Enabled() and Inbox() and Ap()) then return out end
 	for _, b in ipairs(Inbox():Blocks()) do
-		out[#out + 1] = { who = b.who, by = nameOf(b.by), at = b.at or 0, day = Ap().DayText(b.at), id = b.id }
+		out[#out + 1] = { who = b.who, name = ns.Compat.ShownName(b.who), by = nameOf(b.by), at = b.at or 0, day = Ap().DayText(b.at), id = b.id }
 	end
 	return out
 end
@@ -243,7 +245,7 @@ function Desk:Invite(id, click)
 	if not rec then return false, why end
 	local ok, err = reached(ns.Reach.GuildInvite(rec.who))
 	if not ok then return false, err end
-	say(L("APPDESK_INVITED"):format(rec.who))
+	say(L("APPDESK_INVITED"):format(ns.Compat.ShownName(rec.who)))
 	return true
 end
 
@@ -296,7 +298,7 @@ function Desk:AskBlock(id)
 	local rec = Inbox() and Inbox():Get(id)
 	if not rec then return nil, "unknown" end
 	self.pendingBlock = id
-	self.blockText = L("APPDESK_BLOCK_TEXT"):format(rec.who)
+	self.blockText = L("APPDESK_BLOCK_TEXT"):format(ns.Compat.ShownName(rec.who))
 	return self.blockText
 end
 
@@ -307,7 +309,7 @@ function Desk:ConfirmBlock(click)
 	if not rec then return false, why end
 	local block, closed = Inbox():Block(rec.who, rec.ac)
 	if not block then return false, closed end
-	say(L("APPDESK_BLOCKED"):format(rec.who))
+	say(L("APPDESK_BLOCKED"):format(ns.Compat.ShownName(rec.who)))
 	return true, closed
 end
 
@@ -319,7 +321,7 @@ function Desk:Unblock(who, click)
 	if not Desk.CanSee() then return false, "officer" end
 	local rec, why = Inbox():Unblock(who)
 	if not rec then return false, why end
-	say(L("APPDESK_UNBLOCKED"):format(who))
+	say(L("APPDESK_UNBLOCKED"):format(ns.Compat.ShownName(who)))
 	return true
 end
 
@@ -339,7 +341,7 @@ function Desk.Notice(id)
 	if book[id] then return false end
 	book[id] = true
 	local me = ns.Compat.Player.GUID()
-	N:Post(Desk.MODULE, "new", { key = id, text = Desk.NOTICE_TEXT, args = { rec.who, Desk.ClassLevel(rec) },
+	N:Post(Desk.MODULE, "new", { key = id, text = Desk.NOTICE_TEXT, args = { ns.Compat.ShownName(rec.who), Desk.ClassLevel(rec) },
 		view = "officers", page = "applications", char = me, still = function()
 			local held = Inbox():Get(id)
 			return held ~= nil and held.st == "received"

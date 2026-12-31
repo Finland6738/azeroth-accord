@@ -347,9 +347,9 @@ end
 local function ownName(guid)
 	local C = ns.Characters
 	local e = C and C:Get(guid)
-	if e and e.name then return (e.name:match("^(%S+)")) or e.name end
+	if e and e.name then return e.name end
 	local me = compat().Player.GUID()
-	if guid == me then return compat().Player.Name() end
+	if guid == me then return compat().Player.FullName() end
 	return nil
 end
 

@@ -266,7 +266,7 @@ text selected, press **Ctrl+C**.
 | Inactive | `main`, `realm`, `characters`, `highest_rank`, `days_inactive`, `tier`, `last_seen_date`, `last_seen_character`, `last_seen_source`, `grouped_by_note`, `away_until` |
 | Timeline | `date_utc`, `since_utc`, `event`, `name`, `realm`, `from`, `to`, `observers` |
 
-`realm` is empty for your own realm, `tier` goes from 0 (active) to 4, and `last_seen_source` is `game`, `shared` or
+`realm` is empty for your own realm and where the game has no realms, `tier` goes from 0 (active) to 4, and `last_seen_source` is `game`, `shared` or
 `you`.
 
 **Never exported**: the game's officer notes, Accord's officer notes and any account code. The text leaves the game:

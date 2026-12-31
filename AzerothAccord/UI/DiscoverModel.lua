@@ -182,9 +182,9 @@ function Model.Panel(request, ctx)
 		out.kind, out.title, out.text = "empty", tr("DISC_PANEL_EMPTY"), tr("DISC_PANEL_EMPTY_TEXT")
 		return out
 	end
-	out.name = request.name
+	out.name = ns.Compat.ShownName(request.name)
 	if request.status == "asking" then
-		out.kind, out.title = "asking", tr("DISC_PANEL_ASKING"):format(request.name or "?")
+		out.kind, out.title = "asking", tr("DISC_PANEL_ASKING"):format(out.name or "?")
 		local left = max(0, (ns.Discovery and ns.Discovery.WAIT or 15) - max(0, (ctx.clock or 0) - (request.at or 0)))
 		out.text = tr("DISC_PANEL_ASKING_TEXT"):format(floor(left + 0.5))
 	elseif request.status == "data" and request.held then

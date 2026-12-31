@@ -124,7 +124,7 @@ function View.Model()
 			m.source, m.version, m.season = F.Source(), F.Version(), F.Season()
 			if m.raid == "fdcp" then m.pool, m.night = F.Pool(), F.Night() end
 			if m.loot == "fdcp" then
-				local me = ns.Compat and ns.Compat.Player.Name()
+				local me = ns.Compat and ns.Compat.Player.FullName()
 				m.mine = me and F.Credits(me) or nil
 			end
 		end

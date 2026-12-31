@@ -203,7 +203,7 @@ local function columns()
 			token = function() return "text-2" end }),
 		col("last", L["PTN_COL_LAST"], { width = 112, text = function(r) return View.LastText(r.last) end,
 			value = function(r) return r.last end, token = function() return "text-2" end }),
-		col("with", L["PTN_COL_WITH"], { flex = 1, text = function(r) return escape((P().WithText(r))) end,
+		col("with", L["PTN_COL_WITH"], { flex = 1.2, text = function(r) return escape((P().WithText(r))) end,
 			value = function(r) return lower((P().WithText(r))) end, token = function() return "text-2" end }),
 	}
 end
