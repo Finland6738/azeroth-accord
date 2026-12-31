@@ -52,6 +52,7 @@
 - Done when:
   - [x] Each limit is filled by a test, and the others go on.
   - [ ] The long test of the 1,000 logins is inside its limits (written, not run: the owner deferred the long tests). With 80 it is.
+- **Corrected on 2026-12-31** (`fix/many-newcomers-sync`): with 700 newcomers at once the engine was slow, with 1,000 it stood still. Four causes, each with a short test in `test_engine_limits`, and the smallest correction, with no change of messages or of saved data: [SPEC-29 §9.5.1](../specs/SPEC-29-sync-engine.md#951-many-newcomers-at-once-2026-12-31). Measured with 200, 400 and 700 newcomers, only in the simulator, not in the game. The box above stays open until the run with 1,000 is inside its limits.
 - Tests: new `Tests/test_engine_limits.lua`, the long tests.
 - Suggested: Opus, high.
 

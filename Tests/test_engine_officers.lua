@@ -141,6 +141,7 @@ describe("a demoted officer (OFF-10)", function()
 		g.waiting.LEAF = { { s = "onotes", i = "w", a = OFF, w = "W", t = 1, n = 1, b = MARK }, 1 }
 		g.half.OFFICER.x = { pages = { MARK }, head = {}, by = "Officer", size = 1, at = GetServerTime() }
 		g.refused.OLD = { "rule", 1, "W" }
+		node().keep.recent[node().writer.key.writer .. 3] = { { t = 1, n = 1, L = MARK } }
 		truthy(holds(AzerothAccordVaultDB, MARK))
 		eq(S():Count("onotes"), 3) eq(S():Count("bank"), 1)
 		return g
@@ -162,7 +163,7 @@ describe("a demoted officer (OFF-10)", function()
 		truthy(holds(g, MARK), "nothing is deleted on one look")
 		look(E().Facade.GONE + 1)
 		falsy(holds(AzerothAccordVaultDB, MARK), "the saved file")
-		for _, t in ipairs({ facade().views, facade().unsure, facade().long, facade().aside, facade().parts, facade().host.later }) do falsy(holds(t, MARK)) end
+		for _, t in ipairs({ facade().views, facade().unsure, facade().long, facade().aside, facade().parts, facade().host.later, node().keep.recent }) do falsy(holds(t, MARK)) end
 		isNil(g.demoted) isNil(g.seals[theirs] and g.seals[theirs][3]) isNil(g.waiting.LEAF) eq(count(g.half.OFFICER), 0) eq(count(g.refused), 0)
 		eq(S():Count("absence"), 1) eq(S():Count("onotes"), 0)
 		-- the own list still says what was written: the others would take its silence for a deletion

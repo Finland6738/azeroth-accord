@@ -55,6 +55,16 @@ local function settled(self, writer, shelf, t)
 	end
 end
 
+-- A content that was missing came, so somebody here has them: the rest of that list does not wait the longest time. Each question of others that
+-- was heard had doubled the wait, and who lost one message of the answer would sit it out, up to 20 minutes.
+local function near(self, writer, shelf)
+	local gap, at = self.gaps[writer .. char(shelf)], self.node.clock() + Exchange.REST
+	if gap and gap.at > at then
+		gap.at = at - self.node.random() * 60   -- not all at the same moment
+		soon(self, Exchange.REST)
+	end
+end
+
 -- `alone`: it was whispered, so the others did not hear it. Returns how many could not enter now.
 -- `writer`: the one that the message says once for all; `leaves`: theirs, in order, when they were worked out already.
 local function contentsOf(self, bytes, at, sender, yield, alone, writer, leaves)
@@ -69,7 +79,7 @@ local function contentsOf(self, bytes, at, sender, yield, alone, writer, leaves)
 			local word, why
 			word, why, leaf = self.node.gate:Revision(rev, sender, yield, leaf)
 			if word == "taken" then
-				if why ~= "same" then self.flowAt = self.node.clock() end
+				if why ~= "same" then self.flowAt = self.node.clock() near(self, rev.w, Sets.SHELVES[known.shelf]) end
 				if rev.s == "_endorse" or rev.s == "_endorse!" then   -- what it confirms may be in no list
 					local body = Revision.Body(rev)
 					local set = body and Sets.Get(body.s)

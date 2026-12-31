@@ -12,7 +12,7 @@ local concat, sort = table.concat, table.sort
 local Bytes, Sets, Revision, Seal, Wire = ns.Engine.Bytes, ns.Engine.Sets, ns.Engine.Revision, ns.Engine.Seal, ns.Engine.Wire
 local Gossip, Part = ns.Engine.Gossip, Exchange.Part
 local num = Bytes.Number
-local senderOf, missing, holding, base, due, again, keysOf = Part.senderOf, Part.missing, Part.holding, Part.base, Part.due, Part.again, Part.keysOf
+local senderOf, missing, holding, base, due, again, keysOf, byName = Part.senderOf, Part.missing, Part.holding, Part.base, Part.due, Part.again, Part.keysOf, Part.byName
 
 -- A list passed on the channel, from here or from somebody else. `from`: the stamp it was told from.
 local function told(self, writer, shelf, t, from)
@@ -91,10 +91,14 @@ function Exchange:AskedByOther(short, shelf, have, names)
 	for _, w in ipairs(self.node.gossip[self.audience]:Find(short)) do
 		local gap = self.gaps[w .. char(shelf)]
 		if gap and due(gap, t) then
-			local asked, all = {}, true
-			if names ~= "all" then
+			local asked, all, list = {}, true, missing(self, w, shelf)
+			if names == "all" then
+				Part.asked(gap, #list)
+				all = gap.vain ~= Exchange.VAIN   -- nobody here has everything: this one will bring nothing either
+			else
 				for _, name in ipairs(names) do asked[name] = true end
-				for _, e in ipairs(missing(self, w, shelf)) do if not asked[Revision.Name(e.l)] then all = false end end
+				local first = byName(self, gap, list) and Exchange.NAMES or #list   -- what this client would ask for now
+				for i, e in ipairs(list) do if i <= first and not asked[Revision.Name(e.l)] then all = false end end
 			end
 			if all then again(self, gap, t) end
 		end
@@ -116,6 +120,13 @@ end
 -- Somebody came in (again): what it lacks now says nothing about the answers to its last questions.
 function Exchange:CameIn(sender)
 	for _, c in pairs(self.claimed) do c.want[sender] = nil end
+end
+
+-- Is something of this writer's shelf missing here too? Looked at again after some seconds: in a large guild many ask for the same.
+local function lacking(self, writer, shelf)
+	local gap, t = self.gaps[writer .. char(shelf)], self.node.clock()
+	if gap and t >= (gap.lookAt or 0) then gap.lookAt, gap.lacks = t + Exchange.JUST, #missing(self, writer, shelf) > 0 end
+	return gap ~= nil and gap.lacks
 end
 
 function Exchange:OnWant(bytes, sender)
@@ -141,7 +152,8 @@ function Exchange:OnWant(bytes, sender)
 			local just = m and t and m.t >= t and m.from <= have and node.clock() - m.at < Exchange.JUST
 			if t and have < t and not just then self:Offer(writer, shelf, have, sender, nil, hasKey) end
 			if names then
-				local can = names == "all" and "all" or {}
+				-- who lacks some of them too does not answer "all": it would give what the asker has already, and its claim would silence who has the rest
+				local can = names == "all" and not lacking(self, writer, shelf) and "all" or {}
 				if names ~= "all" then
 					local want = {}
 					for _, name in ipairs(names) do want[name] = true end
@@ -301,7 +313,7 @@ local function sorted(names) local out = keysOf(names) sort(out) return out end
 
 -- Sends a list: from the one that the others have, whole, or in pieces that go one at a time (Exchange:NextPiece). `offer`: the answer
 -- that it belongs to. One or two who asked get the pieces by whisper, four times as fast as on the channel. The second answer: the
--- contents that went along, or nil.
+-- contents that went along, or nil. The third: the stamp of the list from which the answer goes on, when there is more to say.
 function Exchange:SendList(seal, from, contents, yield, known, since, offer)
 	local bytes, pk, stamp, went = self:PackList(seal, yield, from, contents, known, since)
 	if not pk then return false end
@@ -312,6 +324,19 @@ function Exchange:SendList(seal, from, contents, yield, known, since, offer)
 		if ok then self.stats.units = self.stats.units + 1 return true, went end
 	end
 	if why ~= "long" then return false end
+	if offer and (from or since) then   -- too much for one message: claimed first, then list after list, as they were written
+		if not offer.listClaimed then
+			self:Claim(offer, true)
+			offer.listClaimed, offer.begun, offer.soon = true, offer.begun or self.node.clock(), true
+			return false, nil, offer.have
+		end
+		local step = self.node.keep:Next(seal.w, seal.h, offer.have)
+		local small = step and step.t < seal.t and self:PackList(step, yield, from, contents, known, since)
+		if small then
+			ok, why = self.node.wire:Send("U", small, self.audience, nil, "data", "U" .. step.w .. step.h .. ":" .. step.t)
+			if ok or why == "full" then return ok, nil, ok and step.t or offer.have end
+		end
+	end
 	local targets
 	if offer and not offer.open and offer.nLack > 0 and offer.nLack <= Exchange.FEW and seal.h ~= 3 then targets = sorted(offer.lack)
 	else told(self, seal.w, seal.h, seal.t, 0) end
@@ -441,12 +466,14 @@ function Exchange:Answer(offer, yield)
 			offer.listClaimed, offer.begun, offer.soon = true, offer.begun or node.clock(), true
 			return true
 		end
-		offer.list, offer.listClaimed = nil, nil
+		offer.list = nil
 		for _, seal in ipairs(open) do
 			local from = one and node.keep:Back(offer.writer, offer.shelf, offer.have, yield) or nil
 			local since = one and not from and offer.have or nil
-			self:SendList(seal, from, offer.shelf ~= 2 and true or "small", yield, offer.have > 0 or not offer.key, since, offer)
+			local _, _, on = self:SendList(seal, from, offer.shelf ~= 2 and true or "small", yield, offer.have > 0 or not offer.key, since, offer)
+			if on then offer.list, offer.have = true, on return true end
 		end
+		offer.listClaimed = nil
 		offer.lack, offer.nLack, offer.open, offer.key = {}, 0, nil, nil
 		return offer.pages ~= nil or offer.leaves ~= nil or offer.all == true
 	end

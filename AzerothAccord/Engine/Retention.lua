@@ -28,13 +28,15 @@ Retention.GRACE = 14              -- days
 Retention.GRACE_BYTES = 1048576   -- of contents without a list
 Retention.GAP = 400               -- days of play
 Retention.STEP = 20               -- records looked at between two pauses
+Retention.RECENT = 10             -- lists closed lately, of each long one, in memory only: who is some lists behind gets those, not the whole one
+Retention.LONG = 40               -- entries: a shorter list goes whole in one message
 
 -- `saved`: { going = { [leaf] = the day it was seen without a list }, missing = { [leaf] = { days, last day } }, closed = {
 -- [writer] = { [shelf] = { newest first } } } }. The ledger tells the closed lists through its host's `closed`.
 function Retention.New(ledger, saved, writer)
 	saved = saved or {}
 	saved.going, saved.missing, saved.closed = saved.going or {}, saved.missing or {}, saved.closed or {}
-	return setmetatable({ ledger = ledger, saved = saved, writer = writer }, Retention)
+	return setmetatable({ ledger = ledger, saved = saved, writer = writer, recent = {} }, Retention)
 end
 
 local function same(a, b)
@@ -68,6 +70,12 @@ end
 
 -- An open list was closed by `after`. Of each day the first one and the last one stay.
 function Retention:Closed(seal, after, yield)
+	if after.L.c > Retention.LONG then
+		local key = seal.w .. seal.h
+		local recent = self.recent[key] or {}
+		self.recent[key], recent[#recent + 1] = recent, seal
+		if #recent > Retention.RECENT then tremove(recent, 1) end
+	end
 	local shelves = self.saved.closed[seal.w]
 	if not shelves then shelves = {} self.saved.closed[seal.w] = shelves end
 	local list = shelves[seal.h]
@@ -85,9 +93,15 @@ function Retention:Closed(seal, after, yield)
 		next = after.t, nextn = after.n, fell = after.L.c * 2 < seal.L.c or nil, f = not same(seal.f, after.f) and seal.f or nil, p = not same(seal.p, after.p) and seal.p or nil })
 end
 
+-- The first list of `writer` on `shelf` after the stamp `t`, of those closed lately.
+function Retention:Next(writer, shelf, t)
+	for _, seal in ipairs(self.recent[writer .. shelf] or {}) do if seal.t > t then return seal end end
+end
+
 -- Rebuilds the closed list of `writer` on `shelf` with the stamp `t` (and the session `n`, when given), or nil and why.
 -- Its signature says whether it is right: the caller verifies it.
 function Retention:Back(writer, shelf, t, yield, n)
+	for _, seal in ipairs(self.recent[writer .. shelf] or {}) do if seal.t == t and (n == nil or seal.n == n) then return seal end end
 	local shelves, closed = self.saved.closed[writer], {}
 	for _, back in ipairs(shelves and shelves[shelf] or {}) do closed[back.t .. ":" .. back.n] = back end
 	local open = {}

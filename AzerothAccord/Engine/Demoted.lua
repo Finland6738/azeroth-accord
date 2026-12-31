@@ -106,6 +106,7 @@ function Facade:Delete(yield)
 	for _, w in ipairs((function() local out = {} for w in pairs(ledger.seals) do out[#out + 1] = w end return out end)()) do
 		ledger.heard[w .. OFFICER] = nil
 		if g.keep.closed[w] then g.keep.closed[w][OFFICER] = nil end
+		node.keep.recent[w .. OFFICER] = nil
 		if w ~= own and ledger.seals[w][OFFICER] then
 			ledger.seals[w][OFFICER] = nil
 			ledger:Relist(w, OFFICER, nil, yield)

@@ -187,6 +187,111 @@ describe("one who can never accept one writer (T21)", function()
 	end)
 end)
 
+-- What kept 1,000 newcomers from getting in step (found on 2026-12-30), each cause in small.
+describe("long lists that many need (T35)", function()
+	-- `n` clients in step on the `size` records of client 1; then `lose(i, k)` says whether client i loses the record k, the oldest first.
+	local function half(n, size, seed, lose)
+		local net = Net.new{ clients = n, officers = { 1 }, seed = seed, loss = 0.01 }
+		for i = 1, n do net.clients[i]:Login() end
+		net:advance(60)
+		for k = 1, size do net.clients[1].node:Write("board", "B:" .. k, { n = k }) if k % 40 == 0 then net:advance(20) end end
+		truthy(net:settle(3600))
+		local w, leaves = net.clients[1].keys.writer, {}
+		for leaf, rev in pairs(net.clients[1].node.ledger.revs) do if rev.s == "board" then leaves[tonumber(rev.i:sub(3))] = leaf end end
+		for i = 2, n do for k = 1, size do if lose(i, k) then net.clients[i].node.ledger:DropRevision(leaves[k]) end end end
+		return net, w
+	end
+	local function lacks(net, i, w) return #net.clients[i].node.ledger:Missing(w, 1) end
+
+	it("everybody has the same part, only the author has the rest: it is not silenced by who has nothing new to give", function()
+		local net, w = half(12, 160, 13, function(_, k) return k <= 80 end)
+		local author = net.clients[1].node
+		author.random = function() return 0.98 end   -- the last one to speak: of 1,000 clients somebody is always quicker than the author
+		for i = 2, 12 do net.clients[i].node.exchanges.GUILD:LookAgain() end
+		net:reset()
+		net:advance(600)
+		log(("80 of 160 missing: %d messages of contents"):format(net.byType.U3.n))
+		for i = 2, 12 do eq(lacks(net, i, w), 0, "client " .. i) end
+	end)
+
+	it("the author is away and nobody has everything: asked for by name after two questions in vain", function()
+		local net, w = half(4, 200, 14, function(i, k) return k % 3 ~= i - 2 end)   -- a third each, so more than half is missing
+		net.clients[1]:Logout()
+		for i = 2, 4 do net.clients[i].node.exchanges.GUILD:LookAgain() end
+		net:reset()
+		local t = 0
+		while t < 1500 and lacks(net, 2, w) + lacks(net, 3, w) + lacks(net, 4, w) > 0 do net:advance(10) t = t + 10 end
+		log(("a third of 200 each, the author away: everything after %d s, %d messages of contents"):format(t, net.byType.U3 and net.byType.U3.n or 0))
+		for i = 2, 4 do eq(lacks(net, i, w), 0, "client " .. i) end
+	end)
+
+	it("who heard the others ask, and lost a part of the answer, asks again within five minutes", function()
+		local net, w = half(3, 4, 16, function(i) return i == 3 end)
+		local e, short = net.clients[3].node.exchanges.GUILD, E().Gossip.Short(net.clients[1].keys.writer)
+		e:Gap(w, 1)
+		local gap = e.gaps[w .. "\1"]
+		for _ = 1, 6 do gap.at = 0 e:AskedByOther(short, 1, 0, "all") end
+		e.wantAt = gap.at
+		truthy(gap.at - net.t > 600, "it asked nothing, and waits " .. gap.at - net.t)
+		for _, rev in pairs(net.clients[1].node.ledger.revs) do
+			if rev.i == "B:1" then net.clients[1].node.exchanges.GUILD:SendContents({ { rev = rev } }, "GUILD") end
+		end
+		net:advance(5)
+		eq(lacks(net, 3, w), 3)
+		truthy(gap.at - net.t <= 300, "it still waits " .. gap.at - net.t)
+		net:advance(400)
+		eq(lacks(net, 3, w), 0)
+	end)
+
+	it("who is some lists behind gets those lists, one after the other, not the whole of the last one", function()
+		local net, w = half(4, 200, 17, function() return false end)
+		local late = net.clients[4]
+		late:Logout()
+		for turn = 1, 3 do
+			for k = 1, 30 do net.clients[1].node:Write("board", "N:" .. turn .. ":" .. k, { n = k }) end
+			net:advance(60)
+		end
+		truthy(net:settle(600))
+		net:reset()
+		late:Login()
+		truthy(net:settle(900))
+		eq(lacks(net, 4, w), 0)
+		isNil(net.byType.U2, "no whole list")
+		log(("three lists of 30 behind: %d messages, %.1f KB"):format(net.byType.U1.n, net.byType.U1.bytes / 1024))
+	end)
+
+	it("who lacks 100 of 300 contents asks for these, not for all", function()
+		local net, w = half(4, 300, 18, function(i, k) return i == 4 and k <= 100 end)
+		net:reset()
+		local before = 0
+		for i = 1, 4 do before = before + net.clients[i].node.exchanges.GUILD.stats.contents end
+		net.clients[4].node.exchanges.GUILD:LookAgain()
+		net:advance(400)
+		eq(lacks(net, 4, w), 0)
+		for i = 1, 4 do before = before - net.clients[i].node.exchanges.GUILD.stats.contents end
+		truthy(-before <= 130, -before .. " contents sent")
+	end)
+
+	it("an officer with 200 keys to confirm: so many at a time that each list goes in one message, the longest waiting first", function()
+		local net = guild(6, 15)
+		local node, t = net.clients[1].node, net.t
+		for i = 1, 200 do
+			local w = E().Bytes.ToText(num(i, 9))
+			node.authority:Know(w, num(i, 32)).chars[Net.guidOf(1000 + i)] = E().Revision.Day(net.epoch + t)
+			node.confirmAt[w .. Net.guidOf(1000 + i)] = t - i
+		end
+		net:reset()
+		local function confirmed(c) local out, n = {}, 0 for _, rev in pairs(c.node.ledger.revs) do local i = rev.s == "_bind" and tonumber(rev.i:match("Player%-1%-(%x+)"), 16) - 0xA000 - 1000 if i and i > 0 then out[i], n = true, n + 1 end end return out, n end
+		node:Care()
+		local first, n = confirmed(net.clients[1])
+		truthy(n >= 20 and n <= 43, n)   -- 43 entries fill a message
+		for i = 201 - n, 200 do truthy(first[i], "key " .. i) end
+		net:advance(600)
+		isNil(net.byType.U2, "no list had to go whole")
+		for i = 1, 6 do eq(select(2, confirmed(net.clients[i])), 200, "client " .. i) end
+	end)
+end)
+
 describe("many who log in together (T35)", function()
 	local function together(n, known)
 		local net = Net.new{ clients = n, officers = { 1, 2, 3 }, seed = 13, loss = 0.01 }

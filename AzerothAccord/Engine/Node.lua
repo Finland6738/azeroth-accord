@@ -31,6 +31,7 @@ Node.WHO = { 60, 21600 }     -- seconds: the wait before the same key is asked f
 Node.WHOS = 40               -- keys in one question
 Node.INTRO_EVERY = 30        -- seconds between two announcements of the own key, however many ask
 Node.CONFIRM = { 30, 900 }   -- seconds an officer's client waits before it confirms a key: the others hear the first ones and stop
+Node.CONFIRMS = 30           -- keys confirmed in one look, those that waited longest: so many go with their list in one message. Over 43 the others need the whole list
 Node.AUDIENCE = { [1] = "GUILD", [2] = "GUILD", [3] = "OFFICER" }
 
 function Node.New(host)
@@ -318,14 +319,17 @@ function Node:Care()
 		-- every officer hears a new key at the same moment: each waits a time of its own, then looks again whether it is needed
 		local t = self.clock()
 		local due = self:WriteRevocations(t)
+		local ready = {}
 		for _, c in ipairs(authority:ToConfirm(self.writer.key.writer, yield)) do
 			local key = c.writer .. c.guid
-			local at = self.confirmAt[key] or t + Node.CONFIRM[1] + self.random() * (Node.CONFIRM[2] - Node.CONFIRM[1])
-			due[key] = at
-			if t >= at then
-				self:Write("_bind", c.writer .. ":" .. c.guid .. ":" .. self.writer.key.writer, { v = 1 })
-				yield()
-			end
+			c.at = self.confirmAt[key] or t + Node.CONFIRM[1] + self.random() * (Node.CONFIRM[2] - Node.CONFIRM[1])
+			due[key] = c.at
+			if t >= c.at then ready[#ready + 1] = c end
+		end
+		table.sort(ready, function(a, b) return a.at < b.at end)
+		for i = 1, math.min(#ready, Node.CONFIRMS) do
+			self:Write("_bind", ready[i].writer .. ":" .. ready[i].guid .. ":" .. self.writer.key.writer, { v = 1 })
+			yield()
 		end
 		self.confirmAt = due
 		if self.writer:Endorse(yield) then self:SealSoon() end

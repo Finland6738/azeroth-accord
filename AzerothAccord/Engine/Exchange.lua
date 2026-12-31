@@ -51,7 +51,8 @@ Exchange.NOTHING = 32         -- in a question, with the shelf: no list of this 
 Exchange.NAMED = 64           -- contents are named
 Exchange.HAS_KEY = 16         -- in a question, with the shelf: the key of this writer is here
 Exchange.ALL = 255            -- in a question: every content of this list
-Exchange.NAMES = 60           -- contents named one by one; more: ALL
+Exchange.NAMES = 60           -- contents named one by one in a question; ALL only when more than half is missing
+Exchange.VAIN = 2             -- questions for all that brought nothing: from then on by name, which only who has them answers
 Exchange.FEW = 2              -- askers that are answered by whisper; more: on the channel
 Exchange.SMALL = 420          -- bytes of new contents that go with the list of the shelf `page`
 Exchange.LONG = 400           -- bytes: an answer over this is claimed first
@@ -72,6 +73,7 @@ Exchange.EMPTY = 2            -- claims about the same line that came to nothing
 Exchange.HALF = 40            -- lists half here, of everybody
 Exchange.HALF_SENDER = 6      -- of one sender: more than its ACTIVE answers. Full: the one that has waited longest for a piece goes ...
 Exchange.HALF_REST = 15       -- ... if it has waited for so many seconds: a piece of it got lost
+Exchange.REST = 300           -- seconds at most before the rest is asked for, when a part came. Sooner costs: who asks with an old list gets it whole
 Exchange.FLOW = 15            -- seconds since something that was asked for came: what was asked too is on its way, and not asked again
 Exchange.FIRST_TRIES = 3      -- questions about a list or the open page: after them the rest is asked for too
 Exchange.FIRST_WAIT = 5       -- seconds between two looks whether the open page is here
@@ -164,9 +166,11 @@ function Exchange:Need(short, shelf, t, by)
 	elseif need.at <= self.node.clock() then soon(self, Exchange.WANT_WAIT) end
 end
 
--- The contents of a writer's shelf may be missing: a list came, or a page was opened.
+-- The contents of a writer's shelf may be missing: a list came, or a page was opened. `vain` (questions for all that
+-- brought nothing) stays: a writer that signs every minute would hide them.
 function Exchange:Gap(writer, shelf)
-	self.gaps[writer .. char(shelf)] = { writer = writer, shelf = shelf, at = 0, wait = Exchange.AGAIN[1] }
+	local old = self.gaps[writer .. char(shelf)] or {}
+	self.gaps[writer .. char(shelf)] = { writer = writer, shelf = shelf, at = 0, wait = Exchange.AGAIN[1], vain = old.vain }
 	soon(self, Exchange.WANT_WAIT)
 end
 
@@ -289,8 +293,21 @@ Exchange.Item, Exchange.ReadItem = item, readItem
 
 local function keysOf(t) local out = {} for k in pairs(t) do out[#out + 1] = k end return out end
 
+-- Is what is missing (`list`) asked for by name, 60 at a time? "All" is for who has less than half of it, and only while that brings something.
+local function byName(self, gap, list)
+	local n = 0
+	for _, seal in ipairs(self.node.ledger:OpenSeals(gap.writer, gap.shelf)) do n = n + seal.L.c end
+	return #list <= max(Exchange.NAMES, n / 2) or gap.vain == Exchange.VAIN
+end
+
+-- One more question about a gap, from here or heard, with `n` missing: did the one before bring something?
+local function asked(gap, n)
+	if gap.was and n > Exchange.NAMES and gap.vain ~= Exchange.VAIN then gap.vain = n >= gap.was and (gap.vain or 0) + 1 or nil end
+	gap.was = n
+end
+
 -- For the other two files.
-Exchange.Part = { soon = soon, senderOf = senderOf, dropNeed = dropNeed, missing = missing, holding = holding, base = base, due = due, again = again, keysOf = keysOf }
+Exchange.Part = { soon = soon, senderOf = senderOf, dropNeed = dropNeed, missing = missing, holding = holding, base = base, due = due, again = again, keysOf = keysOf, byName = byName, asked = asked }
 
 function Exchange:Ask(yield)
 	local node, t, items, soonest, confirmed = self.node, self.node.clock(), {}, nil, nil
@@ -332,7 +349,8 @@ function Exchange:Ask(yield)
 			elseif gap.left and t - (self.flowAt or -1e9) < Exchange.FLOW then
 				gap.wait, gap.at = Exchange.AGAIN[1], t + Exchange.FLOW + node.random() * 5
 			else
-				local names, few = {}, #list <= Exchange.NAMES
+				asked(gap, #list)
+				local names, few = {}, byName(self, gap, list)
 				for _, e in ipairs(list) do few = few or Sets.Later(e.s) end   -- "all" is answered also by who does not know the set, and silences the others
 				for i = 1, few and min(#list, Exchange.NAMES) or 0 do names[i] = sub(Bytes.FromText(list[i].l), 1, 9) end
 				items[#items + 1] = item(short, gap.shelf, base(self, gap.writer, gap.shelf), true, few and #names or Exchange.ALL, concat(names))

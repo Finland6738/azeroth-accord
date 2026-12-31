@@ -422,6 +422,8 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 
 **With the background work in *Jobs* of the shared library (M38.5, 2026-12-29): 11,923**, 73 lines less, all in `Core/Executor.lua` (312). The library is embedded and not counted, like Ace3. So 77 lines are left.
 
+**After the correction for many newcomers (§9.5.1, 2026-12-31): 11,997**, 74 lines more, all in `Engine/` (8,666). So 3 lines are left.
+
 **Like with like, the new engine is larger than today's sync.** The 8,992 lines of M25 have `Transport`, `Codec`, `Executor` and the whole `Store` in them, and no signatures. Against them stand these 11,360, or 10,640 without the signatures: about a quarter and a fifth more. The earlier counts of this section (6,503, 7,961, 8,443, 8,532) left `Transport`, `Codec`, `Executor`, `Store.SETS` and, by mistake, `Field25519` out, and so compared a part with the whole. The first goal, 6,500 lines, is missed whichever way it is counted. What M31.5 leaves of `Net/Store.lua` besides the table is the door of the facade; that step counts it too.
 
 **No file over 600 lines** holds for `Engine/` (the longest is 555). It cannot hold for `Net/Transport.lua`, which stays.
@@ -591,7 +593,7 @@ The sets that have no end today keep none (annex A): nothing is thrown away unle
 ### 8.7 Retention
 
 - **A listed revision that has not ended keeps its content**, also when somebody else replaced it: if that change turns out not to be allowed, this one counts again.
-- **14 days of grace.** A revision that its writer left out, or that ended, keeps its content for 14 days. So do the first and the last closed seal of each day, and every one closed by a seal of less than half its length, as the differences from the one that closed it: a thief who signs many times in a day leaves the good one.
+- **14 days of grace.** A revision that its writer left out, or that ended, keeps its content for 14 days. So do the first and the last closed seal of each day, and every one closed by a seal of less than half its length, as the differences from the one that closed it: a thief who signs many times in a day leaves the good one. The last ten lists that each long one closed are kept too, in memory only, for who is a few lists behind (§9.3).
 - Over 1 MB of such contents the oldest of the writer who has most of them go first, so that nobody can push out another's. This makes a stolen key repairable (§10.3) and lets a page show the previous version.
 - "The character left" is a statement signed by an officer, with a date. Each client's own observation would differ by hours and make the views disagree. From that date the retention of each set applies (today 30 days for accounts, contacts, recipes; the quest logs go at once).
   - **In the code** (`Engine/Left.lua`, M30.2): who left is worked out by `Store:SweepLeft` as today, only on a whole roster and never while another character of the same player is here. An officer's client writes the day in `_left`, after a random wait of 30 s to 15 minutes, if nobody said it before; the day of that statement counts for everybody. **Where no officer has the addon, each client counts from its own first whole roster without them**, as today: no rule is lost for such a guild. At a return the statement is deleted, and the next leaving has its own day.
@@ -710,7 +712,7 @@ After an hour without a beacon of its own a client sends one anyway (less often 
 | between the claim of a long answer and its first message | 3 s: two who claim at the same moment hear each other first |
 | ask again if nothing came | 40 s, then doubled up to 20 min; about a list that somebody only named, 6 times |
 | a list that was told, told again unasked | 60 s, then doubled up to 6 h |
-| an officer's client, before it confirms a new key | 30 s to 15 min: the others hear the first two and stop |
+| an officer's client, before it confirms a new key | 30 s to 15 min: the others hear the first two and stop. At most 30 keys at one look, about once a minute, those that waited longest first (§9.5.1) |
 
 ### 9.3 Getting a revision
 
@@ -720,6 +722,9 @@ After an hour without a beacon of its own a client sends one anyway (less often 
 - **A whole list over one message goes in pieces**: a head (key, signature, sessions known, the fingerprints of the pages), then its pages, one message each, when the lane has room. A page has 16 entries on average at most, the largest seen with 2,000 entries under 1,100 bytes. Every page can be checked alone, so it counts whoever sent it, and an invented one spoils nothing; only who sent the head answers for the signature. The pieces are saved, for three minutes, so a `/reload` in the middle goes on. At most 40 lists half here, 6 of one sender, 256 KB; when a sender has six, the one that has waited longest for a lost piece makes room. (In the first code the pages were all put in the lane at once and those that found no room were never sent: a list of 600 entries, or one with 390 sessions, reached nobody.)
 - **What only an officer's confirmation holds** (§10.4) is in no list of its writer. It is asked for and given like the rest of that writer's shelf. (In the first code nobody asked for it: a newcomer would never have seen a page that a former officer had taken out.)
 - `now` shelf: answers on `GUILD`, one serves everybody.
+- **Who lacks a part of a list does not answer a question for *all* of it** (§9.5.1): it would give what the asker has already, and its claim would silence who has the rest. When two questions for *all* brought nothing (nobody here has everything, or an older version answers), the next ones name what is missing, 60 at a time: only who has some of it answers a name.
+- **When something that was missing comes, the rest is asked for within 5 minutes at most** (§9.5.1): somebody here has it. Within 40 s was tried: about the same time to be in step, and twice the traffic.
+- **Only what is missing is asked for and sent** (owner, 2026-12-31). *All* is asked for only when more than half of a list's contents are missing; otherwise by name, 60 at a time. Who has an older list gets the differences. When they do not fit in one message, they go **list after list, as the writer signed them** (the last ten are in memory), each in one message on the channel, after a claim, so that only one client answers. The whole list goes to who has none, and to who is further behind than those ten.
 - `page` shelf: `WANT` on `GUILD`, the first to answer says `CLAIM`, the data go by whisper. With three askers or more, on `GUILD`. **A claim by whisper does not silence who is about to answer on `GUILD`** (M31.7: one bit more in `CLAIM`): who got a content late had heard two askers only, said that it answers them, and stopped the one who would have answered eighteen; these asked again a minute later.
 - **A message of contents is filled by what it weighs deflated** (M31.7), not by the size of the contents: up to five times the room of a message is tried, and from then on as much as fitted the last time. Contents that are like each other (the gear sets) go many at a time; a content goes in slices only when it does not fit even so. The form of the message is the same.
 - **A set that this version does not know** (M32.1): what travels of it, and what happens to its list, is in §9.8.
@@ -827,11 +832,47 @@ That run wanted the first page **only**, and the rest afterwards. In the addon a
 - **The size** (§7.2): 6,000 lines in `Engine/` and 503 for the signatures are already at the 6,500 that were the goal, and the facade of M30 is still to come. `Engine/Exchange.lua` has 1,167 lines against the 600 for a file. Today's sync has 8,992 without signatures. **With the facade (M30.1): 7,961 lines, signatures included: the goal is missed by a fifth.** No file is over 600 any more: `Exchange.lua` is three files (what is asked for, `Answers.lua`, `Incoming.lua`), the facade two (`Rules.lua`).
 - **Ordinary records** cost more than the tiny ones of M25's measure; M25 was never measured with them, so nothing is claimed here.
 
-**Not measured:** 1,000 clients that log in together (a long test, not run); M25 again in these same runs (its numbers are those of `v0.25.0`); anything in the real client.
+**Not measured:** 1,000 clients that log in together (in M29 a long test that was not run; for what came of it see §9.5.1); M25 again in these same runs (its numbers are those of `v0.25.0`); anything in the real client.
 
 **M30.6, the whole addon on the engine** ([annex C](SPEC-29-m30-report.md)): the ordinary traffic holds (402 B/min, one seed of 50 clients); **a large publication of one officer and one login with a long recipe list exceed their limits**, and no round of tuning was spent on them. The owner accepted that for `v0.30.0` (2026-12-16); the limits stay. The long test on five seeds was not run again.
 
 **M31.7, the two that exceeded their limits** (2026-12-20, [annex C §9](SPEC-29-m30-report.md#9-after-m317-2026-12-20)): one login with a long recipe list costs 8.3 KB (limit 10), and the fullest kit of gear sets arrives. **The first exchange of the gear sets is better and still over its limit on average**: 666 B/min on three seeds (618, 752, 629; 713 before), limit 620; the busiest client 2,563 (3,078 before), limit 3,072. What is left is the guides of the kit, which every client with a page open takes: about 10 KB for each player, once. **Accepted by the owner on 2026-12-20**, with the memory (§7.1): the guides stay in the same set, the limit does not change. *Since 2026-12-29 the limit is 670 B/min, on the average of three seeds (owner's decision, [SPEC-10 Q115](SPEC-10-risks-open-questions.md)).*
+
+#### 9.5.1 Many newcomers at once (2026-12-31)
+
+**Measured only in the simulator, not in the game.** The scene: 20 members who know each other, three of them officers; the others (200, 400, 700 or 1,000) are newcomers who log in one every half second. Every newcomer has a key that the officers have to confirm (§10). *In step*: every client holds the same lists and the same contents.
+
+**What was wrong**, each cause proved with small runs of its own:
+
+1. **It stood still.** A question for more than 60 missing contents says *all*. Who lacked the same contents answered it too, with what everybody had already, and its claim silenced the only one who had the rest. With 60 clients and a list of 300, half of it missing, the author sent nothing more while the others sent the same contents thousands of times.
+2. **It was slow.** An officer's client wrote all the confirmations that were due at once, about once a minute. Over 43 new entries the differences do not fit in one message, so the whole list went out in pieces, every minute, and was out of date before it was whole. The other officers did not see it in time and confirmed the same keys again. With one officer and 20 clients everybody follows at 20, 30 and 40 confirmations a minute; at 50 and 60 nobody does until it ends.
+3. **The last ones waited up to 20 minutes.** To hear the question of another doubled one's own wait. Who then lost a part of the answer waited for a long time without having asked anything.
+4. **Whole lists went to who lacked a little.** A question about contents also says which list the asker has. Who was two or three lists behind got the whole one, in pieces, by whisper, often from two clients: 86 whole lists in five minutes with 400 newcomers, and 419 when the rest was asked for sooner. In a small run, three lists of 30 behind cost 27 KB; now 1.1 KB.
+
+**The correction** changes no message and no saved data:
+
+- who lacks a part of a list does not answer a question for *all* of it (§9.3);
+- after two questions for *all* that brought nothing, the next ones go by name, 60 at a time, and one that was heard from somebody else counts too (§9.3);
+- when something that was missing comes, the rest is asked for within 5 minutes at most (§9.3);
+- only what is missing is asked for and sent: contents by name, lists one after the other (§9.3);
+- an officer's client confirms at most 30 keys at one look (§9.2).
+
+**Before and after** (1% of the messages lost; looked at every 300 s after the last login, so 1,200 s means between 900 and 1,200). Two confirmations for each key are enough; what is over that is written in vain.
+
+| Clients | Seed | In step, before | In step, after | Confirmations, before | after | KB for each newcomer, before | after |
+|---|---|---|---|---|---|---|---|
+| 220 | 13 | 1,200 s | 1,200 s | 446 | 443 | 0.6 | 0.6 |
+| 420 | 13 | 1,200 s | 1,200 s | 848 | 854 | 2.3 | **0.6** |
+| 420 | 14 | 1,200 s | 1,200 s | 867 | 851 | 1.8 | **0.7** |
+| 420 | 15 | 1,200 s | 1,200 s | 854 | 846 | 2.4 | **0.6** |
+| 720 | 13 | 3,600 s | **1,200 s** | 2,019 | **1,485** | 2.6 | **1.3** |
+| 1,020 | 13 | never: still at about 1,758 of 2,825 | not run yet | 2,825 | – | 2.5 after 3,300 s | – |
+
+With 720 clients an ordinary client had about 520 confirmations from 300 s to 1,200 s before; now it has 745 of 747 after 300 s and 1,173 of 1,197 after 600 s.
+
+**One newcomer, or five, with 40 members** (three seeds each): the first and the second confirmation come at the same second before and after, and the traffic is the same within 0.1 KB. (In one of the six runs the second one did not come while it was watched, before and after alike.)
+
+**Not measured here:** the run with 1,000 newcomers after the correction (a long test); clients of `v1.0.x` and of this version together (by reading the code: they understand the questions by name, but an officer's client of an older version still confirms everything at once); anything in the real client.
 
 ### 9.6 Failure and attack on the discovery
 
@@ -846,7 +887,7 @@ That run wanted the first page **only**, and the rest afterwards. In the addon a
 | 500 invented lines, to fill the place of the honest ones | When the 500 places are full, one of the sender that named most makes room |
 | Flood of false seals | Each costs 15 ms: cheap checks first, 16 waiting per sender, 10 false ones = ignored for 10 minutes |
 | Two halves of the guild that do not hear each other | Both work; the first common client joins them |
-| 1,000 members logging in together | The same beacon for all, so nearly all stay silent. **Measured with 80 newcomers and 20 who know: 1.0 KB each; in step after 365 to 1,105 s** in the runs of M29.5. The run with 1,000 is a long test, not run yet |
+| 1,000 members logging in together | The same beacon for all, so nearly all stay silent. **Measured with 80 newcomers and 20 who know: 1.0 KB each; in step after 365 to 1,105 s** in the runs of M29.5. With 1,000 it stood still until 2026-12-30: the causes, the correction and what is measured are in §9.5.1 |
 
 ### 9.7 Properties to prove
 
@@ -1297,7 +1338,7 @@ So the change-over is the one step with a price, and it needs the owner's word g
 | **T32** | The source itself: who refers to whom, who writes in the Vault, what a read does | one way, one entrance, no read that builds | M28.6, M30.1 | `engine_gate`, `engine_facade` |
 | **T33** | Every job of the engine on a fake clock with the costs of ENG-V5 | no unit over the cap, also with 25,000 records | every step | each file |
 | **T34** | Random histories (L3) | no data lost, nothing deleted back, every client agrees | M27.3, again in M28.5 | `engine_validity` |
-| **T35** | 1,000 clients logging in together | the limits of the long test | M29.5 | the long tests |
+| **T35** | 1,000 clients logging in together | the limits of the long test; its causes in small (§9.5.1): a part of a list, two halves, a lost part of an answer, nobody with everything, who is three lists behind, who lacks a third of the contents, an officer with 200 keys | M29.5 | `engine_limits`; the 1,000 only in the long tests |
 | **T36** | An evening of 4 hours with the engine on | limit N11, read in `/accord debug` | M31.3 | real client |
 | **T37** | Clients of two versions, the newer with two sets more: lists, contents, an update, a way back, forged numbers | §9.8: the same sums everywhere, everything else arrives, nothing asked in vain | M32.1 | `events_unknown_set` |
 | **T38** | The guild changes name: half of the clients first, one away since before, a new member with an empty file, `/reload`, crash, a late number, the refund, two in a row; who leaves; another guild with the old name; a modified client that claims the name or the number | the same lists and files, nothing signed, deleted or written twice; the own data under the new name; nothing of one guild in another | M31.8 | `engine_rename`, `engine_guild` |
