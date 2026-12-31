@@ -19,7 +19,7 @@ Dragon Credit Points (FDCP, same owner, GPL-3.0; [ADR 0021](adr/0021-interface-f
 | [The guild page](#the-guild-page-mediabanner_tga-mediapill_tga-m207) | banners and pill buttons | our own, GPL-3.0 | yes |
 | [The logos](#the-logos) | Azeroth Accord, Guild Finder, NEBULA | not covered by the GPL grant | yes |
 | [The images of the documentation](#the-images-of-the-documentation) | design previews, header, tour | our own drawings; fonts and logos as above | no |
-| [Talent tree data](#talent-tree-data-datatalenttreeslua-not-shipped-yet) | talentsforever.com | CC BY 4.0 | not yet |
+| [Talent tree data](#talent-tree-data-datatalenttreeslua) | talentsforever.com | CC BY 4.0 | yes |
 | [Profession tables](#profession-tables-dataproftableslua-m172) | CMaNGOS Classic-DB, only numbers and ids | GPL-3.0 | yes |
 | [Game art](#game-art) | none is copied | – | no |
 | [Libraries](#libraries-azerothaccordlibs-fetched-at-packaging-time) | Ace3, LibDataBroker, LibDBIcon, azeroth-lib | [see there](#libraries-azerothaccordlibs-fetched-at-packaging-time) | yes |
@@ -133,24 +133,23 @@ None of them is in the package.
 
 The pictures of `docs/specs/mockups/` (the wiki and README images) are drawings made by `tools/make_mockups.py` in a local browser: they show the glyphs of the fonts above (Outfit, JetBrains Mono and Orbitron, read from `AzerothAccord/Media/Fonts/`, SIL OFL 1.1), the addon's logo and the NEBULA logos (same permission as above). They contain no Blizzard art; the game's guild window in them is drawn in the theme with generic line icons. The comparison sheet also shows previews of Finland Dragon Credit Points (same owner, GPL-3.0).
 
-## Talent tree data (`Data/TalentTrees.lua`, not shipped yet)
+## Talent tree data (`Data/TalentTrees.lua`)
 
-The shape of the talent trees (rows, columns, highest ranks, prerequisites) is read from the game client at run time
-(`Data/TalentShape.lua`, SPEC-19 §8.4). For the classes the client does not give, `tools/make_talent_trees.py` can turn a
+The shape of the talent trees (rows, columns, highest ranks, prerequisites) of all nine classes ships with the addon
+(`Data/TalentShape.lua`, SPEC-19 §8.4; #994). `tools/make_talent_trees.py` turns a
 **local copy** of the [talentsforever.com](https://talentsforever.com) data (`data.json`, licence **CC BY 4.0**, stated on
-the site and in the file's `license` field, checked 2026-11-28; compatible with GPL-3.0) into a table:
+the site and in the file's `license` field, checked 2026-12-31; compatible with GPL-3.0) into the table:
 
 | What | |
 |---|---|
 | Source | talentsforever.com, `https://talentsforever.com/data.json`; the tool never downloads it |
 | Licence | **Creative Commons Attribution 4.0 International**; the tool refuses a file whose `license` is not `CC-BY-4.0` |
-| What ships | only the shape of each tree, in order of row and column; no name, description or icon of the game (they are Blizzard's and not covered by the data's licence) |
+| What ships | the shape of each tree, in order of row and column, and the file name of each talent's icon (the game client draws it from its own files); no name, description or picture of the game (they are Blizzard's and not covered by the data's licence) |
 | Changes | written by `tools/make_talent_trees.py` with the attribution, the address of the data, the licence and the changes in `Data/TalentTrees-LICENSE.txt` |
 | Credit | the About page shows "Talent tree data from talentsforever.com, CC BY 4.0" by itself when the table is loaded; never in the Builds page |
 
-**Status (M15.6):** the table is **not** in the package: no copy of the data was used, and the trees come only from the
-client. When it ships, this section says the date of the data and the file is listed in the TOC by the tool. Nothing is
-taken from any other addon.
+**Data of 2026-12-25** (client build 1.60.1.70755 and the server's hotfixes named by the source). After a patch that
+changes the trees, save a new copy of `data.json` and run the tool again. Nothing is taken from any other addon.
 
 ## Profession tables (`Data/ProfTables.lua`, M17.2)
 

@@ -1,0 +1,10 @@
+Talent tree shapes in TalentTrees.lua
+
+Data from talentsforever.com (https://talentsforever.com).
+Data: https://talentsforever.com/data.json (data of 2026-12-25).
+Licence: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+
+Changes: Azeroth Accord's tools/make_talent_trees.py keeps only the shape of each tree (row, column, highest
+rank, prerequisite) and the file name of each talent's icon, and orders them by row and column. No name,
+description or picture is kept: game texts and pictures are Blizzard Entertainment's and are not covered by the
+licence of the data. The icons are drawn by the game client from its own files.

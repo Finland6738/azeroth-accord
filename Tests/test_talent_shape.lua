@@ -54,15 +54,20 @@ describe("the shape from the client (SPEC-19 §8.4 point 1)", function()
 		noTalentCalls()
 	end)
 
-	it("gives the same print as the generated table, and the client wins", function()
+	it("gives the same print as the generated table; the table wins, with the client's spells (#994)", function()
 		local tables = sampleTable()
 		local fromClient = must(Sh().FromClient("WARRIOR"))
 		Sh().SetTable(tables)
 		local fromTable = must(Sh().FromTable("WARRIOR"))
 		eq(fromTable.source, "table")
 		eq(fromTable.print, fromClient.print, "the same trees from either source")
-		eq(Sh().Of("WARRIOR").source, "client")
+		local shape = must(Sh().Of("WARRIOR"))
+		eq(shape.source, "table")
+		eq(shape.trees[1][1].spell, fromClient.trees[1][1].spell)
 		eq(Sh().stats().mismatch, 0)
+		local trees, mine = Sh().Mine()
+		truthy(trees, "Use my talents with the table")
+		eq(mine.print, fromTable.print)
 		Sh().SetTable(nil)
 	end)
 
@@ -263,11 +268,14 @@ describe("another class (R29)", function()
 		noTalentCalls()
 	end)
 
-	it("keeps the client's trees when the table differs (R28)", function()
+	it("keeps the table's trees when the client's differ, with no spell for a tree that does not match (#994)", function()
 		local tables = sampleTable()
-		tables.CLASSES.MAGE = { { { 1, 1, 1, 0 } }, { { 1, 1, 1, 0 } }, { { 1, 1, 1, 0 } } }
+		tables.CLASSES.MAGE = { { { 1, 1, 1, 0, "spell_fire_firebolt02" } }, { { 1, 1, 1, 0 } }, { { 1, 1, 1, 0 } } }
 		Sh().SetTable(tables)
-		eq(Sh().Of("MAGE").source, "client")
+		local mage = must(Sh().Of("MAGE"))
+		eq(mage.source, "table")
+		eq(mage.trees[1][1].spell, nil)
+		eq(mage.trees[1][1].icon, "spell_fire_firebolt02")
 		eq(Sh().stats().mismatch, 1)
 		matches(Sh():DebugLines()[1], "prints that differ 1")
 		Sh().SetTable(nil)
@@ -303,5 +311,50 @@ describe("nothing changes a talent (SPEC-19 §8.6, BLD-05)", function()
 				falsy(source:find(word, 1, true), path .. ": " .. word)
 			end
 		end
+	end)
+end)
+
+---------------------------------------------------------------------------------------------------------------------
+-- The shipped table (Data/TalentTrees.lua, #994): every class, without the client, and the owner's link.
+describe("the shipped talent table (#994)", function()
+	before_boot(function(M)
+		M.features = { community = true, buildkit = true }
+		M.talentTable = true
+	end)
+
+	it("has the three trees of every class, each talent with an icon, readable as a build", function()
+		for _, cls in ipairs(A().Specs.ORDER) do
+			local shape = must(Sh().Of(cls), cls)
+			eq(shape.source, "table", cls)
+			for t = 1, 3 do
+				truthy(#shape.trees[t] >= Sh().MIN_TALENTS and #shape.trees[t] <= Sh().MAX_TALENTS, cls)
+				for _, talent in ipairs(shape.trees[t]) do
+					truthy(talent.icon, cls .. " icon")
+					truthy(talent.col <= Sh().MAX_COLS, cls .. " columns")
+				end
+			end
+			local code = must(A().TalentCode.Encode(cls, shape.print, { { [1] = 1 }, {}, {} }), cls)
+			eq(must(A().Builds.Read(code), cls).fits, "ok", cls)
+		end
+	end)
+
+	it("reads the owner's Wowhead link as Balance 11, Feral 0, Restoration 40", function()
+		local got = must(A().WowheadLink.Import("https://www.wowhead.com/forever/talent-calc/druid/"
+			.. "vohgvt35002001--5553005103113251_t1/0aabbbEbbah2BADGhmKQRPsCn"))
+		eq(got.cls, "DRUID")
+		eq(got.read.fits, "ok")
+		eq(got.read.build.total, 51)
+		eq(got.read.build.points[1], 11)
+		eq(got.read.build.points[2], 0)
+		eq(got.read.build.points[3], 40)
+		eq(got.read.warnings and #got.read.warnings or 0, 0, "it follows the rules of the game's window")
+		noTalentCalls()
+	end)
+
+	it("has the Hunter trees the game shows, without the two nodes the client gives off the grid (#445)", function()
+		local shape = must(Sh().Of("HUNTER"))
+		eq(#shape.trees[1], 16)
+		eq(#shape.trees[2], 16)
+		eq(#shape.trees[3], 18)
 	end)
 end)

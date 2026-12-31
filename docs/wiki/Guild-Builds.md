@@ -94,5 +94,8 @@ a mistake in the copy as *The code is damaged*.
 
 ## Where the names come from
 
-Trees, talents, icons, items and stats are read from your game, in its language; nothing of the game comes with the
-addon. If a class's trees look wrong, send `/accord debug talents` with your [[report|Reporting-Bugs-and-Feedback]].
+The layout of the talent trees of all nine classes (rows, ranks, arrows and the name of each icon) comes with the
+addon, from [talentsforever.com](https://talentsforever.com) (CC BY 4.0), so officers can write builds for every class.
+Icons, items, stats and tooltips are drawn or read by your game, in its language. A talent of a class other than yours can
+show its rank without a tooltip. After a game update that changes the trees, a new version of Accord is needed. If a
+class's trees look wrong, send `/accord debug talents` with your [[report|Reporting-Bugs-and-Feedback]].

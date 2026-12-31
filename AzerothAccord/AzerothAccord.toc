@@ -228,6 +228,7 @@ Data\Bingo.lua
 Data\Quiz.lua
 Data\Santa.lua
 Data\TalentCode.lua
+Data\TalentTrees.lua
 Data\TalentShape.lua
 Data\Builds.lua
 Data\WowheadLink.lua

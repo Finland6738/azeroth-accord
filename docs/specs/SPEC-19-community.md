@@ -72,7 +72,7 @@ A name the client does not know is ignored (an older client does not reject the 
 | `Data/Santa.lua` | the `santa` set, the `SANTA` message, the draw (§7) | M15.5 |
 | `UI/Quiz.lua`, `UI/Santa.lua` | the *Quiz* and *Secret Santa* pages | M15.5 |
 | `Data/TalentShape.lua` | the shape of the trees: from the client, otherwise from the table (§8.4) | M15.6 |
-| `Data/TalentTrees.lua` | the generated table of the shape of the trees that the client does not give (§8.4), with `Data/TalentTrees-LICENSE.txt`; **not distributed** in M15.6 (§8.4) | M15.6 |
+| `Data/TalentTrees.lua` | the generated table of the shape and icon names of the trees of all classes (§8.4, shipped since #994), with `Data/TalentTrees-LICENSE.txt` | M15.6 |
 | `Data/TalentCode.lua` | reading and writing of the Accord code (§8.3) | M15.6 |
 | `Data/Builds.lua` | the `builds` set (§8.1) | M15.6 |
 | `UI/Builds.lua`, `UI/TalentTree.lua` | the *Builds* page, the *New build* window, the read-only drawn tree (§8.7) | M15.7 |
@@ -372,6 +372,8 @@ Accord reads **only** its own code (an officer pastes it in *New build*; anyone 
 ### 8.4 The shape of the trees: from the client, otherwise from an open source
 
 To read and draw a code the **shape** of the trees of every class is needed: rows, columns, maximum ranks, prerequisites. `Data/TalentShape.lua` provides it with a single function, `TalentShape.Of(classFile)`, and takes it from two sources, in this order:
+
+**Changed by [#994](https://github.com/Finland6738/azeroth-accord/issues/994) (2026-12-31, [ADR 0030](../adr/0030-community-opt-in-sets-with-own-summaries-builds-as-shared-codes.md)): the order of the two sources is reversed.** `Data/TalentTrees.lua` ships for all nine classes (data of 2026-12-25) and **defines the shape for every character**; the client's reading (point 1) only gives its spells, and its node ids for *Use my talents*, to a tree where it has a talent with the same highest rank in every cell the table uses. Its extra nodes are ignored: the game gives two the Hunter's window does not show (the coordinates of #445). `/accord debug` counts the readings whose print differs. The table is `{ row, column, maximum rank, position of the prerequisite or 0, "icon file name" }`: the icon's file name is a pointer to the client's own picture, not a picture or a text. The text below describes M15.6; where it says the client wins (R28) or the table is not distributed, this paragraph replaces it.
 
 1. **From the client**, where the API allows it. The APIs are in the WoW Forever dump (`1.60.1`, build 70170; to be consulted, never copied, [ADR 0002](../adr/0002-wow-forever-target-and-api-dump.md)), all read-only:
    - for the **character's class**: `C_ClassTalents.GetActiveConfigID`, `C_Traits.GetConfigInfo` (the trees of the configuration), `C_Traits.GetTreeNodes`, `C_Traits.GetNodeInfo` (position, ranks, edges to the required nodes), `C_Traits.GetEntryInfo` and `C_Traits.GetDefinitionInfo` (the spell);

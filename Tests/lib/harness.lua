@@ -302,6 +302,10 @@ function H.boot(opts)
 	T.shipped = { raid = ns.RaidView and ns.RaidView.HIDDEN, season = ns.SeasonView and ns.SeasonView.HIDDEN }
 	if ns.RaidView then ns.RaidView.HIDDEN = false end
 	if ns.SeasonView then ns.SeasonView.HIDDEN = false end
+	-- The shipped talent table (Data/TalentTrees.lua, #994) defines the trees of every class; the tests of the trees build
+	-- invented ones in the mock client, so they see it only when a setup writes Mock.talentTable = true.
+	if Mock.talentTable then Mock.world.talentTable = true end
+	if not Mock.world.talentTable then ns.TalentTrees = nil end
 	-- The engine is on for everybody since M31.4. A test starts the real one by writing run = "on" in the vault file, as the
 	-- simulator does for its clients; the others feed it by hand, or have none (Mock.plain).
 	if ns.Engine and ns.Engine.Live then

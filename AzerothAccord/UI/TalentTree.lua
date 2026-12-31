@@ -59,6 +59,7 @@ Tree.ART_ALPHA = 0.35   -- the client's background, dimmed so the cells read
 Tree.ART_PIECES = { { "-TopLeft", 0, 0, 0.8, 2 / 3 }, { "-TopRight", 0.8, 0, 0.2, 2 / 3 },
 	{ "-BottomLeft", 0, 2 / 3, 0.8, 1 / 3 }, { "-BottomRight", 0.8, 2 / 3, 0.2, 1 / 3 } }
 Tree.ART_FOLDER = "Interface\\TalentFrame\\"
+Tree.ICON_FOLDER = "Interface\\Icons\\"
 
 local function spellInfo(id)
 	return id and ns.Compat and ns.Compat.Spell.Info(id) or nil
@@ -143,7 +144,9 @@ end
 local function fillCell(c, talent, rank, size)
 	c.rank, c.max, c.spell, c.chosen = rank, talent.max, talent.spell, rank > 0
 	c:SetSize(size, size)
+	-- the client's icon of the spell, else the client's file the table names (#994: another class has no spell ids)
 	local icon = talent.spell and ns.Compat.Spell.Icon(talent.spell) or nil
+	if not icon and talent.icon then icon = Tree.ICON_FOLDER .. talent.icon end
 	c.icon:SetShown(icon ~= nil)
 	c.neutral:SetShown(icon == nil)
 	if icon then

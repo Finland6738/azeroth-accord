@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-28 ([M15.1](../roadmap/M15-community.md), [SPEC-19](../specs/SPEC-19-community.md))
 - Update 2026-11-30 ([ADR 0031](0031-no-player-switches-for-features-and-sharing.md)): decision 1 changes for the player. Legacy, bingo, quiz, Secret Santa and builds have no player switch any more; the rare sightings (and sending them without asking) and sharing the bingo stay a choice; the guild switches stay.
+- Update 2026-12-31 ([#994](https://github.com/Finland6738/azeroth-accord/issues/994)): decision 5 changes for the tree shapes. The table of the talentsforever.com data **ships** for all nine classes and **wins over the client**, which only adds spells (tooltips) where it has a talent with the same highest rank in every cell of a tree. Reasons: a build could not be made for a class the client does not give; the client's reading gives nodes the game's window does not show (two on the Hunter, the ones #445 put back on the grid), while the table matches the other 50 cell by cell; and every member must compute the same shape print, whatever their class. The table also holds the **file name** of each talent's icon (the client draws the picture; none is copied). The cost: after a patch that changes the trees, the table must be generated again and released.
 
 ## Context
 

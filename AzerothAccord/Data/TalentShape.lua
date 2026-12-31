@@ -1,13 +1,13 @@
--- TalentShape: the shape of a class's three talent trees (rows, columns, highest ranks, prerequisites), read from the
--- client where the API allows it, else from the generated table Data/TalentTrees.lua (M15.6; SPEC-19 §8.4, SPEC-10 Q73,
--- R28, R29; ADR 0030). Lua 5.1.
+-- TalentShape: the shape of a class's three talent trees (rows, columns, highest ranks, prerequisites), from the
+-- generated table Data/TalentTrees.lua, with the client's spells where its reading matches; from the client alone for a
+-- class the table does not have (M15.6; SPEC-19 §8.4, SPEC-10 Q73, R28, R29; ADR 0030; #994). Lua 5.1.
 --
--- A shape is { cls, print, source = "client" | "table", trees = { [1..3] = { [position] = talent } } } where a talent is
--- { row, col, max, req = the position of its prerequisite in the same tree or 0, spell = its spell id or nil, node = the
--- client's node id or nil }. Positions count from 1 by row, then column; rows and columns count from the first one the
--- tree uses (1), so two sources that place a tree differently on the screen still agree. The print is 4 hex digits of
--- Hash.Fast over every talent in order (tree, row, column, highest rank, prerequisite): two clients with the same trees
--- give the same print, whichever source they had.
+-- A shape is { cls, print, source = "client" | "view" | "table", trees = { [1..3] = { [position] = talent } } } where a
+-- talent is { row, col, max, req = the position of its prerequisite in the same tree or 0, spell = its spell id or nil,
+-- icon = the file name of its icon or nil, node = the client's node id or nil }. Positions count from 1 by row, then
+-- column; rows and columns count from the first one the tree uses (1), so two sources that place a tree differently on
+-- the screen still agree. The print is 4 hex digits of Hash.Fast over every talent in order (tree, row, column, highest
+-- rank, prerequisite): two clients with the same trees give the same print, whichever source they had.
 --
 -- The client (all read only, all in the Forever API dump, ADR 0002):
 --   C_ClassTalents.GetActiveConfigID, C_ClassTalents.GetTraitTreeForSpec, C_Traits.GetConfigInfo, C_Traits.GetTreeNodes,
@@ -28,7 +28,7 @@
 -- the dump). Only here, only for another class, out of combat, never while the game's talent window is shown, at most
 -- once per class per session. C_ClassTalents.ViewLoadout and every other call of SPEC-19 §8.6 stay forbidden.
 --
---   TalentShape.Of(classFile)          the shape (the client wins over the table), or nil: no source for the class
+--   TalentShape.Of(classFile)          the shape (the table wins, with the client's spells), or nil: no source
 --   TalentShape.FromClient(classFile)  the shape read from the client, or nil and why
 --   TalentShape.FromTable(classFile)   the shape of the table, or nil
 --   TalentShape.FromView(classFile)    the shape read on the game's view config (M18.8), or nil and why
@@ -98,8 +98,8 @@ local function arrange(list)
 	end
 	local tree = {}
 	for i, t in ipairs(list) do
-		tree[i] = { row = t.row - minRow + 1, col = t.col - minCol + 1, max = t.max, spell = t.spell, node = t.node,
-			ref = t.ref, reqRef = t.reqRef }
+		tree[i] = { row = t.row - minRow + 1, col = t.col - minCol + 1, max = t.max, spell = t.spell, icon = t.icon,
+			node = t.node, ref = t.ref, reqRef = t.reqRef }
 	end
 	sort(tree, function(a, b)
 		if a.row ~= b.row then return a.row < b.row end
@@ -141,9 +141,9 @@ function TalentShape.FromTable(classFile)
 	for t = 1, TalentShape.TREES do
 		local list = {}
 		for i, row in ipairs(data[t] or {}) do
-			-- { row, col, max, req = index in this list or 0, spell? }
+			-- { row, col, max, req = index in this list or 0, the file name of the icon? }
 			list[i] = { row = row[1], col = row[2], max = row[3], ref = i, reqRef = (row[4] or 0) > 0 and row[4] or nil,
-				spell = row[5] }
+				icon = type(row[5]) == "string" and row[5] or nil }
 		end
 		lists[t] = list
 	end
@@ -593,55 +593,88 @@ function TalentShape.Art(classFile, t)
 	return nil
 end
 
--- The shape of a class: the client's when it has it, else the table's (R28: the client wins). Nil: no source.
--- Another class the character's config does not give is read on the view config first (M18.8, switch `buildkit`).
+-- Gives the talents of a table shape the client's spell and node, cell by cell: a tree only when the client has a talent
+-- with the same highest rank in every cell the table uses (a client reading can have more nodes than the game's window
+-- shows, #994). Returns the number of trees matched.
+local function enrich(shape, client)
+	local matched = 0
+	for t = 1, TalentShape.TREES do
+		local at, found = {}, {}
+		for _, c in ipairs(client.trees[t]) do at[c.row * 100 + c.col] = c end
+		for pos, talent in ipairs(shape.trees[t]) do
+			local c = at[talent.row * 100 + talent.col]
+			if not (c and c.max == talent.max) then break end
+			found[pos] = c
+		end
+		if #found == #shape.trees[t] then
+			matched = matched + 1
+			for pos, talent in ipairs(shape.trees[t]) do talent.spell, talent.node = found[pos].spell, found[pos].node end
+		end
+	end
+	return matched
+end
+
+-- The shape of a class: the table's (the same on every client, so codes and Wowhead links agree for every member, #994),
+-- with the client's spells where its reading matches; without a table for the class, the client's. Nil: no source.
+-- Another class the character's config does not give is read on the view config (M18.8, switch `buildkit`).
 function TalentShape.Of(classFile)
 	if type(classFile) ~= "string" then return nil end
 	local held = cache[classFile]
 	if held ~= nil then return held or nil end
-	local shape, why = TalentShape.FromClient(classFile)
-	-- the client answered with trees that are not plausible (read too early, or split wrong): not kept, read again
-	local retry = not shape and (why == "shape" or why == "split" or why == "nodes")
-	if not shape and classFile ~= playerClass() then
-		shape = TalentShape.FromView(classFile)
-		if shape then stats.view = stats.view + 1 end
+	local client, why = TalentShape.FromClient(classFile)
+	-- the client was not ready, or answered with trees that are not plausible: not kept, read again for its spells
+	local retry = not client and (why == "shape" or why == "split" or why == "nodes" or why == "config")
+	if not client and classFile ~= playerClass() then
+		client = TalentShape.FromView(classFile)
+		if client then stats.view = stats.view + 1 end
 	end
-	local fromTable = TalentShape.FromTable(classFile)
+	local shape = TalentShape.FromTable(classFile)
+	if client then stats.client = stats.client + 1 end
 	if shape then
-		stats.client = stats.client + 1
-		if fromTable and fromTable.print ~= shape.print then stats.mismatch = stats.mismatch + 1 end
-	elseif fromTable then
-		shape = fromTable
 		stats.table = stats.table + 1
+		if client then
+			if client.print ~= shape.print then stats.mismatch = stats.mismatch + 1 end
+			enrich(shape, client)
+		end
 	else
-		stats.none = stats.none + 1
+		shape = client
+		if not shape then stats.none = stats.none + 1 end
 	end
 	if not retry then cache[classFile] = shape or false end
 	return shape
 end
 
 -- The character's own ranks in its class's trees (read only, for "Use my talents"), and the shape; nil when the client
--- does not give them.
+-- does not give them, or has a chosen talent the table's trees have no place for.
 function TalentShape.Mine()
 	local cls = playerClass()
 	if not cls then return nil end
 	local groups = clientGroups(cls)
 	if not groups then return nil end
-	local shape = TalentShape.FromNodes(cls, groups, "client")
-	if not shape then return nil end
-	local rankOf = {}
+	local client = TalentShape.FromNodes(cls, groups, "client")
+	if not client then return nil end
+	local shape = TalentShape.FromTable(cls)
+	if shape then enrich(shape, client) else shape = client end
+	local rankOf, chosen = {}, 0
 	for _, nodes in ipairs(groups) do
-		for _, n in ipairs(nodes) do rankOf[n.id] = n.rank end
+		for _, n in ipairs(nodes) do
+			rankOf[n.id] = n.rank
+			if type(n.rank) == "number" then chosen = chosen + n.rank end
+		end
 	end
 	local trees = {}
 	for t = 1, TalentShape.TREES do
 		local ranks = {}
 		for pos, talent in ipairs(shape.trees[t]) do
-			local r = rankOf[talent.node]
-			if type(r) == "number" and r > 0 then ranks[pos] = r end
+			local r = talent.node and rankOf[talent.node]
+			if type(r) == "number" and r > 0 then
+				ranks[pos] = r
+				chosen = chosen - r
+			end
 		end
 		trees[t] = ranks
 	end
+	if chosen ~= 0 then return nil end
 	return trees, shape
 end
 

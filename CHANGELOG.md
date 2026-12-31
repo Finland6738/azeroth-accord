@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- **Guild builds can be made for every class** ([#994](https://github.com/Finland6738/azeroth-accord/issues/994), [ADR 0030](docs/adr/0030-community-opt-in-sets-with-own-summaries-builds-as-shared-codes.md)): the talent trees of all nine classes come with the addon (rows, columns, ranks, prerequisites and the name of each icon, from [talentsforever.com](https://talentsforever.com), CC BY 4.0, data of 2026-12-25), so the editor and *Import from Wowhead* no longer depend on what the game gives for a class. Before, a class the game did not give had no screen and no import. **The table now defines the trees for every member**, also for your own class; the game adds its tooltips where its reading matches. The game gives two talents for the Hunter that its own window does not show, which moved the talents after them: a build written before this change from the game's reading can show as *Made for other talent trees* and needs to be written again. A talent of a class other than yours can show its rank without the game's tooltip. Not tried in the game.
+
 ### Added
 
 - **`/accord debug wire`** (M38.3): sends a long message (about 6 KB) to your own character, by the way of every other message, and says whether it came back whole, damaged or not at all. The section *Transport* of `/accord debug` shows the counters of *Comm* (numbers only), also the messages over the largest size, which the count of rejected messages no longer sees. A [checklist](docs/checklists/M38.md) for one client. Not tried in the game.
