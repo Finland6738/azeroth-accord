@@ -52,7 +52,8 @@ WEIGHT, GRADE, OPTICAL_SIZE = 400, 0, 24
 GRID = 24                 # the units of a glyph's square, as in Material Symbols
 OUTLINE = 1.6             # the stroke of an outlined glyph of our own, in grid units (inside the shape)
 
-# Our own glyphs: "shape" is the silhouette, "holes" are cut out of the filled one and stay solid in the outlined one.
+# Our own glyphs: "shape" is the silhouette, "holes" are cut out of the filled one and stay solid in the outlined one. A
+# glyph of "lines" is strokes with round ends, { points, width }: the same drawing filled and outlined.
 OWN_GLYPHS = {
     # a dragon's head in profile, facing right: it stands for raids (owner, 2026-11-30)
     "dragon": {
@@ -61,6 +62,16 @@ OWN_GLYPHS = {
                   (19.0, 12.4), (18.0, 13.8), (16.8, 12.6), (14.2, 13.2), (16.6, 15.6), (20.6, 15.2), (19.0, 17.8),
                   (14.6, 18.2), (11.8, 17.4), (11.0, 21.5)],
         "holes": [[(11.2, 9.0), (14.4, 9.4), (12.4, 10.8)]],
+    },
+    # a bow with an arrow on its string, aimed up to the right: ranged damage by the talents (owner, 2026-12-31)
+    "bow": {
+        "lines": [
+            ([(5.0, 4.0), (7.6, 3.4), (10.2, 3.5), (12.8, 4.0), (15.1, 5.2), (17.2, 6.8), (18.8, 8.9), (20.0, 11.2),
+              (20.5, 13.8), (20.6, 16.4), (20.0, 19.0)], 3.0),
+            ([(5.0, 4.0), (20.0, 19.0)], 1.4),
+            ([(3.4, 20.6), (21.2, 2.8)], 2.2),
+            ([(16.8, 2.4), (21.6, 2.4), (21.6, 7.2)], 2.2),
+        ],
     },
 }
 
@@ -151,6 +162,8 @@ GLYPHS = [
     "chevron_left", "view_kanban",
     # the Roster's Addon column: up to date, not running now (#882)
     "power_settings_new",
+    # the role icons by the talents (M40.1): the caster's wand, and the bow (our own drawing)
+    "wand_stars", "bow",
 ]
 # Also drawn filled (ui-style section 9.10: the chosen view, the switch that is on, the chosen filter): the rail's
 # destinations, the icons of the view tabs, the heart, the dot, the three roles and the icons of the Groups pages
@@ -196,6 +209,8 @@ FILLED = [
     "sports_esports", "mouse",
     # the officers' page Attendance (M32.8)
     "fact_check",
+    # the role icons by the talents (M40.1)
+    "wand_stars", "bow",
 ]
 # What the code calls an icon -> the glyph that draws it (mirrored in UI/Assets.lua). A glyph's own name works too.
 NAMES = {
@@ -210,6 +225,8 @@ NAMES = {
     "heart": "favorite", "hammer": "construction",
     # the roles of a group member
     "role_tank": "shield", "role_damage": "swords", "role_healer": "medical_services",
+    # two more by the talents, in the Roster and on the member card (M40.1)
+    "role_caster": "wand_stars", "role_ranged": "bow",
     "columns": "view_column",
 }
 
@@ -273,7 +290,7 @@ def draw_glyph(font, char):
 
 
 def draw_own(glyph, filled):
-    """One cell of a glyph of OWN_GLYPHS: the silhouette with its holes, or a stroke along its inside edge."""
+    """One cell of a glyph of OWN_GLYPHS: its lines, or the silhouette with its holes, or a stroke along its inside edge."""
     from PIL import Image, ImageChops, ImageDraw
 
     side = CELL * SUPERSAMPLE
@@ -282,6 +299,15 @@ def draw_own(glyph, filled):
     def scaled(polygon):
         return [(x * scale, y * scale) for x, y in polygon]
 
+    if "lines" in OWN_GLYPHS[glyph]:
+        mask = Image.new("L", (side, side), 0)
+        pen = ImageDraw.Draw(mask)
+        for points, width in OWN_GLYPHS[glyph]["lines"]:
+            line, r = scaled(points), width * scale / 2
+            pen.line(line, fill=255, width=round(2 * r))
+            for x, y in line:
+                pen.ellipse((x - r, y - r, x + r, y + r), fill=255)
+        return mask.resize((CELL, CELL), Image.LANCZOS)
     shape = scaled(OWN_GLYPHS[glyph]["shape"])
     holes = [scaled(h) for h in OWN_GLYPHS[glyph]["holes"]]
     mask = Image.new("L", (side, side), 0)

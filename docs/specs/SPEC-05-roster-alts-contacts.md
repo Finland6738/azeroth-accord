@@ -13,7 +13,7 @@
 
 The **Like** and **BattleTag** columns are gone (owner, 2026-11-30): likes are read in the Reputation view, in the member's card and in the row's tooltip (like given or pending); the BattleTag in the card and in the Reputation view. The space went to **Name** and to the two **Professions**: the widths add up to what the table of a default-size window holds (Name 250, professions 212); in a wider window these three columns share the extra space (`grow` of the `DataTable`), in a narrower one all shrink in the same proportion. A column choice or a sort saved on a column that no longer exists is ignored (the sort goes back to the name).
 
-- ROS-01: sort by every column, search by name, filters for online, class, **role** (tank, healer, damage: the one of the icon before the name, that is public note, otherwise MS1 of the declaration; whoever has no known role is seen only with "all", #492), rank, profession (the "mains only" filter was removed on 2026-11-28).
+- ROS-01: sort by every column, search by name, filters for online, class, **role** (tank, healer, damage: the one of the icon before the name, from the member's talents since M40.1, [§1.2](#12-the-role-icons-m401); whoever has two roles is found under both, whoever has no known role is seen only with "all", #492), rank, profession (the "mains only" filter was removed on 2026-11-28).
 - ROS-02: view **grouped by account**: one row per account with the alts below, expandable. The row shows the whole row (name, class, level, Addon dot) of the character of the account that is **online now**, even an alt without Accord and even when the main has Accord; when all are offline, the main (#881, owner 2026-12-24). An account has one character online at a time; if the data shows two, the most recently seen wins. The model row carries `entry` (the shown character) and `main`; the tooltip names the main when it is not the shown one; sort, search and filters use the shown character; the open/closed state is keyed by the account (`group.id`), so it survives another alt logging in; the expanded list holds the other characters, the main included, and not the shown one (no repeat). A character that is online but does not pass the search or filters is not shown, the main is; on by default (owner, 2026-11-28). Review 2026-12-02: the chip's choice is saved immediately (`char.ui.byAccount`, UI-09); with a search or filter that finds an **alt** the account opens by itself on that alt (a click closes it again, UI-08); the bar's count counts the **characters** that pass search and filters, not the rows (UI-09); the sort key is computed once per entry at each re-sort (UI-07); the search ignores upper and lower case also in Cyrillic and with accents ([SPEC-27 LANG-66](SPEC-27-languages.md)).
 - ROS-03: the roster updates on `GUILD_ROSTER_UPDATE` and asks `C_GuildInfo.GuildRoster()` at most every 15 s.
 
@@ -62,6 +62,41 @@ Green, yellow, red and white are the owner's choice (2026-12-16); "up to date bu
 - **Sort**: green, red power symbol, yellow, red dot (the reverse when descending), then by version; a character never seen with Accord is always last.
 - The dots are those of the last drawing of the table. The tooltip of the dot gives the version and, when behind, the newest release known. The demo mode, which has no sync, counts the online members with Accord as running.
 
+
+### 1.2 The role icons (M40.1)
+
+[ADR 0063](../adr/0063-role-icon-from-the-talents.md); the rules are the owner's (2026-12-31). `Data/RoleIcons.lua`.
+
+The tree with the most points decides; with the same points, the first in the game's order.
+
+| Class | Tree | Icon |
+|---|---|---|
+| Druid | Balance | wand |
+| | Feral Combat | swords; **shield** with both *Natural Reaction* and *Thick Hide* |
+| | Restoration | healer's case |
+| Hunter | Beast Mastery, Marksmanship | bow |
+| | Survival | swords |
+| Mage, Warlock | all | wand |
+| Paladin | Holy | healer's case; **swords** with *Holy Shock* and neither *Healing Light* nor *Illumination* |
+| | Protection | shield |
+| | Retribution | swords |
+| Priest | Discipline | healer's case; without *Renewed Hope*, **wand** with both *Power in Light* and *Searing Light* |
+| | Holy | healer's case |
+| | Shadow | wand |
+| Rogue | all | swords |
+| Shaman | Elemental | wand |
+| | Enhancement | swords; **shield** with all of *Anticipation*, *Toughness* and *Spirit Weapons* |
+| | Restoration | healer's case |
+| Warrior | Arms, Fury | swords |
+| | Protection | shield |
+
+One point in a talent is enough for an exception.
+
+- **Which talent is which**: by class, tree, row and column in the shipped table (`Data/TalentTrees.lua`, [SPEC-24](SPEC-24-builds.md)), never by name; the eleven places were confirmed from the names in the table's source. The exceptions apply only while every tree they read is the shipped one (the same talents, none more, at the same place with the same highest rank; Discipline reads two trees). With any difference the tree with the most points decides, without an error. `/accord debug`, *Role icons*, says it for each tree and prints the client's ids of the exceptions' talents ([Q461](SPEC-10-risks-open-questions.md)).
+- **Two sets**: `TalentShape.Sets` reads the active set and the other one (`C_SpecializationInfo.GetCombatConfigIDForSpecGroup`). Two icons, in the order of the game's sets, or one when they are equal. If the other set cannot be read, the active one alone counts, with no message.
+- **What goes out**: the field `ri` of the own `accounts` record ([SPEC-03 §1](SPEC-03-data-model.md)): the icons, never the talents. Read 10 s after login and 2 s after a change of talents; a change is published at most once every 10 minutes, like the item level. Changing the active set sends nothing.
+- **Where it is seen**: before the name in the Roster and on the member card, in the class colour, with the role in words on the card and in the row's tooltip (*Role: healer, caster dps (from the talents)*). A second icon moves the name by 15 px on that row only. Without the field (no Accord, an older version, no point spent) the class square stays.
+- **Not read any more**: the public note, and the declaration for the season as a second source. The roles chosen by hand (sign-ups, line-ups, group finder, season) are not touched.
 
 ## 2. Member card
 

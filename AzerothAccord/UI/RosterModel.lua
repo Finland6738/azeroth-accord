@@ -25,10 +25,41 @@ local HUGE = math.huge
 local function lower(s) return type(s) == "string" and s:lower() or "" end
 
 ---------------------------------------------------------------------------------------------------------------------
--- The role of a member (the icon before the name, owner 2026-11-27)
+-- The role of a member (the icons before the name): from the character's talents only (M40.1, ADR 0063)
 ---------------------------------------------------------------------------------------------------------------------
-local SEASON_ROLES = { tank = "tank", healer = "healer", melee = "damage", ranged = "damage" }
+-- The icons of a member, one or two (the keys of Assets.talentIcons), or nil: not known, the class square.
+function Model.RoleIcons(entry)
+	if type(entry) ~= "table" or not ns.RoleIcons then return nil end
+	return ns.RoleIcons:Of(entry.guid)
+end
 
+-- The roles the Role filter offers, in its order, and the role of each icon.
+Model.ROLES = { "tank", "healer", "damage" }
+local ROLE_OF_ICON = { tank = "tank", healer = "healer", melee = "damage", ranged = "damage", caster = "damage" }
+-- locale-key: GRP_ROLE_T GRP_ROLE_H GRP_ROLE_D
+local ROLE_LABELS = { tank = "GRP_ROLE_T", healer = "GRP_ROLE_H", damage = "GRP_ROLE_D" }
+-- The words of an icon.
+local ICON_WORDS = { tank = "SEASON_ROLE_TANK", healer = "SEASON_ROLE_HEALER", melee = "SEASON_ROLE_MELEE",
+	ranged = "SEASON_ROLE_RANGED", caster = "ROLE_CASTER" }
+
+-- Whether a member has a role of the filter: who has two is found under both.
+function Model.HasRole(entry, role)
+	for _, icon in ipairs(Model.RoleIcons(entry) or {}) do if ROLE_OF_ICON[icon] == role then return true end end
+	return false
+end
+
+-- "Role: healer, tank (from the talents)", or nil.
+function Model.RoleLine(entry)
+	local icons = Model.RoleIcons(entry)
+	if not icons then return nil end
+	local words = {}
+	for i, icon in ipairs(icons) do words[i] = L[ICON_WORDS[icon]] end
+	return L["CARD_ROLE"]:format(table.concat(words, ", "))
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The declaration of the season (the column Main spec, #492)
+---------------------------------------------------------------------------------------------------------------------
 -- MS1 of the character's own declaration of the season `season` (Accord's declarations only), or nil.
 local function declaredMS1(guid, season)
 	local Se = ns.Season
@@ -41,31 +72,6 @@ end
 function Model.Season()
 	return ns.Season and ns.Season.Enabled() and ns.Season:Current() or nil
 end
-
--- "tank" | "healer" | "damage" and where it comes from ("note": the first role word of the public note, else "season":
--- MS1 of the declaration for `season`, Model.Season()); nil without either.
-function Model.Role(entry, season)
-	if type(entry) ~= "table" then return nil end
-	local role = ns.Roster and ns.Roster.RoleFromNote(entry.note)
-	if role then return role, "note" end
-	local ms1 = declaredMS1(entry.guid, season)
-	role = ms1 and SEASON_ROLES[ms1.role] or nil
-	if role then return role, "season" end
-	return nil
-end
-
--- "Role: healer (from the public note)", or nil.
-function Model.RoleLine(entry, season)
-	local role, source = Model.Role(entry, season)
-	if not role then return nil end
-	-- locale-key: ROLE_TANK ROLE_HEALER ROLE_DAMAGER ROLE_FROM_NOTE ROLE_FROM_SEASON
-	return L["CARD_ROLE"]:format(L["ROLE_" .. (role == "damage" and "DAMAGER" or role:upper())], L["ROLE_FROM_" .. source:upper()])
-end
-
--- The roles the Role filter offers, in its order.
-Model.ROLES = { "tank", "healer", "damage" }
--- locale-key: GRP_ROLE_T GRP_ROLE_H GRP_ROLE_D
-local ROLE_LABELS = { tank = "GRP_ROLE_T", healer = "GRP_ROLE_H", damage = "GRP_ROLE_D" }
 
 -- The name of the MS1 spec the member declared for `season`, or nil.
 function Model.MainSpec(entry, season)
@@ -400,7 +406,7 @@ function Model:GroupOf(guid)
 	return ns.Accounts and ns.Accounts:GroupOf(guid) or nil
 end
 
--- The season of the Role filter and of the Main spec sort: asked once until the next Invalidate.
+-- The season of the Main spec sort: asked once until the next Invalidate.
 function Model:CurrentSeason()
 	if self.season == nil then self.season = Model.Season() or false end
 	return self.season or nil
@@ -570,7 +576,7 @@ local function matches(self, e)
 	local f = self.filters
 	if f.online and not e.online then return false end
 	if f.class and e.classFile ~= f.class then return false end
-	if f.role and Model.Role(e, self:CurrentSeason()) ~= f.role then return false end
+	if f.role and not Model.HasRole(e, f.role) then return false end
 	if f.rank ~= nil and e.rankIndex ~= f.rank then return false end
 	if f.profession ~= nil and not hasProfession(e, f.profession) then return false end
 	return matchesSearch(self, e)

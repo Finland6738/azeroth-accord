@@ -1082,6 +1082,7 @@ trTR = {
 	WINDOW_TITLE = true,
 },
 nlNL = {
+	ROLE_CASTER = true,   -- "caster dps", as "ranged dps" in this table (M40.1)
 	AHP_LEVEL_CHIP = true,   -- M35.7: "Level" in this language too
 	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.13: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, MS1, MS2, OS, WTB, WTS, the language codes),
@@ -1184,6 +1185,7 @@ nlNL = {
 	WINDOW_TITLE = true, WRN_LETTERS = true,
 },
 svSE = {
+	ROLE_CASTER = true,   -- "caster dps", as "ranged dps" in this table (M40.1)
 	AHP_NEUTRAL = true,   -- M35.6: "Neutral" in this language too
 	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.14: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, MS1, MS2, OS, WTB, WTS, the language codes),
@@ -1269,6 +1271,7 @@ svSE = {
 	VIEW_QUIZ = true, VIEW_RAID = true, VIEW_TMR = true, WINDOW_TITLE = true, WRN_COL_OFFICER = true,
 },
 daDK = {
+	ROLE_CASTER = true,   -- "caster dps", as "ranged dps" in this table (M40.1)
 	AHP_LEVEL_CHIP = true,   -- M35.7: "Level" in this language too
 	AHP_NEUTRAL = true,   -- M35.6: "Neutral" in this language too
 	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
@@ -1396,6 +1399,7 @@ daDK = {
 	WRN_COL_OFFICER = true,
 },
 nbNO = {
+	ROLE_CASTER = true,   -- "caster dps", as "ranged dps" in this table (M40.1)
 	FLOAT_TIP_NOTICE_KIND = true,   -- #846: "%s: %d", a module and a count
 	-- M34.16: names (Accord, the themes, FDCP, Discord, BattleTag, PvP, DKP, CSV, MS1, MS2, OS, WTB, WTS, the language codes),
 	-- strings of placeholders, numbers and punctuation only, the typed ISO hints, the names of the specs that the game gives, and

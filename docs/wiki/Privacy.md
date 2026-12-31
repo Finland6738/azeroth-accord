@@ -18,7 +18,7 @@ What Accord shares, with whom, what stays on your computer and how long it is ke
 
 | Data | Who receives it |
 |---|---|
-| Your characters, professions, recipes, contacts, addon list, quest log, usual hours, average item level | your guild, always: there is no switch |
+| Your characters, professions, recipes, contacts, addon list, quest log, usual hours, average item level, role icons | your guild, always: there is no switch |
 | What the guild bank holds | members whose rank may see the tab; a tab read by an officer goes to officers only |
 | A like, a poll vote, a kudos | one officer, in a whisper. The guild sees totals, never names |
 | Declared absence, trials, officer notes, timeline, attendance, applications | officers only |
@@ -35,7 +35,7 @@ The names are those of the cards in *Settings → What I share*.
 
 | Card | What goes out | To |
 |---|---|---|
-| *(no card)* Your characters | the characters of your account on this realm, your main, professions, average item level, and an account code that groups them | the guild |
+| *(no card)* Your characters | the characters of your account on this realm, your main, professions, average item level, the role icons your talents give (not the talents), and an account code that groups them | the guild |
 | Contacts | your BattleTag and Discord name | the guild |
 | Recipes | each profession, its rank and its recipes | the guild |
 | Time played together | who grouped with whom and for how long, day by day. The pairs name your guildmates, not only you | the guild |

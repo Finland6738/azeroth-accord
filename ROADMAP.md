@@ -19,6 +19,7 @@ Where the project stands, what each milestone brought, and the rules every step 
 - **Open:** the checks in the game. Up to M37 every milestone is complete in code except M0, whose probe has no recorded results, and
   no [in-game checklist](docs/checklists) has been completed. What they find is fixed in `v1.0.<F>` releases.
 - **In progress:** M38, two modules of the shared library [`azeroth-lib`](docs/roadmap/M38-azeroth-lib.md). *Comm* carries the long messages in the code (M38.2), and `/accord debug wire` is ready (M38.3), the three background readings run by the Executor (M38.4) and the Executor works through *Jobs* of `v0.6.0` (M38.5): the work that waits in an instance costs no frame anything. All the code is written; none of it is in a release or tried in the game. Next, one session in the game with the [checklist](docs/checklists/M38.md); no release before it.
+- **Written, not tried in the game:** M40.1, the [role icon from the talents](docs/roadmap/M40-role-icons.md).
 - **Not planned:** the ideas in the [backlog](docs/roadmap/V2-backlog.md).
 
 ## Milestones
@@ -69,6 +70,7 @@ not that the criterion was checked.
 | **[M36 – The structure of the code](docs/roadmap/M36-code-structure.md)** (asked by the owner 2026-12-27; M36.1 to M36.3 done, the evening in the game open) | `step/m36-…` | What `azeroth-lib` and the kit do not touch: the data modules stop naming the interface, each data set has its rules in its own module, the version is read in one place ([ADR 0058](docs/adr/0058-code-layers-rules-of-a-set-in-its-module-pages-opened-by-name.md)); nothing changes for the player, no version of its own | `Data/` and `Net/` name no module of `UI/`, the tests are green with the same expectations, an evening in the game with no new error |
 | **[M37 – Observers](docs/roadmap/M37-observers.md)** (asked by the owner 2026-12-27; done) | `step/m37-…` | How many players saw each minute played together and each deposit, as counts in `/accord debug`; time together counts what a second account confirms; a bank deposit counts when two accounts saw it, or an officer; then the texts | the owner read the counts in the real guild |
 | **[M38 – Two modules of azeroth-lib](docs/roadmap/M38-azeroth-lib.md)** (asked by the owner 2026-12-28; the code of M38.1 to M38.5 is done, not tried in the game) | `step/m38-…` | The long messages by *Comm* of the shared library, then the long work by *Jobs*; one session in the game for both, after all the code; the other six modules stay out ([ADR 0061](docs/adr/0061-comm-then-jobs-of-azeroth-lib.md)) | the release or releases with the players for the agreed time, with no defect of messages or of the sync | not yet |
+| **[M40 – Role icons from the talents](docs/roadmap/M40-role-icons.md)** (rules approved by the owner 2026-12-31; M40.1 written, not tried in the game) | `step/m40-…` | The icon before a member's name comes from the talents, two icons for two sets; each client sends only its icons; the public note is no longer read for it ([ADR 0063](docs/adr/0063-role-icon-from-the-talents.md)) | the [checklist](docs/checklists/M40.md) done in the game with no open defect | not yet |
 
 ## Versions
 
@@ -91,6 +93,7 @@ M31 to M34 went out together in `v1.0.0`. The dates, tags and checks of each ver
 The dated notes that used to be inside the table and the *Versions* paragraph, newest first and with their text unchanged. Each
 one says what was true or decided on its day: later entries win over earlier ones.
 
+- **2026-12-31 · M40.1, The role icon from the talents.** (rules approved by the owner on the same day; Q461 and Q462 wait for the game) · not tried in the game
 - **2026-12-29 · M38.5, *Jobs* inside the Executor.** (on `v0.6.0` of the library, which has the two additions of Q455 and the paused groups of Q457) · not tried in the game
 - **2026-12-28 · M38, the order of the work.** (owner: all the code of M38 first, M38.4 and M38.5, then one session in the game for everything; no release before it; how the releases are split, and Q456, are asked then)
 - **2026-12-28 · M38, Two modules of azeroth-lib.** (planned, documents only; *Comm* first with Accord as its pilot, *Jobs* after two additions to the library, six modules left out: [ADR 0061](docs/adr/0061-comm-then-jobs-of-azeroth-lib.md)) · the owner said yes to *Comm* on the same day (Q454) and to the two additions to *Jobs* (Q455); Q456 stays open

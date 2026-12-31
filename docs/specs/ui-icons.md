@@ -48,7 +48,8 @@
 | `quests` | `QuestsView.ICONS` | the marks of the quests |
 | `questchip` | `QuestsView.CHIP_ICONS` | the filters of the Quest page (issue #383) |
 | `rares` | `RaresView.ICONS` | the sighting types |
-| `role` | `Assets.roleIcons` | the three roles |
+| `role` | `Assets.roleIcons` | the three roles, chosen by hand |
+| `talentrole` | `Assets.talentIcons` | the five roles by a member's talents: the Roster and the member card (M40.1) |
 | `bankmode` | `BankView.modes` | the side menu of the Bank |
 | `repmode` | `ReputationView.modes` | the side menu of Reputation |
 | `marketmode` | `MarketView.modes` | the views of the Market in the menu of pages (#755) |
@@ -59,7 +60,7 @@
 
 ## 3. The atlas icons
 
-One row per icon of `Media/symbols.tga`, with the Material Symbols name (or `dragon`, our own drawing). The last
+One row per icon of `Media/symbols.tga`, with the Material Symbols name (or `dragon` and `bow`, our own drawings). The last
 column lists every place of the §2 tables that picks it; `—` means that only the views or widgets use it directly, or
 that it is in the atlas without use.
 
@@ -81,6 +82,7 @@ that it is in the atlas without use.
 | `ballot` | Polls | `action.ACT_OPEN_POLL`, `notice.polls`, `page.polls` |
 | `block` | Personal's private blacklist (M19.10): the page, the menu and card entry, the mark on a request; the Guild's *Guild blacklist* page (M33.2), its box and notices, the mark on an application (M33.3); blocks a candidate who sends applications in bulk (M22.3) | `action.APPDESK_BLOCK`, `action.BL_ADD`, `card.blacklist`, `notice.gblacklist`, `page.blacklist`, `page.gblacklist` |
 | `bookmark` | A template of the guild events: a saved form, everything but the day (M32.10) | `action.EVT_AS_TEMPLATE`, `action.RPT_NEW_TEMPLATE` |
+| `bow` | Ranged damage by the talents, in the Roster and on the member card (our own drawing, always filled; M40.1) | `talentrole.ranged` |
 | `bug_report` | Report a problem (Feedback) | — |
 | `language` | Interface language: the globe button of the title bar next to Report a problem (M23.6b) | — |
 | `build` | Builds destination and build kits | `nav.build`, `notice.buildkit`, `page.build` |
@@ -157,7 +159,7 @@ that it is in the atlas without use.
 | `lock` | Locked; a saved raid lockout in the reminders (M19.14); the professions tracker with its position locked (#419); **only you see it**: a blacklist entry that is not shared with the guild, and the button *Only for me* (M33.2) (close the sign-ups of a guild event by hand, M32.5) | `action.BL_ONLY_ME`, `action.EVT_CLOSE_SIGNUPS`, `blacklist.private`, `reminder.lockout` |
 | `lock_open` | Unlocked: the professions tracker can be moved (#419) (open the sign-ups of a guild event again, M32.5) | `action.EVT_REOPEN` |
 | `manage_search` | Scan the prices | `action.SHOP_SCAN` |
-| `medical_services` | Healer role (always filled; outlined only for a free slot in the colour-vision modes, ui-style §9.10) | `role.healer` |
+| `medical_services` | Healer role (always filled; outlined only for a free slot in the colour-vision modes, ui-style §9.10) | `role.healer`, `talentrole.healer` |
 | `menu_book` | Handbook, catalogue, pages to read | `action.CAT_BUTTON`, `action.RAID_LOOT_PAGE`, `action.RV_CAT_ALL`, `card.onotes`, `groupkind.quest`, `home.recipes`, `notice.handbook`, `page.handbook` |
 | `mouse` | A member who plays with mouse and keyboard, in the Roster's *Addon* column in place of the dot ([SPEC-05 §1.1](SPEC-05-roster-alts-contacts.md)) | — |
 | `military_tech` | Progress reputations and Exalted in the *Diary*; badge | `diary.exalted`, `progress.reps` |
@@ -196,7 +198,7 @@ that it is in the atlas without use.
 | `sensors` | Filter: online | `action.CR_ONLINE_ONLY`, `action.FILTER_ONLINE`, `questchip.online` |
 | `settings` | Settings | `nav.settings` |
 | `share` | Share; a blacklist entry that the guild reads, and *What I share* (M33.2) | `action.BINGO_ASK_YES`, `action.BL_SHARE`, `action.RARES_SHARE`, `action.RARES_SHARE_TARGET`, `blacklist.shared`, `page.settings:share` |
-| `shield` | Tank role (always filled, like `medical_services`); identity of the profile | `profile.identity`, `role.tank` |
+| `shield` | Tank role (always filled, like `medical_services`); identity of the profile | `profile.identity`, `role.tank`, `talentrole.tank` |
 | `shield_person` | Officers, everywhere; what waits for an officer (M30.4); an official guild event (M32.4) | `event.official`, `legacy.officer`, `nav.officers`, `notice.officer`, `state.officer` |
 | `show_chart` | Trends over time: Personal's *Over time* page (M19.11) | `page.overtime` |
 | `shopping_bag` | Farming in the group types; nearly full bags in the reminders | `groupkind.farm`, `reminder.bags` |
@@ -210,7 +212,7 @@ that it is in the atlas without use.
 | `swap_horiz` | *Stood in*: was in the raid without having a place (M32.8) | `attendance.stood` |
 | `switch_account` | Filter: by account | `action.FILTER_GROUPED` |
 | `swap_vert` | Rank change in the Timeline (#376) | `timeline.rank` |
-| `swords` | Damage role (always filled, like `medical_services`); PvP | `activity.battlegrounds`, `activity.worldpvp`, `buildctx.pvp`, `groupkind.pvp`, `role.damage` |
+| `swords` | Damage role (always filled, like `medical_services`); melee damage by the talents; PvP | `activity.battlegrounds`, `activity.worldpvp`, `buildctx.pvp`, `groupkind.pvp`, `role.damage`, `talentrole.melee` |
 | `timeline` | Roster log (Timeline) | `card.timeline`, `page.officers:timeline` |
 | `trending_up` | Levelling, progress; a level reached in the *Diary* and in the Timeline (#376) | `activity.leveling`, `diary.levelup`, `page.levelling`, `page.progress`, `timeline.levelup` |
 | `tune` | Options, adjustments; the guild's setup row in the Action Centre (#451) | `action.INA_TIERS`, `action.LVL_OPTIONS`, `home.setup`, `page.settings:settings` |
@@ -220,6 +222,7 @@ that it is in the atlas without use.
 | `view_kanban` | *Set the raid groups*: the players of the game's raid go into the groups of a line-up (M32.12a) | `action.EVI_ARRANGE` |
 | `visibility` | Show, preview; rare sightings, everywhere; the header of the bank log's last column, *Seen by* (#521: how many guildmates' addons saw an entry) | `action.HANDBOOK_PREVIEW`, `action.MYCH_SHOW`, `action.MYCH_SHOW_HIDDEN`, `action.OPS_REVIEW`, `community.rares`, `notice.rares`, `page.rares`, `rares.rare` |
 | `volunteer_activism` | Kudos, everywhere (the `favorite` heart stays with the likes; the Bank's Donations have `send_money`) | `notice.kudos`, `page.kudos` |
+| `wand_stars` | Damage of a caster by the talents, in the Roster and on the member card (always filled; M40.1) | `talentrole.caster` |
 | `warning` | Warning, medium urgency; Security's yellow light, worth a look: triangle (M21.5); an application open for the last 7 days (#507); the warnings of the guild events: their page for officers, *Give a warning*, the number on the member card and its column in the Roster (M32.9) | `action.WRN_GIVE`, `card.warnings`, `cue.warn`, `page.officers:warnings`, `tone.warn`, `urgency.2` |
 | `workspace_premium` | The guild's public profile (officers' editor, members' view) | `page.officers:profile`, `page.profile` |
 

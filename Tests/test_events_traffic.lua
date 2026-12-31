@@ -42,7 +42,7 @@ local function guild(n, seed, officers)
 	local net = Net.new{ clients = n, officers = officers or { 1, 11, 21, 31 }, loss = 0.01, latency = { 0.05, 0.5 }, seed = seed, server = 5813 }
 	for i = 1, n do net.clients[i].facade = ENDS net.clients[i]:Login() end
 	net:advance(60)
-	for i = 1, n do truthy(net.clients[i].node:Write("accounts", net.clients[i].guid, { token = "T" .. i, chars = { { guid = net.clients[i].guid } } })) end
+	for i = 1, n do truthy(net.clients[i].node:Write("accounts", net.clients[i].guid, { token = "T" .. i, chars = { { guid = net.clients[i].guid } }, ri = "hc" })) end
 	truthy(net:settle(3600), "everybody knows everybody")
 	return net
 end
@@ -115,7 +115,7 @@ local function away(opts)
 	net:advance(30)
 	sizes = {}
 	if opts.events ~= false then week(net, n - (opts.away or AWAY), 8) end
-	for i = 1, opts.other or 0 do truthy(net.clients[i].node:Write("accounts", net.clients[i].guid, { token = "T" .. i, chars = { { guid = net.clients[i].guid } }, n = 2 })) net:advance(8, 1) end
+	for i = 1, opts.other or 0 do truthy(net.clients[i].node:Write("accounts", net.clients[i].guid, { token = "T" .. i, chars = { { guid = net.clients[i].guid } }, ri = "hc", n = 2 })) net:advance(8, 1) end
 	truthy(net:settle(3600))
 	net.epoch = net.epoch + 7 * DAY
 	net:advance(300, 1)
@@ -177,7 +177,7 @@ local function evening(opts)
 			local c, r = net.clients[i], Net.random()
 			if c.online then
 				if r < .04 then c:Logout()
-				elseif r < .08 then truthy(c.node:Write("accounts", c.guid, { token = "T" .. i, chars = { { guid = c.guid } }, n = step })) end
+				elseif r < .08 then truthy(c.node:Write("accounts", c.guid, { token = "T" .. i, chars = { { guid = c.guid } }, ri = "hc", n = step })) end
 			elseif r < .06 then c:Login() end
 		end
 		if opts.events ~= false then

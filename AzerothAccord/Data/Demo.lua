@@ -110,6 +110,10 @@ local function copyList(list)
 	return out
 end
 
+-- The role icons each invented character says (Data/RoleIcons.lua): by class, two of them with two sets of talents.
+local BY_CLASS = { WARRIOR = "t", PALADIN = "ht", HUNTER = "r", ROGUE = "m", PRIEST = "h", SHAMAN = "mh", MAGE = "c", WARLOCK = "c",
+	DRUID = "h" }
+
 local function battleTagOf(name)
 	return (name:match("^[^%s]+")) .. "#" .. format("%04d", (#name * 977) % 9000 + 1000)
 end
@@ -141,7 +145,7 @@ function DemoData.Build(now)
 		members[i] = m
 	end
 	-- a few notes: the public note of one member without the addon says whose alt it is (ACC-05)
-	members[1].note, members[3].note, members[8].note = "Raid leader", "Tank, ask for runs", "Herbalist"
+	members[1].note, members[3].note, members[8].note = "Raid leader", "Ask for runs", "Herbalist"
 	members[NOADDON_ALT_NOTE].note = "alt: " .. members[MAINS[9]].name
 	members[1].officerNote = "Founder"
 	members[4].officerNote = "Keeps the bank"
@@ -203,7 +207,7 @@ function DemoData.Build(now)
 			local m = members[idx]
 			local time = now - (k * 3 + n) * HOUR
 			sets.accounts[m.guid] = { id = m.guid, author = m.guid, rev = 1 + (n % 3), time = time, token = acc.token, chars = copyList(acc.chars),
-				main = acc.main, addonVersion = acc.version }
+				main = acc.main, addonVersion = acc.version, ri = BY_CLASS[m.classFile] }
 			if k == 1 and n % 3 ~= 0 then
 				local c = { id = m.guid, author = m.guid, rev = 1, time = time, account = acc.token }
 				c.battleTag = battleTagOf(m.name)

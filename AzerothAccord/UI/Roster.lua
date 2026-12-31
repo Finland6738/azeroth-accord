@@ -27,6 +27,7 @@ View.COUNT_WIDTH = 130          -- room kept for the count at the right of the f
 View.SELECT_FLOOR = 64          -- how narrow a filter list gets before the toolbar wraps (a cut label has its tooltip)
 View.INDENT = 14                -- an alt of an account is drawn this far in
 View.ROLE_ICON = 14          -- the role icon before a name (ui-style §9.10: 14 inside a text)
+View.ROLE_GAP = 1            -- between the two icons of a member with two sets of talents
 View.EXPANDER = 32           -- the click area of a group's chevron (ui-style §9.5: at least 32)
 View.SLOT = 28               -- its room before the name in a grouped table
 View.ALL = "*"                  -- the id of "all" in the filter selects
@@ -297,11 +298,13 @@ local function rowTip(row)
 	local d = row.data
 	if not d then return nil end
 	local lines = { d.entry.name or "?" }
-	local roleLine = Model.RoleLine(d.entry, View.season)
+	local roleLine = Model.RoleLine(d.entry)
 	if roleLine then
-		local picture = ns.Assets.IconText(ns.Assets.RoleIcon(Model.Role(d.entry, View.season)), 14, true,
-			roleColor(d.entry.classFile))
-		lines[#lines + 1] = picture .. " " .. roleLine
+		local pictures = {}
+		for i, icon in ipairs(Model.RoleIcons(d.entry)) do
+			pictures[i] = ns.Assets.IconText(ns.Assets.talentIcons[icon], 14, true, roleColor(d.entry.classFile))
+		end
+		lines[#lines + 1] = table.concat(pictures, " ") .. " " .. roleLine
 	end
 	if d.kind == "group" then
 		if d.main and d.main ~= d.entry then lines[#lines + 1] = L["ROW_TIP_GROUP_MAIN"]:format(d.main.name or "?") end
@@ -443,7 +446,45 @@ end
 
 View.PaintRoleIcon = paintRoleIcon   -- the member card draws the same icon
 
--- How far the name is pushed right: the +/- slot (when grouped) and the indent of an alt, then the mark (the role icon,
+-- The role icons of a member on the two textures made for them (`first`, `first.second`), or nothing: returns whether
+-- one is shown. The member card draws its own the same way.
+function View.ShowRoleIcons(first, entry)
+	local icons = Model.RoleIcons(entry)
+	for i, texture in ipairs({ first, first.second }) do
+		local icon = icons and icons[i]
+		if icon then
+			ns.Assets.SetIcon(texture, ns.Assets.talentIcons[icon])   -- filled (owner, 2026-11-28)
+			texture.classFile = entry.classFile
+			paintRoleIcon(texture)
+		end
+		texture:SetShown(icon ~= nil)
+	end
+	return icons ~= nil
+end
+
+-- The two textures, hidden: the second one beside the first.
+function View.NewRoleIcons(parent, size)
+	local textures = {}
+	for i = 1, 2 do
+		local t = parent:CreateTexture(nil, "ARTWORK")
+		t:SetTexture(ns.Assets.textures.icons.path)
+		t:SetSize(size, size)
+		t:Hide()
+		Theme.Call(t, paintRoleIcon)
+		textures[i] = t
+	end
+	textures[2]:SetPoint("LEFT", textures[1], "RIGHT", View.ROLE_GAP, 0)
+	textures[1].second = textures[2]
+	return textures[1]
+end
+
+-- The room the second role icon of a member takes before the name: 0 with one or none.
+local function secondIcon(entry)
+	local icons = Model.RoleIcons(entry)
+	return icons and icons[2] and View.ROLE_ICON + View.ROLE_GAP or 0
+end
+
+-- How far the name is pushed right: the +/- slot (when grouped) and the indent of an alt, then the mark (the role icons,
 -- or the class square of a member without a role).
 local function nameOffset(self, data)
 	local slot = self:Model().grouped and View.SLOT or 0
@@ -463,7 +504,7 @@ local function renderCell(self, index, id)
 			local t = self.frame.table
 			local pos = t.pos and t.pos[index]
 			if pos then
-				local off = nameOffset(self, data) + 18
+				local off = nameOffset(self, data) + 18 + secondIcon(e)
 				cell:ClearAllPoints()
 				cell:SetWidth(max(pos.w - off - 8, 1))
 				cell:SetPoint("LEFT", row, "LEFT", pos.x + off, 0)
@@ -486,11 +527,7 @@ end
 
 local function rowSetup(row)
 	row.mark = Widgets.ClassMark(row, 10)
-	row.role = row:CreateTexture(nil, "ARTWORK")
-	row.role:SetTexture(ns.Assets.textures.icons.path)
-	row.role:SetSize(View.ROLE_ICON, View.ROLE_ICON)
-	row.role:Hide()
-	Theme.Call(row.role, paintRoleIcon)
+	row.role = View.NewRoleIcons(row, View.ROLE_ICON)
 	row.expander = CreateFrame("Button", nil, row)
 	row.expander:SetSize(View.EXPANDER, View.ROW_HEIGHT)
 	row.expander:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
@@ -524,22 +561,16 @@ local function rowUpdate(row, data)
 	else
 		row.expander:Hide()
 	end
-	-- before the name, in the class colour of the game: the icon of the member's role (the public note, else the season
-	-- declaration), else the square of the class
+	-- before the name, in the class colour of the game: the icons of the member's talents (one or two), else the square
+	-- of the class
 	local at = pos1.x + indent + (grouped and View.SLOT or 0)
-	local role = Model.Role(e, self.season)
 	row.mark:ClearAllPoints()
 	row.mark:SetPoint("LEFT", row, "LEFT", at, 0)
 	row.role:ClearAllPoints()
 	row.role:SetPoint("LEFT", row, "LEFT", at - 2, 0)
-	if role then
+	if View.ShowRoleIcons(row.role, e) then
 		Widgets.ClearClassMark(row.mark)
-		ns.Assets.SetIcon(row.role, ns.Assets.RoleIcon(role))   -- filled (owner, 2026-11-28)
-		row.role.classFile = e.classFile
-		paintRoleIcon(row.role)
-		row.role:Show()
 	else
-		row.role:Hide()
 		if e.classFile then Widgets.PaintClassMark(row.mark, classColor(e.classFile)) else Widgets.ClearClassMark(row.mark) end
 	end
 	fillProfessionButtons(self, row, data)
@@ -693,7 +724,8 @@ if ns.addon then
 		ns.Bus:On("THEME_CHANGED", refresh)    -- the colours of the Addon dots are inside the text
 		ns.Bus:On("VISION_CHANGED", refresh)
 		ns.Bus:On("ACCOUNTS_UPDATED", refresh)
-		ns.Bus:On("SEASON_CHANGED", refresh)   -- the role of a member without one in the note
+		ns.Bus:On("SEASON_CHANGED", refresh)   -- the column Main spec
+		ns.Bus:On("ROLE_ICONS_CHANGED", refresh)   -- the own talents
 		ns.Bus:On("ROLE_CHANGED", function()
 			local bar = View.frame and View.frame.toolbar
 			if not bar then return end

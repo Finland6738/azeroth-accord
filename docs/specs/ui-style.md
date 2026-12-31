@@ -787,6 +787,7 @@ Not tried in the real client.
 - The icons are built with a tool in `tools/` into **a single atlas** that contains only the icons used, with the Material Symbols names (`groups`, `inventory_2`, `menu_book`…). The icon sheet drawn by Accord (`Media/icons.tga`) goes away.
 - Sizes: 20 points in buttons and tabs, 24 in the navigation rail, 18 in chips; colour of the content's role (§9.1).
 - **An exception to Material Symbols: the dragon** (owner, 2026-11-30). The raids have `dragon`, a dragon's head in profile **drawn by us** (Material Symbols has none), under the GPL-3 licence of the rest of the addon: polygons on the 24-unit grid in `OWN_GLYPHS` of `tools/make_icons.py`, supersampled like the other glyphs; the filled one is the silhouette with the empty eye, the outlined one is a stroke 1.6 units wide along the inner edge with the filled eye. It stands for the raids: the *Raid* destination, the *Raid and loot* tab and the killed bosses of the *Legacy*. The swords remain the damage role (and the PvP type of a group).
+- **A second one: the bow** (M40.1). `bow` is drawn by us in the same way, from thick lines: Material Symbols has no bow. It stands for ranged damage by the talents.
 - **The game's icons remain** where they say something of the game: classes, items, recipes, instances.
 - A lone icon, without text, **always has a tooltip** with its name.
 
@@ -861,15 +862,15 @@ Not tried in the real client.
 - **Roles**: `role_tank` (`shield`), `role_damage` (`swords`), `role_healer` (`medical_services`: `healing`, the crossed
   plasters, at 14–16 px is confused with the swords), **always filled** (`IconCoords` answers with the filled cell even if
   asked outlined; the name `heal` leads to the same glyph and `health_and_safety` has left the atlas). The **roster** (M13.8, owner, 2026-11-27) uses them
-  in place of the little square before the name: filled icon (owner, 2026-11-28) of 14 in the class colour (darker in the light theme). The role
-  is the **first role word** of the public note, a whole word, upper or lower case: `tank` → tank; `heal`,
-  `healer`, `healing`, `cura`, `curatore`, `guaritore` → healer; `dps`, `dd`, `melee`, `ranged`, `caster`, `damage` →
-  damage. Without it, the MS1 role of the character's declaration for the current season applies (only with Accord as
-  source, [Q55](SPEC-10-risks-open-questions.md)); with neither the little square remains. The roster row and the
-  member card say the role and where it comes from; the same icon (16) sits next to the name in the card (2026-11-28).
+  in place of the little square before the name: filled icon (owner, 2026-11-28) of 14 in the class colour (darker in the
+  light theme), 16 beside the name in the member card. **Since M40.1** (owner, 2026-12-31) the icon comes from the member's
+  talents ([SPEC-05 §1.2](SPEC-05-roster-alts-contacts.md#12-the-role-icons-m401)) and there are five: `role_tank`,
+  `role_healer`, `role_damage` for melee, `role_ranged` (`bow`, our own drawing) and `role_caster` (`wand_stars`), all filled
+  (`Assets.talentIcons`). Two sets with different roles give two icons, 1 px apart, and the name of that row starts 15 px
+  later. Without a known role the little square remains. The public note and the declaration for the season are not read.
 - **Where the roles are seen** (2026-11-29). The functions are in `UI/Assets.lua` (`RoleIcon`, `RoleText`, `RoleLabel`):
   they accept the data names (`tank`, `healer`, `damage`, `melee`, `ranged`; `t`/`h`/`d` of the group finder; `TANK`/`HEALER`/
-  `DAMAGER` of FDCP) and `melee`/`ranged` have the swords. **Roster** (row, card and tooltip): in the **class colour**.
+  `DAMAGER` of FDCP) and `melee`/`ranged` have the swords (a role chosen by hand). **Roster** (row, card and tooltip): the five icons above, in the **class colour**.
   Elsewhere the icon sits before the word, in the text colour (`text-1`): group finder (roles sought, candidates, choice
   of the role, form fields), Season (counts, declarations, menu), Events (names with role, counts, line-up,
   menu), Raid (Role column), *What I share*. The tables sort by the word. Only words remain in the texts that leave the

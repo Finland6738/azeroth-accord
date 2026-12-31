@@ -305,6 +305,8 @@ describe("nothing changes a talent (SPEC-19 §8.6, BLD-05)", function()
 			source = source:gsub("%-%-[^\n]*", "")   -- the comments name them to say they are never called
 			-- the one call SPEC-24 §3.2 allows (the view configuration, M18.8), in Data/TalentShape.lua only
 			source = source:gsub("InitializeViewLoadout", "")
+			-- a field that is read, not a function: the ranks of a set that is not active (M40.1)
+			source = source:gsub("info%.ranksPurchased", "")
 			for _, word in ipairs({ "Purchase", "Refund", "SetSelection", "CommitConfig", "LoadConfig", "ImportLoadout",
 				"SaveConfig", "RequestNewConfig", "DeleteConfig", "SwitchTo", "ViewLoadout", "LearnTalent",
 				"StageConfig", "ResetTree", "RollbackConfig" }) do

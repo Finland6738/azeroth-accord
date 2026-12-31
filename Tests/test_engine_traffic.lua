@@ -22,7 +22,7 @@ local function run(opts)
 		writes[c.index] = n
 		local more = opts.ordinary and {} or nil
 		for k = 1, opts.ordinary and 6 or 0 do more[k] = { n = "Name" .. c.index .. k, l = 60 + (n + k) % 20, c = "WARRIOR", z = math.floor(rand() * 1e6) } end
-		truthy(c.node:Write("accounts", c.guid, { token = "T" .. c.index, chars = { { guid = c.guid } }, n = n, more = more }))
+		truthy(c.node:Write("accounts", c.guid, { token = "T" .. c.index, chars = { { guid = c.guid } }, ri = "hc", n = n, more = more }))
 		truthy(c.node:Write("contacts", c.guid, { battleTag = c.name .. "#" .. c.index, n = n }))
 	end
 	if opts.first then

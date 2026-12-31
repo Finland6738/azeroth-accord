@@ -35,14 +35,28 @@ reverse; members with nothing in that column go last. The item level is on the [
 
 ### Roles
 
-The mark before a name has the colour of the class. It is a shield for a **tank**, swords for **damage**, a medical bag
-for a **healer**, or a small square when the role is not known. Accord takes the role from:
+The mark before a name has the colour of the class. It comes from the character's **talents**, the tree with the most points:
 
-1. the first role word in the member's **public note**: *tank*; *heal*, *healer*, *healing*, *cura*, *curatore*,
-   *guaritore*; *dps*, *dd*, *melee*, *ranged*, *caster*, *damage*. So *Tank / alt of Mario* is a tank;
-2. else the main spec declared for the [[season|Season-Roster]].
+| Mark | Role |
+|---|---|
+| shield | tank |
+| healer's case | healer |
+| swords | melee damage |
+| bow | ranged damage |
+| wand | caster damage |
+| small square | not known |
 
-The tooltip of a row says which of the two it was.
+A few talents change the mark. A Feral druid with *Natural Reaction* and *Thick Hide*, or an Enhancement shaman with
+*Anticipation*, *Toughness* and *Spirit Weapons*, is a tank. A Holy paladin with *Holy Shock*, without *Healing Light* and
+*Illumination*, has the swords. A Discipline priest with *Power in Light* and *Searing Light*, without *Renewed Hope*, has
+the wand.
+
+A character with **two sets of talents** has two marks, or one when both sets give the same. The **Role** filter finds it
+under both. The tooltip of a row and the member card say the role in words.
+
+You do not write anything: each member's Accord reads its own talents and shares only the mark. After a change of talents
+the guild sees the new one within about fifteen minutes. A member without Accord, or with an older version, has the small
+square. The public note is no longer read for the role.
 
 ### By account
 

@@ -12,6 +12,12 @@
 --       default), "sub" (one tree, the nodes in three sub-trees), "gaps" (one tree, the trees apart on the screen),
 --       "config" (three trees in the config, no tree per spec); opts.scale (pixels per cell, default 600);
 --       opts.other = true: the client answers GetNodeInfo for this class even when it is not the player's (R29).
+--   Mock.traits.Second(ranks, opts)   gives the character a second set of talents (M40.1): ranks = { { [index] = rank } x3 };
+--       opts.config = false: the client gives no config for it; opts.active = 2: it is the active one. The set that is not
+--       active says its ranks in ranksPurchased only. The functions are GetActiveSpecGroup and GetCombatConfigIDForSpecGroup
+--       of C_SpecializationInfo and the global GetNumSpecGroups, as in the dump.
+--   Mock.traits.Learn(classFile, tree, index, rank)   changes a rank of the first set, without an event
+--   Mock.traits.Switch(group)         the other set becomes the active one, with the game's event
 --   Mock.traits.Clear()
 -- The game's view configuration (M18.8; SPEC-24 §3.2): C_ClassTalents.InitializeViewLoadout(specID, level) records the
 -- call in Mock.traits.viewCalls ({ spec, level, combat, frameOpen }) and makes GetNodeInfo answer on the view config
@@ -27,7 +33,7 @@ W.traits = W.traits or { classes = {}, nodes = {}, trees = {}, specTree = {}, fo
 local tr = W.traits
 Mock.traits = tr
 
-local CONFIG, VIEW = 7, -3
+local CONFIG, SECOND, VIEW = 7, 8, -3
 local SPEC_IDS = {   -- the game's ids of Data/Specs.lua's trees
 	WARRIOR = { 71, 72, 73 }, PALADIN = { 65, 66, 70 }, HUNTER = { 253, 254, 255 }, ROGUE = { 259, 260, 261 },
 	PRIEST = { 256, 257, 258 }, SHAMAN = { 262, 263, 264 }, MAGE = { 62, 63, 64 }, WARLOCK = { 265, 266, 267 },
@@ -37,6 +43,7 @@ local CLASS_BASE = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5
 
 function tr.Clear()
 	tr.classes, tr.nodes, tr.trees, tr.specTree, tr.configTrees = {}, {}, {}, {}, nil
+	tr.second, tr.active = nil, nil
 	tr.viewCalls, tr.viewClass, tr.noView, tr.frameOpen, tr.noArt = {}, nil, nil, nil, nil
 end
 
@@ -80,19 +87,33 @@ function tr.Set(classFile, trees, opts)
 end
 
 local function playerClass() return W.player and W.player.classFile end
+local function activeConfig() return tr.active == 2 and SECOND or CONFIG end
+
+function tr.Second(ranks, opts)
+	opts = opts or {}
+	tr.second, tr.active = { config = opts.config ~= false }, opts.active
+	local base = CLASS_BASE[playerClass()] * 1000
+	for t = 1, 3 do for i, rank in pairs(ranks[t] or {}) do tr.nodes[base + t * 100 + i].rank2 = rank end end
+end
+function tr.Learn(classFile, t, i, rank) tr.nodes[CLASS_BASE[classFile] * 1000 + t * 100 + i].rank = rank end
+function tr.Switch(group)
+	local before = tr.active or 1
+	tr.active = group
+	Mock.Fire("ACTIVE_TALENT_GROUP_CHANGED", group, before)
+end
 
 C_ClassTalents = C_ClassTalents or {}
 C_Traits = C_Traits or {}
 
 function C_ClassTalents.GetActiveConfigID()
 	if not tr.classes[playerClass()] then return nil end
-	return CONFIG
+	return activeConfig()
 end
 
 function C_ClassTalents.GetTraitTreeForSpec(specID) return tr.specTree[specID] end
 
 function C_Traits.GetConfigInfo(configID)
-	if configID ~= CONFIG then return nil end
+	if configID ~= CONFIG and configID ~= SECOND then return nil end
 	local ids = tr.configTrees
 	if not ids then
 		ids = {}
@@ -123,13 +144,14 @@ function C_Traits.GetNodeInfo(configID, nodeID)
 		return { ID = n.ID, posX = n.posX, posY = n.posY, maxRanks = n.maxRanks, entryIDs = { n.ID * 10 },
 			visibleEdges = edges, subTreeID = n.sub, isVisible = true, activeRank = 0, currentRank = 0, ranksPurchased = 0 }
 	end
-	if configID ~= CONFIG then return empty end
+	if configID ~= CONFIG and not (configID == SECOND and tr.second) then return empty end
 	if n.cls ~= playerClass() and not tr.classes[n.cls].other then return empty end
 	local edges = {}
 	for i, e in ipairs(n.visibleEdges) do edges[i] = e end
+	local rank = n.cls == playerClass() and (configID == SECOND and (n.rank2 or 0) or n.rank) or 0
+	local now = configID == activeConfig() and rank or 0
 	return { ID = n.ID, posX = n.posX, posY = n.posY, maxRanks = n.maxRanks, entryIDs = { n.ID * 10 },
-		visibleEdges = edges, subTreeID = n.sub, isVisible = true, activeRank = n.cls == playerClass() and n.rank or 0,
-		currentRank = n.cls == playerClass() and n.rank or 0, ranksPurchased = n.cls == playerClass() and n.rank or 0 }
+		visibleEdges = edges, subTreeID = n.sub, isVisible = true, activeRank = now, currentRank = now, ranksPurchased = rank }
 end
 
 function C_Traits.GetEntryInfo(configID, entryID)
@@ -167,6 +189,13 @@ PlayerSpellsFrame = { IsShown = function() return tr.frameOpen == true end,
 
 -- The art of a spec and of a tree (invented names: nothing of the game is in the tests)
 C_SpecializationInfo = C_SpecializationInfo or {}
+-- The two sets of talents (M40.1)
+function C_SpecializationInfo.GetActiveSpecGroup() return tr.active or 1 end
+function C_SpecializationInfo.GetCombatConfigIDForSpecGroup(group)
+	if group == 1 then return CONFIG end
+	return group == 2 and tr.second and tr.second.config and SECOND or nil
+end
+function GetNumSpecGroups() return tr.second and 2 or 1 end
 local CLASS_IDS = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, SHAMAN = 7, MAGE = 8, WARLOCK = 9,
 	DRUID = 11 }
 function C_SpecializationInfo.GetSpecializationInfo(index, isInspect, isPet, target, sex, group, classID)

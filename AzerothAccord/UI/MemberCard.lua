@@ -31,6 +31,7 @@ local type, ipairs, pairs, max, min, floor = type, ipairs, pairs, math.max, math
 
 Card.WIDTH = 290           -- beside or over the table in the guild window's panel
 Card.ROLE_ICON = 16
+Card.INDENT = 20             -- the room of the mark before the name
 Card.DETACHED_WIDTH = 400  -- the detail window beside the Accord window (a side sheet: at most 400)
 Card.DETACH = true         -- in the Accord window the card is a window of its own (the tests switch it off for the panel)
 Card.GAP = 8
@@ -169,7 +170,7 @@ local function detailsSection(e)
 		if e.online then lines[#lines + 1] = line(L["CARD_ONLINE"])
 		else lines[#lines + 1] = line(L["CARD_LAST_ONLINE"]:format(Model.LastOnlineText(e.lastOnlineHours)), true) end
 		if e.rankName then lines[#lines + 1] = line(L["CARD_RANK"]:format(e.rankName)) end
-		local role = Model.RoleLine(e, Model.Season())
+		local role = Model.RoleLine(e)
 		if role then lines[#lines + 1] = line(role) end
 		if e.note and e.note ~= "" then lines[#lines + 1] = line(L["CARD_NOTE"]:format(e.note)) end
 		-- the officers' note only for those the game lets read it (the client may hand it over anyway)
@@ -339,7 +340,7 @@ function Card.Describe(e)
 	}
 	d.badges = Card.Badges(e)
 	local Model = ns.RosterModel
-	d.role = Model and Model.Role(e, Model.Season()) or nil
+	d.roles = Model and Model.RoleIcons(e) or nil
 	d.sections[1] = detailsSection(e)
 	d.sections[2] = professionsSection(e)
 	d.sections[3] = accountSection(e)
@@ -381,17 +382,13 @@ local function classColor(classFile)
 end
 
 function Card:Build(parent)
-	local f = Widgets.SideSheet(parent, { width = Card.WIDTH, height = 200, indent = 20, onClose = function() Card:Close() end,
+	local f = Widgets.SideSheet(parent, { width = Card.WIDTH, height = 200, indent = Card.INDENT, onClose = function() Card:Close() end,
 		closeLabel = L["WINDOW_CLOSE"] })
 	f:Hide()
 	f:EnableMouse(true)
 	f:EnableMouseWheel(true)
 	f.mark = Widgets.ClassMark(f, 12)
-	f.role = f:CreateTexture(nil, "ARTWORK")   -- the table's role icon, in the square's place (owner, 2026-11-28)
-	f.role:SetTexture(ns.Assets.textures.icons.path)
-	f.role:SetSize(Card.ROLE_ICON, Card.ROLE_ICON)
-	f.role:Hide()
-	Theme.Call(f.role, function(icon, themeId) if ns.RosterView then ns.RosterView.PaintRoleIcon(icon, themeId) end end)
+	f.role = ns.RosterView.NewRoleIcons(f, Card.ROLE_ICON)   -- the table's role icons, in the square's place (owner, 2026-11-28)
 	-- on a narrow panel, the Back button takes the place of the close button
 	f.back = Widgets.Button(f, { icon = ns.Assets.ActionIcon("CARD_BACK"), text = L["CARD_BACK"], style = "text", dense = true, onClick = function() Card:Close() end })
 	f.badges = {}
@@ -541,19 +538,15 @@ function Card:Layout()
 	f.back:ClearAllPoints()
 	f.back:SetPoint("TOPRIGHT", f, "TOPRIGHT", -(pad - 8), -(f.header - 36) / 2)
 	f.title:SetText(d.title)
+	f.indent = Card.INDENT + (d.roles and d.roles[2] and Card.ROLE_ICON + ns.RosterView.ROLE_GAP or 0)   -- room for the second icon
 	-- the name ends before the close button, or before the Back button
 	f:SetTitleEnd(self.narrow and (pad + (f.back:GetWidth() or 64)) or (pad + 32))
 	Theme.ClassText(f.title, classColor(d.classFile))
 	f.role:ClearAllPoints()
 	f.role:SetPoint("TOPLEFT", f, "TOPLEFT", pad - 2, -18)
-	if d.role and ns.RosterView then
+	if ns.RosterView.ShowRoleIcons(f.role, d) then
 		Widgets.ClearClassMark(f.mark)
-		ns.Assets.SetIcon(f.role, ns.Assets.RoleIcon(d.role))
-		f.role.classFile = d.classFile
-		ns.RosterView.PaintRoleIcon(f.role)
-		f.role:Show()
 	else
-		f.role:Hide()
 		if d.classFile then Widgets.PaintClassMark(f.mark, classColor(d.classFile)) else Widgets.ClearClassMark(f.mark) end
 	end
 	f.subtitle:SetText(d.subtitle or "")
@@ -817,6 +810,7 @@ if ns.addon then
 		ns.Bus:On("ROSTER_SELECT", function(_, entry) Card:Show(entry) end)
 		ns.Bus:On("ROSTER_UPDATED", function() Card:Refresh() end)
 		ns.Bus:On("ACCOUNTS_UPDATED", function() Card:Refresh() end)
+		ns.Bus:On("ROLE_ICONS_CHANGED", function() Card:Refresh() end)
 		ns.Bus:On("GUILD_CHANGED", function() Card:Close() end)
 	end
 end

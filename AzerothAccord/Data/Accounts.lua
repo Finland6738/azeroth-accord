@@ -47,6 +47,10 @@
 --   switch `personal` is on. A change goes out at most once per IL_MIN; a first value after a publication without one
 --   goes out at once. Old clients ignore the field; Accounts.ItemLevelOf reads it and drops a value out of range.
 --
+-- Role icons (M40.1, ADR 0063): the record also carries `ri`, one letter for each role icon of the character (Data/RoleIcons.lua
+--   works them out from its talents), "h" or "ht", never the talents. A change goes out like one of the item level. Old
+--   clients ignore the field; RoleIcons.Parse reads it and drops a value that is not one.
+--
 -- Group: { id, members = { { guid, name, realm, classID, classFile, level, inGuild, claimed, hint, isMain, proof,
 --                            altGuild = { guild = name | "" | nil, seen, author, time } }, ... },
 --          main = guid, mainSource = "chosen"|"default"|"hint", token, conflict, own = true for this client's account }.
@@ -513,7 +517,8 @@ function Accounts:BuildRecord()
 	local chars = build()
 	local profs = Accounts.OwnProfs()
 	local il = ns.ItemLevel and ns.ItemLevel:ForRecord() or nil
-	local room = Accounts.MAX_BYTES - (profs and ns.Config.EstimateSize(profs) or 0) - (il and 8 or 0)
+	local ri = ns.RoleIcons and ns.RoleIcons:ForRecord() or nil
+	local room = Accounts.MAX_BYTES - (profs and ns.Config.EstimateSize(profs) or 0) - (il and 8 or 0) - (ri and 8 or 0)
 	while #kept > 1 and ns.Config.EstimateSize(chars) > room do
 		table.remove(kept)
 		chars = build()
@@ -527,7 +532,7 @@ function Accounts:BuildRecord()
 	local version = ns.Compat.AddonVersion()
 	local engine = ns.Store:OnEngine()   -- there is no HELLO: what it would say goes in the record
 	return { token = token, chars = chars, main = listed and main or me, addonVersion = version,
-		profs = profs, il = il,
+		profs = profs, il = il, ri = ri,
 		rs = engine and ns.Rares and ns.Rares.Flag() or nil,   -- it takes rare sightings
 		inp = engine and ns.InputDevice and ns.InputDevice.Read() or nil }
 end
@@ -565,7 +570,7 @@ function Accounts:Publish()
 	local old = S:Get("accounts", me)
 	if old and old.token == fields.token and old.main == fields.main and old.addonVersion == fields.addonVersion
 		and sameChars(old.chars, fields.chars) and sameProfs(old.profs, fields.profs) and old.il == fields.il and old.rs == fields.rs
-		and old.inp == fields.inp then
+		and old.inp == fields.inp and old.ri == fields.ri then
 		state.stats.skipped = state.stats.skipped + 1
 		return false, "unchanged"
 	end
@@ -574,28 +579,32 @@ function Accounts:Publish()
 	state.stats.published = state.stats.published + 1
 	state.lastPublish, state.publishedOnce, state.dirtyOwn = now(), true, false
 	state.publishedProfs = fields.profs ~= nil
-	state.publishedIL = fields.il ~= nil
+	state.publishedIL, state.publishedRI = fields.il ~= nil, fields.ri ~= nil
 	return true
 end
 
 -- The item level changed (Data/ItemLevel.lua, SPEC-23 §6.1): it goes out IL_MIN seconds after the last publication at
 -- the latest, with whatever the game says then; a first value after a publication without one goes out at once (2 s).
 -- One timer at a time.
-function Accounts:ItemLevelChanged()
-	if not (self.AUTO and ns.GuildKey and ns.GuildKey:Current()) or state.ilTimer then return false end
+local function changed(self, timer, before)
+	if not (self.AUTO and ns.GuildKey and ns.GuildKey:Current()) or state[timer] then return false end
 	local wait = 2
-	if state.publishedIL and state.lastPublish then
+	if before and state.lastPublish then
 		wait = math.max(wait, Accounts.IL_MIN - (now() - state.lastPublish))
 	end
-	state.ilTimer = true
+	state[timer] = true
 	local C = compat()
 	local ok = C and C.After(wait, function()
-		state.ilTimer = false
+		state[timer] = false
 		if ns.GuildKey and ns.GuildKey:Current() then Accounts:Publish() end
 	end)
-	if not ok then state.ilTimer = false end
+	if not ok then state[timer] = false end
 	return ok and true or false
 end
+function Accounts:ItemLevelChanged() return changed(self, "ilTimer", state.publishedIL) end
+
+-- The role icons changed (Data/RoleIcons.lua, M40.1): the same times as the item level.
+function Accounts:RoleIconsChanged() return changed(self, "riTimer", state.publishedRI) end
 
 -- GAME_PAD_ACTIVE_CHANGED on the new engine: the record says what the player plays with, INPUT_MIN seconds after the
 -- last publication at the latest. One timer at a time.

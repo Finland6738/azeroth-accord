@@ -56,6 +56,7 @@ local function collect()
 	-- the attendance of the guild events (M32.8), by its English word
 	for _, s in ipairs(a.AttendanceModel.STATES) do add("attendance", s.icon, a.AttendanceModel.ICONS[s.icon], L[s.word]) end
 	each("role", Assets.roleIcons)
+	each("talentrole", Assets.talentIcons)   -- the role by the talents: the Roster and the member card (M40.1)
 	each("state", a.RecordState.ICONS)   -- the new sync engine (M30.4)
 	for id, m in pairs(a.BankView.modes) do add("bankmode", id, m.icon) end
 	for id, m in pairs(a.ReputationView.modes) do add("repmode", id, m.icon) end

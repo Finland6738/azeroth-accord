@@ -57,7 +57,7 @@ Assets.logos = {
 	nebula_light = { path = "Interface\\AddOns\\AzerothAccord\\Media\\nebula_light_256.tga", w = 256, h = 256 },
 }
 
--- The icons: Google's Material Symbols Rounded (Apache 2.0, docs/third-party.md) and "dragon", our own drawing
+-- The icons: Google's Material Symbols Rounded (Apache 2.0, docs/third-party.md) and "dragon" and "bow", our own drawings
 -- (GPL-3.0), in one atlas built by tools/make_icons.py, whose lists these three mirror (tools/check_addon.py compares
 -- them).
 -- Glyphs in the order of the cells, 21 per row: the outlined ones first...
@@ -105,7 +105,9 @@ Assets.glyphs = {
 	-- the month of the guild events (back one month) and the raid groups of a line-up (M32.12a)
 	"chevron_left", "view_kanban",
 	-- the Roster's Addon column: up to date, not running now (#882)
-	"power_settings_new" }
+	"power_settings_new",
+	-- the role icons by the talents (M40.1): the caster's wand, and the bow (our own drawing)
+	"wand_stars", "bow" }
 -- ...then the filled ones, for the icons that show an active state (ui-style.md §9.10).
 Assets.filledGlyphs = {
 	"home", "groups", "swords", "group_add", "construction", "account_balance", "celebration", "shield_person",
@@ -130,7 +132,8 @@ Assets.filledGlyphs = {
 	"security",
 	"difference", "key",
 	"sports_esports", "mouse",
-	"fact_check" }
+	"fact_check",
+	"wand_stars", "bow" }
 -- Accord's name of an icon -> the glyph that draws it. A glyph's own name works too ("home", "groups").
 Assets.iconNames = {
 	chevron = "chevron_right", check = "check", cross = "close", dashed = "south_east", skull = "skull",
@@ -142,7 +145,7 @@ Assets.iconNames = {
 	download = "download", upload = "upload", bell = "notifications", flag = "flag", minus = "remove",
 	gem = "diamond", bag = "shopping_bag", book = "menu_book", link = "link", arrow_left = "arrow_back",
 	heart = "favorite", hammer = "construction", role_tank = "shield", role_damage = "swords",
-	role_healer = "medical_services", columns = "view_column" }
+	role_healer = "medical_services", role_caster = "wand_stars", role_ranged = "bow", columns = "view_column" }
 
 -- The one set of role pictures of the addon (ui-style.md §9.10, owner, 2026-11-29): the Roster's three icons of the
 -- atlas, always filled. Every place that shows a role asks here (Assets.RoleIcon, RoleText, RoleLabel); no other
@@ -151,8 +154,13 @@ Assets.roleIcons = { tank = "role_tank", healer = "role_healer", damage = "role_
 -- the ways the data names a role: the Roster's, the season's (melee, ranged), the group finder's letters, FDCP's codes
 local ROLE_OF = { tank = "tank", t = "tank", healer = "healer", h = "healer", damage = "damage", d = "damage",
 	damager = "damage", dps = "damage", melee = "damage", ranged = "damage" }
+-- The five icons a member's talents give (Data/RoleIcons.lua, M40.1): the Roster and the member card only. The three of
+-- them that are damage are "damage" everywhere a role is chosen by hand.
+Assets.talentIcons = { tank = "role_tank", healer = "role_healer", melee = "role_damage", ranged = "role_ranged",
+	caster = "role_caster" }
 local ALWAYS_FILLED = {}
 for _, name in pairs(Assets.roleIcons) do ALWAYS_FILLED[name] = true end
+for _, name in pairs(Assets.talentIcons) do ALWAYS_FILLED[name] = true end
 
 -- Fonts (docs/third-party.md). Orbitron ships whole (it declares a Reserved Font Name): it is used for the title only, in
 -- capitals, and has no middle dot or arrow. `fallback` is the game font used when SetFont fails or the player chose the

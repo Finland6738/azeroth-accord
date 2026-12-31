@@ -230,6 +230,7 @@ Data\Santa.lua
 Data\TalentCode.lua
 Data\TalentTrees.lua
 Data\TalentShape.lua
+Data\RoleIcons.lua
 Data\Builds.lua
 Data\WowheadLink.lua
 Data\BuildKit.lua

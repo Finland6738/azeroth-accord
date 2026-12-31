@@ -38,6 +38,10 @@
 --   TalentShape.Print(shape)           the 4 hex digits
 --   TalentShape.Clean(nodes)           copies of the nodes with the broken positions repaired (#445)
 --   TalentShape.Mine()                 the character's own ranks { { [position] = rank } x3 } and the shape, or nil
+--   TalentShape.Sets()                 the character's sets of talents (one, or two with the second specialisation), in the
+--                                      game's order: { { active, points = { n1, n2, n3 }, same = { [tree] = true when it is
+--                                      the shipped one }, cells = { [TalentShape.Cell(tree, row, col)] = rank },
+--                                      ids = { [cell] = spell } }, ... }, or nil (M40.1)
 --   TalentShape.Snapshot(classFile)    the text of `/accord debug talents`: the client's nodes as read (no names)
 --   TalentShape.ParseSnapshot(text)    the groups of nodes of such a text, for Tests/test_talent_shape.lua
 --   TalentShape:Reset(), TalentShape:DebugLines(), TalentShape.SetTable(t) (tests)
@@ -339,7 +343,8 @@ local function readTree(config, treeID)
 				if type(e) == "table" and e.targetNode then edges[#edges + 1] = e.targetNode end
 			end
 			nodes[#nodes + 1] = { id = info.ID, x = info.posX, y = info.posY, max = info.maxRanks, edges = edges,
-				sub = info.subTreeID, spell = spellOf(config, info), rank = info.activeRank or info.currentRank }
+				sub = info.subTreeID, spell = spellOf(config, info), rank = info.activeRank or info.currentRank,
+				bought = info.ranksPurchased }
 		end
 	end
 	if #nodes == 0 then return nil end
@@ -444,11 +449,11 @@ local function split(raw)
 end
 
 -- The client's nodes of a class, as groups of three trees; nil and why (with "split", also the nodes as read). `view` is the id of the view config (read
--- there, M18.8), else the character's active config.
-local function clientGroups(classFile, view)
+-- there, M18.8), `own` that of another config of the character (its second set of talents, M40.1), else its active config.
+local function clientGroups(classFile, view, own)
 	if not (api("C_Traits", "GetTreeNodes") and api("C_Traits", "GetNodeInfo")) then return nil, "api" end
 	if not view and not api("C_ClassTalents", "GetActiveConfigID") then return nil, "api" end
-	local config = view or configID()
+	local config = view or own or configID()
 	if not config then return nil, "config" end
 	local trees = {}
 	for t, id in ipairs(specIds(classFile)) do trees[t] = call("C_ClassTalents", "GetTraitTreeForSpec", id) end
@@ -596,8 +601,9 @@ end
 -- Gives the talents of a table shape the client's spell and node, cell by cell: a tree only when the client has a talent
 -- with the same highest rank in every cell the table uses (a client reading can have more nodes than the game's window
 -- shows, #994). Returns the number of trees matched.
+-- Second result: for each tree, whether the two are the same talents, none more and none less (the Hunter's client has two more).
 local function enrich(shape, client)
-	local matched = 0
+	local matched, same = 0, {}
 	for t = 1, TalentShape.TREES do
 		local at, found = {}, {}
 		for _, c in ipairs(client.trees[t]) do at[c.row * 100 + c.col] = c end
@@ -608,10 +614,11 @@ local function enrich(shape, client)
 		end
 		if #found == #shape.trees[t] then
 			matched = matched + 1
+			same[t] = #client.trees[t] == #shape.trees[t]
 			for pos, talent in ipairs(shape.trees[t]) do talent.spell, talent.node = found[pos].spell, found[pos].node end
 		end
 	end
-	return matched
+	return matched, same
 end
 
 -- The shape of a class: the table's (the same on every client, so codes and Wowhead links agree for every member, #994),
@@ -644,22 +651,18 @@ function TalentShape.Of(classFile)
 	return shape
 end
 
--- The character's own ranks in its class's trees (read only, for "Use my talents"), and the shape; nil when the client
--- does not give them, or has a chosen talent the table's trees have no place for.
-function TalentShape.Mine()
-	local cls = playerClass()
-	if not cls then return nil end
-	local groups = clientGroups(cls)
-	if not groups then return nil end
+-- The nodes of a config on the shape of the class: the ranks by position, the shape, and how many ranks have no place there.
+local function placed(cls, groups)
 	local client = TalentShape.FromNodes(cls, groups, "client")
 	if not client then return nil end
 	local shape = TalentShape.FromTable(cls)
-	if shape then enrich(shape, client) else shape = client end
-	local rankOf, chosen = {}, 0
+	local same = {}   -- the trees that are the shipped ones, talent by talent
+	if shape then same = select(2, enrich(shape, client)) else shape = client end
+	local rankOf, left = {}, 0
 	for _, nodes in ipairs(groups) do
 		for _, n in ipairs(nodes) do
 			rankOf[n.id] = n.rank
-			if type(n.rank) == "number" then chosen = chosen + n.rank end
+			if type(n.rank) == "number" then left = left + n.rank end
 		end
 	end
 	local trees = {}
@@ -669,13 +672,90 @@ function TalentShape.Mine()
 			local r = talent.node and rankOf[talent.node]
 			if type(r) == "number" and r > 0 then
 				ranks[pos] = r
-				chosen = chosen - r
+				left = left - r
 			end
 		end
 		trees[t] = ranks
 	end
-	if chosen ~= 0 then return nil end
+	return trees, shape, left, same
+end
+
+-- The character's own ranks in its class's trees (read only, for "Use my talents"), and the shape; nil when the client
+-- does not give them, or has a chosen talent the table's trees have no place for.
+function TalentShape.Mine()
+	local cls = playerClass()
+	if not cls then return nil end
+	local groups = clientGroups(cls)
+	if not groups then return nil end
+	local trees, shape, left = placed(cls, groups)
+	if not trees or left ~= 0 then return nil end
 	return trees, shape
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The two sets of talents of the character (M40.1, ADR 0063). Read only. [verify] on Forever: none of it was tried there.
+---------------------------------------------------------------------------------------------------------------------
+TalentShape.SETS = 2
+
+-- One number for a place of the trees.
+function TalentShape.Cell(tree, row, col) return tree * 10000 + row * 100 + col end
+
+-- GetActiveSpecGroup, GetNumSpecGroups: of C_SpecializationInfo, else the global of the same name (the dump has the
+-- first in the namespace and the second as a global).
+local function specGroup(fn)
+	local f = api("C_SpecializationInfo", fn) or _G[fn]
+	if type(f) ~= "function" then return nil end
+	local ok, n = pcall(f, false, false)
+	return ok and type(n) == "number" and n or nil
+end
+
+-- One config of the character. The points need the trees only. `same[tree]`: the client's tree is the shipped one, talent
+-- by talent; only such a tree has `ids`, the client's spell at each place.
+local function readSet(cls, own)
+	local groups = clientGroups(cls, nil, own)
+	if not groups then return nil end
+	local set = { active = own == nil, points = {}, same = {}, cells = {}, ids = {} }
+	for t, nodes in ipairs(groups) do
+		local sum = 0
+		for _, n in ipairs(nodes) do
+			-- a set that is not active may say its ranks as bought only
+			if own and type(n.bought) == "number" and n.bought > (n.rank or 0) then n.rank = n.bought end
+			sum = sum + (type(n.rank) == "number" and n.rank or 0)
+		end
+		set.points[t] = sum
+	end
+	local trees, shape, _, same = placed(cls, groups)
+	set.same = same or set.same
+	for t, ranks in ipairs(trees or {}) do
+		for pos, r in pairs(ranks) do
+			local talent = shape.trees[t][pos]
+			set.cells[TalentShape.Cell(t, talent.row, talent.col)] = r
+		end
+		if set.same[t] then
+			for _, talent in ipairs(shape.trees[t]) do set.ids[TalentShape.Cell(t, talent.row, talent.col)] = talent.spell end
+		end
+	end
+	return set
+end
+
+function TalentShape.Sets()
+	local cls = playerClass()
+	if not cls then return nil end
+	local active = readSet(cls)
+	if not active then return nil end
+	local current, out = specGroup("GetActiveSpecGroup"), {}
+	if not current then return { active } end
+	for i = 1, math.max(current, math.min(specGroup("GetNumSpecGroups") or 1, TalentShape.SETS)) do
+		if i == current then
+			out[#out + 1] = active
+		else
+			local config = call("C_SpecializationInfo", "GetCombatConfigIDForSpecGroup", i)
+			local ok, other
+			if type(config) == "number" and config ~= 0 and config ~= configID() then ok, other = pcall(readSet, cls, config) end
+			if ok and other then out[#out + 1] = other end   -- not readable: the icon of the active set alone
+		end
+	end
+	return out
 end
 
 ---------------------------------------------------------------------------------------------------------------------

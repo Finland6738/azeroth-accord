@@ -1,6 +1,6 @@
 -- Sortable tables everywhere and the roster's role icon (M13.8; docs/specs/ui-style.md §9.9): the sort the DataTable
--- remembers, the rows without a sort key, nested rows, the "Sort by" menu, the sheet of lines and tables, the role read
--- from a public note.
+-- remembers, the rows without a sort key, nested rows, the "Sort by" menu, the sheet of lines and tables, the role mark
+-- from a member's talents (M40.1).
 local function A() return AzerothAccord end
 local function W() return AzerothAccord.Widgets end
 
@@ -127,38 +127,22 @@ describe("the sheet of lines and tables", function()
 	end)
 end)
 
-describe("the role of a public note", function()
-	local function role(note) return A().Roster.RoleFromNote(note) end
-
-	it("is the first role word, whole, in any case", function()
-		eq(role("Tank / alt di Mario"), "tank")
-		eq(role("dps, a volte heal"), "damage")
-		eq(role("main healer"), "healer")
-		eq(role("CURA e dps"), "healer")
-		eq(role("Curatore"), "healer"); eq(role("guaritore"), "healer"); eq(role("Healing"), "healer")
-		eq(role("melee/ranged"), "damage"); eq(role("caster"), "damage"); eq(role("DD"), "damage"); eq(role("damage"), "damage")
-		eq(role("alt\226\128\148tank"), "tank", "a dash of UTF-8 separates words")
-		eq(role("\194\171heal\194\187"), "healer", "and so do the guillemets")
-	end)
-
-	it("is nothing without one: part of a word does not count", function()
-		isNil(role(""))
-		isNil(role(nil))
-		isNil(role("Herbalist"))
-		isNil(role("tankard, sicuramente, healthy"))
-		isNil(role("curacao\195\168"))
-	end)
-end)
-
 describe("the roster's role mark", function()
 	local TANK, HEAL, NONE = "Player-1-00000001", "Player-1-00000002", "Player-1-00000003"
 
-	local function open()
+	-- What the clients of the members say: the field `ri` of their own record (Data/RoleIcons.lua).
+	local function says(guid, ri)
+		A().Store:Records("accounts")[guid] = { id = guid, author = guid, rev = 1, time = 1, token = "T" .. guid:sub(-3), chars = { { guid = guid } }, ri = ri }
+		A().Accounts:MarkDirty()
+	end
+
+	local function open(heal)
 		Mock.guild.Set{ name = "Accord", myRank = 3, members = {
-			{ name = "Aaa", class = "WARRIOR", rank = 3, guid = TANK, note = "Tank / alt" },
-			{ name = "Bbb", class = "PRIEST", rank = 3, guid = HEAL, note = "main healer" },
-			{ name = "Ccc", class = "MAGE", rank = 3, guid = NONE, note = "Herbalist" },
+			{ name = "Aaa", class = "WARRIOR", rank = 3, guid = TANK, note = "main healer" },
+			{ name = "Bbb", class = "PRIEST", rank = 3, guid = HEAL },
+			{ name = "Ccc", class = "MAGE", rank = 3, guid = NONE, note = "Tank / alt" },
 		} }
+		says(TANK, "t") says(HEAL, heal or "h")
 		Mock.Slash("/accord roster")
 		Mock.Advance(1)
 	end
@@ -168,51 +152,102 @@ describe("the roster's role mark", function()
 			if r:IsShown() and r.data.entry.guid == guid then return r end
 		end
 	end
+	local function cell(name) return { A().Assets.IconCoords(name, true) } end
 
-	it("is the role icon in the class colour, or the class square without a role", function()
+	it("is the role icon in the class colour, or the class square without a role; the public note is not read", function()
 		RAID_CLASS_COLORS = { WARRIOR = { r = 0.78, g = 0.61, b = 0.43 }, PRIEST = { r = 1, g = 1, b = 1 },
 			MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
 		open()
 		local tank, heal, none = rowOf(TANK), rowOf(HEAL), rowOf(NONE)
-		truthy(tank.role:IsShown()); falsy(tank.mark:IsShown())
-		deepEq(tank.role._texCoord, { A().Assets.IconCoords("role_tank", true) })
-		deepEq(heal.role._texCoord, { A().Assets.IconCoords("role_healer", true) })
+		truthy(tank.role:IsShown()); falsy(tank.role.second:IsShown()); falsy(tank.mark:IsShown())
+		deepEq(tank.role._texCoord, cell("role_tank"))
+		deepEq(heal.role._texCoord, cell("role_healer"))
 		local c = RAID_CLASS_COLORS.WARRIOR
 		near((tank.role:GetVertexColor()), c.r, 1e-6)
 		falsy(none.role:IsShown()); truthy(none.mark:IsShown())
+		isNil(A().RosterModel.RoleIcons(A().Roster:ByGUID(NONE)))
+		isNil(A().Roster.RoleFromNote)
 	end)
 
-	it("is the same icon on the member card, the square without a role", function()
-		open()
+	it("is two icons for two sets of talents, and the name starts after them, in a narrow window too", function()
+		open("hc")
+		local View = A().RosterView
+		local function nameAt(row)
+			local _, _, _, x = row.cells[1]:GetPoint(1)
+			return x
+		end
+		local function check(what)
+			local two, one = rowOf(HEAL), rowOf(TANK)
+			truthy(two.role:IsShown()) truthy(two.role.second:IsShown())
+			deepEq(two.role._texCoord, cell("role_healer")) deepEq(two.role.second._texCoord, cell("role_caster"))
+			eq(nameAt(two) - nameAt(one), View.ROLE_ICON + View.ROLE_GAP, what)
+			local _, _, _, x = two.role:GetPoint(1)
+			truthy(nameAt(two) >= x + 2 * View.ROLE_ICON + View.ROLE_GAP, what .. ": the name is not under an icon")
+			truthy(two.cells[1]:GetWidth() >= 60, what .. ": room for the name: " .. two.cells[1]:GetWidth())
+		end
+		check("wide")
+		-- the smallest window less the rail and the paddings, then beside the member card at its narrowest
+		for _, w in ipairs({ A().Window.MIN_WIDTH - 112, 462 }) do
+			View.frame.table:SetWidth(w)
+			View.frame.table:Layout()
+			View:Changed()
+			check("at " .. w)
+		end
+	end)
+
+	it("is the same icons on the member card, the square without a role", function()
+		open("hc")
 		local Card = A().MemberCard
 		rowOf(TANK):Click()
-		truthy(Card.frame.role:IsShown()); falsy(Card.frame.mark:IsShown())
-		deepEq(Card.frame.role._texCoord, { A().Assets.IconCoords("role_tank", true) })
+		truthy(Card.frame.role:IsShown()); falsy(Card.frame.role.second:IsShown()); falsy(Card.frame.mark:IsShown())
+		deepEq(Card.frame.role._texCoord, cell("role_tank"))
+		eq(Card.frame.indent, Card.INDENT)
+		rowOf(HEAL):Click()
+		truthy(Card.frame.role.second:IsShown())
+		deepEq(Card.frame.role.second._texCoord, cell("role_caster"))
+		truthy(Card.frame.indent > Card.INDENT, "the title leaves room for the second icon")
 		rowOf(NONE):Click()
-		falsy(Card.frame.role:IsShown()); truthy(Card.frame.mark:IsShown())
+		falsy(Card.frame.role:IsShown()); falsy(Card.frame.role.second:IsShown()); truthy(Card.frame.mark:IsShown())
 	end)
 
-	it("is said by the member card, with where it comes from", function()
-		open()
-		local d = A().MemberCard.Describe(A().Roster:ByGUID(HEAL))
+	it("is said in words by the card and the tooltip, for each of the five icons", function()
+		open("hc")
+		local Model, R = A().RosterModel, A().Roster
+		eq(Model.RoleLine(R:ByGUID(HEAL)), "Role: healer, caster dps (from the talents)")
+		isNil(Model.RoleLine(R:ByGUID(NONE)))
 		local found = false
-		for _, l in ipairs(d.sections[1].lines) do
-			if l.text == "Role: healer (from the public note)" then found = true end
+		for _, l in ipairs(A().MemberCard.Describe(R:ByGUID(HEAL)).sections[1].lines) do
+			if l.text == "Role: healer, caster dps (from the talents)" then found = true end
 		end
 		truthy(found)
-		eq(A().RosterModel.Role(A().Roster:ByGUID(TANK)), "tank")
-		isNil(A().RosterModel.Role(A().Roster:ByGUID(NONE)))
+		for letter, words in pairs({ t = "tank", h = "healer", m = "melee dps", r = "ranged dps", c = "caster dps" }) do
+			says(TANK, letter)
+			eq(Model.RoleLine(R:ByGUID(TANK)), ("Role: %s (from the talents)"):format(words))
+			truthy(A().Assets.IconCoords(A().Assets.talentIcons[Model.RoleIcons(R:ByGUID(TANK))[1]]), letter)
+		end
 	end)
 
-	it("takes MS1 of the season declaration when the note says no role", function()
+	it("the Role filter finds a member with two roles under both, and nobody without one", function()
+		open("hc")
+		local m = A().RosterModel.new()
+		local function names(role)
+			local out = {}
+			m:SetFilter("role", role)
+			for _, row in ipairs(m:Rows()) do out[#out + 1] = row.entry.short or row.entry.name end
+			table.sort(out)
+			return table.concat(out, " ")
+		end
+		eq(names("healer"), "Bbb") eq(names("damage"), "Bbb") eq(names("tank"), "Aaa")
+		says(HEAL, "m") eq(names("damage"), "Bbb") eq(names("healer"), "")
+	end)
+
+	it("does not take the declaration of the season as a second source", function()
 		open()
 		A().Season.Source = function() return "accord" end
 		A().Season.Enabled = function() return true end
-		A().Store:Records("season")["E:1:" .. NONE] = { id = "E:1:" .. NONE, ms1 = { spec = "frost", role = "ranged" } }
-		local entry = A().Roster:ByGUID(NONE)
-		deepEq({ A().RosterModel.Role(entry, { n = 1 }) }, { "damage", "season" })
-		deepEq({ A().RosterModel.Role(A().Roster:ByGUID(TANK), { n = 1 }) }, { "tank", "note" })
-		isNil(A().RosterModel.Role(entry, nil))
+		A().Store:Records("season")["E:1:" .. NONE] = { id = "E:1:" .. NONE, ms1 = { spec = "FROST", role = "ranged" } }
+		isNil(A().RosterModel.RoleIcons(A().Roster:ByGUID(NONE)))
+		truthy(A().RosterModel.MainSpec(A().Roster:ByGUID(NONE), { n = 1 }), "the column Main spec still reads it")
 	end)
 end)
 
