@@ -18,6 +18,24 @@ local function watch(net, c)
 	net.tap = function(from, _, text, dist) if from == c then out[#out + 1] = text:sub(2, 2) .. " " .. dist end end
 	return out
 end
+-- What each list that a client says on GUILD from now on has that the one before had not, as { [set] = how many }.
+local function told(c)
+	local out, last, wire = {}, {}, c.node.wire
+	local function now(shelf) local seal = c.node.ledger:OpenSeals(c.keys.writer, shelf)[1] return seal and seal.L or E().Seal.EmptyList() end
+	for shelf = 1, 2 do last[shelf] = now(shelf) end
+	local send = wire.Send
+	wire.Send = function(w, kind, bytes, dist, ...)
+		local writer, shelf
+		if kind == "U" then writer, shelf = E().Exchange.HeadOf(bytes) end
+		if dist == "GUILD" and writer == c.keys.writer then
+			local sets, list = {}, now(shelf)
+			for _, e in ipairs((E().Seal.Differences(last[shelf], list))) do sets[e.s] = (sets[e.s] or 0) + 1 end
+			out[#out + 1], last[shelf] = sets, list
+		elseif dist == "GUILD" then out[#out + 1] = { ["not an own list: " .. kind] = 1 } end
+		return send(w, kind, bytes, dist, ...)
+	end
+	return out
+end
 -- The same player with a new key on the same file; returns the old one.
 local function newKey(c)
 	local old, file = c.keys, c.g
@@ -73,6 +91,21 @@ describe("security in an instance, on a flight and in a fight", function()
 			eq(body(b, "onotes", "note"), 2, "it was not forgotten")
 		end)
 
+		it("a note that is signed there together with security waits for the end: " .. where, function()
+			local net = guild(3, { 1, 2 })
+			local a, b = net.clients[1], net.clients[2]
+			a[where] = true
+			net:advance(5)
+			a.node:Write("onotes", "note", { n = 1 })
+			a.node:Write("gblock", "one", { n = 2 })
+			net:advance(120)
+			eq(body(b, "gblock", "one"), 2)
+			isNil(body(b, "onotes", "note"), "its entry came, not the content")
+			a[where] = nil
+			net:advance(600)
+			eq(body(b, "onotes", "note"), 1, "asked for and given afterwards")
+		end)
+
 		it("a revoked key is heard, written down and told: " .. where, function()
 			local net = guild(6, { 1, 2 })
 			local victim, other = net.clients[4], net.clients[5]
@@ -99,6 +132,8 @@ describe("security in an instance, on a flight and in a fight", function()
 	it("in a fight nothing else is sent, and nothing else is worked out", function()
 		local net = guild(4, { 1 })
 		local a, member = net.clients[1], net.clients[2]
+		net:advance(1200)   -- until the officer has confirmed every key: that is security too, and speaks on GUILD (the next test)
+		eq(#a.node.authority:ToConfirm(a.keys.writer), 0)
 		a.fight = true
 		net:advance(2)
 		local sent, jobs, job = watch(net, a), {}, a.node.job
@@ -115,6 +150,27 @@ describe("security in an instance, on a flight and in a fight", function()
 		net:advance(120)
 		eq(body(a, "accounts", member.guid), 3)
 		eq(body(member, "guildcfg", "loot"), 2, "and what was written in it goes")
+	end)
+
+	it("in a fight GUILD hears an officer only when a key is confirmed: what else waits goes with that list, and makes none", function()
+		local net = guild(4, { 1 })
+		local a = net.clients[1]
+		local due = #a.node.authority:ToConfirm(a.keys.writer)
+		truthy(due > 0)
+		a.fight = true
+		net:advance(2)
+		local sent, lists, confirmed = watch(net, a), told(a), 0
+		a.node:Write("accounts", a.guid, { n = 1 })
+		a.node:Write("guildcfg", "loot", { n = 2 })
+		net:advance(1200)
+		for _, what in ipairs(sent) do truthy(what == "U GUILD" or what:find("OFFICER", 1, true), what) end
+		for i, sets in ipairs(lists) do
+			local names = {}
+			for name, n in pairs(sets) do names[#names + 1] = name .. " " .. n end
+			truthy((sets._bind or 0) > 0, "list " .. i .. " of " .. #lists .. " brings a confirmed key: " .. table.concat(names, ", "))
+			confirmed = confirmed + sets._bind
+		end
+		eq(confirmed, due)
 	end)
 
 	it("while the client lets nothing out it waits too, and then leaves before the rest", function()

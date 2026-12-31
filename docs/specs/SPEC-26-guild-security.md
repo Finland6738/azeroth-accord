@@ -157,7 +157,7 @@ When Accord uses too much of the game's time it pauses itself until the next `/r
 - **It stops too when it is part of the trouble:** when the script that the guard named is one of its own (they have labels of their own in `/accord debug`), or when three of its scripts take over 50 ms, fail or do not finish after the pause. The report says which.
 - The events that tell a new rank or another guild are silent then, so it reads both from the game before each read of the roster, and stops when the character is no officer any more or is in another guild.
 - The read of the roster is one piece, about 5 ms with 1000 rows offline (§3.1), as before: it is not cut into slices, and this step did not change it.
-- `Tests/test_light_work.lua`, written and not run.
+- `Tests/test_light_work.lua` (4 tests, they pass; not tried in the game).
 
 ## 4. The compact index
 

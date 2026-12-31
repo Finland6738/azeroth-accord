@@ -19,6 +19,17 @@ local function watch(net, c)
 	return out
 end
 
+-- The jobs that a client starts from now on, { [label] = n }, but for the look at the keys, which never stops (M39.2); and what ends it.
+local function works(c)
+	local jobs, job = {}, c.node.job
+	c.node.job = function(label, fn, always)
+		if label ~= "care" then jobs[label] = (jobs[label] or 0) + 1 end
+		return job(label, fn, always)
+	end
+	return jobs, function() c.node.job = job end
+end
+local function toConfirm(officer) return #officer.node.authority:ToConfirm(officer.keys.writer) end
+
 describe("the engine inside an instance", function()
 	it("the sets that travel there are those of M25's pause", function()
 		local Sets, today = E().Sets, { raidev = true, season = true, guildcfg = true, legacy = true, events = true }
@@ -198,14 +209,12 @@ describe("the engine inside an instance", function()
 	it("costs nothing while the others go on: no job but the look at the keys, no packet, no list looked at", function()
 		local net = guild(6, { 1 })
 		local raider, late = net.clients[2], net.clients[3]
+		net:advance(1200)   -- until the officer has confirmed every key: that comes in there too (the next test)
+		eq(toConfirm(net.clients[1]), 0)
 		late:Logout()
 		raider.inside = true
 		net:advance(5)
-		local jobs, sent, job = {}, watch(net, raider), raider.node.job
-		raider.node.job = function(label, fn, always)
-			if label ~= "care" then jobs[label] = (jobs[label] or 0) + 1 end   -- the look at the keys never stops (M39.2)
-			return job(label, fn, always)
-		end
+		local sent, jobs, stop = watch(net, raider), works(raider)
 		local lists = raider.node.gate.stats.taken.list
 		for n = 1, 60 do
 			local c = net.clients[4 + n % 3]
@@ -219,6 +228,7 @@ describe("the engine inside an instance", function()
 			isNil(next(raider.node.exchanges.GUILD.offers), "no answer is planned") isNil(raider.node.gossip.GUILD.plan)
 		end
 		eq(body(late, "accounts", net.clients[4].guid), 60, "the others answered")
+		eq(toConfirm(net.clients[1]), 0, "the same key again: nothing to confirm")
 		eq(next(sent), nil, "not from inside")
 		jobs.key = nil   -- his announcement is looked at: it costs nothing when his key is known
 		eq(next(jobs), nil)
@@ -229,8 +239,31 @@ describe("the engine inside an instance", function()
 		for n = 1, 10 do eq(body(raider, "raidev", "F:" .. n), n) end
 		eq(jobs.raid, 10, "one for each record of the raid") jobs.raid = nil
 		eq(next(jobs), nil)
-		raider.inside, raider.node.job = false, job
+		raider.inside = false
+		stop()
 		truthy(net:settle(900), "and afterwards it has the rest")
+	end)
+
+	it("while an officer confirms the keys: one job for each of those messages, no other one, and nothing is sent", function()
+		local net = guild(6, { 1 })
+		local boss, raider = net.clients[1], net.clients[2]
+		truthy(toConfirm(boss) > 0)
+		raider.inside = true
+		net:advance(5)
+		local sent, jobs = watch(net, raider), works(raider)
+		local said, wire = 0, boss.node.wire
+		local send = wire.Send
+		wire.Send = function(w, kind, bytes, dist, ...)
+			local ok, why = send(w, kind, bytes, dist, ...)
+			if ok and kind == "U" and dist == "GUILD" then said = said + 1 end
+			return ok, why
+		end
+		net:advance(1200)
+		eq(toConfirm(boss), 0)
+		truthy(said > 0)
+		eq(jobs.raid, said) jobs.raid = nil
+		eq(next(jobs), nil) eq(next(sent), nil)
+		for i = 3, 6 do eq(raider.node.authority:Confirmed(net.clients[i].keys.writer, net.clients[i].guid), true, "it counts there, client " .. i) end
 	end)
 end)
 

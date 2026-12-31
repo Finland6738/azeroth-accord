@@ -304,7 +304,7 @@ local function asked(gap, n)
 end
 
 -- For the other two files.
-Exchange.Part = { soon = soon, senderOf = senderOf, dropNeed = dropNeed, missing = missing, holding = holding, base = base, due = due, again = again, keysOf = keysOf, toName = toName, asked = asked }
+Exchange.Part = { soon = soon, senderOf = senderOf, dropNeed = dropNeed, missing = missing, holding = holding, base = base, due = due, again = again, keysOf = keysOf, toName = toName, asked = asked, rests = rests }
 
 function Exchange:Ask(yield)
 	local node, t, items, soonest, confirmed = self.node, self.node.clock(), {}, nil, nil

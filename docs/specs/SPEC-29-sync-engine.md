@@ -327,7 +327,7 @@ The owner, 2026-12-31 (Q460, [ADR 0062](../adr/0062-pages-on-request-officers-ke
 
 | | In an instance, on a flight, in a vehicle | In a fight, after it, during a boss |
 |---|---|---|
-| the officers' channel | beacons, lines, questions and answers as always, but only the contents of these sets are asked for and given. The timeline, the notes and the trials rest: they are asked for afterwards | the same |
+| the officers' channel | beacons, lines, questions and answers as always, but only the contents of these sets are asked for and given, also with a list that is told: of the others it brings the entry. The timeline, the notes and the trials rest: they are asked for afterwards | the same |
 | a key taken back (`REVOKE`) | said and heard | the same |
 | the three sets on GUILD | first hand, like the raid's sets above | the same; the message is also kept for the end of the fight, and then read as always |
 | the look at the keys, every minute | as always | the same |
@@ -340,10 +340,11 @@ The owner, 2026-12-31 (Q460, [ADR 0062](../adr/0062-pages-on-request-officers-ke
 - **Two jobs on one list.** A job of security may change a list while an ordinary job that works it out stands still. `Ledger:Relist` sees it and begins again; without that, a list whose key was revoked in the fight could come back after it. The same for the contents that waited for their list (`Gate:Retry`), for a closed list that is made again (`Retention:Back`), and for the daily sweep (`Retention:Sweep`): what it looked at before a pause is looked at again after it, and it does not stop in the middle of a table from which security takes something out.
 - **A login or a `/reload` in the middle of a fight:** the engine reads its file after the fight, so security begins then.
 - **What is not done in a fight:** a key announced in it is checked after it (its signature costs 15 ms, in slices), so what that key says first counts only then. Who missed a `_bind` or a `_revoke` on GUILD asks for it afterwards; the officers' channel asks at once.
-- **Never run**, like M39.1: `Tests/test_engine_security.lua`.
+- **A member's record for the officers** (§9.3) is handed whole, whatever its set: who hands it could not notice that something of it is missing there.
+- **Run in the simulator** on 2026-12-31, for the first time: `Tests/test_engine_security.lua` (17 tests) and `Tests/test_engine_instance.lua` (12), all pass. The first run found one error: an officers' list told as a whole took the notes along in the pause. Nothing was tried in the game.
 - **Different from today:** a question by hand made in the middle of a fight goes out after it, not at once.
 
-**Cost**, measured in `Tests/test_engine_instance.lua`: while the others write 60 records of other sets in 20 minutes and one comes in and asks for them, the client inside sends nothing and starts no job; each record of the raid's sets is one job (a fingerprint, about 5 ms for each KB, in slices).
+**Cost**, measured in `Tests/test_engine_instance.lua`: while the others write 60 records of other sets in 20 minutes and one comes in and asks for them, the client inside sends nothing and starts no job; each record of the raid's sets, and each message in which an officer confirms keys (M39.2), is one job (a fingerprint, about 5 ms for each KB, in slices).
 
 ## 7. Cost and size
 
@@ -801,7 +802,9 @@ In all 2,477 KB instead of 9,557, 74% less. The busiest client sent less on two 
 
 **These are the numbers of the trial, not of the finished code.** The right columns were measured on the engine as it was, with the test's clients asking for the sets of one page only: so without the officers' slow loading, which adds to them, and without the names that go round.
 
-**Not measured:** the traffic of the finished code; the memory of the last lists (`Retention.recent`) with real sizes; anything in the real client. **This version was never run**: its tests are written, and by the owner's choice of 2026-12-31 it goes to `main` without them. The test of who answers for *all* passed on an earlier version only.
+**The finished code**, measured on 2026-12-31 with seed 1 only: **1,070 B/min** on average, 3,517 for the busiest client, 652 KB in all, of which 534 by whisper. 30 pages were opened and 26 were whole at the end; half were here after 30 s, 9 in 10 after 120 s.
+
+**Not measured:** the finished code with the other two seeds; the memory of the last lists (`Retention.recent`) with real sizes; anything in the real client. `Tests/test_engine_pages.lua` passes (13 tests, 2026-12-31); `Tests/test_engine_members.lua` and `Tests/test_engine_transfer.lua` were not run on this version.
 
 ### 9.4 Interruptions
 

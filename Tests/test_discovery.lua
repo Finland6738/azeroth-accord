@@ -612,7 +612,7 @@ describe("two clients and an outsider", function()
 			end
 			return list
 		end
-		local sim = Sim.new{ clients = 3, officers = { 1 }, offline = { 2 }, latency = { 0.05, 0.2 }, seed = 43,
+		local sim = Sim.new{ clients = 3, officers = { 1 }, offline = { 2 }, latency = { 0.05, 0.2 }, seed = 43, levels = true,   -- no page is open
 			setup = function(Mk, i)
 				Mk.features = { discovery = true }
 				if i == 3 then Mk.guild.Leave()

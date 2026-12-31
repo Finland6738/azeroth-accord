@@ -12,7 +12,7 @@ local concat, sort = table.concat, table.sort
 local Bytes, Sets, Revision, Seal, Wire = ns.Engine.Bytes, ns.Engine.Sets, ns.Engine.Revision, ns.Engine.Seal, ns.Engine.Wire
 local Gossip, Part = ns.Engine.Gossip, Exchange.Part
 local num = Bytes.Number
-local senderOf, missing, holding, base, due, again, keysOf, toName = Part.senderOf, Part.missing, Part.holding, Part.base, Part.due, Part.again, Part.keysOf, Part.toName
+local senderOf, missing, holding, base, due, again, keysOf, toName, rests = Part.senderOf, Part.missing, Part.holding, Part.base, Part.due, Part.again, Part.keysOf, Part.toName, Part.rests
 
 -- A list passed on the channel, from here or from somebody else. `from`: the stamp it was told from.
 local function told(self, writer, shelf, t, from)
@@ -271,7 +271,7 @@ function Exchange:PackList(seal, yield, from, contents, known, since, hand)
 		local entries, more, size, all, named = {}, {}, 0, true, {}
 		went = {}
 		for _, e in ipairs(add) do
-			local rev = contents ~= false and not (hand and hand.skip[e.l]) and node.ledger.revs[e.l]
+			local rev = contents ~= false and not (hand and hand.skip[e.l]) and (hand or not rests(self, e.s)) and node.ledger.revs[e.l]   -- one that rests: its entry only
 			local raw = rev and Wire.PackRevision(rev, seal.w)
 			if raw and size + #raw <= limit then
 				more[#more + 1], size, went[e.l] = raw, size + #raw, true
