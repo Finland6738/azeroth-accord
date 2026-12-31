@@ -39,8 +39,7 @@ Authority.NAMES = 200         -- names of good lists kept for one revoked key: a
 Authority.UNCONFIRMED = 30    -- days a writer nobody speaks for is remembered
 
 -- `writers`: the saved { [writer] = { pk = text, chars = { [guid] = day heard }, asks = { [guid] = day } (one key too many: it speaks for
--- nobody until an officer confirms it), till = stamp or nil (revoked), good = { [name of a list] = true } and by = the character that said so,
--- seen = day } }.
+-- nobody until an officer confirms it), till = stamp or nil (revoked), good = { [name of a list] = true }, by = the character that said so, seen = day } }.
 function Authority.New(host, writers)
 	return setmetatable({ host = host, writers = writers or {}, said = { _bind = {}, _revoke = {} }, ledger = nil,
 		count = 0 }, Authority)   -- count: grows when the known writers change
@@ -182,25 +181,25 @@ local function lately(self, me, guid)
 	return false
 end
 
--- What this officer's client should confirm: { { writer, guid }, ... } heard first hand, of characters in the guild, that
--- fewer than ENOUGH present officers confirmed and not this one. `yield`: after each key, or a guild of 400 takes 20 ms at once.
+-- Should the officer's client `me` confirm this key: heard first hand, of a character in the guild, and fewer than ENOUGH present officers did, not this one?
+function Authority:Wants(me, writer, guid)
+	local w, rank = self.writers[writer], self.host.roster:Member(guid)
+	return w ~= nil and (w.chars[guid] or w.asks and w.asks[guid]) and (rank == "officer" or rank == "member") and not self:RevokedAt(writer)
+		and not self.ledger:Heads("_bind", writer .. ":" .. guid .. ":" .. me)[1] and voices(self, "_bind", writer, guid) < Authority.ENOUGH
+end
+
+-- All of them: { { writer, guid }, ... }. `yield`: after each key, or a guild of 400 takes 20 ms at once.
 function Authority:ToConfirm(me, yield)
 	local out, all = {}, {}
 	for writer in pairs(self.writers) do all[#all + 1] = writer end
 	for _, writer in ipairs(all) do
 		local w = self.writers[writer]
 		if yield then yield() end
-		if w and writer ~= me and not self:RevokedAt(writer) then
+		if w and writer ~= me then
 			local guids = {}
 			for guid in pairs(w.chars) do guids[guid] = true end
 			for guid in pairs(w.asks or {}) do if not lately(self, me, guid) then guids[guid] = true end end
-			for guid in pairs(guids) do
-				local rank = self.host.roster:Member(guid)
-				if rank == "officer" or rank == "member" then
-					local mine = self.ledger:Heads("_bind", writer .. ":" .. guid .. ":" .. me)[1]
-					if not mine and voices(self, "_bind", writer, guid) < Authority.ENOUGH then out[#out + 1] = { writer = writer, guid = guid } end
-				end
-			end
+			for guid in pairs(guids) do if self:Wants(me, writer, guid) then out[#out + 1] = { writer = writer, guid = guid } end end
 		end
 	end
 	return out
@@ -280,8 +279,7 @@ function Authority:Rights(rev)
 	return right
 end
 
--- false when the writer is known to speak only for plain members, and the set is the officers': what it claims there is not
--- missed, and nobody asks for it.
+-- false when the writer is known to speak only for plain members, and the set is the officers': nobody misses it or asks for it.
 function Authority:Plausible(writer, set)
 	local def, w = Sets.Get(set), self.writers[writer]
 	if not def or def.who ~= "officers" or def.whoOf or not w or next(w.chars) == nil then return true end

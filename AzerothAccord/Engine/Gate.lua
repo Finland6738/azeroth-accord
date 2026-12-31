@@ -163,7 +163,7 @@ function Gate:List(seal, pk, name, yield, guessed)
 	if Revision.Time(seal.t) > host.now() + Gate.FUTURE then return answer(self, "list", "wait", "future") end
 	local needed, why = self:Needs(seal.w, seal.h, seal.t, seal.n)
 	if not needed then return answer(self, "list", why == "revoked" and "refused" or "taken", why) end
-	if not host.ledger:Allows(seal) then return answer(self, "list", "refused", "revoked") end
+	if not host.ledger:Allows(seal, yield) then return answer(self, "list", "refused", "revoked") end
 	local known = host.authority:PublicKey(seal.w)
 	pk = known or pk
 	if not pk or #pk ~= 32 then return answer(self, "list", "wait", "key") end

@@ -310,18 +310,18 @@ end
 function Node:Care()
 	if not self.host.may("officer") then return end
 	self.job("care", function(yield)
-		local authority, ledger = self.authority, self.ledger
-		for writer, w in pairs(authority.writers) do
-			if w.till or authority.said._revoke[writer] then
-				ledger:Revoke(writer, function(who, shelf)   -- does nothing when only good lists are here
-					return self.keep:Good(who, shelf, select(2, authority:RevokedAt(who)) or {}, authority:PublicKey(who), self.guild, yield)
-				end, yield)
-			end
+		local authority, ledger, taken = self.authority, self.ledger, {}
+		for writer, w in pairs(authority.writers) do if w.till or authority.said._revoke[writer] then taken[#taken + 1] = writer end end
+		for _, writer in ipairs(taken) do
+			ledger:Revoke(writer, function(who, shelf)   -- does nothing when only good lists are here
+				return self.keep:Good(who, shelf, select(2, authority:RevokedAt(who)) or {}, authority:PublicKey(who), self.guild, yield)
+			end, yield)
+			yield()
 		end
 		if not self.writer or not self:IsOfficer() then return end
 		-- every officer hears a new key at the same moment: each waits a time of its own, then looks again whether it is needed
 		local t = self.clock()
-		local due = self:WriteRevocations(t)
+		local due = self:WriteRevocations(t, yield)
 		local ready = {}
 		for _, c in ipairs(authority:ToConfirm(self.writer.key.writer, yield)) do
 			local key = c.writer .. c.guid
@@ -331,7 +331,8 @@ function Node:Care()
 		end
 		table.sort(ready, function(a, b) return a.at < b.at end)
 		for i = 1, math.min(#ready, Node.CONFIRMS) do
-			self:Write("_bind", ready[i].writer .. ":" .. ready[i].guid .. ":" .. self.writer.key.writer, { v = 1 })
+			local c, me = ready[i], self.writer.key.writer   -- looked at again: others may have confirmed it in a pause, or the key or a rank is gone
+			if self:IsOfficer() and authority:Wants(me, c.writer, c.guid) then self:Write("_bind", c.writer .. ":" .. c.guid .. ":" .. me, { v = 1 }, nil, yield) end
 			yield()
 		end
 		self.confirmAt = due

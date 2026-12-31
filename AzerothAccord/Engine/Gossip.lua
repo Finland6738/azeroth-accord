@@ -102,9 +102,8 @@ local function bucket(short, shelf)
 	return n % HALF + 1 + (shelf == 2 and HALF or 0)
 end
 
--- Every line of the audience, also of writers whose character is not known here: a sum that depends on what one client happens to
--- know differs for ever between clients that hold the same lists. How many unknown writers there may be is the gate's business.
--- { { writer, short (4 bytes), shelf, t, h, bucket } }.
+-- Every line of the audience, also of writers whose character is not known here: a sum that depends on what one client happens to know differs for
+-- ever between clients with the same lists. How many unknown writers there may be is the gate's business. { { writer, short (4 bytes), shelf, t, h, bucket } }.
 function Gossip:All()
 	local out = {}
 	for writer, shelves in pairs(self.node.ledger.seals) do

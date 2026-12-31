@@ -199,8 +199,7 @@ end
 
 -- Writes a value, or with `mark` the deletion of a record. Returns the leaf and the revision, or nil and a reason. The new
 -- revision is listed at once, here only; Seal signs it. `ends`: the last day, in place of the one of the set (false: none).
--- `more`, for Engine/Facade.lua: stamp, taken before with Writer:Stamp; seen, the leaf that the player had before them when they wrote:
--- replaced too, also while the right to it is not known here.
+-- `more`, for Engine/Facade.lua: stamp, taken before with Writer:Stamp; seen, the leaf the player saw when they wrote: replaced too, its right known or not.
 function Writer:Write(set, id, body, mark, yield, ends, more)
 	local ledger = self.ledger
 	local shelf = Sets.SHELVES[Sets.Get(set).shelf]

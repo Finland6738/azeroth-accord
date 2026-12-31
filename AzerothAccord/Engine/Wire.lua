@@ -114,8 +114,7 @@ end
 -- The ids of `_bind` and `_revoke` are "<writer>:<character>:<who says it>", and who says it is who writes: 16 bytes, not 43. The
 -- length 255, which no id has, says that this form follows.
 local SAID, SHORT = { _bind = true, _revoke = true }, 255
--- The id of what a player writes about themselves is the GUID of the author, or begins with it ("<GUID>:self"): then only the rest is
--- said, after this number.
+-- What a player writes about themselves has the author's GUID as id, or begins with it ("<GUID>:self"): then only the rest is said, after this number.
 local OWN = 254
 local function packId(rev)
 	if sub(rev.i, 1, #rev.a) == rev.a and #rev.i - #rev.a < 100 then return char(OWN, #rev.i - #rev.a) .. sub(rev.i, #rev.a + 1) end

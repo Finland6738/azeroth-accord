@@ -59,6 +59,9 @@ Mock.pcall = Mock.safecall
 
 -- Real (CPU) seconds, for the performance budgets of the tests; the game clock of Tests/mock/10_clock.lua is simulated.
 function Mock.RealClock() return H.os.clock() end
+-- Real seconds of the clock on the wall, for what is measured in parts of a millisecond: on Windows RealClock moves by a whole millisecond at a
+-- time. It also counts the time that another program took from this one, so who uses it measures more than once and takes the best.
+function Mock.FineClock() return H.fineclock and H.fineclock() or H.os.clock() end
 
 function Mock.ClearErrors()
 	for i = #W.errors, 1, -1 do W.errors[i] = nil end

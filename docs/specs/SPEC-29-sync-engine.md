@@ -139,7 +139,7 @@ The traffic and time limits that the tests enforce today stay. None is raised fo
 
 | # | Measure | Limit | From | Tests |
 |---|---|---|---|---|
-| **ENG-N1** | Our work in a frame | 2 ms; 0 in a fight, but for security: at most 1 ms a frame, shared with the other addons that use the library (owner, 2026-12-31, Q460). One unit at most 1 ms in the real client | today; the unit is PROPOSAL, and not proved for security (§6.6.1) | T33 |
+| **ENG-N1** | Our work in a frame | 2 ms; 0 in a fight, but for security: at most 1 ms a frame, shared with the other addons that use the library (owner, 2026-12-31, Q460). One unit at most 1 ms in the real client | today; the unit is PROPOSAL; for security in a fight the offline test measures at most 0.75 ms (§6.6.1), the game was not measured | T33 |
 | **ENG-N2** | Sent per client at rest, average / busiest | 100 / 200 B/min | today | T30 |
 | **ENG-N3** | Sent with logins and logouts, average / busiest | 500 / 2,048 B/min | today | T30 |
 | **ENG-N4** | Cost of one login for the guild, when many log in together | 10 KB | today | T30 |
@@ -336,12 +336,22 @@ The owner, 2026-12-31 (Q460, [ADR 0062](../adr/0062-pages-on-request-officers-ke
 
 - **The client's own refusal** (a lockdown, a restriction: `Transport.Blocked`) stops security too: nothing can be sent then. What waits is told first when it ends, before every other message of its lane, and a lane that is full of others has room for it. Whether the client refuses in an ordinary fight or only with a boss is not known ([to look at in the game](../roadmap/M39-pages-on-request-security.md#m392--security-never-stops)). Where it does, security can check and save, and no code can make it send.
 - **The work in a fight** is in jobs marked `always` (`Core/Executor.lua`), which the library lets run in a fight with at most 1 ms a frame for all the addons together; the others stand still. `engine show`, `engine records`, `engine roster` and `engine leaves` are not marked: in a fight the data are checked and saved, and **the pages and the notices show them after it**.
-- **One unit of that work at most 1 ms.** `Tests/test_engine_weight.lua` measures every unit in a fight, for an officer of a guild of 400, and fails over 1 ms. **It was written and not run, so the limit is not proved.** The look at the former officers' changes gives way more often than before for this.
+- **One unit of that work at most 1 ms.** `Tests/test_engine_weight.lua` measures every unit in a fight, for an officer of a guild of 400, and fails over 1 ms. The look at the former officers' changes gives way more often than before for this. **Its first run found a real excess**, corrected on 2027-01-01: the records of `_bind` and `_revoke` were hashed in one go (a unit of 1.15 to 1.20 ms). Now they are hashed in pieces, and because of the pauses the rank, the key and the confirmations of others are read again before each one is written. Read in the code, not measured: the name of a signed list, which a key taken back asks for, is hashed in pieces too and only once; the records of a list that goes are taken out 20 at a time.
+
+  Measured on 2027-01-01, the longest unit in ms. *All* is the best of five looks, on the clock of the wall, with the Lua of the test computer and 0.3 ms for each block of a hash; *native* is only what the hashes and the signature checks are taken to cost:
+
+  | Job | A blocked player: all | native | A key taken back, with the 36 good lists that one record can name: all | native |
+  |---|---|---|---|---|
+  | `care` | 0.497 | 0.300 | 0.475 | 0.300 |
+  | `sign` | 0.641 | 0.300 | 0.748 | 0.300 |
+  | `security` | 0.041 | 0 | 0.042 | 0 |
+
+  Each look at a key taken back is another member's, of 32 records each. **In the game nothing was measured**: `/accord debug` says the worst step there.
 - **Two jobs on one list.** A job of security may change a list while an ordinary job that works it out stands still. `Ledger:Relist` sees it and begins again; without that, a list whose key was revoked in the fight could come back after it. The same for the contents that waited for their list (`Gate:Retry`), for a closed list that is made again (`Retention:Back`), and for the daily sweep (`Retention:Sweep`): what it looked at before a pause is looked at again after it, and it does not stop in the middle of a table from which security takes something out.
 - **A login or a `/reload` in the middle of a fight:** the engine reads its file after the fight, so security begins then.
 - **What is not done in a fight:** a key announced in it is checked after it (its signature costs 15 ms, in slices), so what that key says first counts only then. Who missed a `_bind` or a `_revoke` on GUILD asks for it afterwards; the officers' channel asks at once.
 - **A member's record for the officers** (§9.3) is handed whole, whatever its set: who hands it could not notice that something of it is missing there.
-- **Run in the simulator** on 2026-12-31, for the first time: `Tests/test_engine_security.lua` (17 tests) and `Tests/test_engine_instance.lua` (12), all pass. The first run found one error: an officers' list told as a whole took the notes along in the pause. Nothing was tried in the game.
+- **Run in the simulator** on 2026-12-31, for the first time: `Tests/test_engine_security.lua` (17 tests) and `Tests/test_engine_instance.lua` (12), all pass. The first run found one error: an officers' list told as a whole took the notes along in the pause. On 2027-01-01, with the hashes in pieces: `Tests/test_engine_security.lua` (17), `Tests/test_engine_keys.lua` (16) and `Tests/test_engine_revoke.lua` (11), all pass. Nothing was tried in the game.
 - **Different from today:** a question by hand made in the middle of a fight goes out after it, not at once.
 
 **Cost**, measured in `Tests/test_engine_instance.lua`: while the others write 60 records of other sets in 20 minutes and one comes in and asks for them, the client inside sends nothing and starts no job; each record of the raid's sets, and each message in which an officer confirms keys (M39.2), is one job (a fingerprint, about 5 ms for each KB, in slices).
@@ -449,6 +459,8 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 **With pages on request (M39.1, 2026-12-31): 11,993**, 4 lines less: `Engine/` 8,663, `Net/Codec.lua` 200. The order that held the rest back went away, and two functions that only the tests called (`Writer:SealAll`, `Services:Direct`) are in the tests. So 7 lines are left. The role icons (M40.1), for which 3 of them were kept, took none.
 
 **With security that never stops (M39.2, 2026-12-31): 11,997**, 4 lines more: `Engine/` 8,674, the signatures 713, `Core/Executor.lua` 314, `Net/Transport.lua` 1,514. About 40 lines are new. The others were made free: a function and a constant of the signatures and a rate of `Net/Transport.lua` that nothing used any more, and lines of comment that were no longer true (*the engine is off*) or said nothing (*on since M31.4*). So 3 lines are left.
+
+**With the pieces of 1 ms (M39.2, 2027-01-01): 11,996**, 1 line less, all in `Engine/` (8,673): the new lines are paid with shorter comments. 4 are left.
 
 **Like with like, the new engine is larger than today's sync.** The 8,992 lines of M25 have `Transport`, `Codec`, `Executor` and the whole `Store` in them, and no signatures. Against them stand these 11,360, or 10,640 without the signatures: about a quarter and a fifth more. The earlier counts of this section (6,503, 7,961, 8,443, 8,532) left `Transport`, `Codec`, `Executor`, `Store.SETS` and, by mistake, `Field25519` out, and so compared a part with the whole. The first goal, 6,500 lines, is missed whichever way it is counted. What M31.5 leaves of `Net/Store.lua` besides the table is the door of the facade; that step counts it too.
 

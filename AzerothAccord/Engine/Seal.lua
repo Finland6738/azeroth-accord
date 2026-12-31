@@ -134,9 +134,8 @@ local function makePage(entries, yield)
 	return text, pagePrint(text, yield)
 end
 
--- A new list: `list` without the leaves of `remove` ({ [leaf] = true }) and with the entries of `add`. `list` does not change.
--- Only the pages that are touched are made and hashed again, unless the number of pages changes. nil and "entries" when it
--- would be too long.
+-- A new list: `list` without the leaves of `remove` ({ [leaf] = true }) and with the entries of `add`. `list` does not change. Only the pages that
+-- are touched are made and hashed again, unless the number of pages changes. nil and "entries" when it would be too long.
 function Seal.Edit(list, add, remove, yield)
 	add, remove = add or {}, remove or {}
 	local touched, gone = {}, 0
@@ -216,8 +215,12 @@ function Seal.Known(full, part, floorAt, yield)
 end
 
 -- The name of a signed list in a revocation (M28.4): of the WHOLE signature. Its first half can be the same for two lists, for who
--- has the key. 12 characters.
-function Seal.Name(seal) return Bytes.ToText(sub(hash("AzAccord/list/1\0" .. seal.g), 1, 9)) end
+-- has the key. 12 characters, worked out once: every look at the keys asks for it (0.6 ms).
+local named = setmetatable({}, { __mode = "k" })
+function Seal.Name(seal, yield)
+	named[seal] = named[seal] or Bytes.ToText(sub(hash("AzAccord/list/1\0" .. seal.g, yield), 1, 9))
+	return named[seal]
+end
 
 -- The 9 bytes of a guild in the signed text.
 function Seal.Guild(key) return sub(hash("AzAccord/guild/3\0" .. key), 1, 9) end
@@ -313,8 +316,7 @@ function Seal.Verify(seal, pk, guild, yield)
 	return true
 end
 
--- true when the seal knows the moment `t` of the session `n` of its own writer (SPEC-29 §8.2): the session is its own, or
--- known whole, or known up to then.
+-- true when the seal knows the moment `t` of the session `n` of its writer (SPEC-29 §8.2): its own session, or known whole or up to then.
 function Seal.Knows(seal, n, t)
 	if n == seal.n then return t <= seal.t end
 	if t <= (seal.o or 0) then return true end

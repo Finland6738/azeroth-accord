@@ -131,8 +131,9 @@ end
 -- The closed lists of `writer` on `shelf` that `wanted(back)` says yes to, rebuilt and proven by their own signature with the key
 -- `pk`: the newest first, and none that one of them closes.
 local function proven(self, writer, shelf, wanted, pk, guild, yield)
-	local shelves, stamps, out = self.saved.closed[writer], {}, {}
-	for _, back in ipairs(shelves and shelves[shelf] or {}) do if wanted(back) then stamps[#stamps + 1] = { back.t, back.n } end end
+	local shelves, stamps, out, all = self.saved.closed[writer], {}, {}, {}
+	for i, back in ipairs(shelves and shelves[shelf] or {}) do all[i] = back end   -- `wanted` may pause
+	for _, back in ipairs(all) do if wanted(back) then stamps[#stamps + 1] = { back.t, back.n } end end
 	sort(stamps, function(a, b) if a[1] ~= b[1] then return a[1] > b[1] end return a[2] > b[2] end)
 	for _, s in ipairs(stamps) do
 		local old = false
@@ -145,7 +146,7 @@ end
 
 -- The good ones of a revoked key (`good`: { [name] = true }), for Ledger:Revoke.
 function Retention:Good(writer, shelf, good, pk, guild, yield)
-	return proven(self, writer, shelf, function(list) return good[Seal.Name(list)] == true end, pk, guild, yield)
+	return proven(self, writer, shelf, function(list) return good[Seal.Name(list, yield)] == true end, pk, guild, yield)
 end
 
 -- The names of the last lists that the key signed at `t` or before, on all shelves, as the text that a revocation carries

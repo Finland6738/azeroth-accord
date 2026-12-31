@@ -240,8 +240,7 @@ function Live.Answer(msg, target)
 	return true
 end
 
--- The guild was told what is here. The modules wait for it once in a login, to begin what needs the others' answers: not before they
--- know the guild themselves.
+-- The guild was told what is here. The modules wait for it once in a login, to begin what needs the others' answers, when they know the guild.
 local function said()
 	state.said = not state.ready
 	if state.ready and bus() then ns.Bus:Emit("SYNC_HELLO", true) end

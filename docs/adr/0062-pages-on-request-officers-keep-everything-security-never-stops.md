@@ -55,7 +55,7 @@ No message, no saved data and no signature changes, so this version works beside
 - A page has to name every set that it reads (`Shell.PAGE_SETS`, `Shell.PAGE_READS`), or it shows nothing of it. Before, a set that was forgotten came all the same with the first page.
 - A member who never opened the page *Profile* may answer without the guild's logo. Who asked then sees the crest, also in place of a logo that another member had given before.
 - An older client that opens a page still asks for everything, and gets what somebody has.
-- In a fight an officer's client now works, up to 1 ms a frame, and sends. That no piece of this work is longer is written as a test and **not proved**: the test was not run.
+- In a fight an officer's client now works, up to 1 ms a frame, and sends. No piece of this work is longer in the offline test: 0.75 ms at most, measured on 2027-01-01 after a correction ([SPEC-29 §6.6.1](../specs/SPEC-29-sync-engine.md#661-security-never-stops-m392)). It was not measured in the game.
 - Where the client itself refuses to send in a fight, security still waits, and no code can change that.
 - An ordinary job can stand still in a fight while one of security changes the same list: whoever works on a list has to look again after each pause.
 - **Not checked in the game**, all of it.

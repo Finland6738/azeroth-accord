@@ -87,11 +87,14 @@ function Node:OnRevoke(bytes, sender)
 	end
 end
 
--- For Node:Care of an officer's client: the revocations that it heard first hand, and that fewer than two officers wrote.
-function Node:WriteRevocations(t)
-	local authority, me, due = self.authority, self.writer.key.writer, {}
-	for writer, w in pairs(authority.writers) do
-		local rank = w.till and w.by and writer ~= me and self.host.roster:Member(w.by)
+-- For Node:Care of an officer's client: the revocations that it heard first hand, and that fewer than two officers wrote. It pauses after each,
+-- so the writers are collected first, and what is known of one is read when its turn comes.
+function Node:WriteRevocations(t, yield)
+	local authority, me, due, all = self.authority, self.writer.key.writer, {}, {}
+	for writer, w in pairs(authority.writers) do if w.till and w.by and writer ~= me then all[#all + 1] = writer end end
+	for _, writer in ipairs(all) do
+		local w = authority.writers[writer] or {}
+		local rank = w.till and w.by and self.host.roster:Member(w.by)
 		if rank == "officer" or rank == "member" then
 			local id, mine = writer .. ":" .. w.by .. ":" .. me, false
 			for _, rev in pairs(self.ledger:Contents("_revoke", Revision.Tag("_revoke", id))) do
@@ -102,13 +105,14 @@ function Node:WriteRevocations(t)
 			if not mine and not (stamp and stamp <= w.till and authority:Voices("_revoke", writer, w.by) >= Authority.ENOUGH) then
 				local at = self.confirmAt["-" .. id] or t + Node.CONFIRM[1] + self.random() * (Node.CONFIRM[2] - Node.CONFIRM[1])
 				due["-" .. id] = at
-				if t >= at then
+				if t >= at and self:IsOfficer() then
 					local good = {}
 					for name in pairs(w.good or {}) do good[#good + 1] = name end
 					table.sort(good)
-					self:Write("_revoke", id, { t = w.till, g = concat(good, "", 1, math.min(#good, Seal.GOOD)) })
+					self:Write("_revoke", id, { t = w.till, g = concat(good, "", 1, math.min(#good, Seal.GOOD)) }, nil, yield)
 				end
 			end
+			yield()
 		end
 	end
 	return due

@@ -210,16 +210,19 @@ function Ledger:Relist(writer, shelf, before, yield)
 			if not stays then gone[#gone + 1] = leaf end
 		end
 	end
-	for _, leaf in ipairs(gone) do self:Take(leaf, writer, shelf) end
+	for i, leaf in ipairs(gone) do
+		self:Take(leaf, writer, shelf)
+		if yield and i % 20 == 0 then yield() if (self.seals[writer] or NONE)[shelf] ~= first then return self:Relist(writer, shelf, nil, yield) end end
+	end
 	if heard and next(heard) == nil then self.heard[writer .. shelf] = nil end
 end
 
 -- false when the key of the list was revoked and the list is not one of the good ones that the revocation names. The moment alone
 -- is not enough: who has the key can date a new list back (SPEC-29 §10.3).
-function Ledger:Allows(seal)
+function Ledger:Allows(seal, yield)
 	if not self.host.limit then return true end
 	local till, good = self.host.limit(seal.w)
-	return till == nil or seal.t <= till and good ~= nil and good[Seal.Name(seal)] == true
+	return till == nil or seal.t <= till and good ~= nil and good[Seal.Name(seal, yield)] == true
 end
 
 -- Takes a seal that was verified. Returns "new", "same" (it is here), "old" (an open one closes it), "revoked" (Ledger:Allows
@@ -252,7 +255,7 @@ function Ledger:Revoke(writer, back, yield)
 	local shelves, gone = self.seals[writer], 0
 	for shelf in pairs(Sets.SHELF) do
 		local late = false
-		for _, seal in ipairs(shelves and shelves[shelf] or NONE) do if not self:Allows(seal) then late = true end end
+		for _, seal in ipairs(shelves and shelves[shelf] or NONE) do if not self:Allows(seal, yield) then late = true end end
 		if late then
 			local good, kept = back and back(writer, shelf) or NONE, {}   -- it may take a while: what is open is read after it
 			for _, seal in ipairs(shelves[shelf] or NONE) do if self:Allows(seal) then kept[#kept + 1] = seal else gone = gone + 1 end end
@@ -352,8 +355,7 @@ function Ledger:Endorsement(leaf, rev, there)
 	end
 end
 
--- true when a present officer endorses the leaf: the endorsement is in a list of its writer, and who wrote it is an officer now.
--- nil when it depends on somebody of whom that is not known yet, else false.
+-- true when a present officer endorses the leaf, in a list of the writer's own; nil when it is not known yet of somebody, else false.
 -- `rev`: the content of the leaf, when it is here: an endorsement that says another set or record about it counts for nothing.
 -- `except`: a writer whose word is left out.
 function Ledger:EndorsedNow(leaf, rev, except)

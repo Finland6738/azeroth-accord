@@ -28,6 +28,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import xml.etree.ElementTree as ET
 import zlib
 
@@ -273,6 +274,7 @@ def main(argv):
         b"zcompress": zcompress,
         b"zdecompress": zdecompress,
         b"bitop": bitop,
+        b"fineclock": time.perf_counter,
         b"histories": int(os.environ.get("AZACCORD_HISTORIES", "0")) or None,   # Tests/test_engine_validity.lua
         b"pages": b(os.environ["AZACCORD_PAGES"]) if os.environ.get("AZACCORD_PAGES") in ("side", "top") else None,   # issue #755
         b"sha256": lambda text: hashlib.sha256(bytes(text)).digest(),

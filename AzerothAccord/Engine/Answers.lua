@@ -243,12 +243,10 @@ local function packSessions(seal, from)
 end
 
 -- The bytes of the differences of a list:
---   1, flags (1 with the key, 2 told from another list, 4 what the contents here name is gone too), the 32 bytes of the key, the head,
---   the moment and the session of the list they are told from, the sessions known, the names gone, the entries added, then contents
---   to the end.
+--   1, flags (1 with the key, 2 told from another list, 4 what the contents here name is gone too), the 32 bytes of the key, the head, the moment and
+--   the session of the list they are told from, the sessions known, the names gone, the entries added, then contents to the end.
 -- A content that goes along is an added one, and its entry is not said: the receiver works it out from the content. So a change of one
 -- record costs its content and little more than the signature. Only the entry of a later set (Sets.Later) is said too.
---
 -- A list as bytes, or nil when it is too long for one message. `from`: the list it is told from, or nil: from nothing. `contents`: whether new contents go with it.
 -- `known`: who asked has the key already. A short list is told from nothing: as small as its differences, and it serves everybody.
 -- `hand` (Engine/Services.lua): { room = bytes, skip = { [leaf] = true } not again }; it gets sent = { the leaves that go } and
@@ -363,8 +361,7 @@ function Exchange:SendList(seal, from, contents, yield, known, since, offer, alw
 	return true
 end
 
--- Sends the next piece of a whole list: first those of its head (the key, the head, the sessions), then its pages. Returns true when
--- there are more.
+-- Sends the next piece of a whole list: first those of its head (the key, the head, the sessions), then its pages. True when there are more.
 --   2  writer 9, shelf 1, stamp 5, session 3, then  0  which piece of the head  of how many  bytes
 --                                              or   page number (1 to 255)  entries
 function Exchange:NextPiece(offer)

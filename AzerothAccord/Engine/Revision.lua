@@ -101,9 +101,8 @@ local function put(out, v, depth, count)
 	return true
 end
 
--- Reads a canonical text back, and refuses any other spelling of the same value: doubles, keys out of order, a number
--- written in another way. So a value has one text, and a text one value. `count.known`: the text was looked at before, and the spelling is not
--- looked at again (it is half of the work).
+-- Reads a canonical text back, and refuses any other spelling of the same value: doubles, keys out of order, a number written in another way. So a
+-- value has one text, and a text one value. `count.known`: the text was looked at before, and its spelling is not again (half of the work).
 local function take(text, at, depth, count)
 	count.nodes = count.nodes + 1
 	if count.nodes > Revision.MAX_NODES then return nil, "nodes" end

@@ -89,7 +89,7 @@ local function KB() collectgarbage() collectgarbage() return collectgarbage("cou
 local charged, blocks, checks = 0, 0, 0
 local real = false                                   -- false: only what is charged, the same on every machine
 local function clocked()
-	local now, looks = Mock.RealClock, 0
+	local now, looks = Mock.FineClock, 0
 	-- a look moves it by almost nothing: Jobs of azeroth-lib does not trust a clock that stands still
 	debugprofilestop = function() looks = looks + 1 return (real and now() * 1000 or 0) + charged + looks * 1e-4 end
 end
@@ -230,23 +230,58 @@ describe("the weight of the sync", function()
 		end
 		Mock.world.inCombat = true
 		Mock.Advance(1, 1 / 60)
-		local best = {}
-		for look = 1, 6 do
-			real, worst = look > 1, {}
-			node.careAt = 0
-			node:Write("gblock", "look" .. look, { v = look })
-			Mock.Advance(20, 1 / 60)
-			falsy(node.writer:Pending(3), "signed in the fight")
-			for label, ms in pairs(worst) do
-				if look == 1 then truthy(ms <= 1.0, label .. ": a unit of " .. ms .. " ms of native work in a fight")
-				else best[label] = math.min(best[label] or ms, ms) end
+		-- Six looks at what `prepare(look)` makes the client do, and `after(look)` says that it was done. Every label is in the log before one is judged.
+		local function fight(what, needed, prepare, after)
+			local native, best, labels, over = {}, {}, {}, {}
+			for look = 1, 6 do
+				real, worst = look > 1, {}
+				node.careAt = 0
+				prepare(look)
+				Mock.Advance(20, 1 / 60)
+				after(look)
+				local into = look == 1 and native or best
+				for label, ms in pairs(worst) do into[label] = math.min(into[label] or ms, ms) end
 			end
+			for label in pairs(native) do labels[#labels + 1] = label end
+			for label in pairs(best) do if not native[label] then labels[#labels + 1] = label end end
+			table.sort(labels)
+			for _, label in ipairs(labels) do
+				log(("security in a fight, %s, %s: longest unit %.3f ms, of native work alone %.3f ms"):format(what, label, best[label] or 0, native[label] or 0))
+				if math.max(best[label] or 0, native[label] or 0) > 1.0 then over[#over + 1] = label end
+			end
+			for _, label in ipairs(needed) do truthy(native[label] and best[label], what .. ": " .. label .. " did not run in the fight") end
+			eq(table.concat(over, ", "), "", what .. ": a unit over 1 ms in a fight")
 		end
-		for _, label in ipairs({ "care", "sign", "security" }) do truthy(best[label], label .. " did not run in the fight") end
-		for label, ms in pairs(best) do
-			log(("security in a fight, %s: longest unit %.2f ms"):format(label, ms))
-			truthy(ms <= 1.0, label .. ": a unit of " .. ms .. " ms in a fight")
+		fight("a blocked player", { "care", "sign", "security" }, function(look) node:Write("gblock", "look" .. look, { v = look }) end,
+			function() falsy(node.writer:Pending(3), "signed in the fight") end)
+
+		-- a member takes a key back and names as many good lists as one revocation holds: this officer writes it down, with the longest content there is
+		-- another member in each look, the ones with the longest lists first: the native work is measured on the longest of all
+		local Eng, me, taken = A().Engine, node.writer.key.writer, {}
+		for writer, w in pairs(node.authority.writers) do
+			local guid = next(w.chars)
+			local n = 0
+			for _, open in pairs(node.ledger.seals[writer] or {}) do for _, seal in ipairs(open) do n = n + seal.L.c end end
+			if n > 0 and writer ~= me and guid and not w.till and node.authority:Officer(writer, guid) == false then taken[#taken + 1] = { writer = writer, guid = guid, n = n } end
 		end
+		table.sort(taken, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.writer < b.writer end)
+		truthy(#taken >= 6, #taken .. " members with a list")
+		log(("keys taken back: of members with %d to %d records"):format(taken[6].n, taken[1].n))
+		local function idOf(look) return taken[look].writer .. ":" .. taken[look].guid .. ":" .. me end
+		fight("a key taken back", { "care", "sign" }, function(look)
+			local names, till = {}, Eng.Revision.Stamp(GetServerTime() - 60)
+			for i = 1, Eng.Seal.GOOD do names[i] = Eng.Bytes.ToText(("%03d%06d"):format(look, i)) end
+			local one = taken[look]
+			local ok, news = node.authority:HeardRevocation(one.writer, one.guid, till, table.concat(names))
+			truthy(ok and news, "heard")
+			node.confirmAt["-" .. idOf(look)] = 0   -- its own time to wait is over
+		end, function(look)
+			local body = node.ledger:Heads("_revoke", idOf(look))[1]
+			body = body and Eng.Revision.Body(body.rev)
+			truthy(body, "written down in the fight") eq(#body.g, 12 * Eng.Seal.GOOD)
+			falsy(node.writer:Pending(1), "and signed")
+			isNil(next(node.ledger.seals[taken[look].writer] or {}), "none of its lists is a good one: all are gone")
+		end)
 		Mock.world.inCombat, node.job, real = false, job, false
 	end)
 end)

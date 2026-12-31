@@ -101,8 +101,7 @@ end
 
 -- Looks at the lists and at some of the revisions of a guild. Returns { lists = n, revisions = n, hurt = { [writer] = { [shelf] =
 -- true } } } of what was set aside. For the own key the caller then calls Writer:Forget: what that list knew is not known now.
--- `g.looked` is where the next login goes on. `own`, a writer: only what has to be known to open the guild, and Vault.Lists and Vault.Leaves
--- later, when it is open.
+-- `g.looked`: where the next login goes on. `own`, a writer: only what has to be known to open the guild; Vault.Lists and Vault.Leaves when it is open.
 function Vault.Check(g, yield, own)
 	local out = { lists = 0, revisions = 0, hurt = {} }
 	local function hurt(writer, shelf)

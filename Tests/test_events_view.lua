@@ -236,11 +236,23 @@ describe("the list (SPEC-30 §9.1, §9.2), pages in the " .. where, function()
 	it("a page that is only looked at writes nothing, and nothing runs while it is closed", function()
 		local o = come("o", OFF, 2)
 		sign(BOB, o, 60)
-		local put, puts, want, wants = S().Put, 0, A().Sync.Want, 0
+		local put, puts, want = S().Put, 0, A().Sync.Want
 		S().Put = function(...) puts = puts + 1 return put(...) end
-		A().Sync.Want = function(...) wants = wants + 1 return want(...) end
+		-- the page asks the guild for its two sets, which counts as reading. The shell draws the page more than once while the window opens (the window
+		-- comes on screen, takes the content, and then the page is chosen: four times here) and says each time what is on it; only the first time is that new
+		local asks, new, opened = {}, 0, A().Engine.Live.state.open
+		opened.season, opened.handbook = nil, nil
+		A().Sync.Want = function(_, sets)
+			for _, set in ipairs(sets) do asks[set] = true end
+			if A().Engine.Live.Page(sets) then new = new + 1 end
+			return want(A().Sync, sets)
+		end
+		local function which() local out = {} for set in pairs(asks) do out[#out + 1] = set end table.sort(out) return table.concat(out, " ") end
 		open() V():ShowEvent(o) settle() V():ShowList() settle()
-		eq(puts, 0) eq(wants, 0)
+		eq(puts, 0, "nothing is written") eq(which(), "handbook season", "these two, and no other set") eq(new, 1, "asked for once")
+		open() V():ShowEvent(o) settle() V():ShowList() settle()
+		A().Window:Close() open()
+		eq(puts, 0, "nor at a second look") eq(which(), "handbook season") eq(new, 1, "a second look sends no new question")
 		A().Window:Close()
 		falsy(V().frame:IsVisible()) isNil(V().frame.ticker)
 		local standing, asked = GE().Standing, 0
