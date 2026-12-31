@@ -226,7 +226,7 @@ describe("the handbook on the engine (M30.4)", function()
 		sim:advance(100)
 		local D = sim:client(2):addon().HandbookDefaults
 		truthy(D.waited)
-		state(sim, 2).pageAt = sim:client(2):addon().Compat.Now()
+		state(sim, 2).open.handbook = { at = sim:client(2):addon().Compat.Now() }
 		falsy(D:CanSeed(), "the page has just opened")
 		sim:advance(61)
 		truthy(D:CanSeed())
@@ -367,7 +367,7 @@ describe("who left the guild (#473)", function()
 	end)
 end)
 
--- Today one whisper asks the author, or who holds a copy, for that set alone. The engine brings the whole shelf of the pages, from anybody.
+-- Only that member's records of that set are asked for, from anybody who has them (M39).
 describe("a view that needs one member's records", function()
 	it("gets them from who has them, the author away or not, and does not ask twice", function()
 		local sim = guild{ clients = 4, officers = { 2 }, seed = 33, levels = true }
@@ -378,6 +378,8 @@ describe("a view that needs one member's records", function()
 		local id = author:guid() .. ":171"
 		sim:client(3):logout()                                       -- what is written while one is here would arrive by itself
 		truthy(author:addon().Store:Put("recipes", id, list(author)))
+		local other = sim:client(4)
+		truthy(other:addon().Store:Put("recipes", other:guid() .. ":171", list(other)))
 		sim:advance(120)
 		sim:client(3):login()
 		sim:advance(60)
@@ -392,6 +394,10 @@ describe("a view that needs one member's records", function()
 		eq(viewer.Sync:RequestSet("recipes", author:guid()), "recent")
 		truthy(sim:advanceUntil(function() return viewer.Store:Get("recipes", id) ~= nil end, 240), "from who holds a copy")
 		eq(viewer.Recipes:Lookup(author:guid(), 171).ids[1], 2003)
+		isNil(viewer.Store:Get("recipes", other:guid() .. ":171"), "nobody asked for this one's")
+		eq(viewer.Sync:WantOf(author:guid(), { "recipes" }), false, "nothing new")
+		eq(viewer.Sync:Want({ "recipes" }), true, "the page of all the recipes")
+		truthy(sim:advanceUntil(function() return viewer.Store:Get("recipes", other:guid() .. ":171") ~= nil end, 240), "and then it comes")
 	end)
 
 	it("says that nobody is there", function()

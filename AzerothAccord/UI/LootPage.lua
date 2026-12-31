@@ -492,8 +492,9 @@ function Page.Attach(f, rec)
 		w:SetPoint("TOPLEFT", f.text.page, "TOPLEFT", 0, 0)
 		f.loot = w
 	end
-	local width = f.text:GetWidth() or 0
-	local height = w:Update(Page.Model(), width > 0 and width or ns.HandbookView.WIDTH)
+	local width, m = f.text:GetWidth() or 0, Page.Model()
+	if m.addon and ns.Sync and ns.Sync.Want and not (ns.Demo and ns.Demo:IsActive()) then ns.Sync:Want({ "addons" }) end   -- who has it (M39)
+	local height = w:Update(m, width > 0 and width or ns.HandbookView.WIDTH)
 	w:SetShown(height > 0)
 	return height > 0 and height + Page.AFTER or 0
 end

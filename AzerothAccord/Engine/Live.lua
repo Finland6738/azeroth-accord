@@ -24,7 +24,7 @@ Live.TICK = 0.25         -- seconds
 Live.HERE = 1800         -- seconds: a client heard in this time counts as here
 Live.ROSTER = 30         -- seconds between two pictures at most
 
-local state = {}         -- node, facade, session, roster, keys, g, here
+local state = { open = {} }   -- node, facade, session, roster, keys, g, here; open: Live.Page
 
 ---------------------------------------------------------------------------------------------------------------------
 -- What the modules say about their sets
@@ -50,7 +50,7 @@ function Live.SameAccount(a, b)
 end
 
 -- opts: g the guild's tables, guildKey, key or nil, roster, me(), now(), clock(), random(), send(...), hold(), may(what),
--- guidOf(sender), online(), officersHere(), intro(yield), paged(), wants(set), first(set), job(label, fn), emit(set, id, origin, what,
+-- guidOf(sender), online(), officersHere(), intro(yield), paged(), wants(set, writer), job(label, fn), emit(set, id, origin, what,
 -- yield). Returns the facade and the node.
 function Live.Build(opts)
 	local facade
@@ -58,7 +58,7 @@ function Live.Build(opts)
 	local function resting(set) return node ~= nil and node:IsAway() and not Eng.Sets.Get(set).raid and not (node.byHand and node.byHand.set == set) end
 	node = Eng.Node.New({ g = opts.g, key = opts.key, closed = opts.closed, guildKey = opts.guildKey, now = opts.now, clock = opts.clock, random = opts.random, me = opts.me,
 		send = opts.send, hold = opts.hold, away = opts.away, may = opts.may, roster = opts.roster, guidOf = opts.guidOf, online = opts.online,
-		wants = opts.wants, paged = opts.paged, first = opts.first, plain = Live.Plain, job = opts.job, event = opts.event, intro = opts.intro, officersHere = opts.officersHere,
+		wants = opts.wants, paged = opts.paged, plain = Live.Plain, job = opts.job, event = opts.event, intro = opts.intro, officersHere = opts.officersHere,
 		sameAccount = Live.SameAccount,
 		rule = function(rev) if facade then return facade:Rule(rev) end end, never = function(rev) if facade then return facade:Rule(rev, true) end end,
 		standing = function(rev) return facade ~= nil and facade:Standing(rev) end,
@@ -324,12 +324,11 @@ local function open()
 			online = function() return here(clock()) end,
 			officersHere = Eng.Calls.Officers,
 			intro = function(yield) return state.keys:Intro(Eng.Seal.Guild(key), me, yield) end,
-			paged = function() return state.page ~= nil end,
-			first = function(set) return state.first ~= nil and state.first[set] == true end,
-			wants = function(set)
-				local shelf = Eng.Sets.Get(set).shelf
+			paged = function() return next(state.open) ~= nil end,
+			wants = function(set, writer)
+				local shelf, of = Eng.Sets.Get(set).shelf, state.open[set]
 				if shelf == "officer" then return state.roster:Member(me) == "officer" end
-				return shelf == "now" or state.page ~= nil
+				return shelf == "now" or of ~= nil and (of.at ~= nil or of[writer] == true)
 			end,
 			job = Live.Job,
 			told = function(set, yield) if bus() then ns.Bus:EmitPaced(yield, "RECORD_STATE_CHANGED", set) end end,
@@ -360,15 +359,21 @@ function Live.Clear(key, wipe)
 	if running then open() end
 end
 
--- A page that needs the sets of the shelf `page` was opened or closed. `sets`: those that it shows, which come first.
-function Live.Page(name, sets)
-	if sets then
-		state.first = {}
-		for _, set in ipairs(sets) do state.first[set] = true end
+-- The player opened a page that shows `sets`: until the logout this client asks for those of the shelf `page`, and for no other (M39, SPEC-29
+-- §9.3.1). `lines`: only what these writers have of them (a member's card). Returns true when that is something new.
+-- state.open: set -> { at = when all of it was asked for, [writer] = true }
+function Live.Page(sets, lines)
+	local new = false
+	for _, set in ipairs(sets) do
+		local def, of = Eng.Sets.Get(set), state.open[set] or {}
+		if def and def.shelf == "page" and not of.at then
+			state.open[set] = of
+			if not lines then of.at, new = clock(), true end
+			for writer in pairs(lines or {}) do if not of[writer] then of[writer], new = true, true end end
+		end
 	end
-	local before = state.page
-	state.page = name
-	if name and not before and state.node then state.node:Want() end
+	if new and state.node then state.node:Want(2, lines) end
+	return new
 end
 
 local function tick()

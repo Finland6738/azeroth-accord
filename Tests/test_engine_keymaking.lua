@@ -33,7 +33,7 @@ describe("an officer's key made in the game", function()
 		local s = b.OwnKey.State()
 		truthy(s.here) eq(s.made, "game") eq(s.officer, true)
 		truthy(b.Store:Put("guildcfg", "handbook", { ranks = {} }), "an officer's record with the key that the game made")
-		for i = 1, 4 do sim:client(i):addon().Engine.Live.Page("roster") end
+		for i = 1, 4 do sim:client(i):addon().Engine.Live.Page({ "contacts", "coplay", "likes" }) end
 		local writer, guid = s.writer, sim:client(2):guid()
 		sim:advanceUntil(function() return sim:client(4):addon().Engine.Live.state.node.authority:Confirmed(writer, guid) == true end, 1800)
 		local A = sim:client(4):addon().Engine.Live.state.node.authority
@@ -132,7 +132,7 @@ describe("no key twice in the guild", function()
 	it("looked at again later: another player's character announces the own key; a new key, a row, the count, no key in the report", function()
 		local sim = guild{ clients = 3, officers = { 3 }, seed = 45 }
 		local a, b = sim:client(1):addon(), sim:client(2):addon()
-		for i = 1, 3 do sim:client(i):addon().Engine.Live.Page("roster") end
+		for i = 1, 3 do sim:client(i):addon().Engine.Live.Page({ "contacts", "coplay", "likes" }) end
 		sim:advance(120)
 		falsy(a.OwnKey.Clash())
 		-- client 2 gets a copy of client 1's key (a file copied between two people, not the window's case: client 2's own BattleTag is
@@ -241,7 +241,7 @@ end)
 describe("the Guild Master's list", function()
 	it("officers with a key, confirmed or waiting, one not heard yet, and taking an officer's key back with a confirmation", function()
 		local sim = guild{ clients = 5, master = 1, officers = { 2, 3 }, offline = { 3 }, seed = 49 }
-		for i = 1, 5 do if sim:client(i).online then sim:client(i):addon().Engine.Live.Page("roster") end end
+		for i = 1, 5 do if sim:client(i).online then sim:client(i):addon().Engine.Live.Page({ "contacts", "coplay", "likes" }) end end
 		sim:advance(1200)
 		local a = sim:client(1):addon()
 		truthy(a.OfficerKeys.Visible())

@@ -12,7 +12,7 @@ local function write(pc, set, id, body, mark)
 	local leaf, rev = pc.writer:Write(set, id, body, mark)
 	truthy(leaf, rev)
 	World.state().revs[leaf], World.state().replaced[leaf] = rev, {}
-	pc.writer:SealAll()
+	World.sealAll(pc.writer)
 	return leaf
 end
 local function everybody(P0, order)

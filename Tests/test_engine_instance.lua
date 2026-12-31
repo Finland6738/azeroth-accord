@@ -163,21 +163,21 @@ describe("the engine inside an instance", function()
 		net:advance(60)
 		eq(body(a, "recipes", b.guid .. ":171"), 1)
 		local sent = watch(net, a)
-		truthy(a.node:ByHand("recipes", function(guid) return guid == b.guid end))
+		a.node:ByHand("recipes", a.node:LinesOf(function(guid) return guid == b.guid end))
 		net:advance(60)
 		eq(body(a, "recipes", b.guid .. ":171"), 2)
 		isNil(body(a, "recipes", net.clients[4].guid .. ":171"), "nobody asked for this one")
 		truthy(sent.W >= 1 and sent.W <= 3, "questions: " .. tostring(sent.W))
 		sent.W = nil
 		eq(next(sent), nil)
-		falsy(a.node:ByHand("recipes", function() return false end), "nobody could have it")
+		isNil(a.node:LinesOf(function() return false end), "nobody could have it")
 		-- the first question gets lost: it is asked again
 		net:advance(130)
 		b.node:Write("recipes", b.guid .. ":171", { n = 5 })
 		net:advance(8)
 		b.node:Write("accounts", b.guid, { n = 6 })   -- his other shelf: no answer to this question
 		net.loss = 1
-		truthy(a.node:ByHand("recipes", function(guid) return guid == b.guid end))
+		a.node:ByHand("recipes", a.node:LinesOf(function(guid) return guid == b.guid end))
 		net:advance(5)
 		net.loss = 0
 		net:advance(100)

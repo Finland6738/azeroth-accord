@@ -75,7 +75,7 @@ local function contentsOf(self, bytes, at, sender, yield, alone, writer, leaves)
 		at, i = nextAt, i + 1
 		local leaf, known = leaves and leaves[i], Sets.Get(rev.s)
 		if not known then n = n + 1                -- of a later version: not for here. A member's, for the officers, is handed to another one
-		elseif self.node.wants(rev.s) or self.node.fresh(rev.s, rev.t) then
+		elseif self.node.wants(rev.s, rev.w) or self.node.fresh(rev.s, rev.t) or self.node.keeps(rev.s) then
 			local word, why
 			word, why, leaf = self.node.gate:Revision(rev, sender, yield, leaf)
 			if word == "taken" then
@@ -236,7 +236,8 @@ local function slice(self, bytes, sender, yield, alone)
 	if not open then
 		local text = Bytes.ToText(name)
 		for _, w in ipairs(node.gossip[self.audience]:Find(sub(bytes, 2, 5))) do
-			for _, e in ipairs(missing(self, w, shelf)) do if Revision.Name(e.l) == text then writer = w end end
+			local list, kept = missing(self, w, shelf)
+			for _, of in ipairs({ list, kept }) do for _, e in ipairs(of) do if Revision.Name(e.l) == text then writer = w end end end
 		end
 		if not writer then return end
 	end

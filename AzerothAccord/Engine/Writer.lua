@@ -394,19 +394,6 @@ function Writer:Pending(shelf)
 	return s.change == true or next(s.fresh) ~= nil
 end
 
--- Signs every shelf that has something new. Returns the seals, and the first reason why one could not be signed.
-function Writer:SealAll(yield)
-	local out, why = {}, nil
-	for shelf in pairs(Sets.SHELF) do
-		if self:Pending(shelf) then
-			local seal, bad = self:Seal(shelf, false, yield)
-			out[#out + 1] = seal
-			why = why or bad
-		end
-	end
-	return out, why
-end
-
 -- Looks at the open lists of this same key on a shelf. A list of a session that this computer does not know means a crash, a
 -- second computer or a backup: what it lists was taken in by the ledger already; here its sessions are learned, and one list
 -- is signed for all. Returns the seal, or nil when there was nothing to join.

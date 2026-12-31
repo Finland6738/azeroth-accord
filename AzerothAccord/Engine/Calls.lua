@@ -72,40 +72,41 @@ function Calls:Status()
 	return { peers = n, lastReceived = live.state.received, paused = sync:Paused() or nil }
 end
 
--- A page that shows `sets` opened: from now on, for the rest of the session, this client syncs the shelf `page` (SPEC-29 §9.6), and what
--- this page shows comes first.
+-- A page that shows `sets` opened: from now on, for the rest of the session, this client asks for them (SPEC-29 §9.3.1).
 function Calls:Want(sets)
-	if type(sets) ~= "table" then return false end
-	if live.state.page then live.Page(live.state.page, sets) return false end
-	for _, set in ipairs(sets) do
-		local def = Eng.Sets.Get(set)
-		if def and def.shelf == "page" then
-			live.Page("open", sets)
-			live.state.pageAt = clock()
-			emit("SYNC_LOADING")
-			for _, wait in ipairs(Calls.LOADING) do ns.Compat.After(wait + 1, function() emit("SYNC_LOADING") end) end
-			return true
-		end
-	end
-	return false
+	if type(sets) ~= "table" or not live.Page(sets) then return false end
+	emit("SYNC_LOADING")
+	for _, wait in ipairs(Calls.LOADING) do ns.Compat.After(wait + 1, function() emit("SYNC_LOADING") end) end
+	return true
+end
+
+-- The writers of a member: the keys of the character and of the player's others.
+local function linesOf(guid) return node():LinesOf(function(g) return g == guid or ns.Store:SameAccount(g, guid) == true end) end
+
+-- The card of a member opened: only what that member wrote of `sets`. In an instance nothing is asked for.
+function Calls:WantOf(guid, sets)
+	local lines = node() and not node():IsAway() and linesOf(guid)
+	return lines ~= nil and lines ~= false and live.Page(sets, lines)
 end
 
 -- true while a page waits: shortly after it opened, then as long as lists or contents are asked for, a minute at most.
 function Calls:Loading(sets)
-	local n, at = node(), live.state.pageAt
-	if type(sets) ~= "table" or not n or not at or sync:Paused() then return false end
-	local paged = false
-	for _, set in ipairs(sets) do local def = Eng.Sets.Get(set) if def and def.shelf == "page" then paged = true end end
+	local n, at = node(), nil
+	for _, set in ipairs(type(sets) == "table" and sets or {}) do
+		local of = live.state.open[set]
+		if of and of.at and of.at > (at or -1) then at = of.at end
+	end
+	if not n or not at or sync:Paused() then return false end
 	local age = clock() - at
-	if not paged or age >= Calls.LOADING[2] then return false end
+	if age >= Calls.LOADING[2] then return false end
 	if age < Calls.LOADING[1] then return next(Calls:Peers()) ~= nil end
 	local e = n.exchanges.GUILD
 	for _, q in pairs(e.need) do if q.shelf == 2 then return true end end
-	for _, q in pairs(e.gaps) do if q.shelf == 2 then return true end end
+	for _, q in pairs(e.gaps) do if q.shelf == 2 and not q.slow then return true end end
 	return false
 end
 
--- A view needs one set, or one member's records of it. The engine brings everything of a shelf: this only opens it.
+-- A view needs one set, or one member's records of it.
 local function ask(set, author)
 	if not node() then return "guild" end
 	if not Eng.Sets.Get(set) then return "invalid" end
@@ -118,15 +119,16 @@ local function ask(set, author)
 		local asked, key, t = live.state.asked or {}, set .. "|" .. (author or ""), clock()
 		live.state.asked = asked
 		if t - (asked[key] or -1e9) < sync.ASK_COOLDOWN then return "recent" end
-		local S, roster = ns.Store, n.host.roster
-		if not n:ByHand(set, function(guid)
-			if author then return guid == author or S:SameAccount(guid, author) end
-			return roster:Member(guid) == "officer"
-		end) then return "nobody" end
+		local lines
+		if author then lines = linesOf(author) else lines = n:LinesOf(function(guid) return n.host.roster:Member(guid) == "officer" end) end
+		if not lines then return "nobody" end
+		n:ByHand(set, lines)
 		asked[key] = t
 		return "sent", name
 	end
-	if not Calls:Want({ set }) then return "recent" end
+	local new
+	if author then new = Calls:WantOf(author, { set }) else new = Calls:Want({ set }) end
+	if not new then return "recent" end
 	return "sent", name
 end
 function Calls:RequestSet(set, author)
@@ -147,21 +149,16 @@ function Calls:SendToOfficers(_, records)
 	return #Calls.Officers() > 0 and 1 or 0
 end
 
--- true when a record that is not here is not in the guild either, as far as this client can tell.
-function Calls:Settled()
-	local at = live.state.pageAt
-	return node() ~= nil and at ~= nil and clock() - at >= Calls.SETTLE
-end
-
--- true while a page that shows the set has just opened, or a list of its shelf or a record of the set itself is still to come from the
--- others: what is not here may be theirs.
+-- true while what is not here of the set may be the others': shortly after its page was opened (without a page the lists of the shelf `page`
+-- take longer), while a list of its shelf is still to come, and as long as a list names a record of it that is missing here.
 function Calls:Lacks(set)
-	if live.state.pageAt and not Calls:Settled() then return true end
-	local n, shelf = node(), Eng.Sets.SHELVES[Eng.Sets.Get(set).shelf]
-	local e = n and n.exchanges[shelf == 3 and "OFFICER" or "GUILD"]
-	for _, q in pairs(e and e.need or {}) do if q.shelf == shelf then return true end end
-	for _, q in pairs(e and e.gaps or {}) do
-		for _, entry in ipairs(q.shelf == shelf and n.ledger:Missing(q.writer, shelf) or {}) do if entry.s == set then return true end end
+	local n, shelf, of = node(), Eng.Sets.SHELVES[Eng.Sets.Get(set).shelf], live.state.open[set]
+	if not n then return true end
+	local at = of and of.at
+	if shelf == 2 and clock() - (at or live.state.openAt) < Calls.SETTLE + (at and 0 or Eng.Gossip.PAGE_REST) then return true end
+	for _, q in pairs(n.exchanges[shelf == 3 and "OFFICER" or "GUILD"].need) do if q.shelf == shelf then return true end end
+	for writer, shelves in pairs(n.ledger.seals) do
+		for _, entry in ipairs(shelves[shelf] and n.ledger:Missing(writer, shelf) or {}) do if entry.s == set then return true end end
 	end
 	return false
 end

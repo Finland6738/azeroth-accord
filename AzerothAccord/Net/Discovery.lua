@@ -22,7 +22,7 @@
 -- (Discovery.CleanProfile), the closed list of the statistics (GuildStats.ForAnswer), of the raid progress
 -- (RaidProgress.ForAnswer, #399) and of the activity numbers (GuildActivity.ForAnswer, #400), the fingerprint computed again.
 -- Answering (Discovery:OnMessage, k = "ask"): only the player asked, from their own copy of the record (no relay, Q144),
--- in a guild, not in demo mode, and only once the first sync exchange is over or the record is here (Sync:Settled); one
+-- in a guild, not in demo mode, and only once the first sync exchange is over or the record is here (Sync:Lacks); one
 -- answer per sender every ANSWER_EVERY seconds, at most DATA_LIMIT `data` and ALL_LIMIT answers an hour, then silence
 -- (Q145). An answer that has not left within ANSWER_TTL seconds is dropped. It carries GuildProfile.Answer only: the
 -- guild's name and faction from the game, the parts switched on, the statistics when Members is on and enough are active;
@@ -885,7 +885,7 @@ local function onAsk(msg, sender)
 	if auto and not (ns.GuildCatalog and ns.GuildCatalog:Listed()) then return ignore("unlisted") end
 	local GP = ns.GuildProfile
 	local rec = GP:Get()
-	if not rec and not (ns.Sync and ns.Sync.Settled and ns.Sync:Settled()) then return ignore("sync") end
+	if not rec and not (ns.Sync and ns.Sync.Lacks and not ns.Sync:Lacks("gprofile")) then return ignore("sync") end   -- the guild may have one
 	local t, key = now(), formKey(sender)
 	local last = state.answered[key]
 	if last and t - last < D.ANSWER_EVERY then return ignore("sender") end

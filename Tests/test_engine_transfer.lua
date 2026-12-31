@@ -117,7 +117,7 @@ describe("a transfer", function()
 		for i = 1, 5 do if net.clients[i].online then for _, e in pairs(net.clients[i].node.exchanges) do isNil(next(e.cuts), "nothing half here is left") end end end
 	end)
 
-	it("what the open page shows comes before the rest (SPEC-29 §9.3)", function()
+	it("a page brings what it shows and nothing else; the other pages when they are opened (SPEC-29 §9.3.1)", function()
 		local net = Net.new{ clients = 3, officers = { 1 }, seed = 73 }
 		for i = 1, 2 do net.clients[i].opened.all = true net.clients[i]:Login() end
 		net:advance(60)
@@ -126,17 +126,15 @@ describe("a transfer", function()
 		for k = 1, 12 do a.node:Write("wish", a.guid .. ":" .. k, { n = k }) end       -- the last written: without an order they would be first
 		for k = 121, 240 do a.node:Write("recipecat", tostring(k), { n = k, text = text .. Net.random() .. Net.random() .. Net.random() .. Net.random() }) end
 		settled(net, 3600)
-		late.opened.all, late.first = true, { wish = true }
+		late.opened.wish = true
 		late:Login()
 		local function count(set) local n = 0 for _, rev in pairs(late.node.ledger.revs) do if rev.s == set then n = n + 1 end end return n end
-		local others
-		for _ = 1, 3600 do
-			net:advance(1)
-			if count("wish") == 12 and not others then others = count("recipecat") end
-			if count("recipecat") == 240 then break end
-		end
-		truthy(others and others <= 20, "records of other pages that came before: " .. tostring(others))
-		eq(count("recipecat"), 240, "and the rest comes all the same")
+		net:advance(900)
+		eq(count("wish"), 12) eq(count("recipecat"), 0, "of a page that is not open")
+		late.opened.recipecat = true
+		late.node:Want(2)
+		for _ = 1, 120 do net:advance(10) if count("recipecat") == 240 then break end end
+		eq(count("recipecat"), 240, "when it is opened")
 	end)
 
 	it("slices that nobody asked for, or that do not fit together, are not kept", function()

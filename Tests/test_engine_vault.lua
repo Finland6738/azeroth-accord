@@ -151,7 +151,7 @@ describe("the check at login", function()
 		World.state().ends = nil
 		later()
 		a.writer:Write("recipecat", "r6", { n = 77 }, nil, tried(a, "a write"))
-		a.writer:SealAll(tried(a, "a signature"))
+		World.sealAll(a.writer, tried(a, "a signature"))
 		a.keep:Sweep(tried(a, "a sweep"))
 		truthy(jobs >= 10, jobs)
 	end)

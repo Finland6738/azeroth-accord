@@ -577,7 +577,7 @@ A table that can be sorted by every column: type, event, where, when, organiser,
 - *Your next event* is the first, neither over nor cancelled, that this player comes to or waits for on the reserve. Without one the card is not there.
 - *Signed up* counts the places that are taken, not the reserve: the row's tooltip says how many wait, and everything that a smaller window leaves out. Under 1000 points the table has no *where* and no *organiser*; in the panel of the guild window, or under 700, the type is its icon alone.
 - Who has a place is worked out one event at a time over the frames (`Core/Executor.lua`); until then the row shows three dots. The states follow the clock without a new count. Nothing runs while the page is closed.
-- **Opening the page sends nothing**: the set is always in sync, so the page is not in `Shell.PAGE_SETS`.
+- **Opening the page asks for no event**: the set is always in sync, so the page is not in `Shell.PAGE_SETS`. Since M39.1 it asks for the season's roster and the handbook, which it reads (`Shell.PAGE_READS`).
 - *Loading the guild's events*: until the guild's file and the roster are here, and on an empty page for one minute at most when others are online and nothing of theirs has come yet.
 - `/accord schedule` opens it. `/accord events` opened the old page until M32.7b; since then it opens *Schedule* too. *To review* and the line at the foot of a page name *Schedule* for this set.
 - *Create event* and the choice of the ranks are at the end of the filters' row (M32.5, below).

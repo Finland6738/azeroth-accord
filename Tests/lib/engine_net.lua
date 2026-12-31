@@ -104,10 +104,10 @@ function Client:Login(g)
 		hold = function() return self.held == true end, away = function() return self.inside == true end, may = function(what) return self.doubt ~= true or what == "own" end,
 		roster = net.roster, guidOf = function(sender) local i = tonumber(sender:match("%d+")) return guidOf(i) end,
 		online = function() return net:Online() end,
-		wants = function(set)
-			local s = E().Sets.Get(set)
+		wants = function(set, writer)   -- opened[set]: true, or the writers of one member's card
+			local s, open = E().Sets.Get(set), self.opened[set]
 			if s.shelf == "officer" then return net.officers[self.index] ~= nil end
-			return s.shelf == "now" or self.opened.all == true or self.opened[set] == true
+			return s.shelf == "now" or self.opened.all == true or open == true or type(open) == "table" and open[writer] == true
 		end,
 		officersHere = function()
 			local out = {}
@@ -116,7 +116,7 @@ function Client:Login(g)
 		end,
 		direct = self.direct, short = self.short,
 		paged = function() return next(self.opened) ~= nil end,
-		first = function(set) return self.first ~= nil and self.first[set] == true end, plain = self.plain,
+		plain = self.plain,
 		job = function(_, fn)
 			if not net.opts.slices then fn(function() end) return end
 			self.jobs[#self.jobs + 1] = coroutine.create(fn)
@@ -217,7 +217,7 @@ function Net:inStep()
 			for writer, shelves in pairs(c.node.ledger.seals) do
 				for shelf in pairs(shelves) do
 					for _, e in ipairs(c.node.ledger:Missing(writer, shelf, nil, function(leaf) return c.node.gate:IsRefused(leaf) end)) do
-						if c.node.wants(e.s) then return false, c.index, "lacks " .. e.s end
+						if c.node.wants(e.s, writer) then return false, c.index, "lacks " .. e.s end
 					end
 				end
 			end

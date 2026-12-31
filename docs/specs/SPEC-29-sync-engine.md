@@ -424,6 +424,8 @@ If M29.6 ends over these numbers, the design failed its own purpose, and that is
 
 **After the correction for many newcomers (§9.5.1, 2026-12-31): 11,997**, 74 lines more, all in `Engine/` (8,666). So 3 lines are left.
 
+**With pages on request (M39.1, 2026-12-31): 11,993**, 4 lines less: `Engine/` 8,663, `Net/Codec.lua` 200. The order that held the rest back went away, and two functions that only the tests called (`Writer:SealAll`, `Services:Direct`) are in the tests. So 7 lines are left. The role icons (M40.1), for which 3 of them were kept, took none.
+
 **Like with like, the new engine is larger than today's sync.** The 8,992 lines of M25 have `Transport`, `Codec`, `Executor` and the whole `Store` in them, and no signatures. Against them stand these 11,360, or 10,640 without the signatures: about a quarter and a fifth more. The earlier counts of this section (6,503, 7,961, 8,443, 8,532) left `Transport`, `Codec`, `Executor`, `Store.SETS` and, by mistake, `Field25519` out, and so compared a part with the whole. The first goal, 6,500 lines, is missed whichever way it is counted. What M31.5 leaves of `Net/Store.lua` besides the table is the door of the facade; that step counts it too.
 
 **No file over 600 lines** holds for `Engine/` (the longest is 555). It cannot hold for `Net/Transport.lua`, which stays.
@@ -688,7 +690,7 @@ sequenceDiagram
 
 **An announcement is one packet, and can get lost.** Then a client has contents and does not know whose they are, or does not count what an officer confirms, until the next login of that player. So it asks with `WHO`, with waits that double up to 6 hours, and the owner announces the key again. (Found by a test with 20% of the packets lost: without it 3 guilds of 8 never came in step.)
 
-**The shelf `page` is in less of a hurry.** While nobody has a page open, its differences are talked about once in five minutes by the whole guild, so that one answer serves all who came in meanwhile. Who opens a page says so in the beacon and is answered at once; going from page to page says it once in five minutes, because the beacon is the same for all the pages. A change made while one is here arrives at once in any case.
+**The shelf `page` is in less of a hurry.** (Here it is about the lists. Which contents a client then asks for: §9.3.1.) While nobody has a page open, its differences are talked about once in five minutes by the whole guild, so that one answer serves all who came in meanwhile. Who opens a page says so in the beacon and is answered at once; going from page to page says it once in five minutes, because the beacon is the same for all the pages. A change made while one is here arrives at once in any case.
 
 **A message of lines says whole sums**, so what is not in it is known to be missing. A sum with more than 80 lines goes in parts, and each says from which line to which it speaks. (In the first code such a sum did not fit in a message and was never said: a member who invents writers could have closed a twentieth of the guild that way.)
 
@@ -735,9 +737,46 @@ After an hour without a beacon of its own a client sends one anyway (less often 
 - **The messages between two players** (a vote and its receipt, the answer to who wants to join a group, the quiz, an application) stay on the road of today, `Net/Transport.lua`: its saved queue, the spelling of a name that works, the hidden *not found* lines of the game. Decided in M30.3, in place of `DIRECT`. So two roads leave a client, and one order matters: who was accepted in a group must not read first that it closed. What is said to everybody about a listing therefore waits for the answers (`GAPP`) that are still in that queue, 10 seconds at most. The engine's own whispers use the same spelling and hide the same lines. `DIRECT` carries a member's record for the officers.
 - **A content over one message** (about 1.4 KB: a catalogue, a page of the handbook, a logo, a tab of the bank) is deflated and goes in slices, one in each message, at most 24. The receiver puts together the slices of one sender, at most 2 contents of each sender and 20 in all, and only of contents that a signed list names and that are missing here; then it checks the content like any other. When some slices are lost the next question brings them all again, and those that are here stay. (Missing in the first code, where such a content never travelled. The tests of the modules found it.)
 - A newcomer takes different lines from different peers, at most one stream from each.
-- Order: keys and endorsements, then `now`, then the page that is open, then the rest; newest first. The order has no effect on correctness. Built in M30.1: while lists are coming, or something of the open page is missing, only that is asked for; what was asked for three times and did not come holds the rest up no longer.
+- Order: keys and endorsements, then `now`, then the pages that were opened; newest first. The order has no effect on correctness. (From M30.1 to M39.1 the first page brought the rest of the shelf after it, and an order held that rest back. There is no rest any more: §9.3.1.)
 
 **Each revision can be checked alone:** its leaf is in a signed list. It is written at once, without waiting for the rest.
+
+#### 9.3.1 Pages on request (M39.1)
+
+**The owner's rule** (2026-12-07, again on 2026-12-31): a client loads what its player opens, and nothing else. [ADR 0062](../adr/0062-pages-on-request-officers-keep-everything-security-never-stops.md) has the reasons and what was left out.
+
+| What | When it is asked for |
+|---|---|
+| The signed lists of every writer, both shelves | always, as before: a list is signed whole, so it cannot be asked for in part |
+| The sets of the shelf `now` | always, as before |
+| The old contents of a set of the shelf `page` | after a page that shows it (`Shell.PAGE_SETS`) or reads it (`Shell.PAGE_READS`) was opened in this session |
+| The same, for the card of a member | only what the keys of that member's account wrote |
+| What is written while this client is online | at once, of every set (`node.fresh`): it goes once to everybody, and the notices need it |
+| Everything on the shelf `page`, on an officer's client | slowly: at most 30 contents in a minute, always by name, and only what no page of the officer asks for |
+
+- **What is here stays.** Nothing saved is deleted, and a set that is not opened in the next session is not asked for again.
+- **A page names every set that it reads.** Before, a forgotten one came all the same.
+- ***All* is asked for only when all of it is wanted** (§9.3). A question for *all* is answered with every set of that writer's shelf. Who lacks something that it does not want asks by name, 60 at a time, also for more than half of a list.
+- **The names go round.** When the contents that were named did not come, the next question about a page names the ones that follow the last named, also in a short list and when an officer's client names only 30: what nobody online has would hide what somebody has. Who asks and who hears another one ask use one rule for what is named (`toName`).
+- **Who lacks a part does not answer for *all*, whether it wants that part or not.** Nearly every client now holds a part of each list and does not miss the rest. If it answered, its claim would silence the one who has everything. (Proved by a test that failed before the correction.)
+- **An older client beside this one** (`v1.0.x`) asks for *all* of a page for ever, and perhaps nobody online has everything. The third time in an hour that the same one asks for a list, who has a part of it answers with that part.
+- **"The guild has none"** is said of a set only when no list names one that is missing here (`Sync:Lacks`). Of a set whose page was not opened, only some minutes after the login.
+
+**No message, saved data or signature changed.**
+
+**Traffic**, in a guild where people come and go: 30 clients, three of them officers, who know the lists already; officers and one member in four hold all the contents. For 30 minutes somebody logs in or out all the time, and who logs in opens one page after half a minute (`Tests/test_engine_pages.lua`).
+
+| Seed | B/min on average, everything after the first page | Only the page | The page is here for half of them / for 9 in 10, before | Only the page |
+|---|---:|---:|---|---|
+| 1 | 8,240 | **2,486** | 30 s / 210 s | 90 s / 180 s |
+| 2 | 6,844 | **2,869** | 90 s / 300 s | 90 s / 210 s |
+| 3 | 5,559 | **1,137** | 30 s / 210 s | 30 s / 120 s |
+
+In all 2,477 KB instead of 9,557, 74% less. The busiest client sent less on two seeds (10,036 and 5,714 B/min instead of 21,914 and 19,559) and more on one (22,777 instead of 17,036).
+
+**These are the numbers of the trial, not of the finished code.** The right columns were measured on the engine as it was, with the test's clients asking for the sets of one page only: so without the officers' slow loading, which adds to them, and without the names that go round.
+
+**Not measured:** the traffic of the finished code; the memory of the last lists (`Retention.recent`) with real sizes; anything in the real client. **This version was never run**: its tests are written, and by the owner's choice of 2026-12-31 it goes to `main` without them. The test of who answers for *all* passed on an earlier version only.
 
 ### 9.4 Interruptions
 
@@ -816,7 +855,7 @@ The model was **not** a fair race with M25: it has no lockdowns, no officers' ch
 | 3 | 234 s | **252 s** | 14 min |
 | 5 | 182 s | 206 s | 10 min |
 
-That run wanted the first page **only**, and the rest afterwards. In the addon a page opens the whole shelf (§9.2), so M30.1 measured it as it is there, with the same seed:
+That run wanted the first page **only**, and the rest afterwards, which is what the addon does since M39.1 (§9.3.1). From M30.1 until then a page opened the whole shelf, so M30.1 measured that, with the same seed:
 
 | Members online who have them | First page, without an order | First page, in the order of §9.3 | Everything |
 |---:|---:|---:|---:|

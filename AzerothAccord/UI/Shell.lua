@@ -233,6 +233,19 @@ Shell.PAGE_SETS = {
 	build = { "builds", "buildkit" }, talents = { "builds" }, gear = { "buildkit" }, stats = { "buildkit" },
 	guides = { "buildkit" },
 }
+-- What a page reads of the others' sets beside its own. A client asks only for the sets that its pages name (M39, SPEC-29 §9.3.1), so
+-- a page that reads one more has it here, or shows nothing of it. The strip at its foot (UI/RecordState.lua) does not count these.
+Shell.PAGE_READS = {
+	roster = { "season" }, reputation = { "contacts", "coplay", "addons" }, orders = { "recipes" }, shopping = { "bank" },
+	levelling = { "bank", "recipecat" }, market = { "wish", "bank" }, goals = { "bank" }, search = { "bank" },
+	talents = { "buildkit" }, gear = { "builds" }, stats = { "builds" }, guides = { "builds" },
+	schedule = { "season", "handbook" }, repeats = { "handbook" }, season = { "addons" }, raid = { "addons", "handbook" },
+	partners = { "coplay", "addons", "likes", "contacts" }, ["actions:inbox"] = { "handbook", "polls", "ballots", "likes" },
+	["officers:attendance"] = { "season" }, ["officers:security"] = { "coplay", "addons", "contacts" }, ["officers:accounts"] = { "contacts" },
+	["officers:trials"] = { "mentor", "avail", "coplay", "addons" }, ["officers:profile"] = { "gprofile", "glogo", "gstats", "gcat" },
+	["officers:toreview"] = { "addonpins", "season", "handbook", "polls", "legacy", "bingo", "santa", "builds", "buildkit", "gprofile", "glogo", "gcat" },
+	["settings:changeover"] = { "handbook", "gprofile", "glogo" },
+}
 
 -- Keys of before that open a page which moved (SPEC-24 §2.1): used when the old view does not show and the new one does.
 Shell.ALIASES = { builds = "talents", ["community:builds"] = "talents", events = "schedule" }   -- Events: the old page is gone (M32.7b)
@@ -442,10 +455,14 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 function Shell.Ago(seconds) return ns.Provenance.AgeText(seconds) end   -- one scale for every age (SPEC-11 §1.2)
 
--- The sets of the page on screen (Shell.PAGE_SETS), or nil.
+-- The sets that the page on screen shows and reads (Shell.PAGE_SETS, Shell.PAGE_READS), or nil.
 function Shell:PageSets()
 	if not self.selected then return nil end
-	return Shell.PAGE_SETS[self:KeyOf(self.selected)] or Shell.PAGE_SETS[self.selected]
+	local out, key = {}, self:KeyOf(self.selected)
+	for _, of in ipairs({ Shell.PAGE_SETS, Shell.PAGE_READS }) do
+		for _, set in ipairs(of[key] or of[self.selected] or {}) do out[#out + 1] = set end
+	end
+	return out[1] and out or nil
 end
 
 -- true while the page on screen waits for the records of its sets from the guild (SPEC-28 SYN-21): it shows what it has

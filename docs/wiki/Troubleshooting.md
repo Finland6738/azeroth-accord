@@ -30,7 +30,7 @@ Common problems and what to do about them. If yours is not here, type `/accord d
 
 | Problem | What to do |
 |---|---|
-| A page says *loading this page from the guild* | wait a few seconds: a page asks for its data the first time you open it. It takes longer when nobody online holds them |
+| A page says *loading this page from the guild* | wait a few seconds: a page asks for its data the first time you open it. What nobody online holds arrives when somebody who has it logs in; the officers' computers keep all of it |
 | A guildmate's recipes are missing | the member has to open that profession window once with Accord ([When something is missing](Professions-and-Recipes#when-something-is-missing)) |
 | The bank is old, or empty | it is as recent as the last visit of a member with Accord to the vault; each tab shows its age |
 | My alt is not under my main | log in once with the alt, with Accord on. Both characters must list each other |

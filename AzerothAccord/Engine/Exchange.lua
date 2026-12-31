@@ -24,8 +24,9 @@
 -- In three files: what is missing here and asked for (this one, with the constants, the state and the clock), what others miss
 -- (Engine/Answers.lua), what comes (Engine/Incoming.lua).
 --
--- The node (Engine/Node.lua): ledger, authority, gate, keep, wire, gossip, clock(), random(), online(), wants(set) true when
--- this client syncs the set now, job(label, fn) runs fn(yield) in the executor. While a job waits, others may change every table.
+-- The node (Engine/Node.lua): ledger, authority, gate, keep, wire, gossip, clock(), random(), online(), wants(set, writer) true when
+-- the player asked for what this writer has of the set, keeps(set) when this client keeps it for the others, job(label, fn) runs fn(yield) in
+-- the executor. While a job waits, others may change every table.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 ns.Engine = ns.Engine or {}
@@ -34,11 +35,11 @@ Exchange.__index = Exchange
 ns.Engine.Exchange, ns.modules = Exchange, ns.modules or {}
 ns.modules.EngineExchange = Exchange
 
-local pairs, ipairs, next, setmetatable, type = pairs, ipairs, next, setmetatable, type
+local pairs, ipairs, setmetatable, type = pairs, ipairs, setmetatable, type
 local max, min, floor = math.max, math.min, math.floor
 local sub, byte, char = string.sub, string.byte, string.char
 local concat, sort = table.concat, table.sort
-local Bytes, Sets, Revision, Seal, Wire = ns.Engine.Bytes, ns.Engine.Sets, ns.Engine.Revision, ns.Engine.Seal, ns.Engine.Wire
+local Bytes, Sets, Revision, Wire = ns.Engine.Bytes, ns.Engine.Sets, ns.Engine.Revision, ns.Engine.Wire
 local Gossip = ns.Engine.Gossip
 local num, read = Bytes.Number, Bytes.Read
 
@@ -50,8 +51,8 @@ Exchange.JUST = 10            -- seconds: a list that everybody was told so late
 Exchange.NOTHING = 32         -- in a question, with the shelf: no list of this writer is here (its moment is not said)
 Exchange.NAMED = 64           -- contents are named
 Exchange.HAS_KEY = 16         -- in a question, with the shelf: the key of this writer is here
-Exchange.ALL = 255            -- in a question: every content of this list
-Exchange.NAMES = 60           -- contents named one by one in a question; ALL only when more than half is missing
+Exchange.ALL = 255            -- in a question: every content of this list, of all its sets
+Exchange.NAMES = 60           -- contents named one by one in a question; ALL only when more than half is missing, and all of that is wanted
 Exchange.VAIN = 2             -- questions for all that brought nothing: from then on by name, which only who has them answers
 Exchange.FEW = 2              -- askers that are answered by whisper; more: on the channel
 Exchange.SMALL = 420          -- bytes of new contents that go with the list of the shelf `page`
@@ -75,8 +76,7 @@ Exchange.HALF_SENDER = 6      -- of one sender: more than its ACTIVE answers. Fu
 Exchange.HALF_REST = 15       -- ... if it has waited for so many seconds: a piece of it got lost
 Exchange.REST = 300           -- seconds at most before the rest is asked for, when a part came. Sooner costs: who asks with an old list gets it whole
 Exchange.FLOW = 15            -- seconds since something that was asked for came: what was asked too is on its way, and not asked again
-Exchange.FIRST_TRIES = 3      -- questions about a list or the open page: after them the rest is asked for too
-Exchange.FIRST_WAIT = 5       -- seconds between two looks whether the open page is here
+Exchange.SLOW = { 30, 60 }    -- of what is only kept for the others: so many contents are asked for in so many seconds
 Exchange.HALF_TIME = 180      -- seconds of the server without a piece: saved, so that a /reload in the middle does not start again
 Exchange.HALF_BYTES = 262144  -- of all of them, before a new one begins
 Exchange.ACTIVE = 4           -- long answers at the same time: the others wait, and somebody else may take them
@@ -101,7 +101,7 @@ function Exchange.New(node, audience)
 		end
 		if good then n = n + 1 else half[key] = nil end
 	end
-	return setmetatable({ node = node, audience = audience, need = {}, offers = {}, half = half, nHalf = n, claimed = {}, toClaim = {}, cuts = {}, gaps = {}, told = {}, wantAt = nil, nNeed = 0, nTold = 0, senders = {},
+	return setmetatable({ node = node, audience = audience, need = {}, offers = {}, half = half, nHalf = n, claimed = {}, lacks = {}, toClaim = {}, cuts = {}, gaps = {}, told = {}, wantAt = nil, nNeed = 0, nTold = 0, senders = {},
 		stats = { wants = 0, units = 0, claims = 0, pages = 0, contents = 0, heard = 0, useless = 0, ignored = {} } }, Exchange)
 end
 
@@ -118,8 +118,8 @@ end
 local function senderOf(self, name)
 	local t = self.node.clock()
 	local s = self.senders[name]
-	if not s then s = { idle = 0, hour = 0, wants = 0, minute = 0, asked = {}, empty = {} } self.senders[name] = s end
-	if s.hour ~= floor(t / 3600) then s.hour, s.idle, s.empty = floor(t / 3600), 0, {} end
+	if not s then s = { idle = 0, hour = 0, wants = 0, minute = 0, asked = {}, empty = {}, all = {} } self.senders[name] = s end
+	if s.hour ~= floor(t / 3600) then s.hour, s.idle, s.empty, s.all = floor(t / 3600), 0, {}, {} end
 	if s.minute ~= floor(t / 60) then
 		s.minute, s.wants = floor(t / 60), 0
 		for k, at in pairs(s.asked) do if t - at > Exchange.SAME_WANT then s.asked[k] = nil end end
@@ -174,12 +174,12 @@ function Exchange:Gap(writer, shelf)
 	soon(self, Exchange.WANT_WAIT)
 end
 
--- Every list is looked at again: a page was opened, the rights changed.
-function Exchange:LookAgain()
+-- Every list is looked at again: the rights changed. `only`: those of one shelf, because a page was opened.
+function Exchange:LookAgain(only)
 	for writer, shelves in pairs(self.node.ledger.seals) do
-		for _, shelf in ipairs(self.node.gossip[self.audience].shelves) do if shelves[shelf] then self:Gap(writer, shelf) end end
+		for _, shelf in ipairs(self.node.gossip[self.audience].shelves) do if shelves[shelf] and shelf == (only or shelf) then self:Gap(writer, shelf) end end
 	end
-	for _, c in ipairs(self:Confirmed()) do if c.shelf then self:Gap(c.w, c.shelf) end end
+	for _, c in ipairs(self:Confirmed()) do if c.shelf == (only or c.shelf) then self:Gap(c.w, c.shelf) end end
 end
 
 -- What officers confirm on the shelves of this audience: { { l = leaf, s = set, w = writer, shelf } }. Few: only former officers have any.
@@ -202,36 +202,21 @@ function Exchange:Confirmed()
 	return out
 end
 
--- The contents that are missing and that this client syncs. `only`: of this one set, whether it is synced or not.
+-- The contents of a writer's shelf that are missing here: those that this client asks for, those that it only keeps for the others, and how
+-- many it does not take at all. `only`: of this one set, whether it is wanted or not.
 local function missing(self, writer, shelf, confirmed, only)
-	local node, out, seen = self.node, {}, {}
+	local node, out, kept, others, seen = self.node, {}, {}, 0, {}
 	local function refused(leaf) return node.gate:IsRefused(leaf) end
-	for _, e in ipairs(node.ledger:Missing(writer, shelf, nil, refused)) do
-		if e.s == only or not only and (node.wants(e.s) or node.fresh(e.s, e.t)) then out[#out + 1], seen[e.l] = e, true end
+	local function put(e)
+		seen[e.l] = true
+		if e.s == only or not only and (node.wants(e.s, writer) or node.fresh(e.s, e.t)) then out[#out + 1] = e
+		elseif node.keeps(e.s) then kept[#kept + 1] = e else others = others + 1 end
 	end
-	if only then return out end
-	for _, c in ipairs(confirmed or self:Confirmed()) do
-		if c.w == writer and c.shelf == shelf and not seen[c.l] and not node.ledger.revs[c.l] and (node.wants(c.s) or node.fresh(c.s, c.t)) and not refused(c.l)
-			and node.ledger:EndorsedNow(c.l) then out[#out + 1] = c end
+	for _, e in ipairs(node.ledger:Missing(writer, shelf, nil, refused)) do put(e) end
+	for _, c in ipairs(only and {} or confirmed or self:Confirmed()) do
+		if c.w == writer and c.shelf == shelf and not seen[c.l] and not node.ledger.revs[c.l] and not refused(c.l) and node.ledger:EndorsedNow(c.l) then put(c) end
 	end
-	return out
-end
-
--- The open page first (SPEC-29 §9.3). Of what is missing of one writer, what that page shows; nothing of it: all the rest. The second
--- answer is "page", or "rest" while nothing else may be asked: the lists and the page of the other writers come before it.
-local function firstOf(self, list)
-	local wanted, out = self.node.first, {}
-	if not wanted then return list end
-	for _, e in ipairs(list) do if wanted(e.s) then out[#out + 1] = e end end
-	if #out > 0 then return out, "page" end
-	return list, "rest"
-end
-
--- Is a list, or something of the open page, still on its way? What was asked for FIRST_TRIES times and did not come holds nothing up.
-local function pageComing(self)
-	for _, need in pairs(self.need) do if need.shelf == 2 and need.tries <= Exchange.FIRST_TRIES then return true end end
-	for _, gap in pairs(self.gaps) do if gap.shelf == 2 and gap.first ~= "rest" and (gap.tries or 0) <= Exchange.FIRST_TRIES then return true end end   -- nil: not looked at yet
-	return false
+	return out, kept, others
 end
 
 -- The contents of a writer's shelf that are here, and what they are called: { [leaf] = revision }.
@@ -293,11 +278,19 @@ Exchange.Item, Exchange.ReadItem = item, readItem
 
 local function keysOf(t) local out = {} for k in pairs(t) do out[#out + 1] = k end return out end
 
--- Is what is missing (`list`) asked for by name, 60 at a time? "All" is for who has less than half of it, and only while that brings something.
-local function byName(self, gap, list)
-	local n = 0
+-- What the next question about a gap names of `list`, `most` at a time, and from where in the list. Nil: it says "all", which is for who has
+-- less than half, wants all of it (`rest`: how many more are missing that are not in `list`), and only while that brings something. The one rule
+-- for who asks (Ask) and for who hears another one ask (AskedByOther).
+local function toName(self, gap, list, rest, most)
+	local few, from, n, out = rest > 0 or gap.vain == Exchange.VAIN, gap.from or 0, 0, {}
 	for _, seal in ipairs(self.node.ledger:OpenSeals(gap.writer, gap.shelf)) do n = n + seal.L.c end
-	return #list <= max(Exchange.NAMES, n / 2) or gap.vain == Exchange.VAIN
+	few = few or #list <= max(Exchange.NAMES, n / 2)
+	for _, e in ipairs(list) do few = few or Sets.Later(e.s) end   -- "all" is answered also by who does not know the set, and silences the others
+	if not few then return nil end
+	-- the last ones that were named did not come: the next ones of a page, or what nobody has would hide what somebody has
+	if gap.shelf == 2 and gap.left and #list >= gap.left then from = from + (gap.named or 0) end
+	for i = 1, min(#list, most) do out[i] = list[(i - 1 + from) % #list + 1] end
+	return out, from
 end
 
 -- One more question about a gap, from here or heard, with `n` missing: did the one before bring something?
@@ -307,12 +300,13 @@ local function asked(gap, n)
 end
 
 -- For the other two files.
-Exchange.Part = { soon = soon, senderOf = senderOf, dropNeed = dropNeed, missing = missing, holding = holding, base = base, due = due, again = again, keysOf = keysOf, byName = byName, asked = asked }
+Exchange.Part = { soon = soon, senderOf = senderOf, dropNeed = dropNeed, missing = missing, holding = holding, base = base, due = due, again = again, keysOf = keysOf, toName = toName, asked = asked }
 
 function Exchange:Ask(yield)
 	local node, t, items, soonest, confirmed = self.node, self.node.clock(), {}, nil, nil
 	local gossip = node.gossip[self.audience]
 	self.wantAt = nil
+	local room = t >= (self.slowAt or 0) and Exchange.SLOW[1] or 0
 	for _, key in ipairs(keysOf(self.need)) do
 		local need = self.need[key]
 		if need then
@@ -339,23 +333,25 @@ function Exchange:Ask(yield)
 	for _, key in ipairs(keysOf(self.gaps)) do
 		local gap = self.gaps[key]
 		local short = gap and Gossip.Short(gap.writer)
-		if gap and due(gap, t) and not self.need[short .. char(gap.shelf)] then
+		if gap and gap.slow and room <= 0 then gap.at = max(gap.at, self.slowAt + gap.wait / 8)
+		elseif gap and due(gap, t) and not self.need[short .. char(gap.shelf)] then
 			confirmed = confirmed or self:Confirmed()
-			local list, first = missing(self, gap.writer, gap.shelf, confirmed), nil
-			if gap.shelf == 2 then list, first = firstOf(self, list) end
-			if first ~= gap.first then gap.first, gap.tries, gap.left = first, 0, nil end   -- the page is here now, or another one was opened
+			local list, kept, others = missing(self, gap.writer, gap.shelf, confirmed)
+			local slow = #list == 0
+			if slow then list = kept end
+			if slow ~= (gap.slow == true) then gap.slow, gap.left = slow, nil end
 			if #list == 0 then self.gaps[key], gap = nil, nil
-			elseif first == "rest" and not gap.left and pageComing(self) then gap.at = t + Exchange.FIRST_WAIT
+			elseif slow and room <= 0 then gap.at = self.slowAt + gap.wait / 8
 			elseif gap.left and t - (self.flowAt or -1e9) < Exchange.FLOW then
 				gap.wait, gap.at = Exchange.AGAIN[1], t + Exchange.FLOW + node.random() * 5
 			else
 				asked(gap, #list)
-				local names, few = {}, byName(self, gap, list)
-				for _, e in ipairs(list) do few = few or Sets.Later(e.s) end   -- "all" is answered also by who does not know the set, and silences the others
-				for i = 1, few and min(#list, Exchange.NAMES) or 0 do names[i] = sub(Bytes.FromText(list[i].l), 1, 9) end
-				items[#items + 1] = item(short, gap.shelf, base(self, gap.writer, gap.shelf), true, few and #names or Exchange.ALL, concat(names))
+				local names, named, from = {}, toName(self, gap, list, #kept + others, slow and room or Exchange.NAMES)
+				for i, e in ipairs(named or names) do names[i] = sub(Bytes.FromText(e.l), 1, 9) end
+				if slow then room, self.slowAt = room - #names, t + Exchange.SLOW[2] end
+				items[#items + 1] = item(short, gap.shelf, base(self, gap.writer, gap.shelf), true, named and #names or Exchange.ALL, concat(names))
 				again(self, gap, t, gap.left ~= nil and #list < gap.left)
-				gap.left, gap.tries = #list, (gap.tries or 0) + 1
+				gap.left, gap.named, gap.from = #list, #names, from
 			end
 			if yield then yield() end
 		end
@@ -389,6 +385,7 @@ end
 -- Forgets the senders that were silent for an hour, and what half came and will not go on.
 function Exchange:Sweep()
 	local t, now = self.node.clock(), self.node.host.now()
+	self.lacks = {}
 	for name, s in pairs(self.senders) do if t - (s.minute + 1) * 60 > 3600 then self.senders[name] = nil end end
 	for key, cut in pairs(self.cuts) do if t - cut.at > Exchange.CUT_TIME then self.cuts[key] = nil end end
 	for _, key in ipairs(keysOf(self.half)) do

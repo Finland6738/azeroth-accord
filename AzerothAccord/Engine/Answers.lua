@@ -12,7 +12,7 @@ local concat, sort = table.concat, table.sort
 local Bytes, Sets, Revision, Seal, Wire = ns.Engine.Bytes, ns.Engine.Sets, ns.Engine.Revision, ns.Engine.Seal, ns.Engine.Wire
 local Gossip, Part = ns.Engine.Gossip, Exchange.Part
 local num = Bytes.Number
-local senderOf, missing, holding, base, due, again, keysOf, byName = Part.senderOf, Part.missing, Part.holding, Part.base, Part.due, Part.again, Part.keysOf, Part.byName
+local senderOf, missing, holding, base, due, again, keysOf, toName = Part.senderOf, Part.missing, Part.holding, Part.base, Part.due, Part.again, Part.keysOf, Part.toName
 
 -- A list passed on the channel, from here or from somebody else. `from`: the stamp it was told from.
 local function told(self, writer, shelf, t, from)
@@ -91,14 +91,13 @@ function Exchange:AskedByOther(short, shelf, have, names)
 	for _, w in ipairs(self.node.gossip[self.audience]:Find(short)) do
 		local gap = self.gaps[w .. char(shelf)]
 		if gap and due(gap, t) then
-			local asked, all, list = {}, true, missing(self, w, shelf)
+			local asked, all, list, kept, others = {}, true, missing(self, w, shelf)
 			if names == "all" then
 				Part.asked(gap, #list)
 				all = gap.vain ~= Exchange.VAIN   -- nobody here has everything: this one will bring nothing either
 			else
 				for _, name in ipairs(names) do asked[name] = true end
-				local first = byName(self, gap, list) and Exchange.NAMES or #list   -- what this client would ask for now
-				for i, e in ipairs(list) do if i <= first and not asked[Revision.Name(e.l)] then all = false end end
+				for _, e in ipairs(toName(self, gap, list, #kept + others, Exchange.NAMES) or list) do if not asked[Revision.Name(e.l)] then all = false end end
 			end
 			if all then again(self, gap, t) end
 		end
@@ -122,11 +121,16 @@ function Exchange:CameIn(sender)
 	for _, c in pairs(self.claimed) do c.want[sender] = nil end
 end
 
--- Is something of this writer's shelf missing here too? Looked at again after some seconds: in a large guild many ask for the same.
+-- Is something of this writer's shelf missing here too, wanted or not? Most clients have only the sets of the pages that were opened.
+-- Looked at again after some seconds, or with another list: in a large guild many ask for the same.
 local function lacking(self, writer, shelf)
-	local gap, t = self.gaps[writer .. char(shelf)], self.node.clock()
-	if gap and t >= (gap.lookAt or 0) then gap.lookAt, gap.lacks = t + Exchange.JUST, #missing(self, writer, shelf) > 0 end
-	return gap ~= nil and gap.lacks
+	local key, t, line = writer .. char(shelf), self.node.clock(), self.node.gossip[self.audience]:Line(writer, shelf)
+	local m = self.lacks[key]
+	if not m or t >= m.till or m.line ~= line then
+		m = { line = line, till = t + Exchange.JUST, yes = #self.node.ledger:Missing(writer, shelf, 1, function(leaf) return self.node.gate:IsRefused(leaf) end) > 0 }
+		self.lacks[key] = m
+	end
+	return m.yes
 end
 
 function Exchange:OnWant(bytes, sender)
@@ -153,7 +157,9 @@ function Exchange:OnWant(bytes, sender)
 			if t and have < t and not just then self:Offer(writer, shelf, have, sender, nil, hasKey) end
 			if names then
 				-- who lacks some of them too does not answer "all": it would give what the asker has already, and its claim would silence who has the rest
-				local can = names == "all" and not lacking(self, writer, shelf) and "all" or {}
+				-- A version before M39 asks for all of a page again and again, and perhaps nobody here has it: the third time it gets a part
+				if names == "all" then s.all[key] = (s.all[key] or 0) + 1 end
+				local can = names == "all" and (shelf == 2 and s.all[key] > Exchange.VAIN or not lacking(self, writer, shelf)) and "all" or {}
 				if names ~= "all" then
 					local want = {}
 					for _, name in ipairs(names) do want[name] = true end

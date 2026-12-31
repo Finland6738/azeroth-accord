@@ -234,7 +234,7 @@ describe("a stolen key (T22)", function()
 			local mine = {}
 			for leaf in pairs(thief.ledger:Entries(m.key.writer, 2)) do mine[#mine + 1] = leaf end
 			for _, leaf in ipairs(mine) do thief.writer:LeaveOut(leaf, 2) end
-			thief.writer:SealAll()
+			World.sealAll(thief.writer)
 			a:pull(thief, 0) b:pull(thief, 0)
 			for i = 5, 8 do eq(bodies(a, i), "", i) end
 			for _ = 1, days do later() for _, p in ipairs({ a, b }) do p:sweep() end end

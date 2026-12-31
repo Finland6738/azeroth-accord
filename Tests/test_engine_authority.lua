@@ -64,7 +64,7 @@ describe("a demotion (T7)", function()
 		-- leaves it out of the list
 		local leaf = b.ledger:Heads("handbook", "r2")[1].leaf
 		b.writer:LeaveOut(leaf, 2)
-		later() b.writer:SealAll()
+		later() World.sealAll(b.writer)
 		a:pull(b, 0) c:pull(b, 0) all({ a, c })
 		eq(bodies(a, 2), "1") eq(bodies(c, 2), "1")
 	end)

@@ -1,5 +1,10 @@
 -- The officers' data, short-lived data and direct messages of the new sync engine (M29.4; SPEC-29 §6.1, §9.3).
 local Net = include("engine_net.lua")
+
+-- A message of the tests to one player: the addon itself posts only a member's list for the officers.
+local function direct(services, kind, body, target, sure, done)
+	return services:Post({ kind = kind, bytes = AzerothAccord.Engine.Revision.Canonical(body), target = target, lane = "control", sure = sure, done = done })
+end
 local function E() return AzerothAccord.Engine end
 
 local function guild(opts)
@@ -215,7 +220,7 @@ describe("direct messages", function()
 		for seed = 1, 10 do
 			local net, got = pair(0.5, seed)
 			local how
-			eq(net.clients[2].node.services:Direct("vote", { n = seed }, "C3", true, function(ok) how = ok end), true)
+			eq(direct(net.clients[2].node.services, "vote", { n = seed }, "C3", true, function(ok) how = ok end), true)
 			net:advance(1500)
 			truthy(how ~= nil, "it has an end") ended = ended + 1
 			truthy(#got <= 1, "handled once")
@@ -232,11 +237,11 @@ describe("direct messages", function()
 			local net, got = pair(0.05, 20 + seed)
 			local text, how = noise(5000), nil
 			net.clients[3].direct.vote.take = function(body) got[#got + 1] = body.n return true end
-			eq(net.clients[2].node.services:Direct("vote", { n = text }, "C3", true, function(ok) how = ok end), true)
+			eq(direct(net.clients[2].node.services, "vote", { n = text }, "C3", true, function(ok) how = ok end), true)
 			net:advance(900)
 			eq(how, true, "seed " .. seed) eq(#got, 1) eq(got[1], text)
 			isNil(next(net.clients[3].node.services.open))
-			local ok, why = net.clients[2].node.services:Direct("vote", { n = noise(20000) }, "C3", true)
+			local ok, why = direct(net.clients[2].node.services, "vote", { n = noise(20000) }, "C3", true)
 			isNil(ok) eq(why, "long")
 		end
 	end)
@@ -250,7 +255,7 @@ describe("direct messages", function()
 		local n = 0
 		for _ in pairs(S.open) do n = n + 1 end
 		eq(n, 2)
-		net.clients[2].node.services:Direct("vote", { n = ("abc"):rep(10) }, "C3", true)
+		direct(net.clients[2].node.services, "vote", { n = ("abc"):rep(10) }, "C3", true)
 		net:advance(10)
 		eq(#got, 1)
 	end)
@@ -261,7 +266,7 @@ describe("direct messages", function()
 		net.clients[3].direct = { vote = { take = function() n = n + 1 return true end } }
 		login(net, 1, 3)
 		net:advance(30)
-		net.clients[2].node.services:Direct("vote", { n = 1 }, "C3", true, function(ok) how = ok end)
+		direct(net.clients[2].node.services, "vote", { n = 1 }, "C3", true, function(ok) how = ok end)
 		net:advance(60)
 		eq(n, 1) eq(how, true) eq(#net.clients[2].node.services.pending, 0)
 		local leaf = declare(net.clients[2], 20800)
@@ -273,7 +278,7 @@ describe("direct messages", function()
 	it("one that is not taken has no receipt; who floods is not heard for the rest of the minute", function()
 		local net, got = pair(0)
 		local how
-		net.clients[2].node.services:Direct("vote", { n = 13 }, "C3", true, function(ok) how = ok end)
+		direct(net.clients[2].node.services, "vote", { n = 13 }, "C3", true, function(ok) how = ok end)
 		net:advance(1500)
 		eq(how, false)
 		net:advance(60)

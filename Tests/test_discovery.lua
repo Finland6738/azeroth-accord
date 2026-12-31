@@ -481,7 +481,7 @@ describe("answering (SPEC-25 §6.2, §6.3, §6.5)", function()
 		local sent = capture()
 		deliver("Stranger-Far", { k = "ask" })
 		eq(#gprof(sent), 0, "no `none` for a record that may not be here yet")
-		A().Sync.Settled = function() return true end
+		A().Sync.Lacks = function() return false end
 		deliver("Other-Far", { k = "ask" })
 		eq(gprof(sent)[1].msg.k, "none")
 	end)
@@ -753,7 +753,7 @@ describe("answering an automatic request (SPEC-25 §16.5)", function()
 		putRecord({ on = false })
 		silent("the profile taken back", "D-Far")
 		A().Store:Records("gprofile")["profile"] = nil
-		A().Sync.Settled = function() return true end
+		A().Sync.Lacks = function() return false end
 		silent("no profile: not even a `none`", "E-Far")
 		eq(next(D().state().answered), nil, "nothing remembered")
 		contains(table.concat(D():DebugLines(), "\n"), "unlisted 5")

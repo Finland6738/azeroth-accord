@@ -244,7 +244,7 @@ describe("a replaced version whose newer list is lost everywhere", function()
 		local rev
 		for n = 1, 60 do
 			later(days) _, rev = pc.writer:Write(set, id, { n = n })
-			pc.writer:SealAll()
+			World.sealAll(pc.writer)
 		end
 		return #(rev.r or {})
 	end

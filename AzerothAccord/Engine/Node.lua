@@ -7,8 +7,8 @@
 -- The host: g (the tables of Engine/Vault.lua), key { pk, seed, writer } or nil (then this client only listens), guildKey text,
 -- now() server seconds, clock() seconds, random() in 0..1, me() the own GUID, send(prefix, text, dist, target) -> code, hold()
 -- true while nothing may go out, away() optional: true in an instance, on a flight, in a vehicle (Engine/Away.lua), closed() optional: true until OFFICER was seen to carry messages, may(what) (Engine/Guild.lua), roster (Engine/Roster.lua), guidOf(sender) the GUID of a
--- sender by the roster, online() clients heard lately, wants(set) true when the set is synced now, paged() true while a page that
--- needs the shelf `page` is open, first(set) optional: true for the sets of the page that is open now, job(label, fn), intro(yield)
+-- sender by the roster, online() clients heard lately, wants(set, writer) true when the player asked for what this writer has of the
+-- set, paged() true once a page that needs the shelf `page` was opened, job(label, fn), intro(yield)
 -- the announcement of this key (Engine/Keys.lua), and those of Engine/Authority.lua and Engine/Writer.lua that come from the
 -- modules: sameAccount, rule, writers, standing, ends; gone(rev) and allGone(writer, set) of who left (Engine/Left.lua). changed(set, tag), known() (a new key), came(rev, sender) and event(name, ...) are
 -- told what happens. yield optional: the job that makes the node, which reads the whole file.
@@ -36,13 +36,15 @@ Node.AUDIENCE = { [1] = "GUILD", [2] = "GUILD", [3] = "OFFICER" }
 
 function Node.New(host)
 	local g = host.g
-	local self = setmetatable({ host = host, g = g, clock = host.clock, random = host.random, online = host.online, paged = host.paged, first = host.first, event = host.event,
+	local self = setmetatable({ host = host, g = g, clock = host.clock, random = host.random, online = host.online, paged = host.paged, event = host.event,
 		gossip = {}, exchanges = {}, whoAsked = {}, confirmAt = {} }, Node)
 	self.job = function(label, fn) return host.job("engine " .. label, fn) end
-	self.wants = function(set) return host.wants(set) or self.byHand ~= nil and self.byHand.set == set end
+	self.wants = function(set, writer) return host.wants(set, writer) or self.byHand ~= nil and self.byHand.set == set end
 	-- a change made while one is here arrives at once in any case (SPEC-29 §9.2), in the pages' sets too: their notices need it
 	local since = host.now()
 	self.fresh = function(set, stamp) local def = Sets.Get(set) return def ~= nil and def.shelf == "page" and Revision.Time(stamp) >= since end
+	-- the officers' clients keep everything of the pages for the others, taken slowly: what a member wrote can be seen when they are away (Q459)
+	self.keeps = function(set) local def = Sets.Get(set) return def ~= nil and def.shelf == "page" and self:IsOfficer() end
 	self.guild = Seal.Guild(host.guildKey)
 	local authority = Eng.Authority.New({ roster = host.roster, today = function() return Revision.Day(host.now()) end, sameAccount = host.sameAccount,
 		rule = host.rule, writers = host.writers, standing = host.standing }, g.writers)
@@ -398,7 +400,11 @@ function Node:AccountsChanged()
 	if self.gate:Reconsider() > 0 then for _, e in pairs(self.exchanges) do e:LookAgain() end end
 end
 
--- A page was opened: its sets are synced from now on.
-function Node:Want() self.gossip.GUILD:Open() self.exchanges.GUILD:LookAgain() if self:IsOfficer() then self.exchanges.OFFICER:LookAgain() end end
+-- The player wants something: all the lists are looked at again, those of one shelf (a page was opened), or those of some writers (`lines`).
+function Node:Want(shelf, lines)
+	self.gossip.GUILD:Open()
+	for writer in pairs(lines or {}) do self.exchanges.GUILD:Gap(writer, shelf) end
+	for _, e in pairs(lines and {} or self.exchanges) do e:LookAgain(shelf) end
+end
 
 function Node:Logout() if self.writer then self.writer:Logout() end end

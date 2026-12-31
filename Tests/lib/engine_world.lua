@@ -5,6 +5,20 @@ local function E() return AzerothAccord.Engine end
 
 local W   -- the world of one history
 
+-- Signs every shelf of a writer that has something new. The addon does it shelf by shelf, in the node's jobs. Returns the seals, and
+-- the first reason why one could not be signed.
+local function sealAll(self, yield)
+	local out, why = {}, nil
+	for shelf in ipairs(E().Sets.SHELF) do
+		if self:Pending(shelf) then
+			local seal, bad = self:Seal(shelf, false, yield)
+			out[#out + 1] = seal
+			why = why or bad
+		end
+	end
+	return out, why
+end
+
 -- The client has no math.randomseed, and neither has the mock: a generator of our own, so that a history can be run again.
 local state = 1
 local function seedWith(n) state = n * 7919 % 2147483646 + 1 end
@@ -117,7 +131,7 @@ end
 -- A sweep, as the addon makes one each day while its guild is confirmed; what the writer gave up leaves the list.
 function PC:sweep(yield)
 	local out = self.keep:Sweep(yield)
-	self.writer:SealAll()
+	sealAll(self.writer)
 	return out
 end
 
@@ -151,7 +165,7 @@ function PC:write(i, mark, unsigned)
 	truthy(leaf, rev)
 	W.revs[leaf], W.replaced[leaf] = rev, replaced
 	self.saw[leaf] = true
-	if not unsigned then self.writer:SealAll() end
+	if not unsigned then sealAll(self.writer) end
 end
 
 function PC:pull(other, lost)
@@ -203,11 +217,11 @@ function PC:confirm()
 	if not self.auth or self.auth:Officer(self.key.writer, guidOf(self.person)) ~= true then return end
 	local todo = self.auth:ToConfirm(self.key.writer)
 	for _, c in ipairs(todo) do self.writer:Write("_bind", c.writer .. ":" .. c.guid .. ":" .. self.key.writer, { k = "x" }) end
-	if #todo > 0 then self.writer:SealAll() end
+	if #todo > 0 then sealAll(self.writer) end
 end
 
 function PC:meet() for shelf = 1, 3 do if self.writer:Meet(shelf) then W.joined = W.joined + 1 end end end
-function PC:endorse() if self.writer:Endorse() then W.endorsed = W.endorsed + 1 self.writer:SealAll() end end
+function PC:endorse() if self.writer:Endorse() then W.endorsed = W.endorsed + 1 sealAll(self.writer) end end
 
 local DAY = 86400
 -- Every leaf that a list here names: { [leaf] = true }.
@@ -275,7 +289,7 @@ local function history(seed, steps, real)
 			end
 		end
 	end
-	for _, p in ipairs(P) do p.writer:SealAll() end
+	for _, p in ipairs(P) do sealAll(p.writer) end
 	for _ = 1, 10 do
 		for _, a in ipairs(P) do
 			for _, b in ipairs(P) do if a ~= b then a:pull(b, 0) end end
@@ -379,5 +393,5 @@ end
 local function meet(a, b) a:pull(b, 0) b:pull(a, 0) a:meet() W.now = W.now + 1 b:meet() a:pull(b, 0) b:pull(a, 0) end
 
 
-return { PC = PC, new = world, later = later, bodies = bodies, meet = meet, claims = claims, run = run, copyFile = copyFile, snapshot = snapshot, setOf = setOf,
+return { PC = PC, new = world, later = later, bodies = bodies, meet = meet, claims = claims, run = run, sealAll = sealAll, copyFile = copyFile, snapshot = snapshot, setOf = setOf,
 	random = random, guidOf = guidOf, state = function() return W end }

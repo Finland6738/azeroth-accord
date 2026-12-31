@@ -85,17 +85,20 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 -- By hand
 ---------------------------------------------------------------------------------------------------------------------
--- The player wants a set now, of those characters for which has(guid) says yes. The answer may bring a list, and then what it names is asked
--- for. Returns false when nobody is known who could have written it.
-function Node:ByHand(set, has)
-	local shelf, lines = Sets.SHELVES[Sets.Get(set).shelf], {}
+-- The writers of those characters for which has(guid) says yes: { [writer] = true }, nil for none.
+function Node:LinesOf(has)
+	local lines = {}
 	for writer, w in pairs(self.authority.writers) do
 		for guid in pairs(w.chars) do if has(guid) then lines[writer] = true end end
 	end
-	if next(lines) == nil or not self:IsAway() then return false end
+	return next(lines) ~= nil and lines or nil
+end
+
+-- The player wants a set now, of these writers. The answer may bring a list, and then what it names is asked for.
+function Node:ByHand(set, lines)
+	local shelf = Sets.SHELVES[Sets.Get(set).shelf]
 	self.byHand = { set = set, shelf = shelf, lines = lines, till = self.clock() + Node.BY_HAND, again = self.clock() + Node.HAND_AGAIN }
 	self.exchanges.GUILD:AskFor(lines, shelf, set)
-	return true
 end
 
 function Node:AskedByHand(bytes)

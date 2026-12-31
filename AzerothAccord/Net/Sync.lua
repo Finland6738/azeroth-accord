@@ -49,8 +49,8 @@ function Sync:Loading() return false end
 function Sync:RequestSet() return "nobody" end
 function Sync:RequestGuides() return "nobody" end
 function Sync:SendToOfficers() return 0 end
-function Sync:Settled() return false end
-function Sync:Lacks() return false end
+function Sync:WantOf() return false end
+function Sync:Lacks() return true end   -- nobody can say that the guild has none
 function Sync:SendHello() return false end
 function Sync:ForgetWaits() end
 function Sync:Invalidate() end

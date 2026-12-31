@@ -754,6 +754,8 @@ function Card:Show(entry)
 		self.scroll = 0
 		-- another member: what the card held only while it was open goes (the equipment of M19.6)
 		if self.entry and self.entry.guid and ns.Bus then ns.Bus:Emit("MEMBER_CARD_CLOSED", self.entry.guid) end
+		-- the wishes and the mentor's offer that it shows: only this member's (M39); a profession asks for its recipes when it is clicked
+		if entry.guid and ns.Sync and ns.Sync.WantOf and not (ns.Demo and ns.Demo:IsActive()) then ns.Sync:WantOf(entry.guid, { "wish", "mentor" }) end
 	end
 	self.entry = entry
 	self.description = Card.Describe(entry)

@@ -85,7 +85,6 @@ local function shallow(t, limit)
 	end
 	return true
 end
-Codec.Shallow = shallow
 
 -- true, or false plus a reason. msg must be a table with a known `t` and the required fields of that type.
 function Codec:Validate(msg)

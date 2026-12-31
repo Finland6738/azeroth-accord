@@ -286,7 +286,9 @@ function H.boot(opts)
 			local text = ns.Engine.Bytes.ToText
 			E.AzerothAccordVaultDB = { format = 1, run = "on", key = { seed = text(seed), pk = text(ns.Ed25519.PublicKey(seed)), made = "outside" } }
 		end
-		if not H.syncLevels then ns.Engine.Live.state.page = "all" end
+		if not H.syncLevels then    -- as if every page had been opened
+			for name, set in pairs(ns.Engine.Sets.LIST) do if set.shelf == "page" then ns.Engine.Live.state.open[name] = { at = -1e9 } end end
+		end
 		local Send = ns.Engine.Wire.Send   -- Tests/sim/sim.lua looks at every message
 		function ns.Engine.Wire:Send(kind, bytes, dist, target, ...)
 			local ok, why = Send(self, kind, bytes, dist, target, ...)

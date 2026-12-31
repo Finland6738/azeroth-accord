@@ -494,6 +494,7 @@ function Ledger:Missing(writer, shelf, limit, refused)
 	for leaf, e in pairs(self:Entries(writer, shelf)) do
 		if not self.revs[leaf] and Sets.Get(e.s) and (not e.e or e.e >= today) and not (refused and refused(leaf)) and not (plausible and plausible(writer, e.s) == false) then
 			out[#out + 1] = e
+			if limit == 1 then return out end   -- only whether there is one
 		end
 	end
 	sort(out, function(a, b) if a.t ~= b.t then return a.t > b.t end return Bytes.Less(a.l, b.l) end)

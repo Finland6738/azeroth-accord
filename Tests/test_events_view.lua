@@ -114,7 +114,7 @@ describe("the list (SPEC-30 §9.1, §9.2), pages in the " .. where, function()
 		for i, p in ipairs(Shell():PageList("groups")) do keys[i] = p.key end
 		eq(keys[1], "schedule") eq(#keys, 5)
 		eq(Shell().PAGE_ICONS.schedule, "calendar_month") eq(Shell().views.schedule.label, "Schedule")
-		isNil(Shell().PAGE_SETS.schedule, "opening it asks the guild for nothing")
+		isNil(Shell().PAGE_SETS.schedule, "its own sets are always here") deepEq(Shell().PAGE_READS.schedule, { "season", "handbook" })
 		Mock.Slash("/accord schedule")
 		eq(Shell().selected, "schedule") truthy(V().frame:IsVisible())
 	end)

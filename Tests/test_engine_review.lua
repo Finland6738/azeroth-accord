@@ -173,11 +173,11 @@ describe("data that were lost", function()
 		for _, seal in ipairs(c.ledger:OpenSeals(a.key.writer, 2)) do a.ledger:AddSeal(seal) end
 		eq(bodies(a, 5), "2", "after another list of the key")
 		local once = false
-		a.writer:SealAll(function() if not once then once = true a:write(7, nil, true) end end)
+		World.sealAll(a.writer, function() if not once then once = true a:write(7, nil, true) end end)
 		eq(bodies(a, 7), "4") truthy(a.writer:Pending(2), "still to be signed")
 		a:logout()
 		eq(bodies(a, 7), "4")
-		a.writer:SealAll()
+		World.sealAll(a.writer)
 		b:pull(a, 0)
 		eq(bodies(b, 5), "2") eq(bodies(b, 7), "4")
 		eq(a.writer:Pending(2), false)
@@ -247,7 +247,7 @@ describe("former officers", function()
 		for leaf, rev in pairs(b.ledger.revs) do if rev.s == "handbook" then pages[#pages + 1] = leaf end end
 		eq(#pages, 2)
 		for _, leaf in ipairs(pages) do b.writer:LeaveOut(leaf, 2) end
-		later() b.writer:SealAll()
+		later() World.sealAll(b.writer)
 		a:pull(b, 0) c:pull(b, 0)
 		a:endorse() c:endorse()
 		all({ a, c })

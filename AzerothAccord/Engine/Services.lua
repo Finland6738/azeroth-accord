@@ -150,16 +150,15 @@ local function join(self, sender, id, bytes, at)
 	return Wire.Loosen(concat(open.parts))
 end
 
--- Sends a message to one player. `sure`: until it is confirmed. `done(ok)` is told how it ended. Returns true, or nil and why not.
-function Services:Direct(kind, body, target, sure, done)
-	local text, why = Revision.Canonical(body)
-	if not text then return nil, why end
+-- Sends `d` to one player: kind, bytes, target, lane, sure, and what its sender keeps in it. `sure`: again until it is confirmed;
+-- d.done(ok, d) is told how it ended. Returns true, or nil and why not.
+function Services:Post(d)
 	self.id = (self.id + 1) % 16777216
-	local d = { kind = kind, bytes = text, target = target, id = self.id, sure = sure, done = done, tries = 1, wait = Services.AGAIN[1], lane = "control" }
-	if sure and #self.pending >= Services.PENDING then return nil, "full" end
-	local ok, bad = post(self, d)
-	if not ok and (bad == "long" or not sure) then return nil, bad end
-	if sure then
+	d.id, d.tries, d.wait = self.id, 1, Services.AGAIN[1]
+	if d.sure and #self.pending >= Services.PENDING then return nil, "full" end
+	local ok, why = post(self, d)
+	if not ok then return nil, why end
+	if d.sure then
 		d.at = self.node.clock() + d.wait
 		self.pending[#self.pending + 1] = d
 	end
@@ -251,13 +250,8 @@ function Services:Hand(yield)
 	local hand = { room = Services.HAND, skip = self.handSent, sent = {} }
 	local bytes = node.exchanges.OFFICER:PackList(seal, yield, nil, true, false, nil, hand)
 	if not bytes then return end
-	self.id = (self.id + 1) % 16777216
-	local d = { kind = "hand", bytes = bytes, target = target, id = self.id, sure = true, tries = 1, wait = Services.AGAIN[1], lane = "data", seal = seal,
-		sent = hand.sent, rest = hand.rest, done = function(ok, d) handed(self, d, ok) end }
-	if not post(self, d) then return end
-	self.handing = seal.t
-	d.at = node.clock() + d.wait
-	self.pending[#self.pending + 1] = d
+	if self:Post({ kind = "hand", bytes = bytes, target = target, sure = true, lane = "data", seal = seal, sent = hand.sent, rest = hand.rest,
+		done = function(ok, d) handed(self, d, ok) end }) then self.handing = seal.t end
 end
 
 -- An officer's client takes it only from the character itself, or from another officer.

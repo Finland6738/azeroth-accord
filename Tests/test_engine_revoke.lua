@@ -240,7 +240,7 @@ describe("the key of this computer in whole addons", function()
 		s = L.State()
 		eq(s.made, "outside") isNil(s.needs)
 		eq(S:Get("contacts", sim:client(1):guid()).battleTag, "X#2")
-		sim:client(2):addon().Engine.Live.Page("roster")
+		sim:client(2):addon().Engine.Live.Page({ "contacts", "coplay", "likes" })
 		sim:advance(400)
 		eq((store(sim, 2):Get("contacts", sim:client(1):guid()) or {}).battleTag, "X#2", "the others have it")
 		truthy(store(sim, 2):Get("guildcfg", "handbook"))
@@ -261,7 +261,7 @@ describe("the key of this computer in whole addons", function()
 		sim:advance(240)
 		local L, me = live(sim, 3), sim:client(3):guid()
 		for i = 1, 2 do live(sim, i).Paste(sim:client(i):addon().Engine.Keys.Text(("%d"):format(i):rep(32)), function() end) end
-		for i = 1, 4 do sim:client(i):addon().Engine.Live.Page("roster") end
+		for i = 1, 4 do sim:client(i):addon().Engine.Live.Page({ "contacts", "coplay", "likes" }) end
 		sim:advance(60)
 		truthy(store(sim, 3):Put("contacts", me, { account = "T3", battleTag = "Good#1" }))
 		sim:advance(2 * 86400 / 24)
