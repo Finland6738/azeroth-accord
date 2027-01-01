@@ -13,7 +13,7 @@ A page in Settings, *Pages by rank*: for each guild rank, which pages of Accord 
 - **Hiding a page removes it from the screen only.** The data of the page still reach the computers that receive the guild's messages: the game gives addons a guild channel and an officer channel, nothing per rank. A changed addon, or a look at the saved files, shows them. It keeps no secret.
 - **Nothing is sent, kept or collected differently.** Observation, recording and sync go on as before, security included ([ADR 0062](../adr/0062-pages-on-request-officers-keep-everything-security-never-stops.md)). One side effect, which protects nothing: a client asks for the data of a page when the page is opened ([SPEC-29 §9.3.1](SPEC-29-sync-engine.md#931-pages-on-request-m391)), so a page that never opens never asks.
 - **It only takes away.** It never shows a page to somebody who would not see it today: the officers' data travel on the officer channel, and no choice here gives them to a member.
-- **Guild bank tabs are not chosen here.** They follow the game's rank permissions ([ADR 0009](../adr/0009-guild-bank-snapshots-and-officer-approved-requests.md), [SPEC-08](SPEC-08-guild-bank.md)). The whole *Bank* page can be hidden like any other.
+- **Guild bank tabs are not chosen here.** They follow the game's rank permissions ([ADR 0009](../adr/0009-guild-bank-snapshots-and-officer-approved-requests.md), [SPEC-08](SPEC-08-guild-bank.md)). That covers who receives what as well as what is shown: an officer's reading of a tab reaches the ranks that may view it ([SPEC-08 §5](SPEC-08-guild-bank.md#5-capture-databanklua-m51)). The whole *Bank* page can be hidden like any other.
 
 ## 2. The pages
 

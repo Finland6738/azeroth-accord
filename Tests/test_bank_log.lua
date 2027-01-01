@@ -629,7 +629,7 @@ describe("M37.3: which deposits count", function()
 	end)
 
 	local OFFICER_TIP = "Only one player saw these deposits. They count when a second player, or an officer, opens the bank while the game still lists them."
-	local MEMBER_TIP = "Only one player's bank log among those you receive has these deposits. They count when a second player's log has them. Item logs read by officers go to officers only."
+	local MEMBER_TIP = "Only one player's bank log among those you receive has these deposits. They count when a second player's log, or an officer's, reaches you."
 
 	it("the tooltip of a row speaks of an officer only where an officer's sight is enough on this screen", function()
 		later()

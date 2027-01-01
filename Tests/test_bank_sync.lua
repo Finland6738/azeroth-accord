@@ -166,6 +166,27 @@ describe("snapshots in the network simulator", function()
 		truthy(sim:stats().byDist.OFFICER.msgs > 0)
 	end)
 
+	it("what an officer reads reaches the members when a member's own reading shows that their rank views the tab", function()
+		local sim = Sim.new{ clients = 5, officers = { 1, 2 }, seed = 55 }
+		sim:advance(40)
+		local member, later = tabsA(), tabsB()
+		member[1].log = { { "deposit", Sim.nameOf(3), 2589, 20, nil, nil, 0, 0, 0, 1 } }
+		later[1].log = { { "deposit", Sim.nameOf(3), 2589, 20, nil, nil, 0, 0, 0, 1 }, { "deposit", Sim.nameOf(4), 4306, 40, nil, nil, 0, 0, 0, 0 } }
+		openVault(sim:client(3), member)
+		sim:advance(20)
+		closeVault(sim:client(3))
+		sim:advance(900)
+		openVault(sim:client(1), later)
+		sim:advance(20)
+		closeVault(sim:client(1))
+		sim:advance(60)
+		for i = 3, 5 do
+			local t = tab(sim:client(i), 1)
+			eq(t.author, Sim.guidOf(1), "client " .. i .. ": the officer's newer reading"); eq(#t.items, 3); falsy(t.restricted)
+			eq(#sim:client(i):addon().BankLog:Entries({ tab = 1 }), 2, "client " .. i .. ": and the officer's item log")
+		end
+	end)
+
 	it("an officer who logs in later receives the restricted snapshot with the officers' summary", function()
 		local sim = Sim.new{ clients = 4, officers = { 1, 2 }, offline = { 2 }, seed = 57 }
 		sim:advance(40)

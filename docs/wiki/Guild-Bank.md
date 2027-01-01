@@ -102,8 +102,7 @@ A deposit adds to the donations and to the guild goals when **two players'** add
 - A deposit that only one other player saw stays in the log and **waits**. Nobody has to do anything special: it counts
   as soon as a second player with Accord opens the vault while the game still lists it.
 - So it helps when more than one of you opens the vault from time to time.
-- The **items** an officer read in the log are passed on to officers only. On a member's screen a deposit of items may
-  need a second member, and an officer can see more counted than you do. Gold is read the same way by everybody.
+- An officer's reading of a tab reaches the members [whose rank may see it](#who-sees-what), so it counts on their screens too.
 - Deposits made before this rule arrived count as before, and a goal that was reached stays reached.
 
 The addon does not say that a deposit is false: only that not enough players saw it yet.
@@ -120,7 +119,7 @@ Only when something waits:
 | **Inbox**, officers | *Looks delivered* and *Looks paid* add *seen by one player only*; the tooltip of the icon before a name adds what of that player waits |
 
 If the period has deposits and none counts yet, a line over the Donations list says so. On a member's screen the texts
-about items speak of a second player's log and not of an officer, for the reason above.
+about items speak of the bank logs that reach you.
 
 ## Guild goals
 
@@ -140,5 +139,8 @@ about items speak of a second player's log and not of an officer, for the reason
 - What you see at the vault is shared with the guild, as old as your visit.
 - Tabs that your rank cannot see in the game stay hidden in Accord. The game tells an addon only whether *your* rank can
   see a tab, so a tab you read is shown to your rank and above.
-- A tab read by an **officer** goes to officers only. If every rank may see it, members get it once a member has opened
-  it too.
+- An **officer's** reading of a tab, its item log included, reaches a rank when a member of that rank or below it has opened
+  the tab in the last 30 days: that is how Accord knows the rank may see it. Until then it goes to officers only, so
+  it helps that members open the vault from time to time. It takes effect the next time an officer opens the bank.
+- If the Guild Master takes a tab away from a rank, that rank's readings still count for up to 30 days, and what it
+  already received stays on its computers, hidden only from lower ranks.

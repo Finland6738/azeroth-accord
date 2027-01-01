@@ -19,7 +19,7 @@ What Accord shares, with whom, what stays on your computer and how long it is ke
 | Data | Who receives it |
 |---|---|
 | Your characters, professions, recipes, contacts, addon list, quest log, usual hours, average item level, role icons | your guild, always: there is no switch |
-| What the guild bank holds | members whose rank may see the tab; a tab read by an officer goes to officers only |
+| What the guild bank holds | members whose rank may see the tab; an officer's reading of a tab that no member opened in the last 30 days goes to officers only |
 | A like, a poll vote, a kudos | one officer, in a whisper. The guild sees totals, never names |
 | Declared absence, trials, officer notes, timeline, attendance, applications | officers only |
 | The reason of a warning | officers, and the player warned |
@@ -43,7 +43,7 @@ The names are those of the cards in *Settings → What I share*.
 | Quest log | your active quests with level and zone. Never your objectives or your place | the guild |
 | When you usually play | the hours of the week, over some weeks | the guild |
 | Activity numbers | totals of dungeon runs, battlegrounds, quests and groups for the [public profile](Guild-Discovery): numbers only | the guild |
-| Guild bank snapshots | the tabs you read, the money and the logs | the guild; tabs only officers see go to officers |
+| Guild bank snapshots | the tabs you read, the money and the logs | the guild members whose rank may see the tab; tabs only officers see go to officers |
 | Sync summary | the version of the addon, a fingerprint of the records you hold, whether you play with a controller | the guild |
 
 ### Shared when you use the feature

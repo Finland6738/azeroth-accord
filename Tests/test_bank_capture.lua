@@ -27,6 +27,59 @@ local function open(seconds)
 	Mock.Advance(seconds or 30)
 end
 
+describe("what an officer reads at the vault", function()
+	local OFF = "Player-1-00000C0C"
+
+	before_boot(function()
+		vault(1)
+		Mock.guild.Set{ name = "Accord", myRank = 1, members = {
+			{ name = "Bob", level = 60, class = "MAGE", rank = 4, guid = BOB },
+			{ name = "Boss", level = 60, class = "PRIEST", rank = 1, guid = OFF },
+		} }
+	end)
+
+	-- another character's record of tab 1, as it arrived
+	local function read(author, rank, age)
+		local id = author .. ":t1"
+		S():Records("bank")[id] = { id = id, author = author, rev = 1, time = GetServerTime() - (age or 0), kind = "tab", tab = 1,
+			rank = rank, it = "1.2589.20", n = 1 }
+	end
+
+	it("with no member's reading of a tab it stays for officers only", function()
+		open()
+		eq(tabRecord(1).restricted, true); eq(tabRecord(1).rank, 1)
+	end)
+
+	it("goes to the rank that a member's own reading of the tab shows, that tab only, its item log too", function()
+		read(BOB, 4)
+		Mock.bank.tabs[1].log = { { "deposit", "Bob", 2589, 20, nil, nil, 0, 0, 0, 1 } }
+		Mock.bank.tabs[2].log = { { "deposit", "Bob", 2092, 1, nil, nil, 0, 0, 0, 1 } }
+		open()
+		isNil(tabRecord(1).restricted); eq(tabRecord(1).rank, 4)
+		eq(tabRecord(2).restricted, true, "nobody but officers showed that tab 2 can be viewed")
+		local log1, log2 = S():Get("bank", ME .. ":log:1"), S():Get("bank", ME .. ":log:2")
+		isNil(log1.restricted); eq(log1.rank, 4)
+		eq(log2.restricted, true)
+	end)
+
+	it("an old reading, another officer's record and a reader who is not in the guild say nothing", function()
+		read(BOB, 4, B().SHARE_WINDOW + 60)
+		read(OFF, 4)
+		read("Player-1-00000D0D", 4)
+		open()
+		eq(tabRecord(1).restricted, true)
+	end)
+
+	it("an unchanged tab goes out again when a member's reading arrives", function()
+		open()
+		eq(tabRecord(1).restricted, true)
+		Mock.bank.Close(); Mock.Advance(1)
+		read(BOB, 4)
+		open()
+		isNil(tabRecord(1).restricted); eq(tabRecord(1).rank, 4)
+	end)
+end)
+
 describe("the items text", function()
 	it("round-trips slots, ids, counts and variants", function()
 		local items = { { slot = 5, itemID = 118, count = 3 }, { slot = 1, itemID = 2589, count = 20, variant = "0_0_0_0_0_123" } }

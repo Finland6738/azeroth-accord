@@ -37,7 +37,7 @@ Each decision once, under its main theme. In italics: superseded.
 | [0006](0006-account-token-and-always-shared-character-list.md) | Account identity: an account token and an always-shared character list | accepted (updated in M7.1: the guild of each listed character is shared) |
 | [0007](0007-likes-one-per-account-irreversible-anonymous.md) | Likes: one per account to account, irreversible, anonymous totals | accepted |
 | [0008](0008-social-breadth-index-from-co-play.md) | The social breadth index, computed from minutes played together | accepted (point 2 amended by 0059) |
-| [0009](0009-guild-bank-snapshots-and-officer-approved-requests.md) | Guild bank: shared snapshots and requests approved by officers | accepted (to verify in M0; what donations count amended by 0060) |
+| [0009](0009-guild-bank-snapshots-and-officer-approved-requests.md) | Guild bank: shared snapshots and requests approved by officers | accepted (to verify in M0; what donations count amended by 0060; what an officer reads amended 2027-01-01) |
 | [0010](0010-native-data-first-shared-data-as-fallback.md) | Native game data first, data shared by the addon as fallback | accepted |
 | [0011](0011-embedded-ace3-savedvariables-and-schema-versions.md) | Embedded Ace3, SavedVariables and schema versions | accepted |
 | [0012](0012-git-flow-and-automated-shipping.md) | Git flow and automated shipping of milestone steps | accepted |

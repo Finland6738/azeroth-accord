@@ -15,9 +15,10 @@
 -- records, and the newest one wins in the view (Bank:Snapshot, BANK-03).
 --
 -- Permissions (ADR 0009 rule 2, SPEC-10 Q4 proposal): the game does not tell a client which RANKS may view a tab, only
--- whether its own rank can. So a snapshot carries `rank`, the rank index of the character that read it: it may be shown to
--- members of that rank or above (a lower index), and a snapshot read by an officer is `restricted` (officers only, sent
--- on OFFICER, never on GUILD). A tab that every rank can view reaches the members only when a member read it.
+-- whether its own rank can. So a snapshot carries `rank`, a rank index: it may be shown to members of that rank or above
+-- (a lower index). A member's snapshot carries the reader's own rank. An officer's carries the lowest rank that a member's
+-- own reading of the tab, of the last SHARE_WINDOW, shows may view it; with no such reading it is `restricted` (officers
+-- only, sent on OFFICER, never on GUILD). The item log of a tab follows the same rule (Bank:Audience).
 --
 -- Capture states: a tab with no readable item is published as empty only when the vault stayed open and delivered data
 -- at least once during this capture (an event arrived); a tab that never loaded is not published, so a slow or throttled
@@ -47,6 +48,7 @@ Bank.WAIT = 4             -- seconds to wait for a tab to load before reading wh
 Bank.TABS_RETRY = 1.5     -- seconds before asking again for the tab count while the vault has not told it yet
 Bank.TABS_TRIES = 3
 Bank.REPUBLISH = 1800     -- seconds before an unchanged tab is published again
+Bank.SHARE_WINDOW = 30 * 86400   -- seconds a member's reading of a tab says that its rank may view it
 Bank.UNSURE_RETRY = 1   -- seconds between two looks while the client does not give the guild for a moment (#683)
 Bank.MAX_TABS = 8
 Bank.MAX_SLOTS = 98
@@ -236,8 +238,35 @@ end
 
 local function officer() return ns.Role and ns.Role:IsOfficer() or false end
 
--- The rank index of this character (0 = Guild Master), nil when the client does not say.
-function Bank.OwnRank() return myRank() end
+-- A guildmate of the roster of now who is not an officer: only their reading says what a rank may view (what an
+-- officer's record carries was taken from a member's).
+local function memberReader(guid)
+	local e = ns.Roster and ns.Roster:ByGUID(guid)
+	if not e or e.notInGuild or type(e.rankIndex) ~= "number" then return false end
+	return compat().Guild.RankIsOfficer(e.rankIndex) == false
+end
+
+-- The rank that an officer's reading of tab `tab` may be shown to (that rank and those above), or nil: officers only.
+local function sharedRank(tab)
+	local S, mine = ns.Store, myRank()
+	if not (S and mine) then return nil end
+	local since, lowest = compat().ServerTime() - Bank.SHARE_WINDOW, nil
+	for _, rec in pairs(S:Records("bank")) do
+		if type(rec) == "table" and rec.tab == tab and rec.del ~= true and rec.restricted ~= true and type(rec.rank) == "number"
+			and (rec.time or 0) >= since and (lowest == nil or rec.rank > lowest) and memberReader(rec.author) then
+			lowest = rec.rank
+		end
+	end
+	return lowest and math.max(lowest, mine) or nil
+end
+
+-- What this character reads of tab `tab` now goes out with: the rank, and true when it is for officers only.
+function Bank:Audience(tab)
+	if not officer() then return myRank(), nil end
+	local shared = sharedRank(tab)
+	if shared then return shared, nil end
+	return myRank(), true
+end
 
 -- Writes the snapshot of one tab. Returns true, or false and "unchanged", "unreadable" or the store's reason.
 function Bank:PublishTab(tab, name, icon, items, force)
@@ -250,13 +279,14 @@ function Bank:PublishTab(tab, name, icon, items, force)
 	local old = S:Get("bank", id)
 	local at = state.published[tab]
 	local t = now()
-	if not force and old and old.h == h and old.n == #items and at and at.h == h and t - at.at < Bank.REPUBLISH then
+	local rank, restricted = self:Audience(tab)
+	if not force and old and old.h == h and old.n == #items and old.rank == rank and old.restricted == restricted
+		and at and at.h == h and t - at.at < Bank.REPUBLISH then
 		state.stats.unchanged = state.stats.unchanged + 1
 		return false, "unchanged"
 	end
-	local rank = myRank()
 	local rec, why = S:Put("bank", id, {
-		kind = "tab", tab = tab, name = name, icon = icon, rank = rank, restricted = officer() or nil,
+		kind = "tab", tab = tab, name = name, icon = icon, rank = rank, restricted = restricted,
 		it = text, n = #items, h = h,
 	})
 	if not rec then

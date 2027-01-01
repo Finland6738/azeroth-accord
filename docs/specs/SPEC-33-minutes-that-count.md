@@ -144,8 +144,9 @@ Nothing is shown when nothing waits and nothing was seen by one player (a zero, 
 | Log: the tooltip of an entry | a deposit that waits says so |
 | Inbox (`UI/BankRequests.lua`) | the two hints add *seen by one player only*; the officers' tooltip of a requester adds what of theirs waits |
 
-The texts speak of an officer only where an officer's sight is enough on that screen: for gold always; for items only on
-the screen of an officer, since a member does not receive the item logs that officers read ([SPEC-10 Q450](SPEC-10-risks-open-questions.md)).
+A member receives an officer's item log of the tabs that their rank may view, as far as a member's own reading shows it
+([SPEC-08 §5](SPEC-08-guild-bank.md#5-capture-databanklua-m51), [SPEC-10 Q450](SPEC-10-risks-open-questions.md)), so the officer is a witness there too. The
+texts of a member speak of the bank logs that reach them, and for gold of an officer.
 The other defaults are in [Q452](SPEC-10-risks-open-questions.md).
 
 ## 8. Tests

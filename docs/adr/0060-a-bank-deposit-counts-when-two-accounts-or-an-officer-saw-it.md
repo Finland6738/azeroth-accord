@@ -33,5 +33,5 @@ few members open the vault, and the logs of the game are short.
 
 - Positive: an amount that others see needs a second player, or an officer.
 - Negative: an honest deposit that only one player read waits until a second one opens the vault in time, or for good when
-  nobody does. An item log that an officer read reaches officers only, so members and officers can see different amounts
+  nobody does. An item log that an officer read reached officers only when this was decided (since 2027-01-01 it reaches the ranks that may view the tab, [ADR 0009](0009-guild-bank-snapshots-and-officer-approved-requests.md), amendment), so members and officers could see different amounts
   waiting. An agreement between two accounts is not covered.

@@ -274,11 +274,12 @@ function Log:Capture(tab, entries)
 		if e.t >= cutoff and #kept < Log.MAX_ENTRIES then kept[#kept + 1] = e end
 	end
 	local text = Log.Encode(kept)
-	if old and old.e == text then return false, "unchanged" end
+	local rank, restricted
+	if tab > 0 then rank, restricted = Bank:Audience(tab) end
+	if old and old.e == text and old.rank == rank and old.restricted == restricted then return false, "unchanged" end
 	if #kept == 0 then return false, "empty" end
-	local officer = ns.Role and ns.Role:IsOfficer() or false
 	local rec, why = S:Put("bank", id, {
-		kind = "log", tab = tab, rank = tab > 0 and Bank.OwnRank() or nil, restricted = (tab > 0 and officer) or nil,
+		kind = "log", tab = tab, rank = rank, restricted = restricted,
 		e = text, n = #kept, h = ns.Hash and ns.Hash.Fast(text) or 0,
 	})
 	if not rec then return false, why end
