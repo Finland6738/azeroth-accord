@@ -1,12 +1,12 @@
 # M43: The kit
 
-> **M43.1 is done (2027-01-01). Everything after it is planned, not started: the owner opens it.** The steps are a proposal. The questions are [SPEC-10](../specs/SPEC-10-risks-open-questions.md) Q473 to Q479.
+> **M43.1 is done (2027-01-01). Everything after it is planned, not started: the owner opens it.** The steps are a proposal. The owner answered its questions on 2027-01-01: [SPEC-10](../specs/SPEC-10-risks-open-questions.md) Q473 to Q479.
 
 **Goal:** Accord takes its tools, look and widgets from [`azeroth-kit`](https://github.com/Finland6738/azeroth-kit), the common base of the owner's addons ([ADR 0057](../adr/0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)), in two rounds ([ADR 0067](../adr/0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)).
 
 **Exit criterion:** no copy of a part of the kit is left in this repository, no setting of a player is lost, and the owner used the result in the game for an evening with no new error in `/accord debug`.
 
-**Order:** Accord follows Threatwarden, the pilot, and starts after its release with the kit ([the owner's order](M38-azeroth-lib.md#the-steps)).
+**Order:** Accord follows Threatwarden, the pilot, and what a player sees starts after its release with the kit; M43.2 to M43.4, tools and tests only, may start before (Q473) ([the owner's order](M38-azeroth-lib.md#the-steps)).
 
 ## The steps
 
@@ -38,7 +38,7 @@ Read in our code and in the kit at `v1.0.0`, on 2027-01-01. Calls are counted in
 |---|---|---|
 | `Theme.lua` (1,040 uses in 98 files) | the kit's `Theme` | class colours go through the kit's `GameText`; `Cue` and `WithCue`, the signs beside a colour in text, have no twin in the kit |
 | The themes Nebula, Aurora, Accord | Nebula, Aurora, **Comet** | Comet takes the place of our green theme: decided by the owner in the kit's ADR 0002 |
-| The palettes for colour vision | `standard`, `red-green`, `blue-yellow` | the kit's components show their signs in every palette, ours only in the other two (Q474) |
+| The palettes for colour vision | `standard`, `red-green`, `blue-yellow` | the kit's components show their signs in every palette, ours only in the other two: theirs is taken (Q474) |
 | Outfit, JetBrains Mono, Orbitron and five Noto fonts | the kit's `Media`, and its alphabets as a second external | the same fonts; who chooses the alphabet is missing in the kit |
 | The icons, 159 outlined and 94 filled | the kit's atlas | missing there: `add_circle`, `bow`, `wand_stars` |
 | `Motion.lua` | the kit's `Motion` | `Slide` has another meaning in some copies: check each caller |
@@ -49,7 +49,7 @@ Read in our code and in the kit at `v1.0.0`, on 2027-01-01. Calls are counted in
 | Ours (calls) | Becomes |
 |---|---|
 | `Text` (559), `Say` (81), `Icon` (69), `Divider` (19), `Skeleton` | `Text`, `Icon`, `Divider`, `Placeholder` |
-| `Button` (388), `IconButton` (65), `Segmented` (31), `GlossButton` (6) | `Button`, `IconButton`, `ButtonGroup`; the gloss button has no twin (Q476) |
+| `Button` (388), `IconButton` (65), `Segmented` (31), `GlossButton` (6) | `Button`, `IconButton`, `ButtonGroup`; the gloss button becomes the main `Button` (Q476) |
 | `EditBox` (102), `TextArea` (16), `FormKeys` (54), Escape and the default button | `TextBox`, `TextArea`, `Form` and the kit's `Keys` |
 | `Select` (55), `ListPick`, `ChoiceList`, `Switch` (15), `Slider` (1) | `Select`, `List`, `Switch`, `Range` |
 | `Chip` (46), `ChipRow` (38), `Badge` (22), `Card` (37), `Flow` (28), `ThinBar` (13) | `Chip`, `ChipGroup`, `Badge`, `Card`, `Layout`, `Progress` |
@@ -90,7 +90,7 @@ Nothing is asked and nothing is lost. The new values are written beside the old 
 | Order of each table | the same column and direction |
 | Language, notices (place, seconds, kinds), logos, menus and their closed categories, minimap, floating icon, the tab in the Guild window | stay settings of Accord, untouched |
 
-New for the player: high contrast, text size, and a font that is easier to read (Q479).
+New for the player: high contrast, text size, a font that is easier to read, and a scale up to 150 %, each off or as today at first (Q479).
 
 ## Memory
 
@@ -107,7 +107,7 @@ Orders of size, measured outside the game on 2027-01-01: our side with the addon
 | **Result without Charts** | **about +2,000 (12 %)** |
 | **Result with Charts** | **about +2,800 (17 %)** |
 
-The family Game (495 KB) is not taken. The fields (Inputs) have no number of their own yet. The cost is highest between M43.5 and M43.13, when both copies are loaded. Each step writes the number before and after (Q477).
+The family Game (495 KB) is not taken. The fields (Inputs) have no number of their own yet. The cost is highest between M43.5 and M43.13, when both copies are loaded. Each step writes the number before and after, and stops to ask above +2,500 (Q477).
 
 The download stays about the same: the media of the kit take the place of ours, which are the same fonts and nearly the same icons.
 

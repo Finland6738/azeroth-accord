@@ -25,7 +25,7 @@ Where the project stands, what each milestone brought, and the rules every step 
 - **Proposed:** M42, [pages by rank](docs/roadmap/M42-pages-by-rank.md): the Guild Master chooses which pages each rank sees. Documents only; it waits for the owner's yes.
 - **Planned, not started:** M43, [the kit](docs/roadmap/M43-the-kit.md): tools, look and widgets from `azeroth-kit`. The kit is in the repository at `v1.0.0`, fetched and checked, not loaded and not in the package (M43.1, done). The owner opens the rest.
 - **Next, in this order** (the owner, 2027-01-01):
-  1. The interface kit in Accord ([M43](docs/roadmap/M43-the-kit.md), from M43.2), after the release of Threatwarden with the kit.
+  1. The interface kit in Accord ([M43](docs/roadmap/M43-the-kit.md)), after the release of Threatwarden with the kit; its tools and tests (M43.2 to M43.4) may start before, when the owner opens it (Q473).
   2. A small step: Accord says when the game refuses the prefixes of the sync and of the auction lane. They do not pass by *Comm*.
   3. The whole test suite, once, with the code finished.
   4. The run with 1,000 newcomers.
