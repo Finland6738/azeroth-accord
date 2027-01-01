@@ -5,7 +5,7 @@
 -- them (the client throttles the guild bank queries), every viewable tab and the money, and publishes:
 --
 --   tab    id "<GUID>:t<tab>"   { kind = "tab", tab, name, icon, rank, restricted, it = <items text>, n, h }
---   money  id "<GUID>:money"    { kind = "money", money }
+--   money  id "<GUID>:money"    { kind = "money", money, viewerRank, views }
 --
 -- `it` lists the items as "slot.itemID.count" or "slot.itemID.count.variant" separated by commas (Bank.EncodeItems /
 -- Bank.DecodeItems; a compact text, one record per tab fits a few KB). `variant` keeps the item string fields after the
@@ -18,7 +18,9 @@
 -- whether its own rank can. So a snapshot carries `rank`, a rank index: it may be shown to members of that rank or above
 -- (a lower index). A member's snapshot carries the reader's own rank. An officer's carries the lowest rank that a member's
 -- own reading of the tab, of the last SHARE_WINDOW, shows may view it; with no such reading it is `restricted` (officers
--- only, sent on OFFICER, never on GUILD). The item log of a tab follows the same rule (Bank:Audience).
+-- only, sent on OFFICER, never on GUILD). A member's money record says what their rank views (`viewerRank`, `views`: bit
+-- tab - 1): a member who says that theirs does not view a tab stops the sharing at that rank and below, whatever other
+-- readings say. The item log of a tab follows the same rule (Bank:Audience).
 --
 -- Capture states: a tab with no readable item is published as empty only when the vault stayed open and delivered data
 -- at least once during this capture (an event arrived); a tab that never loaded is not published, so a slow or throttled
@@ -182,6 +184,8 @@ function Bank.ValidRecord(rec)
 		if not text(rec.it, Bank.MAX_ITEMS_TEXT) or not int(rec.n, 0, Bank.MAX_SLOTS) then return false end
 		return Bank.DecodeItems(rec.it) ~= nil
 	elseif rec.kind == "money" then
+		if rec.viewerRank ~= nil and not int(rec.viewerRank, 0, 40) then return false end
+		if rec.views ~= nil and not int(rec.views, 0, 2 ^ Bank.MAX_TABS - 1) then return false end
 		return rec.id == rec.author .. ":money" and int(rec.money, 0, 9007199254740991)
 	elseif rec.kind == "log" then
 		return ns.BankLog ~= nil and ns.BankLog.ValidRecord(rec)
@@ -247,17 +251,27 @@ local function memberReader(guid)
 end
 
 -- The rank that an officer's reading of tab `tab` may be shown to (that rank and those above), or nil: officers only.
+-- A member's own record of the tab shows that their rank views it; a member's word that theirs does not (the money
+-- record) stops the sharing at that rank and below. Both count for SHARE_WINDOW.
 local function sharedRank(tab)
-	local S, mine = ns.Store, myRank()
-	if not (S and mine) then return nil end
-	local since, lowest = compat().ServerTime() - Bank.SHARE_WINDOW, nil
+	local S = ns.Store
+	if not S then return nil end
+	local since, yes, no = compat().ServerTime() - Bank.SHARE_WINDOW, {}, nil
 	for _, rec in pairs(S:Records("bank")) do
-		if type(rec) == "table" and rec.tab == tab and rec.del ~= true and rec.restricted ~= true and type(rec.rank) == "number"
-			and (rec.time or 0) >= since and (lowest == nil or rec.rank > lowest) and memberReader(rec.author) then
-			lowest = rec.rank
+		if type(rec) == "table" and rec.del ~= true and (rec.time or 0) >= since then
+			if rec.tab == tab and rec.restricted ~= true and type(rec.rank) == "number" then
+				yes[#yes + 1] = rec
+			elseif rec.kind == "money" and type(rec.viewerRank) == "number" and type(rec.views) == "number"
+				and floor(rec.views / 2 ^ (tab - 1)) % 2 == 0 and (no == nil or rec.viewerRank < no) and memberReader(rec.author) then
+				no = rec.viewerRank
+			end
 		end
 	end
-	return lowest and math.max(lowest, mine) or nil
+	local lowest = nil
+	for _, rec in ipairs(yes) do
+		if (no == nil or rec.rank < no) and (lowest == nil or rec.rank > lowest) and memberReader(rec.author) then lowest = rec.rank end
+	end
+	return lowest
 end
 
 -- What this character reads of tab `tab` now goes out with: the rank, and true when it is for officers only.
@@ -298,7 +312,24 @@ function Bank:PublishTab(tab, name, icon, items, force)
 	return true
 end
 
--- Writes the money (the gold of the guild bank in copper) when it changed or the last record is old.
+-- What this member says of their own rank, beside the money: the rank and the tabs it views (bit tab - 1). Nothing for an
+-- officer, whose word is no proof; before the vault has told the tabs, what was said last for this rank.
+local function statement(old)
+	local rank = myRank()
+	if officer() or not rank then return nil, nil end
+	if next(state.perms) == nil then
+		if old and old.viewerRank == rank then return rank, old.views end
+		return nil, nil
+	end
+	local views = 0
+	for tab, t in pairs(state.perms) do
+		if t.viewable then views = views + 2 ^ (tab - 1) end
+	end
+	return rank, views
+end
+
+-- Writes the money (the gold of the guild bank in copper), with what this member says of the tabs, when either changed or
+-- the last record is old.
 function Bank:PublishMoney(money, force)
 	local S, me = ns.Store, ownGUID()
 	if not (S and me and type(money) == "number") then return false, "player" end
@@ -307,8 +338,12 @@ function Bank:PublishMoney(money, force)
 	local old = S:Get("bank", id)
 	local t = now()
 	local at = state.published.money
-	if not force and old and old.money == money and at and t - at < Bank.REPUBLISH then return false, "unchanged" end
-	local rec, why = S:Put("bank", id, { kind = "money", money = floor(money) })
+	local viewerRank, views = statement(old)
+	if not force and old and old.money == money and old.viewerRank == viewerRank and old.views == views
+		and at and t - at < Bank.REPUBLISH then
+		return false, "unchanged"
+	end
+	local rec, why = S:Put("bank", id, { kind = "money", money = floor(money), viewerRank = viewerRank, views = views })
 	if not rec then return false, why end
 	state.published.money = t
 	return true

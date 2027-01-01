@@ -43,7 +43,7 @@ The names are those of the cards in *Settings → What I share*.
 | Quest log | your active quests with level and zone. Never your objectives or your place | the guild |
 | When you usually play | the hours of the week, over some weeks | the guild |
 | Activity numbers | totals of dungeon runs, battlegrounds, quests and groups for the [public profile](Guild-Discovery): numbers only | the guild |
-| Guild bank snapshots | the tabs you read, the money and the logs | the guild members whose rank may see the tab; tabs only officers see go to officers |
+| Guild bank snapshots | the tabs you read, the money and the logs, and which tabs your rank can view | the guild members whose rank may see the tab; tabs only officers see go to officers |
 | Sync summary | the version of the addon, a fingerprint of the records you hold, whether you play with a controller | the guild |
 
 ### Shared when you use the feature

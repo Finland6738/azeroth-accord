@@ -187,6 +187,28 @@ describe("snapshots in the network simulator", function()
 		end
 	end)
 
+	it("a member of the same rank whose vault hides the tab stops the officer's reading from going out", function()
+		local sim = Sim.new{ clients = 5, officers = { 1, 2 }, seed = 55 }
+		sim:advance(40)
+		openVault(sim:client(3), tabsA())
+		sim:advance(20)
+		closeVault(sim:client(3))
+		local hidden = tabsA()
+		hidden[1].viewable = false
+		openVault(sim:client(4), hidden)
+		sim:advance(20)
+		closeVault(sim:client(4))
+		sim:advance(900)
+		openVault(sim:client(1), tabsB())
+		sim:advance(20)
+		closeVault(sim:client(1))
+		sim:advance(60)
+		truthy(tab(sim:client(1), 1).restricted, "the officer's reading of tab 1 stays with the officers")
+		eq(#tab(sim:client(5), 1).items, 2, "the members keep the member's reading")
+		falsy(tab(sim:client(5), 2).restricted, "tab 2, which both see, goes out")
+		eq(tab(sim:client(5), 2).author, Sim.guidOf(1))
+	end)
+
 	it("an officer who logs in later receives the restricted snapshot with the officers' summary", function()
 		local sim = Sim.new{ clients = 4, officers = { 1, 2 }, offline = { 2 }, seed = 57 }
 		sim:advance(40)

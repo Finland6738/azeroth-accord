@@ -142,5 +142,7 @@ about items speak of the bank logs that reach you.
 - An **officer's** reading of a tab, its item log included, reaches a rank when a member of that rank or below it has opened
   the tab in the last 30 days: that is how Accord knows the rank may see it. Until then it goes to officers only, so
   it helps that members open the vault from time to time. It takes effect the next time an officer opens the bank.
-- If the Guild Master takes a tab away from a rank, that rank's readings still count for up to 30 days, and what it
-  already received stays on its computers, hidden only from lower ranks.
+- A member whose rank does **not** see the tab stops it: their Accord says so at their next visit to the vault, and the
+  officer's reading no longer goes to that rank or lower ones.
+- If the Guild Master takes a tab away from a rank, that happens as soon as one of its members opens the bank, and
+  after 30 days at the latest. What was already received stays on its computers.

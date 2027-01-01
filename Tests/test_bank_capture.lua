@@ -28,15 +28,24 @@ local function open(seconds)
 end
 
 describe("what an officer reads at the vault", function()
-	local OFF = "Player-1-00000C0C"
+	local OFF, CAT, DAN = "Player-1-00000C0C", "Player-1-00000D0A", "Player-1-00000D0B"
 
 	before_boot(function()
 		vault(1)
 		Mock.guild.Set{ name = "Accord", myRank = 1, members = {
 			{ name = "Bob", level = 60, class = "MAGE", rank = 4, guid = BOB },
 			{ name = "Boss", level = 60, class = "PRIEST", rank = 1, guid = OFF },
+			{ name = "Cat", level = 60, class = "DRUID", rank = 4, guid = CAT },
+			{ name = "Dan", level = 60, class = "ROGUE", rank = 3, guid = DAN },
 		} }
 	end)
+
+	-- another character's word of what their rank views (bit tab - 1), as it arrived
+	local function says(author, rank, views, age)
+		local id = author .. ":money"
+		S():Records("bank")[id] = { id = id, author = author, rev = 1, time = GetServerTime() - (age or 0), kind = "money",
+			money = 5, viewerRank = rank, views = views }
+	end
 
 	-- another character's record of tab 1, as it arrived
 	local function read(author, rank, age)
@@ -68,6 +77,31 @@ describe("what an officer reads at the vault", function()
 		read("Player-1-00000D0D", 4)
 		open()
 		eq(tabRecord(1).restricted, true)
+	end)
+
+	it("a member of that rank who says it cannot view the tab stops the sharing there, higher ranks still get it", function()
+		read(BOB, 4)
+		says(CAT, 4, 2)   -- tab 2 only
+		open()
+		eq(tabRecord(1).restricted, true, "Bob's reading does not outweigh Cat's no")
+		read(DAN, 3)
+		Mock.bank.Close(); Mock.Advance(1)
+		open()
+		isNil(tabRecord(1).restricted); eq(tabRecord(1).rank, 3)
+	end)
+
+	it("a lower rank's no, a yes, an old no and an officer's no stop nothing", function()
+		read(BOB, 4)
+		says(CAT, 5, 0)
+		says(DAN, 3, 1)
+		says(OFF, 1, 0)
+		says("Player-1-00000D0D", 4, 0)   -- not in the guild
+		open()
+		eq(tabRecord(1).rank, 4); isNil(tabRecord(1).restricted)
+		says(CAT, 4, 0, B().SHARE_WINDOW + 60)
+		Mock.bank.Close(); Mock.Advance(B().REPUBLISH)
+		open()
+		eq(tabRecord(1).rank, 4); isNil(tabRecord(1).restricted)
 	end)
 
 	it("an unchanged tab goes out again when a member's reading arrives", function()
@@ -126,6 +160,7 @@ describe("the capture at the vault", function()
 		isNil(tabRecord(3), "a tab this rank cannot view is not read")
 		local money = S():Get("bank", ME .. ":money")
 		eq(money.kind, "money"); eq(money.money, 123456)
+		eq(money.viewerRank, 4); eq(money.views, 3, "tabs 1 and 2, not the third")
 		eq(t1.author, ME)
 	end)
 
@@ -165,6 +200,16 @@ describe("the capture at the vault", function()
 		eq(tabRecord(1).restricted, true)
 		eq(tabRecord(1).rank, 1)
 		isNil(S():Get("bank", ME .. ":money").restricted, "the money is not restricted")
+		isNil(S():Get("bank", ME .. ":money").views, "an officer says nothing of the tabs: their word is no proof")
+	end)
+
+	it("a member who loses a tab says so at the next visit, the money unchanged", function()
+		open()
+		eq(S():Get("bank", ME .. ":money").views, 3)
+		Mock.bank.Close(); Mock.Advance(1)
+		Mock.bank.tabs[2].viewable = false
+		open()
+		eq(S():Get("bank", ME .. ":money").views, 1)
 	end)
 
 	it("an unchanged tab is published again only after the pause, a changed one at once", function()
@@ -289,6 +334,9 @@ describe("the shape of a bank record (store rules)", function()
 		falsy(B().ValidRecord(rec({ n = 200 })))
 		truthy(B().ValidRecord({ id = ME .. ":money", author = ME, kind = "money", money = 5 }))
 		falsy(B().ValidRecord({ id = ME .. ":money", author = ME, kind = "money", money = -5 }))
+		truthy(B().ValidRecord({ id = ME .. ":money", author = ME, kind = "money", money = 5, viewerRank = 4, views = 255 }))
+		falsy(B().ValidRecord({ id = ME .. ":money", author = ME, kind = "money", money = 5, views = 256 }))
+		falsy(B().ValidRecord({ id = ME .. ":money", author = ME, kind = "money", money = 5, viewerRank = "4" }))
 		falsy(B().ValidRecord(nil))
 	end)
 
