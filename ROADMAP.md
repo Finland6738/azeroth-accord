@@ -22,6 +22,7 @@ Where the project stands, what each milestone brought, and the rules every step 
 - **In progress too:** M39, [pages on request](docs/roadmap/M39-pages-on-request-security.md): the sync asks only for the pages that are opened (M39.1), and security goes on in flight, in an instance and in a fight (M39.2). Both are written; nine of their test files pass, the others were not run, and nothing was tried in the game.
 - **Written, not tried in the game:** M40.1, the [role icon from the talents](docs/roadmap/M40-role-icons.md).
 - **Written, not tried in the game:** M41.1, the [names of players](docs/roadmap/M41-names-of-players.md); M41.2, the saved files, waits for the shared library.
+- **Proposed:** M42, [pages by rank](docs/roadmap/M42-pages-by-rank.md): the Guild Master chooses which pages each rank sees. Documents only; it waits for the owner's yes.
 - **Not planned:** the ideas in the [backlog](docs/roadmap/V2-backlog.md).
 
 ## Milestones
@@ -75,6 +76,7 @@ not that the criterion was checked.
 | **[M39 – Pages on request, and security that never stops](docs/roadmap/M39-pages-on-request-security.md)** (asked by the owner 2026-12-31; both steps are written, nine of their test files pass, not tried in the game) | `step/m39-…` | A client asks only for the pages that are opened and the officers' clients keep everything; then the data of security go on in flight, in an instance and in a fight ([ADR 0062](docs/adr/0062-pages-on-request-officers-keep-everything-security-never-stops.md)) | the session in the game with one client, the same as M38's | not yet |
 | **[M40 – Role icons from the talents](docs/roadmap/M40-role-icons.md)** (rules approved by the owner 2026-12-31; M40.1 written, not tried in the game) | `step/m40-…` | The icon before a member's name comes from the talents, two icons for two sets; each client sends only its icons; the public note is no longer read for it ([ADR 0063](docs/adr/0063-role-icon-from-the-talents.md)) | the [checklist](docs/checklists/M40.md) done in the game with no open defect | not yet |
 | **[M41 – The names of players](docs/roadmap/M41-names-of-players.md)** (M41.1 written, not tried in the game; M41.2 after step M6.8 of `azeroth-lib`) | `step/m41-…` | Every form of a name is read as `Name Surname` and shown so, with no realm; then one form in the saved files ([ADR 0064](docs/adr/0064-one-reader-for-the-names-without-realms.md))
+| **[M42 – Pages by rank](docs/roadmap/M42-pages-by-rank.md)** (asked by the owner 2027-01-01; proposed, no code before the yes) | `step/m42-…` | A page in Settings where the Guild Master chooses, per guild rank, which pages of Accord are shown ([ADR 0066](docs/adr/0066-pages-by-rank-hide-only-written-by-the-guild-master.md)); it hides pages and keeps no secret; guild bank tabs stay with the game's rank permissions | a member of a rank no longer sees a page hidden from it, and sees it again when shown | not yet |
 
 ## Versions
 
@@ -97,6 +99,7 @@ M31 to M34 went out together in `v1.0.0`. The dates, tags and checks of each ver
 The dated notes that used to be inside the table and the *Versions* paragraph, newest first and with their text unchanged. Each
 one says what was true or decided on its day: later entries win over earlier ones.
 
+- **2027-01-01 · M42, pages by rank.** (asked by the owner: guild bank tabs follow the game's rank; for Accord's pages a page in Settings sets what each rank sees. Specified, documents only: [SPEC-34](docs/specs/SPEC-34-pages-by-rank.md), [ADR 0066](docs/adr/0066-pages-by-rank-hide-only-written-by-the-guild-master.md)) · waits for the owner's answers Q465 to Q472
 - **2026-12-31 · M39, pages on request and security that never stops.** (owner: a client loads only what is opened; officers less if it can be done, otherwise everything; security always active. Measured: copies shared among officers show 66 to 92% with one officer online, under the 95% fixed before, so the officers' clients keep everything: [ADR 0062](docs/adr/0062-pages-on-request-officers-keep-everything-security-never-stops.md)) · run in the simulator in part, not tried in the game
 - **2026-12-31 · M41.1, Every form of a name is read, and `Name Surname` is shown.** (no saved data and nothing that is sent changes; Q463 waits for the game) · not tried in the game
 - **2026-12-31 · M40.1, The role icon from the talents.** (rules approved by the owner on the same day; Q461 and Q462 wait for the game) · not tried in the game

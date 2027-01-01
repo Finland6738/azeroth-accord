@@ -42,6 +42,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Documentation
 
+- **M42, pages by rank, specified** (documents only, nothing changes in the addon; it waits for the owner's yes): [SPEC-34](docs/specs/SPEC-34-pages-by-rank.md), [ADR 0066](docs/adr/0066-pages-by-rank-hide-only-written-by-the-guild-master.md) and the [steps](docs/roadmap/M42-pages-by-rank.md). A page in Settings would set, per guild rank, which pages of Accord are shown; it hides pages and keeps no secret; guild bank tabs stay with the game's rank permissions.
 - **M41, the names of players**: the plan with its two steps, [ADR 0064](docs/adr/0064-one-reader-for-the-names-without-realms.md), the question Q463 and a [checklist](docs/checklists/M41.md) for one client and one character.
 - **M38, the plan to take two modules of the shared library `azeroth-lib`** (documents only; on 2026-12-28 the owner said yes to *Comm* and to the two additions to *Jobs*; the code of *Jobs* followed in M38.5; the owner also decided that all the code of M38 comes first, then one session in the game, with no release before it): [ADR 0061](docs/adr/0061-comm-then-jobs-of-azeroth-lib.md) weighs the eight modules against Accord's own code, with measures made offline. *Comm* comes first, for the long messages, and *Jobs* second, inside the Executor, after two additions to the library; *Bus*, *Timers*, *Safe*, *Client*, *Store* and *Report* stay out. The [steps](docs/roadmap/M38-azeroth-lib.md) and the questions Q454 to Q456 are written.
 
