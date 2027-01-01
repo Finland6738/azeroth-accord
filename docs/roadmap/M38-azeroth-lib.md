@@ -19,7 +19,7 @@
 | M38.5 (done; not tried in the game) | *Jobs* inside the Executor | M38.4, and `v0.6.0` of the library | Opus, high | The sync depends on it |
 | – | **One session in the game for all of M38, then the release or releases** | M38.5 | the owner | |
 
-**M38.5 needed one thing only:** the two additions to *Jobs* (approved on 2026-12-28, Q455) and its paused groups (approved on 2026-12-29, Q457), in a released tag of the library. They are in `v0.6.0` (2026-12-29); `.pkgmeta` names `v0.7.1` since 2027-01-01.
+**M38.5 needed one thing only:** the two additions to *Jobs* (approved on 2026-12-28, Q455) and its paused groups (approved on 2026-12-29, Q457), in a released tag of the library. They are in `v0.6.0` (2026-12-29); `.pkgmeta` names `v1.0.0` since 2027-01-01, with the modules of `v0.7.1` unchanged.
 
 **What stays open until the session is done:** whether *Comm* and *Jobs* are released apart or together, and Q456 (how long to wait between two releases, and whether Threatwarden `v1.2.0` must first be with the players). If the owner wants a release with *Comm* only, commit `0600d531` (M38.3) holds *Comm* without *Jobs* and without the change of M38.4.
 

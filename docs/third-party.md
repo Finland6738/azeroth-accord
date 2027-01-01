@@ -195,7 +195,7 @@ time (for example the guild-window tab icon), never as files.
 
 ## Libraries (`AzerothAccord/Libs/`, fetched at packaging time)
 
-Ace3 (Release-r1403), LibDataBroker-1.1 (v1.1.4), LibDBIcon-1.0 (v8.0.4) and [azeroth-lib](https://github.com/Finland6738/azeroth-lib) (v0.7.1) are embedded by the packager from the
+Ace3 (Release-r1403), LibDataBroker-1.1 (v1.1.4), LibDBIcon-1.0 (v8.0.4) and [azeroth-lib](https://github.com/Finland6738/azeroth-lib) (v1.0.0) are embedded by the packager from the
 versions pinned in `.pkgmeta`; each is a whole repository at a tag, with whatever licence text that repository carries:
 
 | Library | Licence, as its repository states it |
