@@ -234,6 +234,66 @@ describe("without the library, and errors", function()
 		eq(#Mock.errors, 0)
 	end)
 
+	-- Comm of azeroth-lib v0.7.1 refuses a prefix that the client did not take (`maxPrefixes` of them at most). The main one is asked first.
+	local function prefixes(most)
+		T.boot(function(M) M.chat.maxPrefixes = most end)
+		Mock.guild.Set({ name = "G" })
+		Mock.Fire("PLAYER_GUILD_UPDATE", "player")
+		Mock.Advance(1)
+	end
+	local function onPrefix(prefix)
+		local n = 0
+		for _, m in ipairs(Mock.chat.sent) do if m.prefix == prefix then n = n + 1 end end
+		return n
+	end
+	local function quiet(lines)
+		eq(#Mock.errors, 0)
+		eq(#AzerothAccord.Diagnostics.Errors(), 0)
+		eq(#Mock.PlainOutput(), lines, "nothing is said to the player")
+	end
+
+	it("only the prefix of protocol 1 refused: its signal fails once and quietly, and the messages leave", function()
+		prefixes(1)
+		truthy(C_ChatInfo.IsAddonMessagePrefixRegistered(PREFIX))
+		falsy(C_ChatInfo.IsAddonMessagePrefixRegistered(V1_PREFIX))
+		local lines, before, sent = #Mock.PlainOutput(), Tr():Stats(), onPrefix(PREFIX)
+		contains(table.concat(Tr():DebugLines(), "\n"), "registered yes")
+		contains(table.concat(Tr():DebugLines(), "\n"), "comm AzAccord: not registered")
+		local why, fails = nil, 0
+		truthy(Tr():SendSignal("GUILD", Codec().UPGRADE_TEXT, V1_PREFIX, { key = "UPGRADE", onFail = function(reason) why, fails = reason, fails + 1 end }))
+		local left
+		truthy(Tr():Send("GUILD", { t = "REQ", s = "accounts" }, { onSent = function() left = true end }))
+		Mock.Advance(120)
+		eq(fails, 1) contains(why, "error: ")
+		eq(onPrefix(V1_PREFIX), 0)
+		truthy(left)
+		truthy(onPrefix(PREFIX) > sent)
+		local after = Tr():Stats()
+		eq(after.failed - before.failed, 1) eq(after.retried, before.retried) eq(after.signals, before.signals) eq(after.queued, 0)
+		-- as Net/Upgrade.lua sends it after the login
+		truthy(AzerothAccord.Upgrade:Signal())
+		Mock.Advance(120)
+		eq(Tr():Stats().failed - after.failed, 1)
+		quiet(lines)
+	end)
+
+	it("the main prefix refused: no error, registered no, and a later try is taken when the client has room", function()
+		prefixes(0)
+		local lines = #Mock.PlainOutput()
+		falsy(Tr().registered)
+		contains(table.concat(Tr():DebugLines(), "\n"), "registered no")
+		local why
+		Tr():Send("GUILD", { t = "REQ", s = "accounts" }, { onFail = function(reason) why = reason end })
+		truthy(AzerothAccord.Upgrade:Signal())
+		Mock.Advance(120)
+		eq(why, "nolib")
+		eq(#Mock.chat.sent, 0)
+		quiet(lines)
+		Mock.chat.maxPrefixes = 64
+		truthy(Tr():Register())
+		contains(table.concat(Tr():DebugLines(), "\n"), "registered yes")
+	end)
+
 	-- every error goes once to the game's handler and once to the errors of /accord debug
 	local function told(fn)
 		local handler, game = geterrorhandler(), 0
