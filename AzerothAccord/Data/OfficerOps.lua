@@ -270,7 +270,7 @@ function Ops:Add(spec, t, silent)
 	if open >= Ops.MAX_OPEN then return nil, "full" end
 	if old then remove(list, old) end
 	O.queueSeq = (O.queueSeq or 0) + 1
-	local entry = { n = O.queueSeq, g = spec.g, name = spec.name, op = spec.op, fromRank = spec.fromRank, toRank = spec.toRank,
+	local entry = { n = O.queueSeq, g = spec.g, name = compat().SavedName(spec.name), op = spec.op, fromRank = spec.fromRank, toRank = spec.toRank,
 		noteKind = spec.noteKind, text = spec.text, created = floor(t), by = compat().Player.GUID(), status = "open" }
 	list[#list + 1] = entry
 	if not silent then emit("OPS_CHANGED") end
@@ -398,12 +398,15 @@ function Ops:CheckRoster(rows, t)
 	return n
 end
 
+-- The name of an entry as the roster writes it, which is also what the game's commands take.
+function Ops.NameOf(entry) return compat().WithoutForever(entry.name) end
+
 -- What the officer types in the chat for a rank change or a removal [verify that Forever has these commands]; for a note,
 -- the text to paste in the game's window. The addon never runs any of it.
 Ops.COMMANDS = { remove = "/gremove ", promote = "/gpromote ", demote = "/gdemote " }
 function Ops.Command(entry)
 	local prefix = Ops.COMMANDS[entry.op]
-	if prefix then return prefix .. entry.name end
+	if prefix then return prefix .. Ops.NameOf(entry) end
 	return entry.text or ""
 end
 

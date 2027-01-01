@@ -228,7 +228,7 @@ AzerothAccordPersonalDB.blacklist = {
 
 | Field | Notes |
 |---|---|
-| `name` | the name as the game gives it, `Name` or `Name Surname` on Forever, 2–48 bytes |
+| `name` | the name as the game gives it, `Name` or `Name Surname` on Forever, 2–48 bytes; since M41.2 a whole name is saved as `Name-Surname-Forever` and read with `Blacklist.NameOf` ([SPEC-11 §6.6](SPEC-11-data-trust.md#66-names-with-a-space)) |
 | `realm` | the realm key (`Forever` on Forever) |
 | `guid` | the GUID when known (from the menu, the member card, the group, or learned from the first whisper, Q184); absent otherwise |
 | `why` | the **reason, mandatory**: 1–120 bytes after trimming the spaces at the edges; without a reason the addition is **rejected** with *Write why you add this player.* |

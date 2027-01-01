@@ -72,7 +72,7 @@ local function escape(text) return (tostring(text or ""):gsub("|", "||")) end
 
 -- "Alice" of "Alice-Realm"; "A guildmate" when the name is not known.
 local function who(name)
-	local short = name and ns.Compat.SplitName(name)
+	local short = name and ns.Compat.SplitName(ns.Compat.WithoutForever(name))
 	return short and escape(short) or L["AHP_SOMEONE"]
 end
 

@@ -338,14 +338,14 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 local function entryOf(row)
 	return {
-		n = clean(row.name, Timeline.NAME_MAX), r = row.rankIndex, rn = row.rankName and clean(row.rankName, Timeline.RANK_MAX) or nil,
+		n = compat().SavedName(clean(row.name, Timeline.NAME_MAX), true), r = row.rankIndex, rn = row.rankName and clean(row.rankName, Timeline.RANK_MAX) or nil,
 		l = row.level, p = clean(row.note, Timeline.NOTE_MAX),
 	}
 end
 
 -- true when the snapshot's entry `e` says what entryOf(row) would: it is kept, not made again (#684).
 local function sameEntry(e, row)
-	return type(e) == "table" and e.r == row.rankIndex and e.l == row.level and e.n == clean(row.name, Timeline.NAME_MAX)
+	return type(e) == "table" and e.r == row.rankIndex and e.l == row.level and compat().SameName(e.n, clean(row.name, Timeline.NAME_MAX))
 		and e.rn == (row.rankName and clean(row.rankName, Timeline.RANK_MAX) or nil) and e.p == clean(row.note, Timeline.NOTE_MAX)
 end
 
@@ -433,6 +433,7 @@ function Timeline:Observe(rows, t, complete)
 	local from, to = floor(snap.at or t), t
 	if from > to then from = to end
 	local function ev(k, guid, name, fields)
+		name = compat().WithoutForever(name)   -- the snapshot keeps the form of the files; an event is published as the roster writes it
 		local e = { k = k, g = guid, n = (type(name) == "string" and name ~= "") and name or "?", a = from, b = to }
 		for key, value in pairs(fields or {}) do e[key] = value end
 		events[#events + 1] = e

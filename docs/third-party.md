@@ -206,7 +206,7 @@ versions pinned in `.pkgmeta`; each is a whole repository at a tag, with whateve
 | azeroth-lib | MIT, Copyright (c) 2026 Finland6738, `LICENSE` in its folder |
 
 The folders come whole, so the package also holds parts that the addon does not load. Of Ace3, AceComm-3.0 is not loaded since
-M38.2, only the ChatThrottleLib in its folder. Of azeroth-lib only `AzerothLib-Comm-1.0` and `AzerothLib-Jobs-1.0` are loaded
+M38.2, only the ChatThrottleLib in its folder. Of azeroth-lib only `AzerothLib-Comm-1.0`, `AzerothLib-Jobs-1.0` and `AzerothLib-Client-1.0` are loaded
 ([ADR 0061](adr/0061-comm-then-jobs-of-azeroth-lib.md)); its own `.pkgmeta` keeps its tests, documents and tools out of the
 package, and `tools/install_addon.py` leaves the same files out of a local copy.
 

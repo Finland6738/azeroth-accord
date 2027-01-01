@@ -4,7 +4,7 @@
 -- complete read of the roster, RUN_MAX seconds after the login at the latest. What it compares with is what was saved the
 -- last time the account was in the game in this guild:
 --   GuildKey:Data().digest = { at,        -- server time, renewed every TOUCH seconds and at PLAYER_LOGOUT
---                              roster,    -- { [GUID] = name } of the last complete read, at most ROSTER_MAX
+--                              roster,    -- { [GUID] = name, as Compat.SavedName } of the last complete read, at most ROSTER_MAX
 --                              cut,       -- true when the guild did not fit: no roster lines
 --                              pending,   -- { ["provider\1key"] = mark }: the rows to do of the Action Center
 --                              money,     -- the gold of the guild bank in copper
@@ -122,7 +122,11 @@ local function saveRoster(d, map, n)
 		for i = 1, Digest.ROSTER_MAX do kept[guids[i]] = map[guids[i]] end
 		map = kept
 	end
-	d.roster = map
+	local before, saved = type(d.roster) == "table" and d.roster or {}, {}
+	for guid, name in pairs(map) do   -- a name that is there already is not asked about again
+		saved[guid] = compat().SameName(before[guid], name) and before[guid] or compat().SavedName(name)
+	end
+	d.roster = saved
 end
 
 local function pendingKey(row) return row.provider .. "\1" .. row.key end
@@ -182,7 +186,7 @@ local function rosterDiff(base, map, n)
 		if base.roster[guid] == nil then joined[#joined + 1] = short(name) end
 	end
 	for guid, name in pairs(base.roster) do
-		if map[guid] == nil then left[#left + 1] = short(name) end
+		if map[guid] == nil then left[#left + 1] = short(compat().WithoutForever(name)) end
 	end
 	sort(joined)
 	sort(left)

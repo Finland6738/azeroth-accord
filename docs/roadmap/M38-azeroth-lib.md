@@ -4,7 +4,7 @@
 >
 > **The order, decided by the owner on 2026-12-28:** *first finish all the development and refactoring, then the tests.* All the code of M38 is written first (M38.4, then M38.5); then **one** session in the game checks everything. No release is made before it.
 
-**Goal:** the long messages travel by *Comm*, the long work runs by *Jobs*, and the code they replace leaves the addon. The reasons, the measures and the six modules left out are in [ADR 0061](../adr/0061-comm-then-jobs-of-azeroth-lib.md).
+**Goal:** the long messages travel by *Comm*, the long work runs by *Jobs*, and the code they replace leaves the addon. The reasons, the measures and the six modules left out are in [ADR 0061](../adr/0061-comm-then-jobs-of-azeroth-lib.md). Later, M41.2 loads *Client* too, for one function.
 
 **Exit criterion:** the release or releases that carry the two modules were with the players for the agreed time (Q456) with no defect of messages or of the sync.
 
@@ -17,11 +17,20 @@
 | M38.3 (done) | A message to yourself, and the checklist | M38.2 | Sonnet, medium | One small command and a list |
 | M38.4 (done) | Three background readings go through the Executor | M38.3 | Sonnet, high | Three times the same change, with existing tests |
 | M38.5 (done; not tried in the game) | *Jobs* inside the Executor | M38.4, and `v0.6.0` of the library | Opus, high | The sync depends on it |
-| – | **One session in the game for all of M38, then the release or releases** | M38.5 | the owner | |
+| – | **One session in the game for M38 to M41, then the release** | the interface kit and the tests, see below | the owner | |
 
 **M38.5 needed one thing only:** the two additions to *Jobs* (approved on 2026-12-28, Q455) and its paused groups (approved on 2026-12-29, Q457), in a released tag of the library. They are in `v0.6.0` (2026-12-29); `.pkgmeta` names `v1.0.0` since 2027-01-01, with the modules of `v0.7.1` unchanged.
 
-**What stays open until the session is done:** whether *Comm* and *Jobs* are released apart or together, and Q456 (how long to wait between two releases, and whether Threatwarden `v1.2.0` must first be with the players). If the owner wants a release with *Comm* only, commit `0600d531` (M38.3) holds *Comm* without *Jobs* and without the change of M38.4.
+**What stays open.** The code of M38 is done; the session in the game and the release are not. The owner decided the order on 2027-01-01:
+
+1. the interface kit in Accord, after the release of Threatwarden with the kit;
+2. a small step: say when the game refuses the prefixes of the sync and of the auction lane, which do not pass by *Comm*;
+3. the whole test suite, once, with the code finished;
+4. the run with 1,000 newcomers;
+5. one session in the game with the checklists of M38 to M41;
+6. the release. There is none before the kit, unless the owner asks for one because of a defect that players feel.
+
+The run, the installations and the release each need their own yes of the owner. This order has one release, with *Comm* and *Jobs* together. Q456 (how long to wait between two releases) matters only if the owner asks for an earlier one. For a release with *Comm* only, commit `0600d531` (M38.3) holds *Comm* without *Jobs* and without the change of M38.4.
 
 ## Rules of the steps
 

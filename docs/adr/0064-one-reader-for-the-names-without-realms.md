@@ -1,6 +1,6 @@
 # 0064. One reader for the names of players on a client without realms
 
-- Status: Accepted (built in [M41.1](../roadmap/M41-names-of-players.md); the saved files are M41.2). Not tried in the game
+- Status: Accepted (built in [M41.1](../roadmap/M41-names-of-players.md); the saved files are M41.2, [ADR 0065](0065-names-in-the-saved-files.md)). Not tried in the game
 - Date: 2026-12-31
 
 ## Context

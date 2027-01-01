@@ -58,7 +58,7 @@ local function pricesOn() return ns.Prices ~= nil and ns.Prices.Enabled() end
 local function escape(text) return (tostring(text or ""):gsub("|", "||")) end
 
 local function who(name)
-	local short = name and ns.Compat.SplitName(name)
+	local short = name and ns.Compat.SplitName(ns.Compat.WithoutForever(name))
 	return short and escape(short) or L["AHP_SOMEONE"]
 end
 

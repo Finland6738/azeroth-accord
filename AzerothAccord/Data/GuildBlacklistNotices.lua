@@ -118,7 +118,7 @@ local function listed(m)
 	if not (row or e) then return nil end
 	local plain, realm = B().Parse(m.name)
 	local p = { guid = m.guid, key = plain and B().NameKey(plain, realm) or nil, row = row, entry = e, notes = {} }
-	p.name = plain or (row and row.notes[1].rec.n) or e.name
+	p.name = plain or (row and row.notes[1].rec.n) or B().NameOf(e)
 	local own
 	for _, n in ipairs(row and row.notes or {}) do
 		own = own or (n.own and n.rec.w)

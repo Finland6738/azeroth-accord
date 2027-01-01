@@ -52,7 +52,7 @@ function View.OpText(e)
 end
 
 function View.QueueText(e, column, t)
-	if column == "name" then return escape(e.name) end
+	if column == "name" then return escape(ops().NameOf(e)) end
 	if column == "op" then return View.OpText(e) end
 	if column == "hand" then
 		if e.op == "note" and e.text == "" then return L["OPS_NOTE_EMPTY"] end
@@ -110,7 +110,7 @@ local function buildQueue(f, self)
 	f.help:SetWordWrap(true)
 	f.help:SetText(L["OPS_QUEUE_HELP"])
 	f.table = Widgets.DataTable(f, queueColumns(), { emptyIcon = "pending_actions", emptyText = L["OPS_QUEUE_EMPTY"], memory = "officers.queue",
-		onRowClick = function(e) self:OpenEntry(e.n) end, member = function(e) return e.g or e.name end })
+		onRowClick = function(e) self:OpenEntry(e.n) end, member = function(e) return e.g or ops().NameOf(e) end })
 	f.table:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -View.FILTER_HEIGHT)
 	f.table:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 20)
 	f.count = Widgets.Text(f, "Small", "text-3", "LEFT")
@@ -121,7 +121,7 @@ local function refreshQueue(f, self)
 	local needle = self.search ~= "" and Fold(self.search) or nil
 	local rows, open = {}, 0
 	for _, e in ipairs(ops():Entries()) do
-		if not needle or Fold(e.name):find(needle, 1, true) then
+		if not needle or Fold(ops().NameOf(e)):find(needle, 1, true) then
 			rows[#rows + 1] = e
 			if e.status == "open" then open = open + 1 end
 		end
@@ -204,8 +204,8 @@ function View:OpenEntry(n)
 	if not self.entryDialog then self.entryDialog = buildEntryDialog() end
 	local d = self.entryDialog
 	d.n = n
-	d.title:SetText(View.OpText(e) .. ": " .. escape(e.name))
-	d.name:Put(e.name)
+	d.title:SetText(View.OpText(e) .. ": " .. escape(ops().NameOf(e)))
+	d.name:Put(ops().NameOf(e))
 	local note = e.op == "note"
 	d.handLabel:SetText(L[note and "OPS_ENTRY_TEXT" or "OPS_ENTRY_COMMAND"])
 	d.hand:Put(ops().Command(e))

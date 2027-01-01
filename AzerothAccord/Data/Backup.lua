@@ -116,6 +116,7 @@ local function ownChars(db)
 					for field, kind in pairs(Backup.CHAR_FIELDS) do
 						if type(e[field]) == kind then entry[field] = e[field] end
 					end
+					entry.name = compat().PairName(entry.name, realm)   -- the text has the plain name, for every version
 					out[realm] = out[realm] or {}
 					out[realm][guid] = entry
 				end
@@ -516,8 +517,9 @@ local function findChar(chars, guid)
 end
 
 local function nameOf(db, content, guid)
-	local e = findChar(content.account.chars, guid) or findChar(db.chars, guid)
-	return e and e.name or "?"
+	local e, realm = findChar(content.account.chars, guid)
+	if not e then e, realm = findChar(db.chars, guid) end
+	return e and compat().PairName(e.name, realm) or "?"
 end
 
 local function sortedKeys(t)
@@ -539,7 +541,7 @@ function Backup:Preview(content)
 		for _, guid in ipairs(sortedKeys(list)) do
 			local mine = findChar(db.chars, guid)
 			if not mine then
-				p.added[#p.added + 1] = { name = list[guid].name, realm = realm, classID = list[guid].classID }
+				p.added[#p.added + 1] = { name = compat().PairName(list[guid].name, realm), realm = realm, classID = list[guid].classID }
 			else
 				p.present = p.present + 1
 				if (list[guid].seen or 0) > (mine.seen or 0) then p.replaced = p.replaced + 1 end
@@ -548,8 +550,8 @@ function Backup:Preview(content)
 	end
 	local me = compat() and compat().Player.GUID()
 	if me and not guidsOf(content.account.chars)[me] then
-		local e = findChar(db.chars, me)
-		p.selfMissing = e and e.name or (compat().Player.FullName() or "?")
+		local e, realm = findChar(db.chars, me)
+		p.selfMissing = e and compat().PairName(e.name, realm) or (compat().Player.FullName() or "?")
 	end
 	local mains = type(db.mains) == "table" and db.mains or {}
 	for _, realm in ipairs(sortedKeys(content.account.mains)) do
@@ -659,6 +661,7 @@ function Backup:Apply(content)
 				if type(db.chars[realm]) ~= "table" then db.chars[realm] = {} end
 				local e = copy(entry)
 				if e.added == nil then e.added = t end
+				e.name = compat().PairSaved(e.name, realm)
 				db.chars[realm][guid] = e
 				summary.chars = summary.chars + 1
 			end

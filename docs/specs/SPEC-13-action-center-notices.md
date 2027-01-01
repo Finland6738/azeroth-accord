@@ -394,7 +394,7 @@ Rules of the **applicant** (the *Apply* button checks them before sending):
 Rules of the **leader** (`Groups:OnApply`):
 
 - **GRP-06** It accepts a `GAPP` only if: the sender is in the roster and not of its own account; the listing is its own and open (§6.3); `k` and `r` are valid. At most **10 `GAPP` per minute per sender** (the others are ignored) and **40 pending applications per listing** (beyond that, it answers `full`).
-- Pending applications are in `char.groups.apps[id] = { [name] = { r, c, l, at, guid } }` (saved, so a `/reload` does not lose them) and are deleted when the listing closes; those of the applicant are in `char.groups.mine`. **Never** in `Store`, never synchronised.
+- Pending applications are in `char.groups.apps[id] = { [name] = { r, c, l, at, guid } }` (`name` in the form of the files, [SPEC-11 §6.6](SPEC-11-data-trust.md#66-names-with-a-space); saved, so a `/reload` does not lose them) and are deleted when the listing closes; those of the applicant are in `char.groups.mine`. **Never** in `Store`, never synchronised.
 - When the leader closes the listing (button or `full`), it sends `full` to every pending applicant. An expired or abandoned listing sends nothing: every applicant sees it closed on its own (§6.3) and removes its own application.
 
 ### 6.6 Accepting and inviting

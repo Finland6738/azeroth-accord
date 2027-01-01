@@ -90,7 +90,7 @@ function View.LastText(e, t)
 end
 
 function View.TipLines(e)
-	local out = { escape(e.name) }
+	local out = { escape(B().NameOf(e)) }
 	local function add(text, token) out[#out + 1] = { text = text, token = token or "text-2" } end
 	add(View.ReasonText(e), "text-1")
 	add(L["BL_TIP_ADDED"]:format(View.AddedText(e)))
@@ -150,7 +150,7 @@ function View:Rows()
 	if needle == "" then return all end
 	local out = {}
 	for _, e in ipairs(all) do
-		if Fold(e.name or ""):find(needle, 1, true) or Fold(e.why or ""):find(needle, 1, true) then out[#out + 1] = e end
+		if Fold(B().NameOf(e) or ""):find(needle, 1, true) or Fold(e.why or ""):find(needle, 1, true) then out[#out + 1] = e end
 	end
 	return out
 end
@@ -181,7 +181,7 @@ function View:OpenForm(spec)
 	if spec.id then
 		local e = B():Get(spec.id)
 		if not e then return false end
-		self.form = { id = e.id, name = e.name, guid = e.guid, why = e.why }
+		self.form = { id = e.id, name = B().NameOf(e), guid = e.guid, why = e.why }
 	else
 		local listed = spec.name and B():Match({ name = spec.name, guid = spec.guid })
 		if listed then   -- already on the list: the page opens on it
@@ -323,13 +323,13 @@ function View:PressShared(id)
 	if state ~= "shared" then return self:OpenForm({ id = id }) end
 	local key = "stop:" .. id
 	if self.armed ~= key then
-		self.armed, self.message = key, { text = L["BL_ASK_STOP"]:format(escape(e.name)), token = "warn" }
+		self.armed, self.message = key, { text = L["BL_ASK_STOP"]:format(escape(B().NameOf(e))), token = "warn" }
 		self:Redraw()
 		return "armed"
 	end
 	self.armed = nil
 	local n, why = gb:Stop(id)
-	self.message = n and { text = L["BL_STOPPED"]:format(escape(e.name)), token = "text-2" }
+	self.message = n and { text = L["BL_STOPPED"]:format(escape(B().NameOf(e))), token = "text-2" }
 		or { text = View.ErrorText(why, "share") or L["BL_SHARE_OTHER"], token = "warn" }
 	self:Redraw()
 	return n and true or false, why
@@ -395,8 +395,8 @@ local function columns()
 		return opts
 	end
 	return {
-		col("name", "BL_COL_PLAYER", { flex = 1, text = function(r) return escape(r.name) end,
-			value = function(r) return lower(r.name or "") end, token = function() return "text-1" end }),
+		col("name", "BL_COL_PLAYER", { flex = 1, text = function(r) return escape(B().NameOf(r)) end,
+			value = function(r) return lower(B().NameOf(r) or "") end, token = function() return "text-1" end }),
 		col("why", "BL_COL_REASON", { flex = 1.8, text = View.ReasonText, value = function(r) return lower(r.why or "") end,
 			token = function() return "text-2" end }),
 		col("added", "BL_COL_ADDED", { width = 96, mono = true, text = View.AddedText, value = function(r) return r.at or 0 end,
@@ -655,7 +655,7 @@ function View.refresh(f)
 	if actions then f.remove:SetLabel(L[View.armed == "remove" and "BL_CONFIRM" or "BL_REMOVE"]) end
 	local note, token = L["BL_NOTE"], "text-3"
 	if View.armed == "remove" and row then
-		note, token = L["BL_ASK_REMOVE"]:format(escape(row.name)), "warn"
+		note, token = L["BL_ASK_REMOVE"]:format(escape(B().NameOf(row))), "warn"
 	elseif View.message then
 		note, token = View.message.text, View.message.token
 	elseif not empty then

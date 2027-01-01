@@ -59,7 +59,7 @@ All of M18 is behind a new switch, **`groupfinder`**, in [`Core/Features.lua`](.
 | `char.groups.shifts[id] = { t, h, d }` | the leader: the slots moved between roles (§3.3), as a difference from the template; deleted with the listing or on a size change |
 | `account.settings.groupFilter.roles` | the roles chosen in the top row (§7.2), as today (no schema step). *In M18.3*: the optional key `chosen` says the player chose them (even «none»); while it is missing and the list is empty the defaults of §7.2 apply, which are not saved |
 
-None of these goes in the backup or travels, like `char.groups.apps` and `char.groups.mine` of M9.
+The names are in the form of the files ([SPEC-11 §6.6](SPEC-11-data-trust.md#66-names-with-a-space)). None of these goes in the backup or travels, like `char.groups.apps` and `char.groups.mine` of M9.
 
 ## 3. The listing
 

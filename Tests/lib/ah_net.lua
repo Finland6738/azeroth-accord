@@ -113,6 +113,7 @@ function Client:Login(fresh)
 	ns.Transport = { Blocked = function() return self.blocked == true end, BossSilence = function() return self.boss == true end,
 		Whispering = function(name) return self.unreachable ~= true and name or nil end }
 	ns.Compat = { ServerTime = function() return net:now() end, Now = function() return net.t end, InCombat = function() return self.fight == true end,
+		SavedName = function(name) return name end,   -- as on a client with realms
 		InInstance = function() return self.inside ~= nil, self.inside end, NewTimer = function(seconds, fn) return after(self, seconds, fn) end,
 		Item = { Class = function() return 7, 0 end }, Player = { GUID = function() return self.guid end, RealmKey = function() return "Realm" end } }
 	-- one job at a time takes `frame` seconds, and none is done in a fight or an instance (Core/Executor.lua)

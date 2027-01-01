@@ -287,7 +287,7 @@ end
 local function about(self, e)
 	local out = {}
 	if type(e) ~= "table" or type(e.name) ~= "string" then return out end
-	local key = ns.Blacklist.NameKey(e.name, e.realm)
+	local key = ns.Blacklist.NameKey(ns.Blacklist.NameOf(e), e.realm)
 	for _, rec in ipairs(self:Own()) do
 		if e.guid and rec.g then
 			if rec.g == e.guid then out[#out + 1] = rec end
@@ -323,12 +323,13 @@ local function say(e, text, old)
 	if text == "" then return refuse("why") end
 	if #text > GB.TEXT_MAX then return refuse("long") end
 	if not store():RosterReady() then return refuse("roster") end
-	if guildmate(e.guid, e.name, e.realm) then return refuse("guildmate") end
+	local name = ns.Blacklist.NameOf(e)   -- as the guild reads it, never as the file has it
+	if guildmate(e.guid, name, e.realm) then return refuse("guildmate") end
 	local first = old[1]
 	local guid = e.guid or first and first.g or nil
-	if first and first.w == text and first.g == guid and first.n == e.name and first.r == e.realm then return first end   -- nothing to say
-	local id = first and first.id or me() .. ":" .. (guid or "~" .. ns.Hash.Short(ns.Blacklist.NameKey(e.name, e.realm), 8))
-	local rec, why = write(id, { n = e.name, r = e.realm, g = guid, w = text })
+	if first and first.w == text and first.g == guid and first.n == name and first.r == e.realm then return first end   -- nothing to say
+	local id = first and first.id or me() .. ":" .. (guid or "~" .. ns.Hash.Short(ns.Blacklist.NameKey(name, e.realm), 8))
+	local rec, why = write(id, { n = name, r = e.realm, g = guid, w = text })
 	if not rec then return nil, why end
 	for i = 2, #old do store():Put(GB.SET, old[i].id, { del = true }) end
 	return rec
@@ -344,7 +345,7 @@ function GB:Share(entryId)
 	if not e then return nil, "missing" end
 	local old = about(self, e)
 	if not old[1] then
-		if not e.guid and not wholeKey(e.name, e.realm) then return refuse("name") end   -- nobody could tell who that is (Q335)
+		if not e.guid and not wholeKey(ns.Blacklist.NameOf(e), e.realm) then return refuse("name") end   -- nobody could tell who that is (Q335)
 		if #self:Own() >= GB.MINE then return refuse("mine") end
 		local n, t = 0, now()
 		for id, rec in pairs(store():Records(GB.SET)) do

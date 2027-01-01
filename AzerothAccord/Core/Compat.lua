@@ -189,11 +189,14 @@ end
 
 -- The two whole forms with "Forever" as "Anna Bell"; any other name unchanged. For the keys that are in signed ids (FormKey below,
 -- Blacklist.NameKey): what they gave for a form before M41 they give now.
-function Compat.WithoutForever(name)
-	if type(name) ~= "string" or IsSecret(name) or not Compat.Player.NoRealms() then return name end
+local function cutForever(name)
 	local whole, last = name:match("^([^%s%-]+[%s%-]+[^%s%-].*)%-([^%-]+)$")
 	if last and last:lower() == Compat.Player.NO_REALM:lower() then return (whole:gsub("%-", " ")) end
 	return name
+end
+function Compat.WithoutForever(name)
+	if type(name) ~= "string" or IsSecret(name) or not Compat.Player.NoRealms() then return name end
+	return cutForever(name)
 end
 
 -- The one reader: every form above -> "Anna Bell", the form of the roster and of the screen. What follows a surname and a hyphen is a
@@ -210,6 +213,44 @@ end
 
 -- The name for the places that leave the realm out: ShownName, and with realms the name before the realm. nil for no name.
 function Compat.ShortName(name) return (Compat.SplitName(Compat.ShownName(name))) end
+
+-- The name as the files of this computer keep it on a client without realms: "Anna-Bell-Forever" (ADR 0065). The rule is the one of the
+-- shared library (AzerothLib-Client-1.0), the same for every addon. A name that the library is not sure of stays as it is ("Anna Moss-Lind",
+-- "Anna"), and so does one that WithoutForever would not read back as the same player; with `exact` (the names that are published
+-- later), as the very same text. Then a second result says why. With realms every name stays as it is. Never for what is sent.
+function Compat.SavedName(name, exact)
+	if type(name) ~= "string" or IsSecret(name) or not Compat.Player.NoRealms() then return name end
+	local Client = LibStub and LibStub("AzerothLib-Client-1.0", true)
+	if not (Client and Client.SavedName) then return name, "library" end
+	local saved, why = Client.SavedName(name)
+	if not saved or why then return name, why or "unclear" end
+	local back = Compat.WithoutForever(saved)
+	if back ~= name and (exact or back ~= Compat.ShownName(name)) then return name, "unclear" end
+	return saved
+end
+
+-- true when `saved`, a name from a file, is `name` of the roster, in either form. Only texts are compared, the client is not asked: for
+-- the modules that look at every member of the guild.
+function Compat.SameName(saved, name)
+	return saved == name or type(saved) == "string" and type(name) == "string" and #saved > #name
+		and saved == name:gsub(" ", "-") .. "-" .. Compat.Player.NO_REALM
+end
+
+-- The same two for the tables that keep the realm beside the name (the account's characters, My characters, the bags, the private
+-- blacklist). `realm` is the saved one: where it is a real realm the name stays as it is. PairName reads, and does not ask the client, so the
+-- answer is the same before the login is over: two of these tables are copied into signed records. PairSaved writes; `before` is the
+-- name that is there, kept when it is the same player. Longer than PAIR_MAX bytes it stays as it is: v1.0.4 drops such an entry.
+Compat.PAIR_MAX = 48
+function Compat.PairName(name, realm)
+	if type(name) ~= "string" or IsSecret(name) or realm ~= nil and realm ~= Compat.Player.NO_REALM then return name end
+	return cutForever(name)
+end
+function Compat.PairSaved(name, realm, before)
+	if type(name) ~= "string" or IsSecret(name) or realm ~= Compat.Player.NO_REALM then return name end
+	if before ~= name and Compat.SameName(before, name) then return before end
+	local saved = Compat.SavedName(name, true)
+	return #saved <= Compat.PAIR_MAX and saved or name
+end
 
 -- One key for the spellings of a name: lower case, a hyphen for the space. It is in ids that are signed (Applications.FormKey).
 function Compat.FormKey(name)

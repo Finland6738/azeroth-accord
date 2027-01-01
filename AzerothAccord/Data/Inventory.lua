@@ -146,7 +146,7 @@ local function mine(create)
 		e = {}
 		r[key][guid] = e
 	end
-	if create then e.name, e.faction = compat().Player.FullName(), compat().Player.Faction() end
+	if create then e.name, e.faction = compat().PairSaved(compat().Player.FullName(), key, e.name), compat().Player.Faction() end
 	return e, guid
 end
 
@@ -410,7 +410,7 @@ function Inv:Characters()
 			for guid, e in pairs(chars) do
 				if type(e) == "table" then
 					local own = guid == myGuid
-					out[#out + 1] = { guid = guid, name = e.name or "?", realm = realm, faction = e.faction, own = own,
+					out[#out + 1] = { guid = guid, name = compat().PairName(e.name, realm) or "?", realm = realm, faction = e.faction, own = own,
 						counts = own or (realm == myRealm and (e.faction == nil or myFaction == nil or e.faction == myFaction)),
 						bagsAt = e.bagsAt, bankAt = e.bankAt, mailAt = e.mailAt, mailPartial = e.mailPartial, entry = e }
 				end

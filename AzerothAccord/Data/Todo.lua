@@ -136,9 +136,9 @@ function Todo:Who(guid)
 	local c = Chars():Get(guid)
 	if c then return c end
 	local account = ns.Config and ns.Config.db and ns.Config.db.account
-	for _, list in pairs(account and type(account.chars) == "table" and account.chars or {}) do
+	for realm, list in pairs(account and type(account.chars) == "table" and account.chars or {}) do
 		local a = type(list) == "table" and list[guid]
-		if type(a) == "table" and type(a.name) == "string" then return { guid = guid, name = a.name } end
+		if type(a) == "table" and type(a.name) == "string" then return { guid = guid, name = ns.Compat.PairName(a.name, realm) } end
 	end
 	return nil
 end

@@ -144,7 +144,11 @@ function Partners.Fold(p, collected, after, upto, names)
 		end
 		if p[partner] and names then
 			local name, classFile = names(partner)
-			if name then p[partner].n, p[partner].c = name, classFile end
+			if name then
+				local C, e = ns.Compat, p[partner]
+				if not C.SameName(e.n, name) then e.n = C.SavedName(name) end
+				e.c = classFile
+			end
 		end
 	end
 	return added
@@ -229,6 +233,8 @@ function Partners:Forget()
 		if ns.Departed:ErasedDay(guid, type(e) == "table" and e.last or nil) then gone[#gone + 1] = guid end
 	end
 	for _, guid in ipairs(gone) do g.p[guid] = nil end
+	local before = type(g.namesBefore) == "table" and g.namesBefore.partners   -- the copy of Data/SavedNames.lua too
+	for guid in pairs(type(before) == "table" and before or {}) do if g.p[guid] == nil then before[guid] = nil end end
 	return #gone
 end
 
@@ -393,7 +399,7 @@ function Partners:Rows(key)
 				for o, m in pairs(type(e.w) == "table" and e.w or {}) do
 					if type(m) == "number" then r.with[o] = (r.with[o] or 0) + m end
 				end
-				r.savedName, r.savedClass = e.n, e.c
+				r.savedName, r.savedClass = ns.Compat.WithoutForever(e.n), e.c
 			end
 		end
 	end
@@ -431,7 +437,7 @@ function Partners:Rows(key)
 		if not name and isCurrent then name, classFile = rosterName(r.guid) end
 		if not name then
 			local e = g and g.p[r.guid]
-			if type(e) == "table" then name, classFile = e.n, e.c end
+			if type(e) == "table" then name, classFile = ns.Compat.WithoutForever(e.n), e.c end
 		end
 		r.name = name or r.savedName
 		r.classFile = classFile or r.savedClass

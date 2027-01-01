@@ -21,7 +21,7 @@ Markdown files and other development files do not; no packaged Lua file can run 
 `--@debug@` block of Core/Config.lua is commented out by the packager, so Config.DEV is false in a release);
 every Lua file in the addon is loaded by the TOC.
 
-The shared library (ADR 0061): embeds.xml loads Comm and Jobs, the two modules taken of azeroth-lib, and no AceComm; a built zip holds
+The shared library (ADR 0061): embeds.xml loads Comm, Jobs and Client, the three modules taken of azeroth-lib, and no AceComm; a built zip holds
 them with the library's MIT licence, and nothing of what the library's own .pkgmeta leaves out. left_out_of_library
 gives tools/install_addon.py the same rule for a copy of the fetched library (as in Azeroth Threatwarden).
 
@@ -56,7 +56,7 @@ LICENSE_FIRST_LINE = "GNU GENERAL PUBLIC LICENSE"
 
 # The shared library (ADR 0061, docs/third-party.md): these modules are loaded; its MIT licence travels with them.
 LIBRARY = "Libs/AzerothLib/"
-LIBRARY_MODULES = ["AzerothLib-Comm-1.0", "AzerothLib-Jobs-1.0"]
+LIBRARY_MODULES = ["AzerothLib-Comm-1.0", "AzerothLib-Jobs-1.0", "AzerothLib-Client-1.0"]
 LIBRARY_LOADED = [f"{LIBRARY}{m}/{m}.xml" for m in LIBRARY_MODULES]
 LIBRARY_FILES = [LIBRARY + "LICENSE", *LIBRARY_LOADED, *(f"{LIBRARY}{m}/{m}.lua" for m in LIBRARY_MODULES)]
 LIBRARY_LEFT_OUT = {"Examples", "Tests", "assets", "docs", "tools"}   # the folders in the `ignore:` of its own .pkgmeta
@@ -409,6 +409,8 @@ def self_test(problems):
                            "AzerothLib-Comm-1.0.lua is not in the package"),
         "no Jobs module": ({k: v for k, v in GOOD.items() if not k.endswith("/AzerothLib-Jobs-1.0.lua")},
                            "AzerothLib-Jobs-1.0.lua is not in the package"),
+        "no Client module": ({k: v for k, v in GOOD.items() if not k.endswith("/AzerothLib-Client-1.0.lua")},
+                             "AzerothLib-Client-1.0.lua is not in the package"),
         "no licence of the shared library": ({k: v for k, v in GOOD.items() if not k.endswith("/AzerothLib/LICENSE")},
                                              "AzerothLib/LICENSE is not in the package"),
         "embeds without Comm": ({**GOOD, "AzerothAccord/embeds.xml": '<Ui><Script file="Libs\\Ace3\\x.lua"/></Ui>'},

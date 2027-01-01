@@ -315,7 +315,7 @@ function Req:NameOf(rec)
 	local e = ns.Roster and ns.Roster:ByGUID(guid)
 	if e then return e.short or e.name end
 	local saved = savedNames(false)
-	return safeName(rec.name) or safeName(saved and saved[guid]) or accountName(guid)
+	return safeName(rec.name) or safeName(saved and ns.Compat.WithoutForever(saved[guid])) or accountName(guid)
 end
 
 local function sameAccount(guid)
@@ -582,7 +582,7 @@ function Req:Sweep()
 			if e then
 				local name = Req.CleanName(e.short or e.name)
 				local names = name and savedNames(true)
-				if names then names[guid] = name end
+				if names and not ns.Compat.SameName(names[guid], name) then names[guid] = ns.Compat.SavedName(name, true) end
 			end
 			if officer and WAITING[rec.status] and not stillMember(guid) then
 				away[guid] = true

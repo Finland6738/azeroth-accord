@@ -376,7 +376,7 @@ local function put(realm, house, src, meta, blob, n, left)
 	if not meta.hash and validScan(held, src) and held.at > meta.at then return false, "older" end
 	if type(r.scans[realm]) ~= "table" then r.scans[realm] = {} end
 	if type(r.scans[realm][house]) ~= "table" then r.scans[realm][house] = {} end
-	local scan = { src = src, at = meta.at, by = meta.by, who = meta.who, rows = meta.rows or 0, skipped = meta.skipped or 0,
+	local scan = { src = src, at = meta.at, by = meta.by, who = ns.Compat.SavedName(meta.who), rows = meta.rows or 0, skipped = meta.skipped or 0,
 		n = n, left = left or meta.left or 0, cut = meta.cut, hash = meta.hash, blob = blob }
 	r.scans[realm][house][src] = scan
 	enforce(r)
@@ -615,7 +615,7 @@ function AH.Clear()
 	local scans, favs = 0, 0
 	if type(r.scans) == "table" then
 		each(r, function() scans = scans + 1 end)
-		r.scans = {}
+		r.scans, r.namesBefore = {}, nil   -- and the copy of the authors' names (Data/SavedNames.lua)
 	end
 	if type(r.fav) == "table" then
 		for _ in pairs(r.fav) do favs = favs + 1 end

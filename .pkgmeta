@@ -13,7 +13,7 @@ externals:
   AzerothAccord/Libs/LibDBIcon-1.0:
     url: https://github.com/wowace-clone/LibDBIcon-1.0
     tag: v8.0.4
-  # The shared library (ADR 0061): only Comm and Jobs are loaded (embeds.xml); the packager applies the library's own `ignore:`, so its
+  # The shared library (ADR 0061): only Comm, Jobs and Client are loaded (embeds.xml); the packager applies the library's own `ignore:`, so its
   # tests, documents and tools stay out of the zip.
   AzerothAccord/Libs/AzerothLib:
     url: https://github.com/Finland6738/azeroth-lib

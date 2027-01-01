@@ -187,7 +187,7 @@ function Accounts:Register(info)
 	if type(list) ~= "table" then list = {} db.chars[realm] = list end
 	local entry = list[info.guid]
 	if type(entry) ~= "table" then entry = { added = now() } list[info.guid] = entry end
-	entry.name = info.name
+	entry.name = compat().PairSaved(info.name, realm, entry.name)   -- OwnChars reads it back
 	entry.classID = tonumber(info.classID) or entry.classID
 	entry.level = tonumber(info.level) or entry.level
 	local before = entry.guild
@@ -276,7 +276,7 @@ function Accounts:OwnChars(fresh)
 					if guid == me then inGuild = key ~= nil
 					elseif rosterLoaded then inGuild = (fresh and R:Member(guid) or not fresh and R:ByGUID(guid) or nil) ~= nil
 					else inGuild = key ~= nil and e.guild == key end
-					out[#out + 1] = { guid = guid, name = e.name, realm = r, classID = e.classID, level = e.level, inGuild = inGuild,
+					out[#out + 1] = { guid = guid, name = C.PairName(e.name, r), realm = r, classID = e.classID, level = e.level, inGuild = inGuild,
 						added = e.added or 0, isSelf = guid == me, guildKey = e.guild, guildAt = e.guildAt, seen = e.seen }
 				end
 			end
@@ -365,7 +365,7 @@ function Accounts:Prune()
 					local info = answers[guid]
 					if info then
 						e.answered = t
-						if Accounts.Renamed(e.name, info.name) then e.name = info.name state.dirtyOwn = true end
+						if Accounts.Renamed(C.PairName(e.name, realm), info.name) then e.name = C.PairSaved(info.name, realm) state.dirtyOwn = true end
 						if info.level then e.level = info.level end
 					elseif state.proved and t - (e.answered or e.seen or t) > Accounts.STALE_DAYS * DAY then
 						list[guid] = nil

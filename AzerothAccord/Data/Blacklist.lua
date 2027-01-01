@@ -131,6 +131,10 @@ end
 
 B.NameKey = keyOf
 
+-- The name of an entry as the player reads it and as the guild's list and the backup write it. In the file it has the form of the files
+-- (Compat.PairSaved), so nobody else reads `name` of an entry.
+function B.NameOf(e) return compat().PairName(e.name, e.realm) end
+
 local function firstName(name) return name and (name:match("^(%S+)") or name) end
 
 function B.CleanWhy(text)
@@ -229,15 +233,16 @@ local function buildIndex(list)
 	for id, e in pairs(list) do
 		if type(e) == "table" and type(e.name) == "string" then
 			e.id = id
-			local key = keyOf(e.name, e.realm)
+			local name = B.NameOf(e)
+			local key = keyOf(name, e.realm)
 			if e.guid then
 				put(x.guid, e.guid, id, e)
 				put(x.keyGuid, key, id, e)
 			else
 				local realm = lower(e.realm or "") .. "|"
 				put(x.keyFree, key, id, e)
-				put(x.first, realm .. lower(firstName(e.name)), id, e)
-				if not e.name:find(" ", 1, true) then put(x.only, realm .. lower(e.name), id, e) end
+				put(x.first, realm .. lower(firstName(name)), id, e)
+				if not name:find(" ", 1, true) then put(x.only, realm .. lower(name), id, e) end
 			end
 		end
 	end
@@ -291,7 +296,7 @@ function B:Add(spec)
 	if self:Count() >= B.MAX then state.refused = state.refused + 1 return nil, "full" end
 	r.n = r.n + 1
 	local t = now()
-	local e = { name = name, realm = realm, guid = guid, why = why, at = t, upd = t, by = compat().Player.GUID(), seen = {} }
+	local e = { name = compat().PairSaved(name, realm), realm = realm, guid = guid, why = why, at = t, upd = t, by = compat().Player.GUID(), seen = {} }
 	r.list[r.n] = e
 	e.id = r.n
 	changed()
@@ -350,7 +355,7 @@ function B:BackupList()
 	sort(ids)
 	for i = 1, math.min(#ids, B.MAX) do
 		local e = r.list[ids[i]]
-		out[i] = { name = e.name, realm = e.realm, why = e.why, guid = isCharId(e.guid) and e.guid or nil,
+		out[i] = { name = B.NameOf(e), realm = e.realm, why = e.why, guid = isCharId(e.guid) and e.guid or nil,
 			by = isCharId(e.by) and e.by or nil, at = isTime(e.at) and e.at or nil, upd = isTime(e.upd) and e.upd or nil }
 	end
 	return out
@@ -372,7 +377,7 @@ end
 -- The same person (Q184): by GUID when both have one, and then only by GUID; else by name and realm. Never a "maybe".
 local function samePerson(a, b)
 	if a.guid and b.guid then return a.guid == b.guid end
-	return keyOf(a.name, a.realm) == keyOf(b.name, b.realm)
+	return keyOf(B.NameOf(a), a.realm) == keyOf(B.NameOf(b), b.realm)
 end
 
 function B:RestorePlan(list)
@@ -401,7 +406,7 @@ function B:RestorePlan(list)
 		elseif total >= B.MAX then
 			plan.over = plan.over + 1
 		else
-			local new = { name = e.name, realm = e.realm, why = e.why, guid = e.guid, by = e.by, at = e.at or t,
+			local new = { name = compat().PairSaved(B.NameOf(e), e.realm), realm = e.realm, why = e.why, guid = e.guid, by = e.by, at = e.at or t,
 				upd = e.upd or e.at or t, seen = {} }
 			plan.add[#plan.add + 1] = new
 			here[#here + 1] = new
@@ -456,7 +461,7 @@ function B:Seen(kind, who)
 	local N = ns.Notify
 	if N and not N:Wanted(B.MODULE, B.KIND) then return e, false end   -- switched off in the Settings
 	e.seen[kind] = t
-	local shown = escape(e.name) .. (maybe and (" " .. L("BL_MAYBE")) or "")
+	local shown = escape(B.NameOf(e)) .. (maybe and (" " .. L("BL_MAYBE")) or "")
 	local why = escape(e.why)
 	local inGuild = ns.GuildKey ~= nil and ns.GuildKey:Current() ~= nil
 	if N and N.Enabled() and inGuild then

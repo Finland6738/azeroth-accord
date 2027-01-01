@@ -68,6 +68,8 @@
 --          the game's group.
 -- char.groups also holds roles[name] = { r, at, joined } (who joined from an accepted request, for the templates),
 --          declined[id][name] = when the leader declined, shifts[id] = { t, h, d } the slots the leader moved.
+--          The names of these tables, and `leader` of `mine`, are in the form of the files (Compat.SavedName); held, keep and plain
+--          below are the only code that knows it, and every other function takes and gives the name of the roster.
 -- Roles    (issue #382, SPEC-22 §4.1) a request may carry several roles: `r` stays the first (what an older leader reads),
 --          the optional `rs` = every role of the request in its order ("th"); the leader's Accept answers with `r` = the
 --          role it took the player as. A listing may carry `la` = the leader's other roles ("hd"): the leader counts in
@@ -473,6 +475,30 @@ local function db()
 end
 Groups.DB = db
 
+local function plain(key) return compat().WithoutForever(key) end
+
+-- The entry of `name` in a table whose keys are names, in the form of the files or as it was given, and its key.
+local function held(map, name)
+	if type(map) ~= "table" or name == nil then return nil end
+	local key = compat().SavedName(name)
+	if map[key] ~= nil then return map[key], key end
+	if map[name] ~= nil then return map[name], name end
+	return nil
+end
+
+-- Writes the entry of `name` (nil: takes it away) and leaves one form of the name.
+local function keep(map, name, entry)
+	map[name] = nil
+	map[compat().SavedName(name)] = entry   -- after it: the two are one key with realms, and for a name that is not sure
+end
+
+-- Who was accepted, for the summary of the page: { [name as the roster writes it] = entry }.
+function Groups:Accepted()
+	local out, g = {}, db()
+	for key, entry in pairs(g and g.roles or {}) do out[plain(key)] = entry end
+	return out
+end
+
 local function ready()
 	return Groups.Enabled() and ns.GuildKey ~= nil and ns.GuildKey:Current() ~= nil and ownGUID() ~= nil
 end
@@ -704,8 +730,8 @@ function Groups:Present(lr)
 	local G = compat().Group
 	for _, m in ipairs(G.Roles and G.Roles() or {}) do
 		local name = rosterName(m)
-		local kept = name and roles[name]
-		if kept then kept.joined, seen[name] = true, true end
+		local kept, key = held(roles, name)
+		if kept then kept.joined, seen[key] = true, true end
 		local class = m.classFile and Groups.CLASS_ROLES[m.classFile]
 		local r = m.role or (kept and kept.r) or (class and #class == 1 and class[1]) or "d"
 		present[r] = present[r] + 1
@@ -845,7 +871,7 @@ local function closeApps(id, tell)
 	local g = db()
 	local apps = g and g.apps[id]
 	if not apps then return end
-	if tell then for name in pairs(apps) do gapp(name, id, "full") end end
+	if tell then for key in pairs(apps) do gapp(plain(key), id, "full") end end
 	g.apps[id] = nil
 	emit("APPLICANTS_CHANGED", id)
 end
@@ -1156,10 +1182,10 @@ end
 function Groups:Applicants(id)
 	local out = {}
 	if not Groups.Enabled() then return out end
-	for name, a in pairs(appsOf(id) or {}) do
+	for key, a in pairs(appsOf(id) or {}) do
 		local rs = Groups.RoleList(a.rs)
 		if #rs == 0 then rs = { a.r } end
-		out[#out + 1] = { name = name, r = a.r, rs = rs, c = a.c, l = a.l, at = a.at, guid = a.guid }
+		out[#out + 1] = { name = plain(key), r = a.r, rs = rs, c = a.c, l = a.l, at = a.at, guid = a.guid }
 	end
 	sort(out, function(a, b)
 		if a.at ~= b.at then return a.at < b.at end
@@ -1194,8 +1220,8 @@ end
 
 -- Whether the leader may write a message to this applicant (its Accord reads it, SPEC-22 §4.2).
 function Groups:CanMessage(id, name)
-	local apps = appsOf(id)
-	return Groups.FinderOn() and apps ~= nil and apps[name] ~= nil and apps[name].a == true
+	local app = held(appsOf(id), name)
+	return Groups.FinderOn() and app ~= nil and app.a == true
 end
 
 -- GRP-07: the leader's click on Accept. Checks that the player may invite and that the group has room (never converts a
@@ -1209,7 +1235,7 @@ function Groups:Accept(id, name, message, role)
 	if not fields then return false, "missing" end
 	if fields.status ~= "open" or self:Status(own(id)) ~= "open" then return false, "status" end
 	local apps = appsOf(id)
-	local app = apps and apps[name]
+	local app = held(apps, name)
 	if not app then return false, "applicant" end
 	local G = compat().Group
 	if not G.CanInvite() then return false, "leader" end
@@ -1221,12 +1247,12 @@ function Groups:Accept(id, name, message, role)
 	local invited, call = G.Invite(name)
 	if not invited then return false, call == compat().RESTRICTED and "blocked" or "invite" end
 	state.stats.invited = state.stats.invited + 1
-	apps[name] = nil
+	keep(apps, name, nil)
 	local taken = Groups.AcceptRole(fields, app, role)
 	gapp(name, id, "accept", answerExtra(app, message, taken))
 	local g = db()
 	if Groups.FinderOn() and ROLE[fields.lr] and g then
-		g.roles[name] = { r = taken, at = serverTime() }
+		keep(g.roles, name, { r = taken, at = serverTime() })
 		recount(id, fields)
 	else
 		if (fields.need[taken] or 0) > 0 then fields.need[taken] = fields.need[taken] - 1 end
@@ -1246,14 +1272,14 @@ end
 function Groups:Decline(id, name, message)
 	if not ready() then return false, "off" end
 	local apps = appsOf(id)
-	local app = apps and apps[name]
+	local app = held(apps, name)
 	if not app then return false, "applicant" end
-	apps[name] = nil
+	keep(apps, name, nil)
 	gapp(name, id, "decline", answerExtra(app, message))
 	local g = db()
 	if Groups.FinderOn() and g then
 		g.declined[id] = g.declined[id] or {}
-		g.declined[id][name] = serverTime()
+		keep(g.declined[id], name, serverTime())
 	end
 	emit("APPLICANTS_CHANGED", id)
 	return true
@@ -1385,7 +1411,7 @@ function Groups:Apply(id, role, comment)
 	local ok, why = gapp(leader.name, id, "apply", { r = role, rs = rs, c = c ~= "" and c or nil, l = level,
 		a = finder and 1 or nil })
 	if not ok then return false, why end
-	g.mine[id] = { r = role, rs = rs, at = serverTime(), state = "waiting", author = rec.author, leader = leader.name }
+	g.mine[id] = { r = role, rs = rs, at = serverTime(), state = "waiting", author = rec.author, leader = compat().SavedName(leader.name) }
 	state.stats.applied = state.stats.applied + 1
 	emit("APPLICANTS_CHANGED", id)
 	return true
@@ -1398,7 +1424,7 @@ function Groups:Withdraw(id)
 	local m = g and g.mine[id]
 	if not (m and m.state == "waiting") then return false, "missing" end
 	g.mine[id] = nil
-	gapp(m.leader, id, "cancel")
+	gapp(plain(m.leader), id, "cancel")
 	emit("APPLICANTS_CHANGED", id)
 	return true
 end
@@ -1446,7 +1472,7 @@ function Groups:CheckRequest(rec, msg, member)
 	if not able then return "decline", "role" end
 	if not slot then return "full", not rec.fx and "role" or nil end
 	local g = db()
-	local at = g and g.declined[rec.id] and g.declined[rec.id][member.name]
+	local at = g and held(g.declined[rec.id], member.name)
 	if at and serverTime() - at < Groups.DECLINE_WAIT then return "decline", "wait" end
 	return nil
 end
@@ -1473,8 +1499,8 @@ local function onApply(msg, sender, member)
 	local name = member.name
 	if msg.k == "cancel" then
 		local apps = appsOf(msg.g)
-		if apps and apps[name] then
-			apps[name] = nil
+		if held(apps, name) then
+			keep(apps, name, nil)
 			emit("APPLICANTS_CHANGED", msg.g)
 		end
 		return
@@ -1487,8 +1513,8 @@ local function onApply(msg, sender, member)
 		if k then
 			state.stats.appsRefused = state.stats.appsRefused + 1
 			local apps = appsOf(msg.g)
-			if apps and apps[name] then   -- a waiting request whose new role does not fit any more
-				apps[name] = nil
+			if held(apps, name) then   -- a waiting request whose new role does not fit any more
+				keep(apps, name, nil)
 				emit("APPLICANTS_CHANGED", msg.g)
 			end
 			gapp(name, msg.g, k, w and { w = w } or nil)
@@ -1500,7 +1526,8 @@ local function onApply(msg, sender, member)
 	end
 	local apps = appsOf(msg.g, true)
 	if not apps then return end
-	if not apps[name] then
+	local before = held(apps, name)
+	if not before then
 		local n = 0
 		for _ in pairs(apps) do n = n + 1 end
 		if n >= Groups.MAX_APPLICANTS then
@@ -1510,7 +1537,6 @@ local function onApply(msg, sender, member)
 		end
 	end
 	local c = type(msg.c) == "string" and Groups.CleanText(msg.c, Groups.MAX_COMMENT) or nil
-	local before = apps[name]
 	-- issue #382: the roles of the request that the sender's class takes (all of them when the roster does not say)
 	local roles, r, rs = { msg.r }, msg.r, nil
 	if Groups.FinderOn() then
@@ -1523,8 +1549,8 @@ local function onApply(msg, sender, member)
 		r = roles[1]
 		rs = #roles > 1 and Groups.RoleString(roles) or nil
 	end
-	apps[name] = { r = r, rs = rs, c = c ~= "" and c or nil, l = int(msg.l, 1, maxLevel()) and msg.l or nil,
-		at = serverTime(), guid = member.guid, a = msg.a == 1 or nil }
+	keep(apps, name, { r = r, rs = rs, c = c ~= "" and c or nil, l = int(msg.l, 1, maxLevel()) and msg.l or nil,
+		at = serverTime(), guid = member.guid, a = msg.a == 1 or nil })
 	state.stats.appsHeard = state.stats.appsHeard + 1
 	emit("APPLICANTS_CHANGED", msg.g)
 	if not before or before.r ~= r or before.rs ~= rs then Groups:NoticeApplicant(msg.g, name) end
@@ -1589,16 +1615,14 @@ function Groups.ApplicantKey(role) return "GRP_APPLICANT_" .. tostring(role):upp
 
 function Groups:NoticeApplicant(id, name)
 	local N = centre()
-	local apps = appsOf(id)
-	local a = apps and apps[name]
+	local a = held(appsOf(id), name)
 	if not (N and a) then return end
 	-- M18 (SPEC-22 §8): the message of the request goes with the notice (cleaned when it was received)
 	local text, args = Groups.ApplicantKey(a.r), { Groups.ShortName(a.guid, name) }
 	if Groups.FinderOn() and a.c then text, args[2] = text .. "_MSG", a.c end
 	N:Post("groups", "applicant", { key = "applicant#" .. id .. "#" .. name .. "#" .. a.at, text = text,
 		args = args, view = "groups", page = "mine", char = ownGUID(), still = function()
-			local held = appsOf(id)
-			return held ~= nil and held[name] ~= nil
+			return held(appsOf(id), name) ~= nil
 		end })
 end
 

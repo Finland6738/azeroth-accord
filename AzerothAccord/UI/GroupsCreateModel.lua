@@ -550,8 +550,7 @@ local function memberLines(rec)
 	local me = compat().Player
 	local out = { { text = L["GRPF_MEMBERS"], token = "text-3" },
 		personLine(escape(me.Name() or "?"), me.ClassFile(), me.Level(), rec.lr) }
-	local g = G().DB()
-	local kept = g and g.roles or {}
+	local kept = G():Accepted()
 	local there = {}
 	for _, m in ipairs(compat().Group.Roles and compat().Group.Roles() or {}) do
 		local entry = m.guid and ns.Roster and ns.Roster:ByGUID(m.guid)

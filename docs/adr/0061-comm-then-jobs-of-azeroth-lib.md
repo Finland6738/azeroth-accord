@@ -1,6 +1,6 @@
 # 0061. Accord takes Comm, then Jobs, of azeroth-lib; the other six modules stay out
 
-- Status: Accepted for *Comm* (the owner, 2026-12-28, Q454; built in M38.2). Accepted for *Jobs* too, with two additions to the library (the owner, 2026-12-28, Q455) and a third that came from the step, the paused groups (the owner, 2026-12-29, Q457); built in M38.5 on `v0.6.0` of the library, which has the three. Not tried in the game, not in a release. The owner also decided on 2026-12-28 that all the code of [M38](../roadmap/M38-azeroth-lib.md) is written first and tried in one session in the game, with no release before it; how the releases are split, and Q456, are asked then ([SPEC-10](../specs/SPEC-10-risks-open-questions.md)). It applies [ADR 0057](0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)
+- Status: Amended on 2027-01-01: *Client* is loaded for one function (below, and [ADR 0065](0065-names-in-the-saved-files.md)). Accepted for *Comm* (the owner, 2026-12-28, Q454; built in M38.2). Accepted for *Jobs* too, with two additions to the library (the owner, 2026-12-28, Q455) and a third that came from the step, the paused groups (the owner, 2026-12-29, Q457); built in M38.5 on `v0.6.0` of the library, which has the three. Not tried in the game, not in a release. The owner also decided on 2026-12-28 that all the code of [M38](../roadmap/M38-azeroth-lib.md) is written first and tried in one session in the game, with no release before it; how the releases are split, and Q456, are asked then ([SPEC-10](../specs/SPEC-10-risks-open-questions.md)). It applies [ADR 0057](0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)
 - Date: 2026-12-28
 
 ## Context
@@ -25,7 +25,7 @@ Accord is older than the library and already has most of these parts, some of th
 | **Bus** | 17 KB | No, for now | About 60 lines less, and about 50 KB more for the listeners |
 | **Timers** | 26 KB | No | 40 repetitions of one second ask the game for 2,400 timers a minute; today 40 in all |
 | **Safe** | 16 KB | No | `Core/Compat.lua` does more; almost nothing could be removed |
-| **Client** | 39 KB | No | It writes the guild and the player in another way: the saved data would change key |
+| **Client** | 39 KB | No; **since 2027-01-01 only for its `SavedName`** ([amendment](#amendment-2027-01-01-client-for-the-names-in-the-files)) | It writes the guild and the player in another way: the saved data would change key |
 | **Store** | 27 KB | No | `Core/Config.lua` gives the same guarantees; only about 100 of its 843 lines could go |
 | **Report** | 67 KB | No | `Core/Diagnostics.lua` also hides the names of the guild's members; most of it would stay |
 
@@ -135,6 +135,14 @@ A repetition of the library asks the client for a new timer at each turn. Accord
 - **Report**: Accord's report is up to 60,000 characters and hides the names of all the members, BattleTags and Discord names. The library knows only the names it is given.
 
 *Looked at again when* one of these files must be rewritten for a reason of its own.
+
+### Amendment, 2027-01-01: Client, for the names in the files
+
+`v0.7.0` of the library adds the common rule for a name in a file (`Anna-Bell-Forever`), which the owner wants in every addon. Accord loads *Client* for that one function ([ADR 0065](0065-names-in-the-saved-files.md)). The library that is embedded is `v1.0.0`. *Jobs* is the same as in `v0.6.0`; *Comm* also says when the client refuses a prefix (since `v0.7.1`).
+
+- **Cost**, measured offline: 50 KB in memory after the load, 2 to 4 ms to load, about 6 microseconds a name. Nobody listens to it, so it starts no timer.
+- **What was refused stays refused.** The keys of the player and of the guild, and who the player is, come from `Core/Compat.lua` as before: no saved table changes key for the library.
+- **Who wins** where the two read a name differently is written in ADR 0065.
 
 ## Alternatives considered
 

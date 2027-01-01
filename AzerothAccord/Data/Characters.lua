@@ -6,7 +6,8 @@
 --     chars = { [GUID] = { name, realm, faction, classID, classFile, race, level, guild, guildAt, seen, added, hidden,
 --                          parts = { [part] = { at = server time, ... } } } },
 --     hidden = { guilds = { [guild key] = true }, realms = { [realm key] = true } } }
---   name     "Name Surname" on Forever (Compat.Player.FullName), as the character itself read it at its last login
+--   name     "Name-Surname-Forever" on Forever (Compat.PairSaved of Player.FullName; List and Get give "Name Surname"), as the
+--            character itself read it at its last login
 --   realm    Compat.Player.RealmKey ("Forever" on Forever, which has no realm)
 --   faction  "Alliance" | "Horde" (nil when never read: an entry seeded from the guild list)
 --   guild    the guild key ("<realm>/<guild>"), "" for no guild, nil while unknown
@@ -94,7 +95,7 @@ local function isHidden(root, guid, e)
 end
 
 local function row(root, guid, e, self)
-	return { guid = guid, name = e.name, realm = e.realm, faction = e.faction, classID = e.classID, classFile = e.classFile,
+	return { guid = guid, name = compat().PairName(e.name, e.realm), realm = e.realm, faction = e.faction, classID = e.classID, classFile = e.classFile,
 		race = e.race, level = e.level, guild = e.guild, guildAt = e.guildAt, seen = e.seen, added = e.added,
 		isSelf = guid == self, hidden = isHidden(root, guid, e) }
 end
@@ -234,8 +235,8 @@ function Chars:RecordSelf(levelNow)
 	local e = root.chars[guid]
 	if type(e) ~= "table" then e = { added = now() } root.chars[guid] = e end
 	local t = now()
-	e.name = name
 	e.realm = C.Player.RealmKey()
+	e.name = C.PairSaved(name, e.realm, e.name)
 	local faction = C.Player.Faction()
 	if Chars.FACTIONS[faction or ""] then e.faction = faction end
 	e.classID = C.Player.ClassID() or e.classID

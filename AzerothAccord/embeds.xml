@@ -6,10 +6,11 @@
 	<Include file="Libs\Ace3\AceAddon-3.0\AceAddon-3.0.xml"/>
 	<Include file="Libs\Ace3\AceEvent-3.0\AceEvent-3.0.xml"/>
 	<Include file="Libs\Ace3\AceDB-3.0\AceDB-3.0.xml"/>
-	<!-- azeroth-lib (ADR 0061): Comm, on the ChatThrottleLib that comes with AceComm (AceComm itself is not loaded), and Jobs. -->
+	<!-- azeroth-lib (ADR 0061): Comm, on the ChatThrottleLib that comes with AceComm (AceComm itself is not loaded), Jobs, and Client for its SavedName. -->
 	<Script file="Libs\Ace3\AceComm-3.0\ChatThrottleLib.lua"/>
 	<Include file="Libs\AzerothLib\AzerothLib-Comm-1.0\AzerothLib-Comm-1.0.xml"/>
 	<Include file="Libs\AzerothLib\AzerothLib-Jobs-1.0\AzerothLib-Jobs-1.0.xml"/>
+	<Include file="Libs\AzerothLib\AzerothLib-Client-1.0\AzerothLib-Client-1.0.xml"/>
 	<Include file="Libs\Ace3\AceLocale-3.0\AceLocale-3.0.xml"/>
 	<Include file="Libs\Ace3\AceConsole-3.0\AceConsole-3.0.xml"/>
 	<Script file="Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua"/>
