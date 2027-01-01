@@ -15,6 +15,8 @@ Guild members and officers need a manual that is easy to navigate and has no dev
 4. GitHub creates the wiki repository only after its first page is saved in the browser; until then the sync passes with a warning.
 5. Developer documentation (specs, ADRs, contributing) stays in the repository.
 
+Since M43.2 the tool of point 2 is the one of `azeroth-kit`, `tools/kit.py sync-wiki` ([ADR 0067](0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)).
+
 ## Consequences
 
 - Positive: one reviewed source; the manual cannot drift from the repository.

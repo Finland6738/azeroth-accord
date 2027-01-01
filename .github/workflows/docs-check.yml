@@ -1,7 +1,7 @@
 name: Docs rule
 
 # A pull request that changes the addon must also update CHANGELOG.md and the documentation, unless it has the
-# label `no-docs-needed`. The rule is in tools/check_pr_docs.py. The job name "Docs rule" is a required status check.
+# label `no-docs-needed`. The rule is azeroth-kit's (tools/kit.py check-pr-docs, over the folders of kit.toml). The job name "Docs rule" is a required status check.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
@@ -30,6 +30,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      # The tool is azeroth-kit's, fetched at the tag of .pkgmeta (ADR 0067).
+      - name: Fetch the kit and the libraries
+        run: python -I -X utf8 tools/kit.py fetch
+
       # Files and labels are read from the API (not from the event payload), so that a re-run sees the current labels.
       - name: List the changed files and the labels
         env:
@@ -43,7 +47,7 @@ jobs:
       - name: Check CHANGELOG and documentation
         run: |
           set +e
-          python -I -X utf8 tools/check_pr_docs.py --files "$RUNNER_TEMP/changed.txt" --labels "$RUNNER_TEMP/labels.txt" | tee "$RUNNER_TEMP/result.txt"
+          python -I -X utf8 tools/kit.py check-pr-docs --files "$RUNNER_TEMP/changed.txt" --labels "$RUNNER_TEMP/labels.txt" | tee "$RUNNER_TEMP/result.txt"
           status=${PIPESTATUS[0]}
           {
             echo "### Docs rule"

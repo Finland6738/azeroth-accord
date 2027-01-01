@@ -1,7 +1,7 @@
 name: Wiki sync
 
 # docs/wiki is the only source of the GitHub wiki (ADR 0013): the wiki is never edited on GitHub. Every push to main
-# that changes docs/wiki (or the mockup images its pages show) publishes it with tools/sync_wiki.py, images included.
+# that changes docs/wiki (or the mockup images its pages show) publishes it with azeroth-kit's sync_wiki (tools/kit.py sync-wiki), images included.
 # Manual run: Actions > Wiki sync > Run workflow.
 on:
   push:
@@ -9,7 +9,7 @@ on:
     paths:
       - "docs/wiki/**"
       - "docs/specs/mockups/img/**"   # the images the wiki pages show, copied to the wiki by the script
-      - "tools/sync_wiki.py"
+      - ".pkgmeta"   # the tag of the kit, whose tool publishes
       - ".github/workflows/wiki-sync.yml"
   workflow_dispatch:
 
@@ -38,8 +38,12 @@ jobs:
         with:
           python-version: "3.12"
 
+      # The tool is azeroth-kit's, fetched at the tag of .pkgmeta (ADR 0067).
+      - name: Fetch the kit and the libraries
+        run: python -I -X utf8 tools/kit.py fetch
+
       # Commits as github-actions[bot]. If the wiki repository does not exist yet, the script warns and exits 0.
       - name: Publish docs/wiki
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python -I -X utf8 tools/sync_wiki.py --warn-if-missing
+        run: python -I -X utf8 tools/kit.py sync-wiki --warn-if-missing

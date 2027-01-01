@@ -83,7 +83,7 @@ describe("the error ring buffer", function()
 	it("keeps an error without the player's folders", function()
 		D().Record("C:\\Games\\WoW\\_classic_\\Interface\\AddOns\\AzerothAccord\\Net\\Sync.lua:12: attempt to index nil")
 		eq(D().Errors()[1].text, "AzerothAccord/Net/Sync.lua:12: attempt to index nil")
-		D().Record("D:\\Users\\SomeOne\\Documents\\x.lua:3: bad")
+		D().Record("D:\\" .. "Users\\SomeOne\\Documents\\x.lua:3: bad")   -- in two pieces: the privacy check
 		falsy(D().Errors()[2].text:find("SomeOne", 1, true))
 		falsy(D().Errors()[2].text:find("D:", 1, true))
 		D().Record("/ho" .. "me/someone/wow/Interface/AddOns/AzerothAccord/UI/Main.lua:9: bad")

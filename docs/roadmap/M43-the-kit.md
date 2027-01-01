@@ -1,6 +1,6 @@
 # M43: The kit
 
-> **M43.1 is done (2027-01-01). Everything after it is planned, not started: the owner opens it.** The steps are a proposal. The owner answered its questions on 2027-01-01: [SPEC-10](../specs/SPEC-10-risks-open-questions.md) Q473 to Q479.
+> **M43.1 is done (2027-01-01), M43.2 in part (2027-01-02). The rest is planned, not started: the owner opens it.** The steps are a proposal. The owner answered its questions on 2027-01-01: [SPEC-10](../specs/SPEC-10-risks-open-questions.md) Q473 to Q479.
 
 **Goal:** Accord takes its tools, look and widgets from [`azeroth-kit`](https://github.com/Finland6738/azeroth-kit), the common base of the owner's addons ([ADR 0057](../adr/0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)), in two rounds ([ADR 0067](../adr/0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)).
 
@@ -117,6 +117,8 @@ To be asked **there**, each with a new tag, before the step that needs it. None 
 
 | What | Needed by |
 |---|---|
+| In `check-docs`: a link from a wiki page to another, written `(Page)`, and a font licence outside `Media/` | later; our `check_docs.py` does it |
+| In `install-addon`: an external that `ignore:` names stays out of a local copy | M43.5 removes the need |
 | The icons `add_circle`, `bow`, `wand_stars` | M43.6 |
 | Who chooses the font when a text is in another alphabet: today only `Media.SetAlphabetFont`, for who calls it. Accord speaks 25 languages and shows names in any alphabet | M43.5 |
 | A sign beside a colour inside a text (our `Cue`, `WithCue`) | M43.5 |
@@ -146,7 +148,9 @@ To be asked **there**, each with a new tag, before the step that needs it. None 
 - Real client: nothing new.
 
 ### M43.2 — The tools for documents and releases
-*Planned, not started: the owner opens it.*
+*Started on 2027-01-02: four of the six tools. **Left:** `check_package.py` and `release_notes.py`, which the kit changes in `v1.1.0`; that tag was not published yet, so they are done on it.*
+
+- Done: `check_pr_docs.py` and `sync_wiki.py` are gone; `check_docs.py` and `install_addon.py` are small files over the kit's ([ADR 0067](../adr/0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)).
 - Branch: `step/m43-2-kit-tools`. Depends on: M43.1, Q473.
 - Scope: one tool at a time, the kit's in place of ours, in the table above. Rules that only Accord has stay in a small file of ours.
 - Done when: [ ] for the same input the old and the new tool give the same answer, errors included; [ ] the wiki, a release text and a package are made without publishing; [ ] the old files and their tests are gone.

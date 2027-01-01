@@ -35,3 +35,11 @@
 - The tools need Python 3.11 or later, as the kit does.
 - The first fetch after this change downloads the libraries again, once: the old marks are recognised and replaced.
 - A working copy takes about 28 MB more on the disk of the developer.
+
+## Implementation note: the first four tools (M43.2, 2027-01-02)
+
+- `check-pr-docs` and `sync-wiki` take the place of our two files. The workflows call them through `tools/kit.py`, after a `fetch`.
+- `tools/check_docs.py` and `tools/install_addon.py` keep their names and become small files over the kit's tools: run alone, the kit's `check-docs` refuses the links between our wiki pages and one licence of a font, and its `install-addon` copies the kit into the game although `ignore:` names it.
+- Where the kit is stricter, its answer is taken: broken `#headings`, UTF-8, doubled backslashes in a personal path, emails in other files beside the fonts, and noreply addresses on every commit and tag of the clone.
+- The kit's rule on documents takes a Markdown file of a shipped folder for a document. `check_docs.py` refuses such a file, and an `AzerothAccord_*` folder that `kit.toml` does not list.
+
