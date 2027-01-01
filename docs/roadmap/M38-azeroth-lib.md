@@ -24,11 +24,12 @@
 **What stays open.** The code of M38 is done; the session in the game and the release are not. The owner decided the order on 2027-01-01:
 
 1. the interface kit in Accord ([M43](M43-the-kit.md), from M43.2), after the release of Threatwarden with the kit;
-2. a small step: say when the game refuses the prefixes of the sync and of the auction lane, which do not pass by *Comm*;
-3. the whole test suite, once, with the code finished;
-4. the run with 1,000 newcomers;
-5. one session in the game with the checklists of M38 to M41;
-6. the release. There is none before the kit, unless the owner asks for one because of a defect that players feel.
+2. the structure of the code ([M44](M44-structure-after-the-kit.md)), when the library and the kit are both in;
+3. a small step: say when the game refuses the prefixes of the sync and of the auction lane, which do not pass by *Comm*;
+4. the whole test suite, once, with the code finished;
+5. the run with 1,000 newcomers;
+6. one session in the game with the checklists of M38 to M41;
+7. the release. There is none before the kit, unless the owner asks for one because of a defect that players feel.
 
 The run, the installations and the release each need their own yes of the owner. This order has one release, with *Comm* and *Jobs* together. Q456 (how long to wait between two releases) matters only if the owner asks for an earlier one. For a release with *Comm* only, commit `0600d531` (M38.3) holds *Comm* without *Jobs* and without the change of M38.4.
 

@@ -237,11 +237,11 @@ To be asked **there**, each with a new tag, before the step that needs it. None 
 *Planned, not started: the owner opens it.*
 - Branch: `step/m43-15-no-copy`. Depends on: every step above.
 - Scope: the old names that pointed at the kit go; a check fails if a part of the kit is written here again; images of the wiki and the README drawn again; what `kit.py check-addon` says of our code (1,806 points on 2027-01-01, most of them texts, colours and links written in the code; part of them are data that stay); the checklist for the game.
-- Done when: [ ] what is left in `UI/Widgets/` is only what this page says stays; [ ] memory and package are written here; [ ] `kit.py check-addon` passes, or each point left has its reason; [ ] the order of [M38](M38-azeroth-lib.md) goes on: the whole suite once, the session in the game, the release, each with the owner's yes.
+- Done when: [ ] what is left in `UI/Widgets/` is only what this page says stays; [ ] memory and package are written here; [ ] `kit.py check-addon` passes, or each point left has its reason; [ ] the order of [M38](M38-azeroth-lib.md) goes on: the structure of the code ([M44](M44-structure-after-the-kit.md)), the whole suite once, the session in the game, the release, each with the owner's yes.
 - Real client: the checklist.
 
 ## What is not in it
 
-- The modules loaded on demand of issue [#1021](https://github.com/Finland6738/azeroth-accord/issues/1021): a separate choice, and the way to give memory back.
+- The modules loaded on demand of issue [#1021](https://github.com/Finland6738/azeroth-accord/issues/1021): a separate choice, and the way to give memory back; it is made in [M44.6](M44-structure-after-the-kit.md).
 - New features, pages or texts beyond the three new settings.
 - The sync, the data and the protocol.

@@ -24,13 +24,15 @@ Where the project stands, what each milestone brought, and the rules every step 
 - **Written, not tried in the game:** M41, the [names of players](docs/roadmap/M41-names-of-players.md): every form is read and the whole name is shown (M41.1); one form in the saved files (M41.2).
 - **Proposed:** M42, [pages by rank](docs/roadmap/M42-pages-by-rank.md): the Guild Master chooses which pages each rank sees. Documents only; it waits for the owner's yes.
 - **Planned, not started:** M43, [the kit](docs/roadmap/M43-the-kit.md): tools, look and widgets from `azeroth-kit`. The kit is in the repository at `v1.0.0`, fetched and checked, not loaded and not in the package (M43.1, done). The owner opens the rest.
+- **Planned, not started:** M44, [the structure of the code](docs/roadmap/M44-structure-after-the-kit.md), after both the library and the kit: a check of the layers, the large files in parts, and the choice about modules loaded on demand.
 - **Next, in this order** (the owner, 2027-01-01):
   1. The interface kit in Accord ([M43](docs/roadmap/M43-the-kit.md)), after the release of Threatwarden with the kit; its tools and tests (M43.2 to M43.4) may start before, when the owner opens it (Q473).
-  2. A small step: Accord says when the game refuses the prefixes of the sync and of the auction lane. They do not pass by *Comm*.
-  3. The whole test suite, once, with the code finished.
-  4. The run with 1,000 newcomers.
-  5. One session in the game, with the checklists of [M38](docs/checklists/M38.md) to [M41](docs/checklists/M41.md). The checks of M39 are in its [roadmap page](docs/roadmap/M39-pages-on-request-security.md) and get a checklist before that session.
-  6. The release. There is none before the kit, unless the owner asks for one because of a defect that players feel.
+  2. The structure of the code ([M44](docs/roadmap/M44-structure-after-the-kit.md)), when the library and the kit are both in.
+  3. A small step: Accord says when the game refuses the prefixes of the sync and of the auction lane. They do not pass by *Comm*.
+  4. The whole test suite, once, with the code finished.
+  5. The run with 1,000 newcomers.
+  6. One session in the game, with the checklists of [M38](docs/checklists/M38.md) to [M41](docs/checklists/M41.md). The checks of M39 are in its [roadmap page](docs/roadmap/M39-pages-on-request-security.md) and get a checklist before that session.
+  7. The release. There is none before the kit, unless the owner asks for one because of a defect that players feel.
 
   The run, the installations and the release each need their own yes of the owner.
 - **Not planned:** the ideas in the [backlog](docs/roadmap/V2-backlog.md).
@@ -88,6 +90,7 @@ not that the criterion was checked.
 | **[M41 – The names of players](docs/roadmap/M41-names-of-players.md)** (M41.1 and M41.2 written, not tried in the game) | `step/m41-…` | Every form of a name is read as `Name Surname` and shown so, with no realm; then one form in the saved files ([ADR 0064](docs/adr/0064-one-reader-for-the-names-without-realms.md), [ADR 0065](docs/adr/0065-names-in-the-saved-files.md))
 | **[M42 – Pages by rank](docs/roadmap/M42-pages-by-rank.md)** (asked by the owner 2027-01-01; proposed, no code before the yes) | `step/m42-…` | A page in Settings where the Guild Master chooses, per guild rank, which pages of Accord are shown ([ADR 0066](docs/adr/0066-pages-by-rank-hide-only-written-by-the-guild-master.md)); it hides pages and keeps no secret; guild bank tabs stay with the game's rank permissions | a member of a rank no longer sees a page hidden from it, and sees it again when shown | not yet |
 | **[M43 – The kit](docs/roadmap/M43-the-kit.md)** (asked by the owner 2027-01-01; M43.1 done, the other 14 steps planned, not started: the owner opens them) | `step/m43-…` | The common base of the owner's addons, `azeroth-kit`, in two rounds ([ADR 0067](docs/adr/0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)): first fetched and checked, then tools, look and widgets made again with it, one thing at a time | no copy of a part of the kit is left, no setting of a player is lost, an evening in the game with no new error | nothing to release for M43.1 |
+| **[M44 – The structure of the code](docs/roadmap/M44-structure-after-the-kit.md)** (asked by the owner 2027-01-01; planned, not started: after M38 and M43, when the owner opens it) | `step/m44-…` | The code that stays ours in parts of one job each, each using only what is under it ([ADR 0058](docs/adr/0058-code-layers-rules-of-a-set-in-its-module-pages-opened-by-name.md)) | a check holds the layers, the large files are in parts, the choice about modules loaded on demand is made, the player sees no change | – |
 
 ## Versions
 
@@ -110,6 +113,7 @@ M31 to M34 went out together in `v1.0.0`. The dates, tags and checks of each ver
 The dated notes that used to be inside the table and the *Versions* paragraph, newest first and with their text unchanged. Each
 one says what was true or decided on its day: later entries win over earlier ones.
 
+- **2027-01-01 · M44, the structure of the code after the library and the kit.** (asked by the owner: after both `azeroth-lib` and `azeroth-kit`, a refactor that uses good design patterns to manage the addon well: [M44](docs/roadmap/M44-structure-after-the-kit.md)) · a plan, nothing started; it comes before the whole test suite; Q480, the modules loaded on demand, is answered in M44.6
 - **2027-01-01 · M43.1, The kit enters, and the plan of the refactor.** (owner: the kit is ready and released, add it to every addon and bring their roadmaps up to date for the refactor, without starting it: [M43](docs/roadmap/M43-the-kit.md), [ADR 0067](docs/adr/0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)) · the game does not load it and the package does not hold it; Q473 to Q479 wait for the owner
 - **2027-01-01 · M42, pages by rank.** (asked by the owner: guild bank tabs follow the game's rank; for Accord's pages a page in Settings sets what each rank sees. Specified, documents only: [SPEC-34](docs/specs/SPEC-34-pages-by-rank.md), [ADR 0066](docs/adr/0066-pages-by-rank-hide-only-written-by-the-guild-master.md)) · the choices Q465 to Q472 decided by the owner on the same day, as recommended; the build waits for the owner's yes
 - **2027-01-01 · M41.2, One form for the names in the saved files.** (owner, 2026-12-31: on the screen `Name Surname`, in the files `Name-Surname-Realm`, in every addon; *Client* of `azeroth-lib` is loaded for that rule, in `v1.0.0`; Q464 decided: also where the realm is beside the name) · not tried in the game
