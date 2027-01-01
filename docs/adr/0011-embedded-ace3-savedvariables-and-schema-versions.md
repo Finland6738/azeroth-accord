@@ -18,6 +18,8 @@ The addon needs events, comms, serialization, a database with defaults, localiza
 
 `Core/Config.lua` manages the two variables directly, as Azeroth Guild Finder does, instead of through AceDB profiles: Accord has no profiles, and the read-only rule for a newer schema needs the raw saved tables (AceDB would rewrite them with its own structure). AceDB stays embedded for a possible settings panel (M6). Since M38.2 AceComm is not loaded: `AzerothLib-Comm-1.0` does its work, on the ChatThrottleLib of the same folder ([ADR 0061](0061-comm-then-jobs-of-azeroth-lib.md)). The account token is created by Config with a pure-Lua Base64, so it does not depend on `C_EncodingUtil`.
 
+**Since M43.1** (2027-01-01) the program that downloads the libraries is `tools/kit.py fetch`; `tools/fetch_libs.py` hands the work to it ([ADR 0067](0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)).
+
 ## Consequences
 
 - Positive: proven libraries, safe upgrades.

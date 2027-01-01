@@ -75,7 +75,7 @@ class WholeSuite(unittest.TestCase):
         self.assertEqual(self.ask(dry_run=True), (False, False))
 
     def test_the_local_checks_run_the_suite_only_when_told(self):
-        for full, count in ((False, 1), (True, 2)):
+        for full, count in ((False, 3), (True, 4)):   # the documents, the fetch and the check of the kit, then the suite
             with mock.patch.object(ship, "run") as run:
                 REAL_CHECKS(False, full)
             self.assertEqual(run.call_count, count)

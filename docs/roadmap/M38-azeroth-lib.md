@@ -23,7 +23,7 @@
 
 **What stays open.** The code of M38 is done; the session in the game and the release are not. The owner decided the order on 2027-01-01:
 
-1. the interface kit in Accord, after the release of Threatwarden with the kit;
+1. the interface kit in Accord ([M43](M43-the-kit.md), from M43.2), after the release of Threatwarden with the kit;
 2. a small step: say when the game refuses the prefixes of the sync and of the auction lane, which do not pass by *Comm*;
 3. the whole test suite, once, with the code finished;
 4. the run with 1,000 newcomers;

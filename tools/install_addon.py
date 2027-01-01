@@ -1,10 +1,11 @@
 """Adapted from Azeroth Guild Finder (tools/install_addon.py), same owner, GPL-3.0 (ADR 0018).
 
 Copies the addon (AzerothAccord/, including the fetched Libs) into the WoW AddOns folder. Of the shared library
-(Libs/AzerothLib, ADR 0061) it copies only what a release holds: not its tests, documents and tools.
+(Libs/AzerothLib, ADR 0061) it copies only what a release holds: not its tests, documents and tools. What the `ignore:` of .pkgmeta
+keeps out of the release stays out here too: today the kit (Libs/AzerothKit, ADR 0067).
 
 The folder is read from tools/local.ini (git-ignored); see tools/local.example.ini.
-Run tools/fetch_libs.py first. Usage: python -I -X utf8 tools/install_addon.py
+Run tools/kit.py fetch first. Usage: python -I -X utf8 tools/install_addon.py
 
 The installed TOC gets the version of the checkout, "v<last tag>+dev" (for example v0.16.0+dev), in place of
 @project-version@, which only the CurseForge packager fills in: the guild then sees which build a tester runs (the
@@ -61,12 +62,14 @@ def left_out():
         return None
     with open(rules, encoding="utf-8") as f:
         patterns = check_package.parse_pkgmeta(f.read())["ignore"]
+    with open(check_package.PKGMETA, encoding="utf-8") as f:
+        of_addon = check_package.left_out_of_library(ROOT, check_package.parse_pkgmeta(f.read())["ignore"])
     common = shutil.ignore_patterns(".fetched", "*.md", "tests", ".git*")
     of_library = check_package.left_out_of_library(library, patterns)
 
     def ignore(folder, names):
         inside = folder == library or folder.startswith(library + os.sep)
-        return common(folder, names) | (of_library(folder, names) if inside else set())
+        return common(folder, names) | of_addon(folder, names) | (of_library(folder, names) if inside else set())
     return ignore
 
 
@@ -86,7 +89,7 @@ def main():
         return 1
     ignore = left_out()
     if ignore is None or not os.path.isfile(os.path.join(SOURCE, "Libs", "Ace3", "LibStub", "LibStub.lua")):
-        print("The libraries are missing: run python -I -X utf8 tools/fetch_libs.py first.")
+        print("The libraries are missing: run python -I -X utf8 tools/kit.py fetch first.")
         return 1
     target = os.path.join(addons, NAME)
     if os.path.isdir(target):

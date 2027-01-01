@@ -24,8 +24,8 @@ tools/local.ini
 # Output of the BigWigs packager (a local run of release.sh)
 .release/
 
-# Libraries are fetched from .pkgmeta by tools/fetch_libs.py
+# The libraries and the kit are fetched from .pkgmeta by tools/kit.py fetch (ADR 0067), which works in tools/.cache/
 AzerothAccord/Libs/
 
-# Downloaded sources of the tools (tools/make_icons.py)
+# Downloaded sources of the tools (tools/make_icons.py, tools/kit.py)
 tools/.cache/

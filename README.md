@@ -381,11 +381,11 @@ the officers' gear sets sent 666 B/min against 620, and since 2026-12-29 the lim
 
 ## Development
 
-You need Python 3 and Git. The game is not needed for the tests.
+You need Python 3.11 or later and Git. The game is not needed for the tests.
 
 ```bash
 python -m pip install lupa==2.8                          # Lua 5.1 for the tests, once
-python -I -X utf8 tools/fetch_libs.py                    # the pinned libraries, into AzerothAccord/Libs
+python -I -X utf8 tools/kit.py fetch                     # the pinned libraries and azeroth-kit, into AzerothAccord/Libs
 python -X utf8 Tests/run_tests.py test_roster            # the tests whose name contains the text; none = all, slow
 python -I -X utf8 tools/check_docs.py                    # links, decision index, personal data, line endings
 python -I -X utf8 tools/check_addon.py                   # file list, media, icons and texts of the addon

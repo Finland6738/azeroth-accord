@@ -27,7 +27,8 @@ Usage, from the repository root, on the step branch (never on main):
 
 Steps:
   1. refuses to run on main or with a dirty tree (unless --commit);
-  2. runs tools/check_docs.py. The whole suite is optional: in a terminal the script asks (Enter = no), without one
+  2. runs tools/check_docs.py, and tools/kit.py check after its fetch (the kit is the one of its tag, ADR 0067; the
+     fetch is for a working copy without it). The whole suite is optional: in a terminal the script asks (Enter = no), without one
      it does not run, and the last line says so. The tests of the files the step touches are run before, by hand;
   3. merges origin/main into the branch if main moved (a conflict stops the script);
   4. squashes the branch into one commit on top of origin/main, message = --title and the --commit message,
@@ -116,6 +117,8 @@ def wants_full_tests(a):
 
 def local_checks(dry, full_tests=False):
     run([sys.executable, "-I", "-X", "utf8", "tools/check_docs.py"], capture=False, dry=dry)
+    run([sys.executable, "-I", "-X", "utf8", "tools/kit.py", "fetch"], capture=False, dry=dry)
+    run([sys.executable, "-I", "-X", "utf8", "tools/kit.py", "check"], capture=False, dry=dry)
     if full_tests:
         # No -I here: lupa may live in the user's site-packages, which isolated mode ignores. The tests fetch the
         # libraries themselves when they are missing.

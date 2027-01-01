@@ -40,7 +40,7 @@ Issues, pull requests, commit messages and public documentation are in **English
 - Every visible string goes through AceLocale (`L["KEY"]`) and exists in all 25 tables of `AzerothAccord/Locale/`, with the same placeholders ([ADR 0054](docs/adr/0054-twenty-five-interface-languages-all-tables-complete.md), checked by `Tests/test_locales.lua`).
 - Saved data changes need a schema migration ([ADR 0011](docs/adr/0011-embedded-ace3-savedvariables-and-schema-versions.md)).
 - Network records follow the trust rules ([ADR 0005](docs/adr/0005-trust-first-hand-records-and-officer-relays.md)): never accept another author's record without the relay or authority check.
-- The addon lives in `AzerothAccord/` (Lua 5.1 only, from M1.1). Libraries are never committed: they are pinned in `.pkgmeta`.
+- The addon lives in `AzerothAccord/` (Lua 5.1 only, from M1.1). Libraries are never committed: they are pinned in `.pkgmeta`, and `tools/kit.py fetch` downloads them (Python 3.11 or later). `azeroth-kit` comes the same way; the game does not load it yet ([ADR 0067](docs/adr/0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)). `tools/kit.py` is an exact copy of the kit's and is never edited here.
 
 ## 4. Checks and tests
 
@@ -51,7 +51,7 @@ python -X utf8 Tests/run_tests.py test_roster   # the tests whose name contains 
 python -X utf8 Tests/run_tests.py          # all offline tests: hours, optional, never needed for one change
 ```
 
-`check_docs.py` checks relative links, the wiki sidebar and links, the ADR index, personal data (emails and personal paths) and LF line endings; from M1.1 also the addon TOC and the package contents. The offline tests run Lua 5.1 through lupa on a mock client ([ADR 0016](docs/adr/0016-offline-tests-with-lupa-and-a-mock-client.md)): `Tests/run_tests.py` loads the real libraries (it runs `tools/fetch_libs.py` when they are missing) and the addon in TOC order, then every `Tests/test_*.lua`, each test on a freshly booted client. `python -X utf8 Tests/run_tests.py <text>` runs only the tests whose name contains the text, `-v` adds tracebacks. The mock client is in `Tests/mock/` (one area per file, each citing the API dump entries it imitates); `Mock.Reload()` simulates `/reload` by writing out and reading back the SavedVariables.
+`check_docs.py` checks relative links, the wiki sidebar and links, the ADR index, personal data (emails and personal paths) and LF line endings; from M1.1 also the addon TOC and the package contents. The offline tests run Lua 5.1 through lupa on a mock client ([ADR 0016](docs/adr/0016-offline-tests-with-lupa-and-a-mock-client.md)): `Tests/run_tests.py` loads the real libraries (it downloads them when they are missing) and the addon in TOC order, then every `Tests/test_*.lua`, each test on a freshly booted client. `python -X utf8 Tests/run_tests.py <text>` runs only the tests whose name contains the text, `-v` adds tracebacks. The mock client is in `Tests/mock/` (one area per file, each citing the API dump entries it imitates); `Mock.Reload()` simulates `/reload` by writing out and reading back the SavedVariables.
 
 ## 5. Git, issues and pull requests
 

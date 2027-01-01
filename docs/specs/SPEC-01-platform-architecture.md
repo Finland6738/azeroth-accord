@@ -5,6 +5,7 @@
 - WoW Forever `1.60.1`, `## Interface: 16001`, engine 12.0: Guild window `CommunitiesFrame`, `C_Club`, `C_EncodingUtil`, addon restrictions and chat lockdown ([ADR 0002](../adr/0002-wow-forever-target-and-api-dump.md)).
 - API reference: the `WoW-Addons` dump (`../WoW-Addons/docs/api.json`), consulted and never copied.
 - Lua 5.1, embedded Ace3 libraries ([ADR 0011](../adr/0011-embedded-ace3-savedvariables-and-schema-versions.md)) and, for the long messages and the background work, *Comm* and *Jobs* of `azeroth-lib` ([ADR 0061](../adr/0061-comm-then-jobs-of-azeroth-lib.md)).
+- `azeroth-kit` `v1.0.0` is pinned in `.pkgmeta` since M43.1, but the game **does not load it** and it is not in the package ([ADR 0067](../adr/0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)); `tools/check_package.py` checks both.
 
 ## 2. Architecture
 
@@ -58,7 +59,7 @@ A page is opened by name: a file of `UI/` says with `Pages.Register(name, fn)` h
 A data set is defined by the module that owns it, with one call of `Store.Define(set, rules)` made while its file is loaded; `Store.SETS` is the table of them all, which the engine and the modules read once the addon runs, never while files are loading. [Annex A of SPEC-29](SPEC-29-data-sets.md) says which module defines each set, and `tools/check_data_sets.py` compares it with the code.
 A view is told by an event of the Bus (`Core/Bus.lua` lists them): the notices, the count of the bank requests and the friend list; these are delivered also while Accord is paused, as the direct calls were.
 
-No automatic check: it comes with the kit ([ADR 0057](../adr/0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)). The rule is not true everywhere yet, and no step is planned for these: `Core/Config.lua` and `Core/Role.lua` name `Data/`, `Core/Dates.lua` shows a tooltip with `UI/Widgets`, `Core/Locales.lua` asks `UI/Assets.lua` for the fonts, and `Net/AppDelivery.lua`, `Net/Discovery.lua`, `Net/Store.lua` (the guild, the roster and who left), `Net/Sync.lua`, `Net/Transport.lua` and `Net/Upgrade.lua` name modules of `Data/`.
+No automatic check in this repository yet; the kit ([ADR 0057](../adr/0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)) is fetched but not in use. The rule is not true everywhere yet, and no step is planned for these: `Core/Config.lua` and `Core/Role.lua` name `Data/`, `Core/Dates.lua` shows a tooltip with `UI/Widgets`, `Core/Locales.lua` asks `UI/Assets.lua` for the fonts, and `Net/AppDelivery.lua`, `Net/Discovery.lua`, `Net/Store.lua` (the guild, the roster and who left), `Net/Sync.lua`, `Net/Transport.lua` and `Net/Upgrade.lua` name modules of `Data/`.
 
 ### 3.2 Calls to the game
 

@@ -1,0 +1,10 @@
+# What the tools of azeroth-kit need to know about this addon (ADR 0067; the entries are explained in tools/README.md of the kit).
+# No [allow] and no [skip] yet: the only commands used are `fetch` and `check`, and they have no exceptions.
+name = "Azeroth Accord"
+prefix = "AzerothAccord"
+folders = ["AzerothAccord"]
+toc = ["AzerothAccord/AzerothAccord.toc"]
+languages = [
+  "csCZ", "daDK", "deDE", "elGR", "enUS", "esES", "fiFI", "frFR", "huHU", "idID", "itIT", "jaJP", "koKR",
+  "nbNO", "nlNL", "plPL", "ptBR", "roRO", "ruRU", "svSE", "trTR", "ukUA", "viVN", "zhCN", "zhTW",
+]

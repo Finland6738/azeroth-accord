@@ -7,6 +7,7 @@ The owner speaks Italian: talk to them in Italian. Code, commits, pull requests,
 - Specification: `docs/specs/` (SPEC-00…SPEC-10). Decisions: `docs/adr/` (index in `docs/adr/README.md`). User manual: `docs/wiki/`. Plan: `ROADMAP.md` and the milestone files in `docs/roadmap/` (take the next unticked step, tick it in the same PR).
 - Icons: `docs/specs/ui-icons.md` is the rule (one name, one icon). Read it before you pick an icon; add or change an icon there in the same PR (`Tests/test_icon_rules.lua` checks it).
 - WoW Forever API dump: `../WoW-Addons/docs/api.json` (consult only, never copy, [ADR 0002](docs/adr/0002-wow-forever-target-and-api-dump.md)).
+- The common kit: `azeroth-kit` is fetched by `tools/kit.py fetch`, not loaded and not shipped ([ADR 0067](docs/adr/0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)). `tools/kit.py` is never edited here. What the kit has is not written again in Accord, and the refactor ([M43](docs/roadmap/M43-the-kit.md)) starts only when the owner opens it.
 - Sibling project to copy foundations from: `../azeroth-guild-finder` (same owner, GPL-3.0, [ADR 0018](docs/adr/0018-reuse-azeroth-guild-finder-foundations.md)).
 
 ## Git automation (authorized by the owner, ADR 0012)
