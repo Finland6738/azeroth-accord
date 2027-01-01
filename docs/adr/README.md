@@ -93,7 +93,7 @@ Each decision once, under its main theme. In italics: superseded.
 | [0062](0062-pages-on-request-officers-keep-everything-security-never-stops.md) | A client asks only for the pages that are opened, the officers' clients keep everything, and security never stops (amends the pause of SPEC-28 §12 for security) | accepted (built in M39.1 and M39.2, six test files pass, the others not run); not tried in the game |
 | [0063](0063-role-icon-from-the-talents.md) | The role icon of a member comes from the talents, and each client says its own; the public note is not read for it | accepted (built in M40.1; not tried in the game) |
 | [0064](0064-one-reader-for-the-names-without-realms.md) | One reader for the names of players on a client without realms: any form is read as `Name Surname`, the keys in signed ids stay as they were | accepted (built in M41.1; not tried in the game) |
-| [0066](0066-pages-by-rank-hide-only-written-by-the-guild-master.md) | Pages by rank: a guild choice that only hides pages and keeps no secret, stored as the hidden pages, written by the Guild Master, in a data set of its own | proposed (M42, waits for the owner: Q465 to Q472) |
+| [0066](0066-pages-by-rank-hide-only-written-by-the-guild-master.md) | Pages by rank: a guild choice that only hides pages and keeps no secret, stored as the hidden pages, written by the Guild Master, in a data set of its own | accepted (Q465 to Q472); not built, M42 waits for the owner's yes |
 
 ## Writing a new ADR
 

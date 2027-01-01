@@ -1,6 +1,6 @@
 # M42: Pages by rank
 
-> **Proposed (2027-01-01). No code before the owner's yes**, and no code before the answers to [SPEC-10](../specs/SPEC-10-risks-open-questions.md) Q465 to Q472.
+> **Proposed (2027-01-01). No code before the owner's yes.** The choices [SPEC-10](../specs/SPEC-10-risks-open-questions.md) Q465 to Q472 are decided (owner, 2027-01-01, each as recommended).
 
 **Goal:** the Guild Master chooses, for each guild rank, which pages of Accord a character of that rank sees ([SPEC-34](../specs/SPEC-34-pages-by-rank.md), [ADR 0066](../adr/0066-pages-by-rank-hide-only-written-by-the-guild-master.md)). It hides pages; it keeps no secret.
 

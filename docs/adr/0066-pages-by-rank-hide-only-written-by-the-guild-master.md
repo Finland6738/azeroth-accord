@@ -1,6 +1,6 @@
 # 0066. Pages by rank: a guild choice that only hides, written by the Guild Master, in a set of its own
 
-- Status: Proposed (waits for the owner: [SPEC-10](../specs/SPEC-10-risks-open-questions.md) Q465 to Q472)
+- Status: Accepted (owner, 2027-01-01: [SPEC-10](../specs/SPEC-10-risks-open-questions.md) Q465 to Q472); not built, M42 waits for the owner's yes
 - Date: 2027-01-01 ([M42](../roadmap/M42-pages-by-rank.md), [SPEC-34](../specs/SPEC-34-pages-by-rank.md))
 
 ## Context

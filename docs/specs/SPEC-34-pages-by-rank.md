@@ -1,6 +1,6 @@
 # SPEC-34: Pages by rank
 
-**Status: proposed (2027-01-01), milestone [M42](../roadmap/M42-pages-by-rank.md). Nothing is built; nothing is built before the owner approves the milestone.** Decision: [ADR 0066](../adr/0066-pages-by-rank-hide-only-written-by-the-guild-master.md). Open questions: [SPEC-10](SPEC-10-risks-open-questions.md) Q465 to Q472; this text follows the recommended answer of each and says so where it does.
+**Status: proposed (2027-01-01), milestone [M42](../roadmap/M42-pages-by-rank.md). Nothing is built; nothing is built before the owner approves the milestone.** Decision: [ADR 0066](../adr/0066-pages-by-rank-hide-only-written-by-the-guild-master.md). The choices [SPEC-10](SPEC-10-risks-open-questions.md) Q465 to Q472 were **decided by the owner (2027-01-01)**, each with the recommended answer; this text follows them.
 
 The owner, 2027-01-01: the guild bank tabs follow the player's rank as in the game and Accord keeps that; for Accord's own pages, a page in Settings sets, per guild rank, which pages a member can see.
 
