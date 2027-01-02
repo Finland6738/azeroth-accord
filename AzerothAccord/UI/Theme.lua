@@ -1075,7 +1075,8 @@ function Theme.Probes()
 	local refused = 0
 	if tex then
 		for _, path in ipairs(Assets.TexturePaths()) do
-			if tex:SetTexture(path) == false then refused = refused + 1 end
+			tex:SetTexture(path)
+			if tex:GetTexture() == nil then refused = refused + 1 end   -- SetTexture answers true for a file that is not there (G11)
 		end
 	end
 	res.texturesRefused = refused

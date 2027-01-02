@@ -38,14 +38,6 @@
    ]
   },
   {
-   "why": "A defect of the addon that the kit's client shows (UI/Theme.lua, Probes; UI/Toast.lua): both take the answer of SetTexture for whether the file is there, and the client answers true for a file it has not (G11).",
-   "until": "the two places ask GetTexture",
-   "tests": [
-    "test_theme.lua > pixels and shapes > the probes answer without an error",
-    "test_toast.lua > the look of a notice > comes out without an error when the icon atlas does not load"
-   ]
-  },
-  {
    "why": "The mock client of kit v1.2.0 has not what they ask: GetPushedTexture on a Button, the script OnKeyUp on a Frame; and it keeps the level a frame was given when what holds it moves to another parent (not measured in the game).",
    "until": "a tag of the kit has them",
    "tests": [

@@ -334,7 +334,8 @@ end
 local function setIcon(box, name)
 	local l, r, t, b = Assets.IconCoords(name)
 	if not l then l, r, t, b = Assets.IconCoords(Toast.FALLBACK_ICON) end
-	local loaded = box.icon:SetTexture(Assets.textures.icons.path) ~= false
+	box.icon:SetTexture(Assets.textures.icons.path)
+	local loaded = box.icon:GetTexture() ~= nil   -- SetTexture answers true for a file that is not there (G11)
 	if l and loaded then box.icon:SetTexCoord(l, r, t, b) end
 	box.iconName = l and loaded and (Assets.IconCoords(name) and name or Toast.FALLBACK_ICON) or nil
 	box.icon:SetShown(box.iconName ~= nil)
