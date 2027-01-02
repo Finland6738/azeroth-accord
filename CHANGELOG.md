@@ -16,6 +16,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **`azeroth-kit` in the development tools is now `v1.2.0`**: the game does not load it and it is not in the package, so nothing changes in the game.
 - **`azeroth-kit` in the development tools is now `v1.1.0`**: the game does not load it and it is not in the package, so nothing changes in the game.
 - **Four development tools are now those of `azeroth-kit`** (M43.2, first part): the check of the documents, the rule on documents for pull requests, the wiki and the local install. Nothing changes in the game. The check of the documents is stricter, and the five links to a heading that it found broken are repaired.
 - **The common base of this author's addons, `azeroth-kit` `v1.0.0`, is in the development tools** (M43.1, [ADR 0067](docs/adr/0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)). The game does not load it and it is not in the package: nothing changes in the game. What it will replace is a plan, not started ([M43](docs/roadmap/M43-the-kit.md)). For developers: `tools/kit.py fetch` is now what downloads the libraries, and it needs Python 3.11 or later.

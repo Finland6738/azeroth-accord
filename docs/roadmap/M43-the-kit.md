@@ -138,6 +138,8 @@ To be asked **there**, each with a new tag, before the step that needs it. None 
 - In the mock client: `Mock.StepClock` moves the clock and runs no timer, with other new controls (M43.3).
 - The colour of what is on is a choice of the player (`activeColour`, teal first). Whether Accord offers it is to be decided in M43.5; its four `KIT_ACTIVE_COLOUR*` texts go in the 25 languages.
 
+**Level colours** (`v1.2.0`) are for the level of a unit, and Accord draws none: the colours of a quest's level stay its own, with other limits ([SPEC-20 §7](../specs/SPEC-20-guild-quests.md#7-ideal-level-and-colours-m164)).
+
 ## Rules of the steps
 
 1. One step, one session, one pull request, one thing. The old code goes away in the same pull request.
