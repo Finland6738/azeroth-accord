@@ -39,11 +39,9 @@ local function account(list)
 end
 
 local function tip(guid)
-	local lines = {}
-	GameTooltip:ClearLines()
 	GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
 	for _, fn in ipairs(Mock.unitPostCalls or {}) do fn(GameTooltip, { guid = guid }) end
-	return table.concat(GameTooltip._lines or {}, "\n")
+	return table.concat(Mock.TipLines(), "\n")
 end
 
 local function withProcessor(M)
@@ -135,12 +133,12 @@ describe("the player tooltip, through TooltipDataProcessor", function()
 
 	it("skips a tooltip whose unit is not readable and survives a failing source", function()
 		account({ BOB, BOB2 })
-		GameTooltip:ClearLines()
+		GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
 		for _, fn in ipairs(Mock.unitPostCalls) do
 			fn(GameTooltip, {})                       -- no guid, no GetUnit
 			fn(GameTooltip, { guid = 42 })            -- not a string
 		end
-		eq(GameTooltip:NumLines(), 0)
+		eq(#Mock.TipLines(), 0)
 		local R = A().Roster
 		local real = R.ByGUID
 		R.ByGUID = function() error("broken") end
@@ -154,6 +152,14 @@ end)
 
 ---------------------------------------------------------------------------------------------------------------------
 describe("the player tooltip, through the script (no TooltipDataProcessor)", function()
+	-- The client of today has neither script (W19 of the facts of the kit): this is one that has the script and not the processor.
+	local scripts
+	before_boot(function()
+		TooltipDataProcessor, scripts = nil, {}
+		local has = GameTooltip.HasScript
+		GameTooltip.HasScript = function(self, name) return name == "OnTooltipSetUnit" or has(self, name) end
+		GameTooltip.HookScript = function(_, name, fn) if name == "OnTooltipSetUnit" then scripts[#scripts + 1] = fn end end
+	end)
 	before_boot(guild())
 
 	it("follows OnTooltipSetUnit with GetUnit and UnitGUID", function()
@@ -161,9 +167,9 @@ describe("the player tooltip, through the script (no TooltipDataProcessor)", fun
 		local realGUID = UnitGUID
 		UnitGUID = function(unit) if unit == "mouseover" then return BOB end return realGUID(unit) end
 		GameTooltip.GetUnit = function() return "Bob", "mouseover" end
-		GameTooltip:ClearLines()
-		for _, fn in ipairs(GameTooltip._hooks.OnTooltipSetUnit or {}) do fn(GameTooltip) end
-		truthy(table.concat(GameTooltip._lines or {}, "\n"):find("Bobtwo", 1, true))
+		GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+		for _, fn in ipairs(scripts) do fn(GameTooltip) end
+		truthy(table.concat(Mock.TipLines(), "\n"):find("Bobtwo", 1, true))
 		UnitGUID = realGUID
 	end)
 end)
@@ -171,12 +177,11 @@ end)
 describe("a client with neither hook", function()
 	before_boot(function(M)
 		guild()(M)
-		ChatFrame_AddMessageEventFilter = nil
+		ChatFrame_AddMessageEventFilter, TooltipDataProcessor = nil, nil
 	end)
 
 	it("shows nothing and raises nothing", function()
 		account({ BOB, BOB2 })
-		GameTooltip.HasScript = function(_, name) return name ~= "OnTooltipSetUnit" end
 		local tip, chat = T():Hook()
 		eq(#Mock.errors, 0)
 		eq(chat, false)

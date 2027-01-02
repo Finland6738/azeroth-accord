@@ -5,7 +5,7 @@ local function E() return AzerothAccord.Engine end
 local clock, sent, got, hold, code, w
 local function new()
 	clock, sent, got, hold, code = 1000, {}, {}, false, 0
-	w = Wire().New({ clock = function() return clock end, hold = function() return hold end, random = math.random,
+	w = Wire().New({ clock = function() return clock end, hold = function() return hold end, blocked = function() return false end, random = math.random,
 		send = function(prefix, text, dist, target)
 			if type(code) == "function" then local c = code(prefix, text) if c ~= 0 then return c end elseif code ~= 0 then return code end
 			sent[#sent + 1] = { prefix = prefix, text = text, dist = dist, target = target, at = clock }
@@ -269,7 +269,7 @@ describe("the pace", function()
 		eq(taken, Wire().QUEUE.data) eq(w.stats.full, 40)
 		eq(w:Send("B", "x", "GUILD", nil, "control", "beacon"), true)
 		eq(w:Send("B", "y", "GUILD", nil, "control", "beacon"), true)
-		eq(w:Waiting("control"), 1)
+		hold = false eq(w:Waiting("control"), 1)
 		w:Clear() eq(w:Waiting("data"), 0)
 	end)
 end)

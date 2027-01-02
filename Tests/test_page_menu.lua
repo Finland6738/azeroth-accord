@@ -22,9 +22,11 @@ local function keys(dest)
 	for i, p in ipairs(Shell():PageList(dest)) do out[i] = p.key end
 	return out
 end
--- The mock gives no width to a frame anchored by two corners: the panel gets one here, as the client would.
+-- The player makes the window larger or smaller, until the panel in it has this width.
 local function panel(width)
-	content():SetWidth(width)
+	local f = Win().frame
+	f:SetWidth(f:GetWidth() + width - content():GetWidth())
+	near(content():GetWidth(), width, 0.01)
 	Mock.RunScript(content(), "OnSizeChanged")
 end
 local function clicks(list) for _, id in ipairs(list) do row(id):Click() end end
@@ -289,6 +291,7 @@ end)
 ---------------------------------------------------------------------------------------------------------------------
 describe("the forms of the menu (SPEC-04 §10.2, ui-style §9.11.1)", function()
 	before_boot(guild(3))
+	before_boot(function(M) M.SetScreen(2732, 1536, 0.5) end)   -- a scale with exact numbers: some tests stand on the edge of a width
 
 	local function words() return not menu().narrow end
 	local function room() local _, _, _, x = content().page:GetPoint(1) return x end
@@ -340,7 +343,7 @@ describe("the forms of the menu (SPEC-04 §10.2, ui-style §9.11.1)", function()
 		eq(bar.way:GetText(), "Characters ·")
 		truthy(bar.way:IsShown())
 		eq(bar.page:GetText(), "Progress · " .. row("progress/reps").text)
-		bar:SetWidth(Shell().TabReserve(content()) + 200)
+		resize(bar, Shell().TabReserve(content()) + 200)
 		Shell():PanelResized()
 		falsy(bar.way:IsShown())
 		truthy(bar.page:IsShown())
@@ -586,14 +589,14 @@ describe("the views inside a page (SPEC-10 Q300)", function()
 	it("the content is called narrow for the width it has, not for the menu that is gone", function()
 		Mock.Slash("/accord reputation")
 		local f = A().ReputationView.frame
-		f:SetWidth(624)
+		resize(f, 624)
 		A().ReputationView:Layout()
 		falsy(f.narrow, "624 for the card: more than the 500 that it has beside its own menu at 700")
-		f:SetWidth(480)
+		resize(f, 480)
 		A().ReputationView:Layout()
 		truthy(f.narrow)
 		setting("top")
-		f:SetWidth(624)
+		resize(f, 624)
 		A().ReputationView:Layout()
 		truthy(f.narrow, "with its own menu")
 	end)
@@ -670,27 +673,27 @@ describe("the setting: at the side or at the top (Q304)", function()
 	end)
 
 	it("the window: 1600 by default and 796 at least at the side, 1380 and 720 at the top; a chosen size stays", function()
-		Mock.SetScreen(1920, 1080, 1)
+		Mock.SetScreen(1920, 1080, 768 / 1080)
 		Mock.Slash("/accord")
 		local f = Win().frame
-		eq(f:GetWidth(), 1600)
-		deepEq(f._bounds, { 796, 460, 1600, 1000 })
+		near(f:GetWidth(), 1600, 1e-6)
+		deepEq({ f:GetResizeBounds() }, { 796, 460, 1600, 1000 })
 		setting("top")
-		eq(f:GetWidth(), 1380, "a window never resized takes the default of the choice")
-		deepEq(f._bounds, { 720, 460, 1600, 1000 })
-		eq(f:GetLeft(), 270, "around its centre")
+		near(f:GetWidth(), 1380, 1e-6, "a window never resized takes the default of the choice")
+		deepEq({ f:GetResizeBounds() }, { 720, 460, 1600, 1000 })
+		near(f:GetLeft(), 270, 1e-6, "around its centre")
 		A().Config:Set("char.ui.windowSize", { w = 740, h = 500, v = Win().SIZE_VERSION })
 		Mock.Reload()
 		Mock.Slash("/accord")
 		f = Win().frame
-		eq(f:GetWidth(), 740)
+		near(f:GetWidth(), 740, 1e-6)
 		setting("side")
-		eq(f:GetWidth(), 796, "under the new least width")
+		near(f:GetWidth(), 796, 1e-6, "under the new least width")
 		eq(A().Config:Get("char.ui.windowSize").w, 796)
 		f:SetSize(1000, 600)
 		A().Config:Set("char.ui.windowSize", { w = 1000, h = 600, v = Win().SIZE_VERSION })
 		setting("top") setting("side")
-		eq(f:GetWidth(), 1000, "the player's own size")
+		near(f:GetWidth(), 1000, 1e-6, "the player's own size")
 	end)
 
 	it("a window that was never opened asks for nothing", function()

@@ -1,6 +1,6 @@
 # M43: The kit
 
-> **M43.1 is done (2027-01-01), M43.2 in part (2027-01-02). The rest is planned, not started: the owner opens it.** The steps are a proposal. The owner answered its questions on 2027-01-01: [SPEC-10](../specs/SPEC-10-risks-open-questions.md) Q473 to Q479.
+> **M43.1 is done (2027-01-01), M43.2 and M43.3 in part (2027-01-02). The rest is planned, not started: the owner opens it.** The steps are a proposal. The owner answered its questions on 2027-01-01: [SPEC-10](../specs/SPEC-10-risks-open-questions.md) Q473 to Q479.
 
 **Goal:** Accord takes its tools, look and widgets from [`azeroth-kit`](https://github.com/Finland6738/azeroth-kit), the common base of the owner's addons ([ADR 0057](../adr/0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)), in two rounds ([ADR 0067](../adr/0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)).
 
@@ -127,7 +127,9 @@ To be asked **there**, each with a new tag, before the step that needs it. None 
 | `Toast`: a place the player chooses by dragging, a button that silences a kind, a box with several rows, *N more*, a wait during quiet hours | M43.12 |
 | `Table`: rows asked one at a time from a long list (ours: `SetSource`), an icon and a button when it is empty, lines that stay out of the order | M43.13 |
 | In `check-addon`: a list of the links and words an addon is allowed. It accepts only Ko-fi, and Accord checks links to Discord, Battle.net, CurseForge and Raid-Helper, and holds game data in English | M43.15 |
-| In the mock client: a `/reload` that keeps the clock, a signed `bit` | M43.3 |
+| In the mock client, a defect of `v1.0.0` and `v1.1.0`: `IsMouseOver` is wrong after `Mock.MoveMouse` at a scale that is not 1. `over()` in `Mock/input.lua` divides the pointer by the scale, but `ui.rect` is in points of the screen already; `Mock.Hover` multiplies once too often in the same way. Ours is in `Tests/mock/20_kit_widgets.lua` until then | M43.3 |
+| In the mock client, kept in our own files for now: a `/reload` that keeps the clock, a signed `bit`, a `debugprofilestop` that moves a little at each call, `GetResizeBounds`, `CanWordWrap`, `GetThickness` of a line, the calls of `TooltipDataProcessor` when an item is shown, the lines of a tooltip | M43.3 |
+| In the mock client, before our old fonts go: a client without an alphabet or without font families, a file that one client has and another has not, the width of a letter | M43.4 |
 
 **In the kit since `v1.1.0`** (2027-01-02, [its changelog](https://github.com/Finland6738/azeroth-kit/blob/v1.1.0/CHANGELOG.md); nothing of it seen in the game):
 
@@ -162,10 +164,16 @@ To be asked **there**, each with a new tag, before the step that needs it. None 
 - Tests: the tests of the tools. Docs: CONTRIBUTING, RELEASING, CLAUDE.md. Real client: nothing.
 
 ### M43.3 — The mock client: the base
-*Planned, not started: the owner opens it.*
+*Started on 2027-01-02, opened by the owner. **Left:** the files that were never run on the kit's client, which take hours.*
+
+- **How `main` stays green.** Every test starts on the kit's client. `Tests/old_client.json` is the one list of the tests that stay on our old general part (`Tests/mock/general/`), in groups, each with its reason. A name in it that fits no test makes the run fail, and the last line of a run says how many tests ran there. A test that is moved leaves the list in the same pull request. **M43.4 empties it and deletes the list, the folder and the switch in `Tests/lib/harness.lua`.**
+- Done: 87 of the 284 test files pass on the kit's client, 2,209 tests. The list holds 128 tests or files that read inside the widgets or count on the old width of a letter, 10 about the fonts, one about the defect below, 176 files that were never run there and the long simulations of four more. The simulated clients of a test go when the next one starts: they were kept for the whole run, and one file took 17 GB.
+- The five cases without a cause: the two guild notes pass: the simulator moved the clock of clients that were logged out, and in the game such a client has none. The memory budget passes on today's code. One of the two group listings passes, and **the other shows a defect of the addon, not repaired here**: in `Engine/Live.lua`, `say()`, two writes of a listing in one moment wait on two timers, and of two timers due together the client runs the one made last first (T9). "Full" goes out first and the older "open" takes its place. The record taken anew before it is sent repairs it (tried on a copy).
+- The wrong answers of our mock, and what our code does with the right ones: a message over 255 bytes is cut and the client says success (H1), now also in our chat mock: what cuts the messages stays under the limit, and `/accord measure bytes` counts only what came back whole. A damaged Base64 text gives a short or empty text and no error (Y2): every caller checks an empty text, a length or a sum. `OnHide` comes once, also when the parent was hidden before (W4): no handler counts on a second one.
+- **Another defect of the addon, not repaired here:** the answer of `SetFont` on a font object is nothing (X1), and `UI/Theme.lua` takes that for a refusal, so the game's font is probably drawn in place of ours. It waits for a look in the game and the owner's word.
 - Branch: `step/m43-3-mock-base`. Depends on: M43.1, the controls missing in the kit.
 - Scope: the harness builds the kit's client; our files for the guild and the game's data are loaded after it. On the kit's client 212 of 1,551 tests failed, from 61 of 275 files ([its notes](https://github.com/Finland6738/azeroth-kit/blob/v1.0.0/docs/mock-on-accord.md)): **this is the step with the most unknown work, and it may need more than one pull request.** Of those, 141 are in `test_locales.lua` and 27 read inside widgets: they are M43.4. Here go the other 44, five of them without a known cause.
-- Done when: [ ] the 61 files of that run pass, but for the cases of M43.4, each named; [ ] the other files were run once, in groups of a few, **with the owner's yes, because it takes hours**; [ ] no test was made weaker.
+- Done when: [x] the 61 files of that run pass, but for the cases of M43.4, each named (its notes do not say which files: these are 87; one test more stays, the group listing above); [ ] the other files were run once, in groups of a few, **with the owner's yes, because it takes hours**; [x] no test was made weaker: each change is in the pull request with its reason.
 - Real client: nothing. Four answers of our mock were wrong and the kit's are right: read what the callers do with them.
 
 ### M43.4 — The mock client: tests that read inside widgets

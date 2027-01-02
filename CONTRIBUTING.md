@@ -45,7 +45,7 @@ Issues, pull requests, commit messages and public documentation are in **English
 ## 4. Checks and tests
 
 ```
-python -I -X utf8 tools/kit.py fetch         # once: the libraries and azeroth-kit, which the checks use
+python -I -X utf8 tools/kit.py fetch         # once: the libraries and azeroth-kit, which the checks and the tests use
 python -I -X utf8 tools/check_docs.py
 python -m pip install lupa==2.8            # once, from M1.2
 python -X utf8 Tests/run_tests.py test_roster   # the tests whose name contains the text

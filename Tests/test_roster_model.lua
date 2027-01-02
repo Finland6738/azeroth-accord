@@ -596,7 +596,10 @@ describe("Role filter and Main spec (#492)", function()
 	end
 
 	it("keeps only the members of the role; those without one only under all", function()
+		-- the role comes from the talents, as the member's own client says it in `ri` (M40.1, ADR 0063), not from the declaration
 		declare()
+		A().Store:Records("accounts")[BOB] = { id = BOB, author = BOB, rev = 1, time = 1, token = "TBOB", chars = { { guid = BOB } }, ri = "r" }
+		A().Accounts:MarkDirty()
 		local m = M().new()
 		eq(m:Count(), 6)
 		m:SetFilter("role", "damage")

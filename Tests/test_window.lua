@@ -1,6 +1,6 @@
 -- The Accord window near the screen edges (fix of 2026-11-29; SPEC-04 §3, docs/specs/ui-style.md §3). The owner found it
 -- "sticky" in game: pushed against an edge it stayed there, and it was hard to put back. These tests run on the mock's
--- geometry (Mock.SetScreen, Tests/mock/25_frames_more.lua): UIParent is 1366 x 768 at UI scale 1 (a 1920 x 1080 screen),
+-- geometry (Mock.SetScreen, Tests/mock/20_kit_widgets.lua): UIParent is 1366 x 768 at UI scale 1 (a 1920 x 1080 screen),
 -- the pointer moves with Mock.MoveCursor and the client's StartMoving / StartSizing are imitated, clamping included.
 local function A() return AzerothAccord end
 local function Win() return A().Window end
@@ -15,7 +15,9 @@ local function guild()
 end
 
 local function onScreen(f, note)
+	local s = f:GetScale()   -- the client gives the rectangle in the frame's own points
 	local l, b, w, h = f:GetRect()
+	l, b, w, h = l * s, b * s, w * s, h * s
 	local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
 	truthy(l >= -0.01 and b >= -0.01 and l + w <= sw + 0.01 and b + h <= sh + 0.01,
 		string.format("%s: %.1f, %.1f, %.1f x %.1f on a %.1f x %.1f screen", note or "on the screen", l, b, w, h, sw, sh))

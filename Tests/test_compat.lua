@@ -670,9 +670,14 @@ describe("time and encoding", function()
 
 	it("encoding wrappers return nil and a text, never raise", function()
 		local C = compat()
-		local v, err = C.Base64.Decode("###")
+		local v, err = C.Compress.Inflate("###")
 		eq(v, nil)
 		contains(err, "error")
+		v, err = C.CBOR.Decode("")
+		eq(v, nil)
+		contains(err, "error")
+		-- a damaged Base64 raises nothing in the client, and gives an empty or a short text (Y2 of the facts of the kit): who calls looks at it
+		eq(C.Base64.Decode("###"), "")
 		C_EncodingUtil = nil
 		v, err = C.CBOR.Encode({})
 		eq(v, nil)

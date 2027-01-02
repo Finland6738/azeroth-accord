@@ -180,9 +180,9 @@ describe("reading an export", function()
 		eq(T().TrimEnd("   ", true), "")
 		eq(T().Clean("  Tilda  "), "Tilda")
 		local text = "Name,Role\nTilda,Tank" .. (" "):rep(60000) .. "x\n   "
-		local t0 = os.clock()
+		local t0 = Mock.RealClock()
 		T().Parse(text)
-		eq(os.clock() - t0 < 1, true, "no quadratic scan")
+		eq(Mock.RealClock() - t0 < 1, true, "no quadratic scan")
 	end)
 end)
 

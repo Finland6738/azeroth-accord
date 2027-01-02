@@ -670,7 +670,6 @@ describe("OFF-05, OFF-07: nothing travels before the officer channel is proven",
 		eq(Tr():Stats().droppedBy.officerOnly, 3)
 		-- and a waiting message is never saved at logout
 		truthy(Tr():Send("OFFICER", { t = "REC", s = "timeline", r = {} }, { officerOnly = true }))
-		Mock.Advance(0, 0)
 		eq(Tr():SaveQueue(), 0)
 	end)
 end)

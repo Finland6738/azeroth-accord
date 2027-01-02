@@ -117,6 +117,7 @@ end
 function Client:logout()
 	if not self.online then return end
 	self.saved = self.world.logout()
+	self.Mock.player.loggedIn = false   -- its clock stands still until the next login, which sets it
 	self.online = false
 	setRosterOnline(self.sim, self, false)
 end
@@ -319,8 +320,6 @@ local function frame(sim)
 			local sent = c.Mock.chat.sent
 			for i = c.cursor + 1, #sent do route(sim, c, sent[i]) end
 			c.cursor = #sent
-		elseif not c.boot then   -- a client that never logged in yet has no clock
-			c.Mock.StepClock(sim.step)
 		end
 	end
 end
@@ -582,6 +581,7 @@ function Sim.new(opts)
 		local c = sim.clients[i]
 		c.saved = {}
 		c.online = false
+		if c.Mock.player then c.Mock.player.loggedIn = false end
 		setRosterOnline(sim, c, false)
 	end
 	sim:opened()

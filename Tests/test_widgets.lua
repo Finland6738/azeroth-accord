@@ -932,7 +932,10 @@ describe("filter chip (ui-style §9.6)", function()
 	end
 	-- the opacity a row's state layer has now (it fades in Motion.FAST: what counts is the state it was given)
 	local function layer(row) return ((row.over._stateAlpha or Th().STATE)[row.over._state]) or 0 end
-	local function filled(row) return row.icon._texCoord[1] == (AzerothAccord.Assets.IconCoords(row.iconName, true)) end
+	local function filled(row)   -- column and row of the cell: the outlined one can stand in the same column
+		local l, _, t = AzerothAccord.Assets.IconCoords(row.iconName, true)
+		return row.icon._texCoord[1] == l and row.icon._texCoord[3] == t
+	end
 
 	it("a menu of pages is 208 wide and its headings close and open, tell their owner and keep what the player closed", function()
 		local told = {}
@@ -2279,7 +2282,7 @@ describe("skeleton, class mark and thin bar", function()
 	end)
 
 	it("a status line of a tone starts with its picture, a plain one does not", function()
-		local fs = CreateFrame("Frame"):CreateFontString()
+		local fs = CreateFrame("Frame"):CreateFontString(nil, "OVERLAY", "GameFontNormal")
 		for token, icon in pairs(Widgets().TONE_ICONS) do
 			Widgets().Say(fs, "Words", token)
 			eq(said(fs), "Words", token)

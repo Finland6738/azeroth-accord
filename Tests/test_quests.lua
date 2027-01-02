@@ -634,10 +634,10 @@ describe("the holders panel (SPEC-20 §9)", function()
 		local Card = A().MemberCard
 		Card.DETACH = false
 		local f = openPanel()
-		f:SetSize(900, 500)
+		resize(f, 900, 500)
 		V():Redraw()
 		falsy(P().narrow); eq(P():Inset(), Card.WIDTH + 8)
-		f:SetSize(600, 500)
+		resize(f, 600, 500)
 		V():Redraw()
 		truthy(P().narrow); eq(P():Inset(), 0)
 		truthy(P().frame.back:IsShown())

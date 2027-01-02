@@ -21,8 +21,8 @@ local function echoes(change)
 	C_ChatInfo.SendAddonMessage = function(prefix, text, dist, target)
 		local code = real(prefix, text, dist, target)
 		if code == 0 and prefix == M().PREFIX and (dist == "GUILD" or dist == "OFFICER") then
-			local back = text
-			if change then back = change(text) end
+			local back = text:sub(1, 255)   -- what the client sends of it (H1 of the facts of the kit)
+			if change then back = change(back) end
 			if back then C_Timer.After(0.1, function() Mock.chat.Receive(prefix, back, dist, "Tester") end) end
 		end
 		return code
@@ -133,7 +133,7 @@ describe("/accord measure", function()
 		Mock.Advance(200)
 		local r = runs()[1]
 		eq(r.kind, "bytes"); deepEq(r.lost, { 10 }); deepEq(r.changed, { 200 }); deepEq(r.refused, {})
-		eq(r.longest + #M().PREFIX, 255, "what the mock allows")
+		eq(r.longest, 255, "the prefix does not count; a longer one is cut by the client, which answers success (H1 of the facts of the kit)")
 	end)
 end)
 

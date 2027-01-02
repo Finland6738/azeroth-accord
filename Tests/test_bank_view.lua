@@ -289,9 +289,9 @@ describe("the view", function()
 		truthy(A().SettingsModel.SetLook("pageMenu", "top"))   -- with the pages at the side its modes are in their menu (#755)
 		open()
 		local f = V().frame
-		f:SetWidth(608); V():Layout()
+		resize(f, 608); V():Layout()
 		eq(f.menu:GetWidth(), 56)
-		f:SetWidth(1200); V():Layout()
+		resize(f, 1200); V():Layout()
 		eq(f.menu:GetWidth(), 188)
 		AzerothAccord.Shell.content.mode = "tab"
 		V():Redraw()

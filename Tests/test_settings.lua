@@ -161,8 +161,8 @@ describe("the Settings view", function()
 
 	it("scrolls with the mouse wheel, never above the top or below the bottom", function()
 		local f = open()
-		f:SetSize(500, 400)
-		f.scroll:SetSize(500, 400)
+		resize(f, 500, 400)
+		resize(f.scroll, 500, 400)
 		Mock.RunScript(f.scroll, "OnMouseWheel", -1)
 		eq(f.scroll:GetVerticalScroll(), A().SettingsView.WHEEL_STEP)
 		Mock.RunScript(f.scroll, "OnMouseWheel", 1)
@@ -179,7 +179,7 @@ describe("the cards fill the width in columns", function()
 	local function V() return A().SettingsView end
 	-- the left edges of the cards of a page laid out `width` points wide, and how wide they are
 	local function columns(f, width)
-		f.scroll:SetSize(width, 600)
+		resize(f.scroll, width, 600)
 		Mock.RunScript(f.scroll, "OnSizeChanged", width, 600)
 		local lefts, n = {}, 0
 		for _, card in ipairs(f.cards) do
@@ -217,14 +217,14 @@ describe("the cards fill the width in columns", function()
 		columns(f, 1428)
 		falsy(f.theme.stacked)
 		columns(f, 200)
-		truthy(f.theme.stacked); eq(f.theme:GetHeight(), 54)
+		truthy(f.theme.stacked); near(f.theme:GetHeight(), 54, 1e-6)
 	end)
 
 	it("a card further down is reached from any column", function()
 		open()
 		local f = V().frame
 		columns(f, 1428)
-		f.scroll:SetSize(1428, 100)
+		resize(f.scroll, 1428, 100)
 		truthy(V():ShowBackup())
 		eq(f.scroll:GetVerticalScroll(), math.min(f.backupCard.top, f.pageHeight - 100))
 	end)

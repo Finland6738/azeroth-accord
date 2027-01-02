@@ -48,6 +48,7 @@ describe("SHA-256", function()
 	end)
 
 	it("fails one call when a needed BitLib function is missing", function()
+		Mock.MayAsk("bit.band")   -- a client without it answers nil
 		bit.band = nil
 		local d, err = H().SHA256("abc")
 		isNil(d); contains(err, "bit")

@@ -993,11 +993,11 @@ describe("assets table", function()
 		isNil(A.IconCoords(nil))
 	end)
 
-	it("holds 157 outlined and 92 filled distinct glyphs that fit the atlas, filled after outlined", function()
+	it("holds 159 outlined and 94 filled distinct glyphs that fit the atlas, filled after outlined", function()
 		local A = AzerothAccord.Assets
-		eq(#A.glyphs, 157); eq(#A.filledGlyphs, 92)   -- ... the Security lights (M21.5), the Timeline's swap_vert and
+		eq(#A.glyphs, 159); eq(#A.filledGlyphs, 94)   -- ... the Security lights (M21.5), the Timeline's swap_vert and
 		                                              -- edit_note (#376), the tracker's lock_open (#419), the new sync
-		                                              -- engine's difference and key (M30.4), the Roster's sports_esports and mouse (#748), the guild events (M32.8-M32.12a: fact_check, swap_horiz, event_repeat, bookmark, chevron_left, view_kanban, and the Roster's power_settings_new, #882)
+		                                              -- engine's difference and key (M30.4), the Roster's sports_esports and mouse (#748), the guild events (M32.8-M32.12a: fact_check, swap_horiz, event_repeat, bookmark, chevron_left, view_kanban, and the Roster's power_settings_new, #882), the talents' bow and wand_stars (M40.1)
 		local outlined = {}
 		for _, g in ipairs(A.glyphs) do falsy(outlined[g], "duplicate " .. g); outlined[g] = true end
 		local seen = {}
@@ -1020,9 +1020,9 @@ describe("assets table", function()
 		end
 		for _, g in ipairs(A.glyphs) do cell(g) end
 		for _, g in ipairs(A.filledGlyphs) do cell(g, true) end
-		eq(n, 249)
-		local l, _, t = A.IconCoords("home", true)   -- the first filled one: cell 158
-		near(l, 10 * 48 / 1024, 1e-9); near(t, 7 * 48 / 1024, 1e-9)
+		eq(n, 253)
+		local l, _, t = A.IconCoords("home", true)   -- the first filled one: cell 160
+		near(l, 12 * 48 / 1024, 1e-9); near(t, 7 * 48 / 1024, 1e-9)
 	end)
 
 	it("every name the code used before keeps working and points at a glyph of the atlas", function()
@@ -1033,7 +1033,7 @@ describe("assets table", function()
 			"gem", "bag", "book", "link", "arrow_left", "heart", "hammer", "columns" }
 		local n = 0
 		for _ in pairs(A.iconNames) do n = n + 1 end
-		eq(n, #old + 3)   -- and the three roles
+		eq(n, #old + 5)   -- and the three roles, the bow and the wand (M40.1)
 		for _, name in ipairs(old) do
 			notNil(A.iconNames[name], name)
 			notNil(A.IconCoords(name), name)

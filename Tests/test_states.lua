@@ -123,7 +123,7 @@ describe("a view that raises while it is built", function()
 		A().Shell:RegisterView("flaky", { label = "Flaky", order = 96, build = function(f)
 			built = built + 1
 			if fail then error("first try fails in AzerothAccord") end
-			local t = f:CreateFontString(nil, "OVERLAY")
+			local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 			t:SetText("It works now")
 		end })
 		Mock.ClearErrors()

@@ -1,7 +1,8 @@
 """Offline tests of Azeroth Accord: the addon runs in Lua 5.1 (through lupa) on a mock WoW client.
 
 Usage: python -X utf8 Tests/run_tests.py [filter] [-v] [--long] [--shard K/N] [--skip TEXT]
-  filter   run only the tests whose "file > group > test" name contains this text (case-insensitive)
+  filter   run only the tests whose "file > group > test" name contains this text, or one of several with | between them
+           ("test_store.lua|test_config.lua"); case-insensitive
   --shard K/N  run only part K of N of the test files (1 <= K <= N). The parts have about the same run time: the files
            go, longest first, to the lightest part, by the seconds of Tests/shard_weights.json (a file missing there
            counts as DEFAULT_WEIGHT). Together the parts are the whole suite. No GitHub workflow
@@ -37,6 +38,7 @@ ROOT = os.path.dirname(HERE)
 ADDON_NAME = "AzerothAccord"
 ADDON_DIR = os.path.join(ROOT, ADDON_NAME)
 LUPA_PINNED = "2.8"
+KIT_MOCK = os.path.join(ADDON_DIR, "Libs", "AzerothKit", "Mock")   # the mock client of azeroth-kit (M43.3)
 # The Forever API dump is optional: with it the mock rejects event names the client does not have.
 API_DUMP = os.environ.get("AZACCORD_API_DUMP") or os.path.join(os.path.dirname(ROOT), "WoW-Addons", "docs", "api.json")
 
@@ -172,6 +174,20 @@ def bitop(op, a, b):
     return a & b if op == 1 else a | b if op == 2 else a ^ b
 
 
+def read_old_client():
+    """{test file: [how the names of its tests start]} of Tests/old_client.json; "" is the whole file."""
+    with open(os.path.join(HERE, "old_client.json"), encoding="utf-8") as f:
+        groups = json.load(f)["groups"]
+    out = {}
+    for group in groups:
+        for entry in group["tests"]:
+            name, _, start = entry.partition(" > ")
+            if not os.path.isfile(os.path.join(HERE, name)):
+                die(f"Tests/old_client.json names a file that is not there: {name}")
+            out.setdefault(name, []).append(start)
+    return out
+
+
 DEFAULT_WEIGHT = 25   # seconds on a CI runner of a test file that Tests/shard_weights.json does not list (the median is about 20)
 
 
@@ -231,8 +247,18 @@ def main(argv):
     if missing:
         die("Files listed by the TOC or embeds.xml are missing:\n  " + "\n  ".join(rel(m) for m in missing))
 
-    mock_files = [{"path": os.path.join(HERE, "mock", n), "name": f"Tests/mock/{n}"}
-                  for n in sorted(os.listdir(os.path.join(HERE, "mock"))) if n.endswith(".lua")]
+    if not os.path.isfile(os.path.join(KIT_MOCK, "client.lua")):
+        die("The mock client of azeroth-kit is missing: run python -I -X utf8 tools/kit.py fetch")
+
+    def lua_files(folder):
+        return [{"path": os.path.join(HERE, *folder.split("/"), n), "name": f"Tests/{folder}/{n}"}
+                for n in sorted(os.listdir(os.path.join(HERE, *folder.split("/")))) if n.endswith(".lua")]
+
+    mock_files = lua_files("mock")
+    # Our old mock of the general part, for the tests of Tests/old_client.json (M43.4 deletes it): in place of our side of the kit's.
+    old_mock_files = sorted(lua_files("mock/general") + [f for f in mock_files if "_kit" not in f["name"]],
+                            key=lambda f: f["name"].rsplit("/", 1)[1])
+    old_client = read_old_client()
     test_files = [{"path": os.path.join(HERE, n), "name": n}
                   for n in sorted(os.listdir(HERE)) if re.match(r"^test_.*\.lua$", n)]
     if shard:
@@ -263,6 +289,10 @@ def main(argv):
         b"plan": lua.table_from([lua.table_from({(b"code" if "code" in p else b"path"): b(p.get("code") or p["path"]),
                                                   b"name": b(p["name"])}) for p in plan]),
         b"mockFiles": lua.table_from([lua.table_from({b"path": b(f["path"]), b"name": b(f["name"])}) for f in mock_files]),
+        b"oldMockFiles": lua.table_from([lua.table_from({b"path": b(f["path"]), b"name": b(f["name"])}) for f in old_mock_files]),
+        b"oldClient": lua.table_from({b(n): lua.table_from([lua.table_from({b"name": b(s)}) for s in starts])
+                                      for n, starts in old_client.items()}),
+        b"readkit": lambda name: read_file(b(KIT_MOCK) + b"/" + name),
         b"testFiles": lua.table_from([lua.table_from({b"path": b(f["path"]), b"name": b(f["name"])}) for f in test_files]),
         b"events": lua.table_from({b(e): True for e in events}) if events else None,
         b"filter": b(flt),
@@ -287,8 +317,9 @@ def main(argv):
     H = chunk(cfg)
     print(f"Azeroth Accord offline tests: {len(plan)} addon files, {len(mock_files)} mock files"
           + ("" if events else ", API dump not found (event names are not validated)"))
-    passed, failed, files = H.run()
-    print(f"\n{passed + failed} tests in {files} files: {passed} passed, {failed} failed.")
+    passed, failed, files, old = H.run()
+    print(f"\n{passed + failed} tests in {files} files: {passed} passed, {failed} failed."
+          + (f" On our old mock client (Tests/old_client.json): {old}." if old else ""))
     return 1 if failed or passed == 0 else 0   # running nothing is not a pass
 
 

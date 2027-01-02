@@ -25,6 +25,10 @@ local H = {
 	fineclock = cfg.fineclock,   -- () -> seconds, in steps far under a microsecond; nil in a sub-harness
 	traceback = debug.traceback,
 	os = os,
+	randomseed = math.randomseed or rawget(_G, "__plainRandomseed"),   -- our old mock takes the first away
+	loadstring = loadstring,
+	optionalNames = {},   -- members that our code asks for first and does without (Tests/lib/optional_names.lua)
+	old = false,          -- this test runs on our old mock of the general part (Tests/old_client.json), until M43.4
 }
 
 local E, Mock = {}, {}
@@ -33,6 +37,10 @@ H.E, H.Mock = E, Mock
 local T = assert(loadstring(cfg.readfile(cfg.assertPath), "@Tests/lib/assert.lua"))()
 -- the strict CSV reader of the export tests (Tests/lib/csv.lua), for the test files as `CSV`
 T.CSV = assert(loadstring(cfg.readfile((cfg.assertPath:gsub("assert%.lua$", "csv.lua"))), "@Tests/lib/csv.lua"))()
+
+for name in assert(loadstring(cfg.readfile((cfg.assertPath:gsub("assert%.lua$", "optional_names.lua"))), "@Tests/lib/optional_names.lua"))():gmatch("%S+") do
+	H.optionalNames[#H.optionalNames + 1] = name
+end
 
 local STD_GLOBALS = {
 	"assert", "error", "ipairs", "pairs", "next", "pcall", "xpcall", "select", "tonumber", "tostring", "type", "unpack",
@@ -45,13 +53,34 @@ local function copyTable(t)
 	return c
 end
 
+-- A boot loads about 400 files, and to compile them took more than half of the time of a test: the compiled text is kept for the
+-- process, and every client loads its own functions from it, as it would from the source.
+cfg.compiled = cfg.compiled or {}
 local function loadChunk(path, display, env)
-	local source = cfg.readfile(path)
-		if source:sub(1, 3) == "98791" then source = source:sub(4) end
-	local chunk, err = loadstring(source, "@" .. display)
-	if not chunk then error(err, 0) end
+	local source = cfg.compiled[path]
+	if not source then
+		source = cfg.readfile(path)
+		if source:sub(1, 3) == "\239\187\191" then source = source:sub(4) end
+		local chunk, err = loadstring(source, "@" .. display)
+		if not chunk then error(err, 0) end
+		source = string.dump(chunk)
+		cfg.compiled[path] = source
+	end
+	local chunk = loadstring(source, "@" .. display)
 	setfenv(chunk, env or E)
 	return chunk
+end
+
+-- The mock client of azeroth-kit (M43.3, ADR 0067): one builder for every client of the process, so that its files are compiled once.
+-- It fills `Mock` and the globals of the game anew. It makes its own string library the methods of every text; our old mock, and the
+-- files of the tests before the first client, want the plain one.
+local textMethods = getmetatable("")
+if not cfg.kitClient then
+	local lua = copyTable(_G)
+	lua.string, lua._G = copyTable(string), _G
+	cfg.kitClient = assert(loadstring(cfg.readkit("client.lua"), "@Mock/client.lua"))({
+		lua = lua, read = cfg.readfile, readMock = cfg.readkit, prefix = "", zip = cfg.zcompress, unzip = cfg.zdecompress,
+	})
 end
 
 -- SavedVariables as the client writes them: a table literal per variable. Functions cannot be saved (the client drops
@@ -108,22 +137,27 @@ end
 function H.boot(opts)
 	opts = opts or {}
 	local world = opts.carry and Mock.world or {}
+	if opts.carry and Mock.KeepClock then Mock.KeepClock() end
 
-	setmetatable(E, nil)
-	for k in pairs(E) do rawset(E, k, nil) end
-	for k in pairs(Mock) do Mock[k] = nil end
+	if H.old then
+		textMethods.__index = string
+		setmetatable(E, nil)
+		for k in pairs(E) do rawset(E, k, nil) end
+		for k in pairs(Mock) do Mock[k] = nil end
+		E._G = E
+		for _, name in ipairs(STD_GLOBALS) do E[name] = _G[name] end
+		E.string, E.table, E.math, E.coroutine = copyTable(string), copyTable(table), copyTable(math), copyTable(coroutine)
+		E.loadstring = function(source, name)
+			local chunk, err = loadstring(source, name)
+			if chunk then setfenv(chunk, E) end
+			return chunk, err
+		end
+	else
+		cfg.kitClient(Mock, E)
+	end
 	Mock.world = world
 
-	E._G = E
-	for _, name in ipairs(STD_GLOBALS) do E[name] = _G[name] end
-	E.string, E.table, E.math, E.coroutine = copyTable(string), copyTable(table), copyTable(math), copyTable(coroutine)
-	E.loadstring = function(source, name)
-		local chunk, err = loadstring(source, name)
-		if chunk then setfenv(chunk, E) end
-		return chunk, err
-	end
-
-	for _, file in ipairs(cfg.mockFiles) do
+	for _, file in ipairs(H.old and cfg.oldMockFiles or cfg.mockFiles) do
 		loadChunk(file.path, file.name)(Mock, H)
 	end
 	Mock.Reload = H.reload
@@ -131,6 +165,8 @@ function H.boot(opts)
 	Mock.player.loggedIn = false
 
 	for _, setup in ipairs(opts.setups or {}) do setup(Mock) end
+
+	if Mock.Built then Mock.Built() end
 
 	local ns = {}
 	Mock.loadedFiles = {}
@@ -371,7 +407,9 @@ function H.newWorld(opts)
 		end
 		sub.plan = plan
 	end
-	return chunk(sub)
+	local world = chunk(sub)
+	world.old = H.old   -- every client of a test is of the same kind
+	return world
 end
 
 -- Test files -------------------------------------------------------------------------------------------------------
@@ -412,6 +450,15 @@ rawset(testEnv, "Pages", {
 	end,
 })
 
+-- Gives a page the size that a smaller or a larger window would: a page fills its parent, and the client takes no size from a frame that
+-- is held at both sides. Without a width or a height the one it has stays.
+T.resize = function(frame, width, height)
+	width, height = width or frame:GetWidth(), height or frame:GetHeight()
+	frame:ClearAllPoints()
+	frame:SetPoint("TOPLEFT")
+	frame:SetSize(width, height)
+end
+
 -- A helper of several test files: Tests/lib/<name>, run in the environment of the tests. Returns what the file returns.
 T.include = function(name)
 	return loadChunk((cfg.harnessPath:gsub("harness%.lua$", name)), "Tests/lib/" .. name, testEnv)()
@@ -444,22 +491,34 @@ end
 local function matchesFilter(name)
 	local filter = cfg.filter
 	for text in (cfg.skip or ""):gmatch("[^|]+") do if name:lower():find(text:lower(), 1, true) then return false end end
-	return filter == "" or name:lower():find(filter:lower(), 1, true) ~= nil
+	if filter == "" then return true end
+	for text in filter:gmatch("[^|]+") do if name:lower():find(text:lower(), 1, true) then return true end end
+	return false
 end
 
 local function handler(err)
 	return { message = tostring(err), trace = debug.traceback("", 2) }
 end
 
+-- The tests that stay on our old mock of the general part: cfg.oldClient[file] = { how a name starts, ... }, "" for the whole file.
+local function onOld(file, name)
+	local found = false
+	for _, entry in ipairs(cfg.oldClient[file] or {}) do
+		if name:sub(1, #entry.name) == entry.name then entry.used, found = true, true end
+	end
+	return found
+end
+
 local function runTest(fullName, setups, fn, totals)
 	currentSetups = setups
+	H.worlds = {}   -- the simulated clients of the test before: kept, they filled the memory (17 GB in one file)
 	local ok, failure = xpcall(function()
 		H.boot({ setups = setups })
 		fn()
 		local errors = Mock.errors
 		if #errors > 0 then
 			local extra = #errors > 1 and (" (+" .. (#errors - 1) .. " more)") or ""
-			error("Lua error caught by the client's error handler" .. extra .. ": " .. errors[1].message .. "\n" .. errors[1].trace, 0)
+			error("Lua error caught by the client's error handler" .. extra .. ": " .. errors[1].message .. "\n" .. (errors[1].trace or errors[1].stack), 0)
 		end
 	end, handler)
 	if ok then
@@ -487,7 +546,9 @@ local function walk(node, path, setups, fileName, totals)
 			walk(child, childPath, own, fileName, totals)
 		else
 			local full = fileName .. " > " .. childPath
+			H.old = onOld(fileName, childPath)
 			if matchesFilter(full) then
+				if H.old then totals.old = totals.old + 1 end
 				runTest(childPath, own, child.fn, totals)
 			end
 		end
@@ -496,7 +557,7 @@ end
 
 -- Runs every test file; returns passed, failed, files.
 function H.run()
-	local totals = { passed = 0, failed = 0 }
+	local totals = { passed = 0, failed = 0, old = 0 }
 	local files = 0
 	for _, file in ipairs(cfg.testFiles) do
 		local root = T._reset()
@@ -513,13 +574,19 @@ function H.run()
 			cfg.log("  FAIL  (could not load the file)\n          " .. tostring(err) .. "\n")
 		else
 			walk(root, "", {}, file.name, totals)
+			for _, entry in ipairs(cfg.oldClient[file.name] or {}) do
+				if not entry.used then
+					totals.failed = totals.failed + 1
+					cfg.log("  FAIL  Tests/old_client.json names a test that is not here: " .. entry.name .. "\n")
+				end
+			end
 		end
 		cfg.log(("  (Lua heap %.0f MB)\n"):format(collectgarbage("count") / 1024))
 	end
 	if totals.passed + totals.failed == 0 then
 		cfg.log(cfg.filter ~= "" and ("No test matches '" .. cfg.filter .. "'.\n") or "No tests found.\n")
 	end
-	return totals.passed, totals.failed, files
+	return totals.passed, totals.failed, files, totals.old
 end
 
 return H

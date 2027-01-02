@@ -119,9 +119,9 @@ describe("the Info page", function()
 			box.edit:SetText("typed by hand")
 			Mock.RunScript(box.edit, "OnTextChanged", true)
 			eq(box:GetText(), url, id .. " is put back")
-			box.edit._highlighted = false
+			box.edit:HighlightText(0, 0)
 			Mock.RunScript(box.edit, "OnEditFocusGained")
-			truthy(box.edit._highlighted, id .. " is selected")
+			deepEq(Mock.Look(box.edit).highlight, { 0, -1 }, id .. " is selected")
 		end
 		eq(n, 3)
 		eq(#About().LINKS, 3)

@@ -60,7 +60,7 @@ end
 -- The client's checks, in a plausible order: argument shape, lockdown, then the destination.
 local function sendResult(prefix, message, chatType, target)
 	if type(prefix) ~= "string" or prefix == "" or #prefix > 16 then return Result.InvalidPrefix end
-	if type(message) ~= "string" or #prefix + #message > 255 then return Result.InvalidMessage end
+	if type(message) ~= "string" then return Result.InvalidMessage end
 	if not CHAT_TYPES[chatType] then return Result.InvalidChatType end
 	if chat.lockdown or chat.restricted then return Result.AddOnMessageLockdown end
 	if chatType == "CHANNEL" then
@@ -88,7 +88,11 @@ chat.SYSTEM_DELAY = 0.3
 
 function C_ChatInfo.SendAddonMessage(prefix, message, chatType, target)
 	chatType = chatType and chatType:upper()
-	local entry = { prefix = prefix, message = message, chatType = chatType, target = target, time = GetTime() }
+	-- H1 of the kit's facts, seen in the game: a message over 255 bytes is cut there and the answer is 0, success; the prefix does not
+	-- count. Nobody hears of the bytes that are lost: `cut` of the entry says how many.
+	local cut = type(message) == "string" and #message - 255 or 0
+	if cut > 0 then message = message:sub(1, 255) end
+	local entry = { cut = cut > 0 and cut or nil, prefix = prefix, message = message, chatType = chatType, target = target, time = GetTime() }
 	local result = table.remove(chat.queued, 1) or chat.forceResult or sendResult(prefix, message, chatType, target)
 	entry.result = result
 	chat.attempts[#chat.attempts + 1] = entry

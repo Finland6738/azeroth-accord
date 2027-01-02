@@ -251,7 +251,7 @@ describe("the frame", function()
 		eq(f.back.kind, "text")
 		Card().frame.close:Click()
 		Card().DETACH = false
-		V().frame:SetWidth(900)
+		resize(V().frame, 900)
 		rowOf("Bob"):Click()
 		eq(f.pad, 16)
 		_, _, _, x = f.sections[1]:GetPoint(1)
@@ -273,7 +273,7 @@ describe("the frame", function()
 	it("a click on a row opens the card beside the table and makes room for it (the guild window's panel)", function()
 		Card().DETACH = false
 		open()
-		V().frame:SetWidth(900)
+		resize(V().frame, 900)
 		falsy(Card():IsShown())
 		rowOf("Bob"):Click()
 		truthy(Card():IsShown())
@@ -288,6 +288,9 @@ describe("the frame", function()
 		truthy(Card().frame.close:IsShown()); falsy(Card().frame.back:IsShown())
 		Card().DETACH = true
 	end)
+
+	-- a card with room for `height` points of sections: under its header, and 12 at the foot
+	local function sections(height) resize(Card().frame, nil, height + Card().top + 12) end
 
 	it("draws the sections and the lines, reusing the same frames for the next member", function()
 		open()
@@ -336,10 +339,10 @@ describe("the frame", function()
 
 	it("the card scrolls with the wheel when its sections do not fit, and starts at the top for another member", function()
 		open()
-		V().frame:SetWidth(900)
+		resize(V().frame, 900)
 		rowOf("Bob"):Click()
 		local f = Card().frame
-		f.content:SetHeight(60)   -- a short card
+		sections(60)   -- a short card
 		Card():Layout()
 		truthy(Card():MaxScroll() > 0)
 		truthy(f.bar:IsShown())
@@ -356,26 +359,26 @@ describe("the frame", function()
 
 	it("the card has the kit's scroll bar: dragged, paged, hidden when it fits, clear of the sections (#460)", function()
 		open()
-		V().frame:SetWidth(900)
+		resize(V().frame, 900)
 		rowOf("Bob"):Click()
 		local f = Card().frame
-		f.content:SetHeight(100000)
+		sections(100000)
 		Card():Layout()
 		falsy(f.bar:IsShown(), "everything fits")
-		f.content:SetHeight(100)
+		Mock.SetScreen(1000, 768, 1)
+		sections(100)
 		Card():Layout()
 		truthy(f.bar:IsShown())
 		local total, limit = Card().contentHeight, Card():MaxScroll()
 		local size = math.max(100 * 100 / total, 24)
-		eq(f.bar:GetHeight(), 100)
+		near(f.bar:GetHeight(), 100, 1e-6)
 		near(f.bar.thumb:GetHeight(), size, 1e-6)
 		local point, relative, _, x = f.bar:GetPoint(1)
 		eq(point, "TOPRIGHT"); eq(relative, f.content)
 		truthy(f.bar:GetWidth() - x <= Card().DENSE_PAD, "inside the padding at the right of the sections")
-		Mock.SetScreen(1000, 800, 1)
 		local bar = f.bar
-		bar:ClearAllPoints()   -- the mock knows the place of a frame anchored to the screen only
-		bar:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
+		bar:ClearAllPoints()
+		bar:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -68)
 		Mock.MoveCursor(106, 699)   -- on the thumb, 1 under its top
 		Mock.RunScript(bar, "OnMouseDown", "LeftButton")
 		eq(Card().scroll, 0, "grabbing moves nothing")
@@ -394,7 +397,7 @@ describe("the frame", function()
 	it("is over the table in a narrow panel, with a Back button", function()
 		Card().DETACH = false
 		open()
-		V().frame:SetWidth(600)
+		resize(V().frame, 600)
 		rowOf("Bob"):Click()
 		truthy(Card().narrow)
 		eq(V().inset, 0)
@@ -408,7 +411,7 @@ describe("the frame", function()
 
 	it("a click on another character of the account opens its card and selects it", function()
 		open()
-		V().frame:SetWidth(900)
+		resize(V().frame, 900)
 		V().frame.toolbar.grouped:Click()   -- the flat list, where the alt has its own row
 		rowOf("Bobalt"):Click()
 		local target
@@ -426,7 +429,7 @@ describe("the frame", function()
 
 	it("the close button closes the card, clears the selection and gives the room back", function()
 		open()
-		V().frame:SetWidth(900)
+		resize(V().frame, 900)
 		rowOf("Bob"):Click()
 		Card().frame.close:Click()
 		falsy(Card():IsShown())
@@ -437,7 +440,7 @@ describe("the frame", function()
 
 	it("follows the data while open and closes when the member leaves the roster", function()
 		open()
-		V().frame:SetWidth(900)
+		resize(V().frame, 900)
 		rowOf("Ann"):Click()
 		Mock.guild.members[1].note = "Changed note"
 		A().Roster:MarkDirty()
@@ -524,7 +527,7 @@ describe("choosing the main of your own account", function()
 		a.Accounts:Publish()
 		Mock.Slash("/accord roster")
 		Mock.Advance(2)
-		V().frame:SetWidth(900)
+		resize(V().frame, 900)
 		eq(a.Accounts:Main(), "Player-1-0000A002", "the highest level")
 		Card():ShowGUID("Player-1-0000A001")
 		local button
