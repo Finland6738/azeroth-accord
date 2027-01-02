@@ -128,7 +128,7 @@ Decide, or say "as implemented", before `v0.6.0`; nothing here blocks the checks
 ## 10. Releasing (after the results are in)
 
 1. Every box above is ticked, the results are reported, the M1 to M5 checks have passed (the look of step 7 included).
-2. Follow [RELEASING.md](../RELEASING.md), "Releasing a version": promote the changelog (`python -I -X utf8 tools/release_notes.py --promote 0.6.0`), update the status of the READMEs and the wiki, merge, then tag `v0.6.0` **from the merge commit** with the noreply identity and push the tag.
+2. Follow [RELEASING.md](../RELEASING.md), "Releasing a version": promote the changelog (`python -I -X utf8 tools/release_notes.py --promote 0.6.0`, after `tools/kit.py fetch`), update the status of the READMEs and the wiki, merge, then tag `v0.6.0` **from the merge commit** with the noreply identity and push the tag.
 3. Watch the run, download the release zip once, install it and run steps 1 and 2 of this check on it.
 4. Tick the M6.7 box in [M6-release.md](../roadmap/M6-release.md) and announce.
 

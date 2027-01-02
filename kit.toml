@@ -1,5 +1,5 @@
 # What the tools of azeroth-kit need to know about this addon (ADR 0067; the entries are explained in tools/README.md of the kit).
-# No [allow] and no [skip] yet: the only commands used are `fetch` and `check`, and they have no exceptions.
+# The one [allow] is at the end; no [skip].
 name = "Azeroth Accord"
 prefix = "AzerothAccord"
 folders = ["AzerothAccord"]
@@ -8,3 +8,8 @@ languages = [
   "csCZ", "daDK", "deDE", "elGR", "enUS", "esES", "fiFI", "frFR", "huHU", "idID", "itIT", "jaJP", "koKR",
   "nbNO", "nlNL", "plPL", "ptBR", "roRO", "ruRU", "svSE", "trTR", "ukUA", "viVN", "zhCN", "zhTW",
 ]
+
+# The one exception of the package check (tools/check_package.py, ADR 0067): the kit is not in the package while nothing
+# loads it. M43.5 removes this entry together with KIT_HELD.
+[allow.package]
+"AzerothAccord/Libs/AzerothKit/" = "fetched for its tools, loaded by nothing: `ignore` of .pkgmeta holds it out"

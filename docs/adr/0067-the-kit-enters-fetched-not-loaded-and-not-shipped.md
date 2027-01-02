@@ -43,3 +43,10 @@
 - Where the kit is stricter, its answer is taken: broken `#headings`, UTF-8, doubled backslashes in a personal path, emails in other files beside the fonts, and noreply addresses on every commit and tag of the clone.
 - The kit's rule on documents takes a Markdown file of a shipped folder for a document. `check_docs.py` refuses such a file, and an `AzerothAccord_*` folder that `kit.toml` does not list.
 
+## Implementation note: the last two tools (M43.2, 2027-01-02)
+
+- `tools/check_package.py` and `tools/release_notes.py` keep their names and become small files over the kit's tools, as the two above.
+- The kit's check wants every external in the package, so `kit.toml` has one exception, `[allow.package]` for the kit. `KIT_HELD` now only fails when the kit would ship; a `.toc` or XML file that loads it while it is held fails in the kit's check, as a file that is not there. M43.5 removes the exception, `KIT_HELD` and the `ignore` entry together.
+- Ours on top: the held kit, `assets`, the GPL text, the list of media, the TOC version against the tag, the project ID, the modules of `azeroth-lib`, no development file of it in a made package, Lua files that nothing loads, development code, and the news of a release.
+- Where the kit is stricter, its answer is taken: a comment at the end of any line of `.pkgmeta`, every file of the libraries and their licences, and a made package compared with the sources. The release notes get absolute links and are cut at the size GitHub accepts.
+- A made package is checked with `--package` (it was `--zip`), and the release workflow fetches before the first check.

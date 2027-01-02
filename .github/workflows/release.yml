@@ -52,6 +52,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      # The package check and the release notes are azeroth-kit's, with Accord's rules on top (ADR 0067); the check also
+      # reads the fetched libraries to know what has to ship.
+      - name: Fetch the kit and the libraries
+        run: python -I -X utf8 tools/kit.py fetch
+
       # Offline: what .pkgmeta would ship (licences, no dev code, no tests or docs). Fails before anything is built.
       - name: Check what the package will contain
         run: python -I -X utf8 tools/check_package.py
@@ -163,7 +168,7 @@ jobs:
           TAG: ${{ steps.plan.outputs.tag }}
         run: |
           set -euo pipefail
-          python -I -X utf8 tools/check_package.py --zip "$ZIP" ${TAG:+--tag "$TAG"} --list | tee -a "$GITHUB_STEP_SUMMARY"
+          python -I -X utf8 tools/check_package.py --package "$ZIP" ${TAG:+--tag "$TAG"} --list | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the zip as a workflow artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -1,6 +1,6 @@
 # M43: The kit
 
-> **M43.1 is done (2027-01-01), M43.2 and M43.3 in part (2027-01-02). The rest is planned, not started: the owner opens it.** The steps are a proposal. The owner answered its questions on 2027-01-01: [SPEC-10](../specs/SPEC-10-risks-open-questions.md) Q473 to Q479.
+> **M43.1 and M43.2 are done (2027-01-01 and 2027-01-02), M43.3 in part (2027-01-02). The rest is planned, not started: the owner opens it.** The steps are a proposal. The owner answered its questions on 2027-01-01: [SPEC-10](../specs/SPEC-10-risks-open-questions.md) Q473 to Q479.
 
 **Goal:** Accord takes its tools, look and widgets from [`azeroth-kit`](https://github.com/Finland6738/azeroth-kit), the common base of the owner's addons ([ADR 0057](../adr/0057-shared-code-comes-from-azeroth-lib-and-the-kit.md)), in two rounds ([ADR 0067](../adr/0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)).
 
@@ -119,6 +119,8 @@ To be asked **there**, each with a new tag, before the step that needs it. None 
 |---|---|
 | In `check-docs`: a link from a wiki page to another, written `(Page)`, and a font licence outside `Media/` | later; our `check_docs.py` does it |
 | In `install-addon`: an external that `ignore:` names stays out of a local copy | M43.5 removes the need |
+| In `check-package`: an external that `ignore:` holds out on purpose (an `[allow.package]` entry does it), a rule of the addon for files that must ship and for the modules of a library in use, the tag of the TOC of a made package, Lua that nothing loads and development code | M43.5 removes the first; ours keeps the rest |
+| In `build-package`: the `--@debug@` blocks are left on, which the packager comments out, so the zip is a development build and our check refuses it | M43.15 |
 | The icons `add_circle`, `bow`, `wand_stars` | M43.6 |
 | A sign beside a colour inside a text (our `Cue`, `WithCue`) | M43.5 |
 | A text selected with the mouse in `TextArea` sometimes fails (a known defect of the kit) | M43.9 |
@@ -157,12 +159,12 @@ To be asked **there**, each with a new tag, before the step that needs it. None 
 - Real client: nothing new.
 
 ### M43.2 — The tools for documents and releases
-*Started on 2027-01-02: four of the six tools. **Left:** `check_package.py` and `release_notes.py`, which the kit changes in `v1.1.0`; that tag was not published yet then (it is in since 2027-01-02), so they are done on it.*
+*Done on 2027-01-02, in two parts: four tools first, then `check_package.py` and `release_notes.py` on `v1.1.0`. **Not verified:** the real packager and a real release; the release workflow did not run.*
 
-- Done: `check_pr_docs.py` and `sync_wiki.py` are gone; `check_docs.py` and `install_addon.py` are small files over the kit's ([ADR 0067](../adr/0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)).
+- Done: `check_pr_docs.py` and `sync_wiki.py` are gone; `check_docs.py`, `install_addon.py`, `check_package.py` and `release_notes.py` are small files over the kit's ([ADR 0067](../adr/0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)). Old and new `check_package.py` gave the same verdict on 20 cases of the sources and 28 of a made package, old and new `release_notes.py` on good and bad tags and promotions; the words of the messages differ.
 - Branch: `step/m43-2-kit-tools`. Depends on: M43.1, Q473.
 - Scope: one tool at a time, the kit's in place of ours, in the table above. Rules that only Accord has stay in a small file of ours.
-- Done when: [ ] for the same input the old and the new tool give the same answer, errors included; [ ] the wiki, a release text and a package are made without publishing; [ ] the old files and their tests are gone.
+- Done when: [x] for the same input the old and the new tool give the same answer, errors included (but for what the kit makes better: absolute links and the cut of a long release text); [x] the wiki, a release text and a package are made without publishing; [x] the old files and their tests are gone (the tools that keep their name keep only Accord's rules and their self-test).
 - Tests: the tests of the tools. Docs: CONTRIBUTING, RELEASING, CLAUDE.md. Real client: nothing.
 
 ### M43.3 — The mock client: the base
@@ -188,7 +190,7 @@ To be asked **there**, each with a new tag, before the step that needs it. None 
 ### M43.5 — The kit is loaded; themes, palettes, settings
 *Planned, not started: the owner opens it.*
 - Branch: `step/m43-5-kit-theme`. Depends on: M43.4, Threatwarden's release, the previews seen by the owner, Q474, Q477, Q479.
-- Scope: the kit's core in the TOC. **The same pull request removes the `ignore` entry of the kit in `.pkgmeta` and `KIT_HELD` with its uses in `check_package.py`**, and the check then wants the kit and its licences in the package. Our theme answers with the kit's colours. The settings are translated once.
+- Scope: the kit's core in the TOC. **The same pull request removes the `ignore` entry of the kit in `.pkgmeta`, `KIT_HELD` with its uses in `check_package.py` and the `[allow.package]` entry of `kit.toml`**, and the check then wants the kit and its licences in the package. Our theme answers with the kit's colours. The settings are translated once.
 - Done when: [ ] every old value of each setting gives the value of the table above, in a test that starts from a real old file; [ ] an older version still reads the file; [ ] all 25 languages are readable; [ ] memory before and after is written here.
 - Tests: `test_theme`, `test_locales`, the settings. Docs: third-party, SPEC-01, SPEC-04, ui-style, the wiki. Real client: three themes, three palettes, one Asian and one Cyrillic language, the time of the login.
 

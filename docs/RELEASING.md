@@ -55,17 +55,19 @@ Every milestone is released as `v0.<milestone>.0`, and its fixes raise only the 
 
 Pushing a tag `vMAJOR.MINOR.PATCH` (optionally `-alpha`, `-beta` or `-rc`, with `.N`: `v0.6.0`, `v0.6.1`, `v0.7.0-beta.1`) starts the workflow **Release**, which:
 
-1. checks what the package will contain (`tools/check_package.py`);
+1. fetches the kit and the libraries (`tools/kit.py fetch`) and checks what the package will contain (`tools/check_package.py`);
 2. builds the zip with the [BigWigs packager](https://github.com/BigWigsMods/packager): libraries from `.pkgmeta`, `## Version` filled in with the tag, `Tests/`, `docs/`, `tools/` and Markdown left out, `LICENSE` kept, development code switched off;
-3. checks the zip itself (`tools/check_package.py --zip`) and keeps it as a workflow artifact for 14 days;
-4. creates the **GitHub Release** with that zip (a pre-release when the tag has `-alpha`, `-beta` or `-rc`); its body is the section of `CHANGELOG.md` for the version (`tools/release_notes.py`: the section of the exact tag, else of the base version, else *Unreleased*);
+3. checks the zip itself against the sources (`tools/check_package.py --package`) and keeps it as a workflow artifact for 14 days;
+4. creates the **GitHub Release** with that zip (a pre-release when the tag has `-alpha`, `-beta` or `-rc`); its body is the section of `CHANGELOG.md` for the version (`tools/release_notes.py`: the section of the exact tag, else of the base version, else *Unreleased*, with its links into the repository made absolute at the tag and cut at the 125,000 characters GitHub accepts);
 5. uploads to **CurseForge**, only if both the `CF_API_KEY` secret and the project ID in the TOC are set (not for `-rc` tags). Otherwise it says "CurseForge skipped" and the run stays green.
 
-Check the package locally at any time, with no network and no secrets:
+Check the package locally at any time, with no secrets and, once `tools/kit.py fetch` has run, no network:
 
 ```bash
 python -I -X utf8 tools/check_package.py --list
 ```
+
+Both tools are azeroth-kit's with the rules only Accord has on top ([ADR 0067](adr/0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)). `python -I -X utf8 tools/kit.py build-package` makes a zip without the packager, to look at: it is not a release, and `tools/check_package.py --package` refuses it, because the kit leaves the `--@debug@` block of `Core/Config.lua` on, so that zip is a development build.
 
 ## Try it without publishing anything
 
@@ -96,7 +98,7 @@ Until steps 2 and 4 are both done, tags only publish on GitHub.
 ## Releasing a version
 
 1. Everything merged on `main` (no workflow runs the tests since 2026-12-26, [ADR 0014](adr/0014-automatic-rules-ci-docs-rule-wiki-sync.md): the changelog or the pull request says which tests were run by hand), the unfinished features of later milestones hidden. The in-game checklist of the version ([`docs/checklists/`](checklists/release.md)) is run when the owner can; when it was not run before the tag, the changelog section says so.
-2. In a normal pull request: promote the changelog with `python -I -X utf8 tools/release_notes.py --promote 0.6.0` (*Unreleased* becomes `## [0.6.0] - <date>` and a new empty *Unreleased* goes on top), and update the status of the README and the wiki. Check what the release will say: `python -I -X utf8 tools/release_notes.py v0.6.0`. GitHub refuses a text over 125,000 characters (the run of `v1.0.0` failed on it and the release was made by hand): shorten a section that is longer. In the same pull request add the release to the news (`AzerothAccord/Data/ReleaseNews.lua`: a new first entry `{ version = "0.6.0", items = { ... } }` with one to five pieces, a title of at most 34 characters and a line of at most 100 in English, as locale keys `RN_V060_<ID>_T` and `RN_V060_<ID>` written in **all 25 tables**; the entry of the release before stays, the oldest of four goes: three releases are kept). The window that opens once after the update and the Info page show them. A release with nothing to tell a player has an entry with no pieces (`items = {}`): then no window opens. `tools/release_notes.py --promote` stops without the entry, `tools/check_docs.py` fails when the newest released section of the changelog has none, and `Tests/test_release_news.lua` checks the shape and the 25 tables. The news are written for a player, in the words of the pages as each language's table already calls them (see [SPEC-04 §11.2](specs/SPEC-04-ui-guild-tab-shell.md#112-where-the-texts-live-and-how-many-q307)).
+2. In a normal pull request: promote the changelog with `python -I -X utf8 tools/release_notes.py --promote 0.6.0` (*Unreleased* becomes `## [0.6.0] - <date>` and a new empty *Unreleased* goes on top), and update the status of the README and the wiki. Check what the release will say: `python -I -X utf8 tools/release_notes.py v0.6.0`. A text over the 125,000 characters GitHub accepts is cut, with a link to the changelog (the run of `v1.0.0` failed on it, before that). In the same pull request add the release to the news (`AzerothAccord/Data/ReleaseNews.lua`: a new first entry `{ version = "0.6.0", items = { ... } }` with one to five pieces, a title of at most 34 characters and a line of at most 100 in English, as locale keys `RN_V060_<ID>_T` and `RN_V060_<ID>` written in **all 25 tables**; the entry of the release before stays, the oldest of four goes: three releases are kept). The window that opens once after the update and the Info page show them. A release with nothing to tell a player has an entry with no pieces (`items = {}`): then no window opens. `tools/release_notes.py --promote` stops without the entry, `tools/check_docs.py` fails when the newest released section of the changelog has none, and `Tests/test_release_news.lua` checks the shape and the 25 tables. The news are written for a player, in the words of the pages as each language's table already calls them (see [SPEC-04 §11.2](specs/SPEC-04-ui-guild-tab-shell.md#112-where-the-texts-live-and-how-many-q307)).
 3. Tag the merge commit and push the tag. (A plain tag such as `v0.24.0` is published as a normal release: to publish it as a pre-release, mark it afterwards with `gh release edit v0.24.0 --prerelease`, or use a `-beta` tag.) **Check your git identity first**: an annotated tag records the tagger's name and email, and this repository's rule is the GitHub noreply address ([CLAUDE.md](../CLAUDE.md), Privacy). `git config user.email` must print an `@users.noreply.github.com` address; then:
 
    ```bash
