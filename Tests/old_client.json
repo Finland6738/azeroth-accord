@@ -54,13 +54,6 @@
    ]
   },
   {
-   "why": "A defect of the addon that the kit's client shows (Engine/Live.lua, say): of two timers due together the one made last runs first (T9), so \"full\" goes out before the older \"open\", which takes its place.",
-   "until": "say() in Engine/Live.lua takes the record anew before it sends",
-   "tests": [
-    "test_groups.lua > listings and applications across the guild > reach every member; an application reaches the leader only; acceptance closes the full group everywhere"
-   ]
-  },
-  {
    "why": "Never run on the kit's client: together they take hours, and the owner decides when.",
    "until": "M43.3",
    "tests": [

@@ -1029,6 +1029,17 @@ describe("listings and applications across the guild", function()
 		for i = 1, 5 do eq(sim:client(i):addon().Store.stats.rejected, 0) end
 	end)
 
+	it("does not say a listing that is gone when its wait ends (M43.3)", function()
+		local sim = Sim.new{ clients = 3, setup = enabled, seed = 3 }
+		sim:advance(40)
+		local leader = sim:client(2):addon()
+		leader.Transport.Waits = function(_, t) return t == "GAPP" end   -- a whisper to a player is still waiting
+		local rec = leader.Groups:Post(spec())
+		leader.Store:Records("groups")[rec.id] = nil   -- what retention does, while a long fight holds the wait
+		sim:advance(20)
+		isNil(sim:client(3):addon().Store:Get("groups", rec.id))
+	end)
+
 	it("refuses a listing an officer forged for another leader, on every client", function()
 		local sim = Sim.new{ clients = 4, officers = { 1 }, setup = enabled, seed = 5 }
 		sim:advance(40)

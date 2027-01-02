@@ -218,7 +218,8 @@ end
 Live.SOON = 10
 local function say(set, rec, target, left)
 	local node = state.node
-	if not node or demo() then return end
+	rec = ns.Store:Get(set, rec.id)   -- as it is now, not as it was when the wait began; one that is gone is not said
+	if not node or demo() or not rec then return end
 	local body, waits = ns.Store.Copy(rec), left > 0 and ns.Transport:Waits("GAPP")
 	body.id, body.author = nil, nil
 	if waits or not node.services:Say(set, rec.id, body, target) and left > 0 then
