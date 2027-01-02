@@ -245,9 +245,8 @@ describe("the Bonds mode", function()
 			eq(dan.label:GetText(), "Dan")
 			local line = canvas.lines[1]
 			eq(line:GetThickness(), 1)
-			local _, from = line:GetStartPoint()
-			local _, to = line:GetEndPoint()
-			truthy(from._type == "Button" and to._type == "Button", "a line hangs on two dots")
+			local from, to = Mock.Look(line).startPoint[2], Mock.Look(line).endPoint[2]
+			truthy(from:GetObjectType() == "Button" and to:GetObjectType() == "Button", "a line hangs on two dots")
 			dan:Click()
 			eq(A().MemberCard.entry.guid, DAN)
 		end)

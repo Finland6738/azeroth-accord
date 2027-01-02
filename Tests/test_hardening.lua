@@ -383,7 +383,7 @@ describe("names with a space (SPEC-11 §6.6)", function()
 		t:SetData({ { name = "Maria De Santis-OtherRealm" } })
 		t:Refresh()
 		local cell = t.rows[1].cells[1]
-		eq(cell._wordWrap, false)
+		eq(Mock.Look(cell).wordWrap, false)
 		cell.IsTruncated = function() return true end
 		deepEq(t.CutTexts(t.rows[1]), { "Maria De Santis-OtherRealm" })
 	end)

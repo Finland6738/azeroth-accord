@@ -1,5 +1,7 @@
 -- The on-screen boxes of the notices (UI/Toast.lua; SPEC-13 §3.4, ui-style §9.12): the default place at the bottom left,
 -- the place the player chose, the stack, the pause under the mouse, the icon of each module, the look.
+local W = T.include("widgets.lua")
+before_boot(function() W.record() end)
 local function A() return AzerothAccord end
 local function Notify() return A().Notify end
 local function Toast() return A().Toast end
@@ -246,7 +248,7 @@ describe("the look of a notice", function()
 			Toast():Push(entry(1, { module = module, view = "bank" }))
 			local box = Toast().frame
 			eq(box.iconName, icon, module)
-			deepEq(box.icon._texCoord, { A().Assets.IconCoords(icon) })
+			deepEq(Mock.Look(box.icon).texCoord, { A().Assets.IconCoords(icon) })
 			eq(box.title:GetText(), L()[Notify():Module(module).label])
 			truthy(box.icon:IsShown()); truthy(box.close:IsShown()); truthy(box.view:IsShown())
 		end
@@ -296,12 +298,12 @@ describe("the look of a notice", function()
 		eq(box.glow:GetAlpha(), Toast().GLOW)
 		Toast():Reset()
 		C():Set("account.settings.animations", false)
-		local before = #Mock.animGroups
+		local before = #W.every()
 		push(2)
 		falsy(box.pulsing)
 		eq(box.glow:GetAlpha(), Toast().GLOW)
 		eq(box:GetAlpha(), 1)
-		for i = before + 1, #Mock.animGroups do falsy(Mock.animGroups[i]:IsPlaying()) end
+		for i = before + 1, #W.every() do falsy(W.every()[i]:IsPlaying()) end
 	end)
 
 	it("comes out without an error when the icon atlas does not load", function()

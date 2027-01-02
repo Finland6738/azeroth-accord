@@ -9,7 +9,7 @@ local function content() return Shell().content end
 local function guild(rank) return function(M) M.pageMenu = "side" M.guild.Set{ name = "Accord", myRank = rank or 3 } end end
 local function setting(where) truthy(A().SettingsModel.SetLook("pageMenu", where)) end
 local function panel(width)
-	content():SetWidth(width)
+	T.resize(content(), width)
 	Mock.RunScript(content(), "OnSizeChanged")
 end
 
@@ -40,11 +40,11 @@ local function cardsOf(frame, depth)
 	local found = {}
 	local function walk(f, level)
 		if level > (depth or 5) or not f:IsShown() then return end
-		for _, r in ipairs(f._regions or {}) do
+		for _, r in ipairs({ f:GetRegions() }) do
 			local a = r._asset
 			if a == "rr_fill_12" or a == "rr_fill_16" then found[#found + 1] = level .. ":" .. a end
 		end
-		for _, c in ipairs(f._children or {}) do walk(c, level + 1) end
+		for _, c in ipairs({ f:GetChildren() }) do walk(c, level + 1) end
 	end
 	walk(frame, 0)
 	return found

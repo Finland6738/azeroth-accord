@@ -12,6 +12,8 @@ local VIEWS = { "actions", "roster", "professions", "reputation", "bank", "group
 local ALL = { "enUS", "itIT", "frFR", "deDE", "esES", "ptBR", "ruRU", "koKR", "zhCN", "zhTW", "ukUA", "elGR", "viVN",
 	"idID", "jaJP", "plPL", "csCZ", "roRO", "huHU", "trTR", "nlNL", "svSE", "daDK", "nbNO", "fiFI" }
 
+local W = T.include("widgets.lua")
+
 -- the estimate of LANG-61: 6 a letter, 12 for the wide letters of Hangul, kana and Han
 local function estimate(text)
 	local w = 0
@@ -41,18 +43,18 @@ describe("the layout numbers of the 25 languages (LANG-60, M34.18)", function()
 			for _, view in ipairs(VIEWS) do
 				truthy(A.Shell:OpenView(view), code .. ": " .. view)
 				Mock.Advance(2)
-				for _, frame in ipairs(Mock.frames) do
-					for _, r in ipairs(frame._regions or {}) do
-						if r._type == "FontString" and r._wordWrap ~= true and r._text ~= "" and r:IsVisible() then
-							local w = estimate(r._text)
-							total, texts = total + w, texts + 1
-							local size = select(2, r:GetFont())
-							if size and (frame._height or 0) > 0 and frame._height < 60 then slack = math.min(slack, frame._height - size) end
-						end
+				W.regions(UIParent, function(r, frame)
+					local text = r:GetObjectType() == "FontString" and r:GetText()
+					if text and text ~= "" and Mock.Look(r).wordWrap ~= true and r:IsVisible() then
+						local w = estimate(text)
+						total, texts = total + w, texts + 1
+						local size, height = select(2, r:GetFont()), frame:GetHeight()
+						if size and height > 0 and height < 60 then slack = math.min(slack, height - size) end
 					end
-				end
+				end)
 			end
 			eq(#Mock.errors, 0, code .. ": every view")
+			truthy(texts > 100, code .. ": the texts of the views were really read")
 			english = english or total
 			worstSlack = math.min(worstSlack, slack)
 			rows[#rows + 1] = ("%s: %d texts, %.2f times the width of English, room above a line %d pt"):format(code, texts, total / english, slack)

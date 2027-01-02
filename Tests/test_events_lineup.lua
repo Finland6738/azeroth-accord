@@ -71,7 +71,7 @@ local function absent(guid)   -- declared by an officer, from today for five day
 		{ sender = "Officer", dist = "OFFICER" }))
 end
 
-local function size(w, h) local f = V().frame f:SetWidth(w) f:SetHeight(h or 600) Mock.RunScript(f, "OnSizeChanged") end
+local function size(w, h) local f = V().frame T.resize(f, w, h or 600) Mock.RunScript(f, "OnSizeChanged") end
 local function settle() Mock.Advance(2) end
 local function open(key, w)
 	truthy(V():Open(key))
@@ -673,14 +673,19 @@ describe("the ways to place a player: click, menu, drag", function()
 		local key = raid()
 		open(key)
 		local f = P().frame
+		-- the pointer goes to the middle of `over`, or to the corner of the screen, where there is nothing of the page
+		local function point(over)
+			if not over then Mock.MoveCursor(0, 0) return end
+			local x, y = over:GetCenter()
+			local s = over:GetEffectiveScale() / UIParent:GetEffectiveScale()
+			Mock.MoveCursor(x * s, y * s)
+			truthy(over:IsMouseOver(), "the pointer is on the place")
+		end
 		local function drag(from, over)
 			Mock.RunScript(from, "OnDragStart", "LeftButton")
 			truthy(P().ghost:IsShown())
-			if over then over._mouseOver = true end
-			f.groups.scroll._mouseOver = over ~= nil and over ~= f.free
+			point(over)
 			Mock.RunScript(from, "OnDragStop")
-			if over then over._mouseOver = nil end
-			f.groups.scroll._mouseOver = nil
 			falsy(P().ghost:IsShown())
 		end
 		drag(cellOf("Ann", f.free), free(2)) eq(group(2), "Ann")

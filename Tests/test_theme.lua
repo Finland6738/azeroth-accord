@@ -21,8 +21,9 @@ local function color(id, token) local t = Th().themes[id]; return t[token] end
 -- The colour of a token in theme `id` and colour-vision mode `mode` (ui-style §10): the theme's, or the mode's override.
 local MODES = { "normal", "rg", "by" }
 local function colorM(id, token, mode) return { Th().Color(token, id, mode) } end
-local function groupOf(frame) return frame._animGroups and frame._animGroups[#frame._animGroups] end
-local function first(group) return group._anims[1] end
+local W = T.include("widgets.lua")
+local groupOf, first = W.group, W.first
+before_boot(function() W.record() end)
 local function output() return table.concat(Mock.PlainOutput(), "\n") end
 
 describe("tokens", function()
@@ -597,10 +598,10 @@ describe("registry", function()
 		r = tex:GetVertexColor()
 		near(r, 0, 1e-6)                        -- Aurora's accent #0054B6 has no red
 		near(select(1, fs:GetTextColor()), 0x0B / 255, 1e-6)
-		near(solid._texture[1], 1, 1e-6)        -- Aurora's surface-1 is white
+		near(Mock.Look(solid).color[1], 1, 1e-6)   -- Aurora's surface-1 is white
 		truthy(Th().Apply("accord"))
 		near(tex:GetVertexColor(), 0xD9 / 255, 1e-6)
-		near(solid._texture[1], 0x0A / 255, 1e-6)
+		near(Mock.Look(solid).color[1], 0x0A / 255, 1e-6)
 	end)
 
 	it("a theme change repaints every registered region of every kind", function()
@@ -619,7 +620,7 @@ describe("registry", function()
 			Th().Apply(id)
 			for _, r in ipairs(regions) do
 				near((r.tex:GetVertexColor()), (color(id, "accent")[1]), 1e-6, id)
-				near(r.solid._texture[1], color(id, "bg")[1], 1e-6, id)
+				near(Mock.Look(r.solid).color[1], color(id, "bg")[1], 1e-6, id)
 				near((r.fs:GetTextColor()), color(id, "text-1")[1], 1e-6, id)
 			end
 		end
@@ -809,13 +810,13 @@ describe("fonts", function()
 			"Button", "Mono", "MonoMedium", "MonoSmall" }) do notNil(Th().fontSpecs[id], id) end
 		eq(Th().fontSpecs.Tab[2], 14); eq(Th().fontSpecs.MonoSmall[2], 10)
 		local fs = Th().NewText(CreateFrame("Frame"), "title-large", "text-1")
-		eq(fs._fontObject, Th().Font("TitleLarge"))
+		eq(fs:GetFontObject(), Th().Font("TitleLarge"))
 		eq(Th().FontId("Body"), "Body")
 	end)
 
 	it("a text made by the theme takes its font object and registers its colour", function()
 		local fs = Th().NewText(CreateFrame("Frame"), "H1", "accent-text")
-		eq(fs._fontObject, Th().Font("H1"))
+		eq(fs:GetFontObject(), Th().Font("H1"))
 		Th().Apply("accord")
 		near((fs:GetTextColor()), 0xD9 / 255, 1e-6)
 	end)
@@ -824,8 +825,8 @@ describe("fonts", function()
 		local saved = Th().fontObjects
 		Th().fontObjects = {}
 		local fs = Th().NewText(CreateFrame("Frame"), "Body")
-		notNil(fs._fontObject)
-		eq(fs._fontObject, Th().fontObjects.Body)
+		notNil(fs:GetFontObject())
+		eq(fs:GetFontObject(), Th().fontObjects.Body)
 		eq(Th().fontStatus.Body, "addon")
 		Th().fontObjects = saved
 	end)
@@ -833,12 +834,12 @@ end)
 
 describe("pixels and shapes", function()
 	it("Px gives one physical pixel in UI units", function()
-		Mock.screen.height = 1080
+		eq(select(2, GetPhysicalScreenSize()), 1080)
 		UIParent:SetScale(0.5)
 		near(Th().Px(1), (768 / 1080) / 0.5, 1e-9)
 		near(Th().Px(2), 2 * (768 / 1080) / 0.5, 1e-9)
 		UIParent:SetScale(1)
-		Mock.screen.height = 768
+		GetPhysicalScreenSize = function() return 1366, 768 end
 		near(Th().Px(3), 3, 1e-9)
 	end)
 
@@ -853,8 +854,8 @@ describe("pixels and shapes", function()
 		local tex = Th().Slice(f, "rr_fill_12", "surface-1")
 		deepEq({ tex:GetTextureSliceMargins() }, { 12, 12, 12, 12 })
 		eq(tex:GetTexture(), AzerothAccord.Assets.textures.rr_fill_12.path)
-		falsy(tex:IsSnappingToPixelGrid())
-		eq(tex:GetTexelSnappingBias(), 0)
+		eq(Mock.Look(tex).snapToPixelGrid, false)
+		eq(Mock.Look(tex).texelSnappingBias, 0)
 		near((tex:GetVertexColor()), 0x11 / 255, 1e-6)
 	end)
 
@@ -1255,9 +1256,9 @@ describe("motion", function()
 		local g = groupOf(f)
 		truthy(g:IsPlaying())
 		local a = first(g)
-		eq(a._kind, "Alpha")
-		eq(a:GetDuration(), 0.2); eq(a:GetSmoothing(), "OUT")
-		eq(a:GetFromAlpha(), 0.2); eq(a:GetToAlpha(), 1)
+		eq(a:GetObjectType(), "Alpha")
+		W.lasts(a, 0.2); eq(Mock.Look(a).smoothing, "OUT")
+		eq(Mock.Look(a).fromAlpha, 0.2); eq(Mock.Look(a).toAlpha, 1)
 		Mock.FinishAnimations()
 		eq(f:GetAlpha(), 1)
 	end)
@@ -1265,7 +1266,7 @@ describe("motion", function()
 	it("one group is reused for every fade of a region", function()
 		local f = CreateFrame("Frame")
 		M().Fade(f, 1, 0.2); M().Fade(f, 0, 0.2); M().Fade(f, 1, 0.2)
-		eq(#f._animGroups, 1)
+		eq(#W.groups(f), 1)
 	end)
 
 	it("with Animations off every call ends at once and nothing is played", function()
@@ -1275,7 +1276,7 @@ describe("motion", function()
 		local f = CreateFrame("Frame")
 		falsy(M().Fade(f, 0.5, 0.2, function() ran = true end))
 		eq(f:GetAlpha(), 0.5); truthy(ran)
-		falsy(f._animGroups)
+		eq(#W.groups(f), 0)
 
 		local shown = CreateFrame("Frame")
 		shown:Hide()
@@ -1292,7 +1293,7 @@ describe("motion", function()
 
 		local t = CreateFrame("Frame"):CreateTexture()
 		falsy(M().Rotate(t, 1.5, 0.32))
-		falsy(t._animGroups, "no group made for a turn that is immediate")
+		eq(#W.groups(t), 0, "no group made for a turn that is immediate")
 
 		local at
 		falsy(M().Slide(CreateFrame("Frame"), 18, 0, M().BASE, function(dx) at = dx end))
@@ -1307,9 +1308,10 @@ describe("motion", function()
 		local b = CreateFrame("Button")
 		M().Press(b)
 		Mock.RunScript(b, "OnMouseDown")
-		for _, g in ipairs(b._animGroups) do falsy(g:IsPlaying()) end
+		eq(#W.groups(b), 2)
+		for _, g in ipairs(W.groups(b)) do falsy(g:IsPlaying()) end
 
-		for _, g in ipairs(Mock.animGroups) do falsy(g:IsPlaying(), "no animation group is playing") end
+		for _, g in ipairs(W.every()) do falsy(g:IsPlaying(), "no animation group is playing") end
 
 		C():Set("account.settings.animations", true)
 		truthy(M().On())
@@ -1340,8 +1342,8 @@ describe("motion", function()
 		local _, _, _, x, y = f:GetPoint(1)
 		eq(y, -16)
 		local g = groupOf(f)
-		eq(g._anims[2]:GetOffset(), 0)
-		eq(g._anims[1]:GetDuration(), 0.32)
+		eq(Mock.Look(W.anims(g)[2]).offset[1], 0)
+		W.lasts(W.anims(g)[1], 0.32)
 		Mock.FinishAnimations()
 		_, _, _, x, y = f:GetPoint(1)
 		eq(y, 0); eq(f:GetAlpha(), 1)
@@ -1351,9 +1353,9 @@ describe("motion", function()
 		local t = CreateFrame("Frame"):CreateTexture()
 		M().Rotate(t, 0, 0)
 		truthy(M().Rotate(t, math.pi / 2, M().SLOW))
-		eq(first(groupOf(t))._kind, "Rotation")
+		eq(first(groupOf(t)):GetObjectType(), "Rotation")
 		Mock.FinishAnimations()
-		eq(t._rotation, nil)
+		eq(Mock.Look(t).rotation, math.pi / 2)
 		falsy(M().Rotate(t, math.pi / 2, M().SLOW))   -- already there
 	end)
 
@@ -1370,7 +1372,7 @@ describe("motion", function()
 		local f = CreateFrame("Frame")
 		local p = M().Pulse(f, 0.3, 1, 0.9)
 		p.Start()
-		eq(groupOf(f):GetLooping(), "BOUNCE"); truthy(groupOf(f):IsPlaying())
+		eq(Mock.Look(groupOf(f)).looping, "BOUNCE"); truthy(groupOf(f):IsPlaying())
 		C():Set("account.settings.animations", false)
 		p.Start()
 		falsy(groupOf(f):IsPlaying())
@@ -1381,14 +1383,14 @@ describe("motion", function()
 		local b = CreateFrame("Button")
 		M().Press(b)
 		Mock.RunScript(b, "OnMouseDown")
-		local down, up = b._animGroups[1], b._animGroups[2]
+		local down, up = W.groups(b)[1], W.groups(b)[2]
 		truthy(down:IsPlaying())
 		local s = first(down)
-		eq(s._kind, "Scale"); eq(s:GetDuration(), 0.12); eq(s:GetSmoothing(), "OUT")
-		eq(select(1, s:GetScaleTo()), 0.97)
+		eq(s:GetObjectType(), "Scale"); W.lasts(s, 0.12); eq(Mock.Look(s).smoothing, "OUT")
+		eq(Mock.Look(s).scaleTo[1], 0.97)
 		Mock.RunScript(b, "OnMouseUp")
 		falsy(down:IsPlaying()); truthy(up:IsPlaying())
-		eq(select(1, first(up):GetScaleTo()), 1)
+		eq(Mock.Look(first(up)).scaleTo[1], 1)
 	end)
 end)
 
@@ -1420,7 +1422,7 @@ describe("flat outlines (#436)", function()
 			pixels(one, thin, "1 pt at " .. scale)
 			pixels(two, thick, "2 pt at " .. scale)
 			for _, edge in ipairs({ one.top, one.bottom, one.left, one.right }) do
-				falsy(edge:IsSnappingToPixelGrid()); eq(edge:GetTexture(), "Interface\\Buttons\\WHITE8X8")
+				eq(Mock.Look(edge).snapToPixelGrid, false); eq(edge:GetTexture(), "Interface\\Buttons\\WHITE8X8")
 			end
 		end
 	end)
@@ -1450,7 +1452,7 @@ describe("flat outlines (#436)", function()
 		near(o.bottom:GetAlpha(), 0.38, 1e-9)
 		local r = Th().Color("outline", "aurora")
 		Th().Apply("aurora")
-		near(o.top._vertex[1], r, 1e-6, "follows the theme")
+		near((o.top:GetVertexColor()), r, 1e-6, "follows the theme")
 		Th().Apply("nebula")
 	end)
 end)

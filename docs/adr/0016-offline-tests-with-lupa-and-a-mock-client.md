@@ -24,7 +24,7 @@ The addon runs only inside WoW Forever, which cannot start in continuous integra
 
 Point 2 changes in part. Frames, fonts, clock, timers, events and encoding are imitated by the mock client of `azeroth-kit` ([ADR 0067](0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)): each answer of it comes from a list of facts, most of them seen in the game, and a name the client has and the mock does not is an error, not `nil`. Our files in `Tests/mock/` are loaded after it: the guild, the bank, the roster, the professions, the calendar. `00_kit.lua` and `20_kit_widgets.lua` join the two.
 
-Our old general part is in `Tests/mock/general/`, only for the tests that `Tests/old_client.json` names, each with its reason. A name there that fits no test makes the run fail. M43.4 empties the list and deletes the folder ([M43](../roadmap/M43-the-kit.md#m433--the-mock-client-the-base)).
+Our old general part is in `Tests/mock/general/`, only for the tests that `Tests/old_client.json` names, each with its reason. A name there that fits no test makes the run fail. M43.4 moved the tests that read inside widgets: they ask `Mock.Look` and the methods the game has. The folder goes when the list is empty, and that waits for the tests that were never run on the kit's client, which take hours ([M43](../roadmap/M43-the-kit.md#m434--the-mock-client-tests-that-read-inside-widgets)).
 
 ## Note (speed)
 

@@ -352,7 +352,7 @@ describe("the main character", function()
 	it("with a single character there is nothing to choose", function()
 		A().Accounts:RegisterSelf()
 		local f = open()
-		falsy(f.mainChoose._enabled)
+		falsy(f.mainChoose:IsEnabled())
 	end)
 
 	it("read-only saved data says so", function()

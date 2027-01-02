@@ -8,9 +8,20 @@ local function A() return AzerothAccord end
 local function Th() return AzerothAccord.Theme end
 local function output() return table.concat(Mock.PlainOutput(), "\n") end
 
+-- the families the client was asked to make, in order, and the members each was given
+local families, membersOf
+before_boot(function()
+	families, membersOf = {}, {}
+	local make = CreateFontFamily
+	CreateFontFamily = function(name, members)
+		local family = make(name, members)
+		families[#families + 1], membersOf[family] = family, members
+		return family
+	end
+end)
 -- the member of `family` for an alphabet name
 local function member(family, name)
-	for _, m in ipairs(family._members) do
+	for _, m in ipairs(membersOf[family]) do
 		if m.alphabet == name then return m end
 	end
 end
@@ -22,8 +33,8 @@ describe("font families on an English client", function()
 		for id, spec in pairs(Th().fontSpecs) do
 			n = n + 1
 			local obj, family = Th().fontObjects[id], familyOf(id)
-			truthy(family and family._members, id .. " inherits a family")
-			eq(#family._members, 5, id)
+			truthy(family and membersOf[family], id .. " inherits a family")
+			eq(#membersOf[family], 5, id)
 			local size = Th().FontSize(spec[2])
 			local latin = A().Assets.fonts[spec[1]].path
 			eq(member(family, "roman").file, latin, id)
@@ -31,7 +42,7 @@ describe("font families on an English client", function()
 			eq(member(family, "korean").file, A().Assets.fonts.notoHangul.path, id)
 			eq(member(family, "simplifiedchinese").file, A().Assets.fonts.notoHan.path, id)
 			eq(member(family, "traditionalchinese").file, A().Assets.fonts.notoHant.path, id)   -- M34.2: its own file
-			for _, m in ipairs(family._members) do
+			for _, m in ipairs(membersOf[family]) do
 				eq(m.height, size, id)
 				eq(m.flags, "", id)
 			end
@@ -52,21 +63,21 @@ describe("font families on an English client", function()
 	end)
 
 	it("makes each family once: a second setup, or the same size again, reuses it", function()
-		local made = #Mock.families
+		local made = #families
 		Th().SetupFonts()
 		Th().SetupFonts("addon")
-		eq(#Mock.families, made)
+		eq(#families, made)
 		-- another size makes new families, and the old size finds its own again
 		local was = Th().MIN_FONT
 		Th().MIN_FONT = 20
 		Th().SetupFonts()
-		local bigger = #Mock.families
+		local bigger = #families
 		truthy(bigger > made, "new sizes, new families")
 		Th().MIN_FONT = was
 		Th().SetupFonts()
-		eq(#Mock.families, bigger)
+		eq(#families, bigger)
 		Th().SetupFonts()
-		eq(#Mock.families, bigger)
+		eq(#families, bigger)
 	end)
 
 	it("the game's fonts, when the player chose them, are the Latin member", function()
@@ -131,7 +142,9 @@ describe("a client without families", function()
 end)
 
 describe("a client whose CreateFontFamily raises an error", function()
-	before_boot(function(M) M.familyMode = "error" end)
+	before_boot(function()
+		CreateFontFamily = function() error("CreateFontFamily: bad argument") end
+	end)
 
 	it("keeps the single files, tries once, and no Lua error is raised", function()
 		eq(Th().family.disabled ~= nil, true)
@@ -154,14 +167,18 @@ describe("a client whose alphabets are values of Enum.FontAlphabet", function()
 	before_boot(function(M)
 		_G.Enum = _G.Enum or {}
 		_G.Enum.FontAlphabet = { Roman = 0, Korean = 1, SimplifiedChinese = 2, TraditionalChinese = 3, Cyrillic = 4 }
-		M.familyMode = "numbers only"
+		local make = CreateFontFamily   -- a client that takes the values only
+		CreateFontFamily = function(name, members)
+			for _, m in ipairs(members) do if type(m.alphabet) ~= "number" then error("bad alphabet") end end
+			return make(name, members)
+		end
 	end)
 
 	it("makes the families with the enum values", function()
 		eq(Th().family.form, "enum")
 		local family = familyOf("Body")
 		local seen = {}
-		for _, m in ipairs(family._members) do seen[m.alphabet] = m.file end
+		for _, m in ipairs(membersOf[family]) do seen[m.alphabet] = m.file end
 		eq(seen[0], A().Assets.fonts.text.path)
 		eq(seen[4], A().Assets.fonts.notoCyrillic.path)
 		eq(seen[1], A().Assets.fonts.notoHangul.path)
@@ -182,7 +199,11 @@ describe("a client that has the enum but takes the names", function()
 	before_boot(function(M)
 		_G.Enum = _G.Enum or {}
 		_G.Enum.FontAlphabet = { Roman = 0, Korean = 1, SimplifiedChinese = 2, TraditionalChinese = 3, Cyrillic = 4 }
-		M.familyMode = "strings only"
+		local make = CreateFontFamily   -- a client that has the enum and takes the names only
+		CreateFontFamily = function(name, members)
+			for _, m in ipairs(members) do if type(m.alphabet) ~= "string" then error("bad alphabet") end end
+			return make(name, members)
+		end
 	end)
 
 	it("falls back to the names after the enum is refused", function()
@@ -286,7 +307,7 @@ describe("the report of /accord debug", function()
 	it("says latin-face when the client draws every alphabet with the Latin file (the family is not used)", function()
 		Mock.coverage = true
 		-- a client that ignores the members: the family object is asked, but draws with its Latin file only
-		for _, family in ipairs(Mock.families) do family._members = nil end
+		for _, family in ipairs(families) do family._members = nil end
 		local line = Th().AlphabetLine()
 		contains(line, "cyrillic latin-face")
 		contains(line, "mixed line not per letter")

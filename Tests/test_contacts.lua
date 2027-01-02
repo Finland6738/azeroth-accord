@@ -300,7 +300,7 @@ describe("the card, the copy box and the settings", function()
 		eq(A().CopyBox:GetText(), "Bob#1111")
 		eq(A().CopyBox.frame.edit:GetText(), "Bob#1111")
 		eq(A().CopyBox.frame.title:GetText(), "Battle.net name")
-		truthy(A().CopyBox.frame.edit._highlighted)
+		truthy(Mock.Look(A().CopyBox.frame.edit).highlight)
 		-- read-only: typing is undone
 		A().CopyBox.frame.edit:SetText("changed")
 		Mock.RunScript(A().CopyBox.frame.edit, "OnTextChanged", true)

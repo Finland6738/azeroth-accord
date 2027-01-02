@@ -509,10 +509,10 @@ describe("the view", function()
 		eq(View().ModuleIcon("bank"), "account_balance")
 		eq(View().ModuleIcon("welcome"), "checklist")
 		eq(View().ModuleIcon("nobody"), "notifications")
-		deepEq(row.module._texCoord, { Assets.IconCoords("account_balance") })
+		deepEq(Mock.Look(row.module).texCoord, { Assets.IconCoords("account_balance") })
 		local urgent = View().URGENCY_ICON[row.data.urgency]
 		eq(row.mark:IsShown(), urgent ~= nil)
-		if urgent then deepEq(row.mark._texCoord, { Assets.IconCoords(urgent, true) }) end
+		if urgent then deepEq(Mock.Look(row.mark).texCoord, { Assets.IconCoords(urgent, true) }) end
 	end)
 
 	it("draws the mark of the urgency and Done only on a reminder, which Done closes", function()

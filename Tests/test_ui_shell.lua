@@ -142,8 +142,7 @@ describe("GT-01: the tab in the guild window", function()
 		CreateFrame = create
 		truthy(ok, tostring(err))
 		local tab = Tab().tab
-		isNil(tab:GetScript("OnEnter"))
-		isNil(tab:GetScript("OnLeave"))
+		-- (GetScript answers the addon's own hook, as in the client: that the template's two are gone is seen by running them)
 		isNil(tab.tooltip, "nothing for the game's tooltip to show")
 		Mock.RunScript(tab, "OnEnter")
 		truthy(AzerothAccord.Widgets.Tooltip.IsShown())
@@ -177,7 +176,7 @@ describe("GT-03: the Accord tab opens the Accord window (owner, 2026-11-26)", fu
 		falsy(cf:IsShown(), "the guild window is closed")
 		-- its top left corner at (120, 800), anchored by its centre (fix 2026-11-29): 1600 x 720 on a 1920 x 1080 screen
 		local point, _, relPoint, x, y = A().Window:Frame():GetPoint(1)
-		eq(point, "CENTER"); eq(relPoint, "CENTER"); eq(x, 120 + 800 - 960); eq(y, 800 - 360 - 540)
+		eq(point, "CENTER"); eq(relPoint, "CENTER"); near(x, 120 + 800 - 960, 1e-6); near(y, 800 - 360 - 540, 1e-6)
 		isNil(A().Config:Get("char.ui.windowPos"), "a place the player did not choose is not saved")
 	end)
 
@@ -246,7 +245,7 @@ describe("GT-03: the panel", function()
 		eq(list, CommunitiesFrame.CommunitiesList)
 		local _, inset = Tab().panel:GetPoint(2)
 		eq(inset, CommunitiesFrame.Inset)
-		truthy(Tab().panel:DoesClipChildren(), "a wide table never spills out of the window")
+		truthy(Mock.Look(Tab().panel).clipsChildren, "a wide table never spills out of the window")
 	end)
 
 	it("closes when the player clicks any Blizzard tab, and Blizzard's own click still works", function()
@@ -418,9 +417,16 @@ describe("the standalone window (SPEC-04 §3, ui-style.md §3)", function()
 	end)
 
 	it("is a window of the addon: a Theme panel with shadow, the 52-point title bar, no Blizzard template", function()
+		local templateOf, made, createFrame = {}, {}, CreateFrame
+		CreateFrame = function(kind, name, parent, template)
+			local frame = createFrame(kind, name, parent, template)
+			made[frame], templateOf[frame] = true, template
+			return frame
+		end
 		Mock.Slash("/accord")
 		local f = Win().frame
-		isNil(f._template, "no Blizzard window template")
+		truthy(made[f], "the window was made by this opening")
+		isNil(templateOf[f], "no Blizzard window template")
 		notNil(f.parts.fill); notNil(f.parts.ring); notNil(f.parts.shadow)
 		eq(f.parts.fill._asset, "rr_fill_12", "radius 12")
 		local bar = f.titleBar
@@ -454,8 +460,10 @@ describe("the standalone window (SPEC-04 §3, ui-style.md §3)", function()
 	it("moves by its title bar, resizes from the grip within its bounds and remembers where it was and how big", function()
 		Mock.Slash("/accord")
 		local f = Win().frame
-		truthy(f:IsMovable()); truthy(f:IsResizable()); truthy(f._clamped)
-		deepEq(f._bounds, { 796, 460, 1600, 1000 })
+		truthy(pcall(f.StartMoving, f), "movable: the client refuses to move a frame that is not")
+		f:StopMovingOrSizing()
+		truthy(f:IsClampedToScreen())
+		deepEq({ f:GetResizeBounds() }, { 796, 460, 1600, 1000 })
 		eq(f:GetWidth(), 1600); eq(f:GetHeight(), 720)
 		eq(f.grip.icon:GetTexture(), A().Assets.textures.icons.path, "the grip is the kit's icon, no Blizzard texture")
 		Mock.cursor.x, Mock.cursor.y = 0, 0
@@ -465,15 +473,19 @@ describe("the standalone window (SPEC-04 §3, ui-style.md §3)", function()
 		Mock.RunScript(f.titleBar, "OnDragStop")
 		falsy(f.drag)
 		Mock.RunScript(f.grip, "OnMouseDown")
-		truthy(f._sizing)
+		local wide = f:GetWidth()
+		Mock.MoveCursor(-150, 100)
+		near(f:GetWidth(), wide - 50, 1e-6, "the corner follows the pointer")
 		f:SetSize(1000, 640)
 		Mock.RunScript(f.grip, "OnMouseUp")
-		falsy(f._sizing)
+		Mock.MoveCursor(-100, 100)
+		near(f:GetWidth(), 1000, 1e-6, "let go: the corner stays")
 		Mock.Reload()
 		Mock.Slash("/accord")
 		local point, _, _, x, y = Win().frame:GetPoint(1)
-		eq(point, "CENTER"); eq(x, -100); eq(y, 100)
-		eq(Win().frame:GetWidth(), 1000); eq(Win().frame:GetHeight(), 640)
+		-- sized from its lower right corner, the top left stays: the centre of a smaller window is further up and left
+		eq(point, "CENTER"); near(x, -100 - (1600 - 1000) / 2, 1e-6); near(y, 100 + (720 - 640) / 2, 1e-6)
+		near(Win().frame:GetWidth(), 1000, 1e-6); near(Win().frame:GetHeight(), 640, 1e-6)
 		Win():ResetPosition()
 		eq(Win().frame:GetWidth(), 1600)
 		isNil(AzerothAccordCharDB.ui.windowPos)
@@ -492,9 +504,9 @@ describe("the standalone window (SPEC-04 §3, ui-style.md §3)", function()
 	end)
 
 	it("the default never opens wider than the screen", function()
-		UIParent._width = 1100
+		Mock.SetScreen(1100, 1080, 768 / 1080)
 		Mock.Slash("/accord")
-		UIParent._width = 1920
+		Mock.SetScreen(1920, 1080, 768 / 1080)
 		eq(Win().frame:GetWidth(), 1060)
 	end)
 
@@ -562,7 +574,7 @@ describe("the standalone window (SPEC-04 §3, ui-style.md §3)", function()
 
 	it("the Compartment tooltip has the title, the hint and the sync state", function()
 		AzerothAccord_OnAddonCompartmentEnter(nil, UIParent)
-		local lines = GameTooltip._lines or {}
+		local lines = Mock.TipLines()
 		contains(table.concat(lines, "\n"), "Click to open or close the Accord window.")
 		contains(table.concat(lines, "\n"), "guildmate(s) with Accord online")
 	end)
@@ -589,7 +601,8 @@ describe("the panel in the guild window (ui-style.md §3, ADR 0003)", function()
 		local panel, content = Tab().panel, Shell().content
 		eq(panel:GetParent(), CommunitiesFrame)
 		local r, g, b = A().Theme.Color("bg")
-		deepEq({ panel.fill._texture[1], panel.fill._texture[2], panel.fill._texture[3] }, { r, g, b })
+		local fill = Mock.Look(panel.fill).color
+		deepEq({ fill[1], fill[2], fill[3] }, { r, g, b })
 		isNil(panel.titleBar); isNil(content.titleBar)
 		truthy(content.tabs:IsVisible())
 		eq(content.tabs:GetParent(), content.bar)
@@ -785,15 +798,15 @@ for _, where in ipairs({ "top", "side" }) do describe("the rail and the pages (S
 		eq(y, S.RAIL_TOP + S.RAIL_ITEM_ICONS + 4, "just above Settings")
 		local n = #rail().order
 		for _, height in ipairs({ 600, 408, 340 }) do
-			rail():SetHeight(height)
+			T.resize(rail(), nil, height)
 			Mock.RunScript(rail(), "OnSizeChanged")
 			local h = item("settings"):GetHeight()
-			eq(h, S.RailItemHeight(height, n))
+			near(h, S.RailItemHeight(height, n), 1e-6)
 			local _, _, _, _, at = line:GetPoint(1)
 			truthy(at >= S.RAIL_TOP + h, height .. ": above Settings")
 			truthy(S.RAIL_HEAD + (n - 1) * h < height - at, height .. ": under the last destination")
 			falsy(item("home").text:IsShown(), height .. ": no names by default")
-			eq(h, S.RailItemHeight(height, n, S.RAIL_HEAD))
+			near(h, S.RailItemHeight(height, n, S.RAIL_HEAD), 1e-6)
 		end
 		truthy(A().SettingsModel.SetLook("railLabels", false))
 		truthy(line:IsShown(), "without the names too")
@@ -1110,16 +1123,16 @@ describe("a theme change repaints the shell without /reload", function()
 		local function r(tex) return (tex:GetVertexColor()) end
 		eq(r(f.parts.fill), (Th.Color("bg", "nebula")))
 		eq(r(f.titleBar.fill), (Th.Color("surface-1", "nebula")))
-		eq(content.tabs.indicator.middle._texture[1], (Th.Color("accent", "nebula")))
+		eq(Mock.Look(content.tabs.indicator.middle).color[1], (Th.Color("accent", "nebula")))
 		for _, id in ipairs({ "aurora", "accord" }) do
 			truthy(Th.Apply(id))
 			eq(r(f.parts.fill), (Th.Color("bg", id)), id .. " window fill")
 			eq(r(f.titleBar.fill), (Th.Color("surface-1", id)), id .. " title bar")
-			eq(content.tabs.indicator.middle._texture[1], (Th.Color("accent", id)), id .. " indicator")
+			eq(Mock.Look(content.tabs.indicator.middle).color[1], (Th.Color("accent", id)), id .. " indicator")
 			eq((content.tabs.buttons[content.tabs:Active()].label:GetTextColor()), (Th.Color("accent-text", id)), id .. " active tab (orange, 2026-11-27)")
 			eq((content.status:GetTextColor()), (Th.Color("text-3", id)), id .. " status")
 			eq((content.bar.searchField.fill:GetVertexColor()), (Th.Color("surface-2", id)), id .. " search box")
-			eq(Tab().panel.fill._texture[1], (Th.Color("bg", id)), id .. " guild panel")
+			eq(Mock.Look(Tab().panel.fill).color[1], (Th.Color("bg", id)), id .. " guild panel")
 		end
 		eq(#Mock.errors, 0)
 	end)
@@ -1163,12 +1176,12 @@ describe("the icons of the page tabs (usability pass, 2026-11-30; alone since is
 		end
 		truthy(checked > 10)
 		local tabs = content.tabs
-		tabs:SetWidth(1400) tabs:Layout()
+		T.resize(tabs, 1400) tabs:Layout()
 		falsy(tabs.bare)
 		local active = tabs.buttons.roster
 		truthy(active.icon:IsShown())
-		deepEq(active.icon._texCoord, { Assets.IconCoords("list", true) })
-		deepEq(tabs.buttons.reputation.icon._texCoord, { Assets.IconCoords("favorite") })
+		deepEq(Mock.Look(active.icon).texCoord, { Assets.IconCoords("list", true) })
+		deepEq(Mock.Look(tabs.buttons.reputation.icon).texCoord, { Assets.IconCoords("favorite") })
 	end)
 
 	it("shows the dragon for the raids and keeps the swords for the damage role (owner, 2026-11-30)", function()
@@ -1190,13 +1203,13 @@ describe("the icons of the page tabs (usability pass, 2026-11-30; alone since is
 		truthy(S.RAIL_ITEM_ICONS >= S.RAIL_ROUND + 4, "the hover circle and a gap")
 		eq(S.RailItemHeight(0, 5), S.RAIL_ITEM_ICONS)
 		eq(S.RailItemHeight(2000, 5), S.RAIL_ITEM_ICONS)
-		rail():SetHeight(2000)
+		T.resize(rail(), nil, 2000)
 		Mock.RunScript(rail(), "OnSizeChanged")
-		eq(item("home"):GetHeight(), S.RAIL_ITEM_ICONS, "the default: no names")
+		near(item("home"):GetHeight(), S.RAIL_ITEM_ICONS, 1e-6, "the default: no names")
 		truthy(A().SettingsModel.SetLook("railLabels", true))
-		eq(item("home"):GetHeight(), S.RAIL_ITEM_ICONS, "with the names")
+		near(item("home"):GetHeight(), S.RAIL_ITEM_ICONS, 1e-6, "with the names")
 		truthy(A().SettingsModel.SetLook("railLabels", false))
-		eq(item("home"):GetHeight(), S.RAIL_ITEM_ICONS)
+		near(item("home"):GetHeight(), S.RAIL_ITEM_ICONS, 1e-6)
 	end)
 
 	it("the help button ends the page bar, with the search box left of it, on pages with and without search (#381)", function()
@@ -1244,7 +1257,7 @@ describe("the icons of the page tabs (usability pass, 2026-11-30; alone since is
 		local Shell, W = AzerothAccord.Shell, AzerothAccord.Widgets
 		Mock.Slash("/accord roster")
 		local tabs = Shell.content.tabs
-		tabs:SetWidth(1400) tabs:Layout()
+		T.resize(tabs, 1400) tabs:Layout()
 		local function tip(id)
 			Mock.RunScript(tabs.buttons[id], "OnEnter")
 			local lines = W.Tooltip.Lines()
@@ -1271,7 +1284,7 @@ describe("the icons of the page tabs (usability pass, 2026-11-30; alone since is
 		local Shell, W = AzerothAccord.Shell, AzerothAccord.Widgets
 		Mock.Slash("/accord roster")
 		local tabs = Shell.content.tabs
-		tabs:SetWidth(1400) tabs:Layout()
+		T.resize(tabs, 1400) tabs:Layout()
 		local name, n = tabs.openName, #tabs.order
 		truthy(name:IsShown())
 		eq(name:GetText(), "Roster")
@@ -1280,18 +1293,18 @@ describe("the icons of the page tabs (usability pass, 2026-11-30; alone since is
 		tabs.buttons.reputation:Click()
 		eq(tabs.openName:GetText(), "Reputation")
 		eq(tabs.buttons.profile.x, x, "the icons never move")
-		tabs:SetWidth(tabs.reserve + n * W.TAB_ICON) tabs:Layout()
+		T.resize(tabs, tabs.reserve + n * W.TAB_ICON) tabs:Layout()
 		falsy(name:IsShown(), "no room for the name")
 		eq(tabs.buttons.roster.w, W.TAB_ICON)
-		tabs:SetWidth(tabs.reserve + n * W.TAB_ICON_TIGHT) tabs:Layout()
+		T.resize(tabs, tabs.reserve + n * W.TAB_ICON_TIGHT) tabs:Layout()
 		eq(tabs.buttons.roster.w, W.TAB_ICON_TIGHT)
 		eq(#tabs.overflow, 0, "every tab is still on the bar")
-		tabs:SetWidth(tabs.reserve + n * W.TAB_ICON_TIGHT - 1) tabs:Layout()
+		T.resize(tabs, tabs.reserve + n * W.TAB_ICON_TIGHT - 1) tabs:Layout()
 		truthy(#tabs.overflow > 0, "then the last ones go behind More")
 		tabs.more:Click()
 		local menu = W.Menu.frame
 		truthy(menu.rows[1].check:IsShown(), "with their icon")
-		deepEq(menu.rows[1].check._texCoord, { A().Assets.IconCoords(Shell.PAGE_ICONS[menu.items[1].id]) })
+		deepEq(Mock.Look(menu.rows[1].check).texCoord, { A().Assets.IconCoords(Shell.PAGE_ICONS[menu.items[1].id]) })
 		contains(menu.rows[1].label:GetText(), tabs.buttons[menu.items[1].id].label:GetText(), "and their name")
 		W.Menu.Hide()
 	end)
@@ -1300,11 +1313,17 @@ end)
 describe("more pages than the row has room for (M9.10; the Guild destination, M13.7)", function()
 	before_boot(function(M) guild() M.pageMenu = "top" end)
 
-	-- The mock measures a text at 6 points a letter and knows no anchored width: the width of the bar is given here.
+	-- The row of tabs takes its width from the bar of the page: a narrower window is a narrower bar.
+	local function narrow(tabs, width)
+		local bar = Shell().content.bar
+		T.resize(bar, width + bar.title:GetStringWidth() + Shell().TITLE_GAP)
+		near(tabs:GetWidth(), width, 1e-6)
+	end
+
 	local function open(width)
 		Mock.Slash("/accord roster")
 		local tabs = Shell().content.tabs
-		tabs:SetWidth(width)
+		narrow(tabs, width)
 		tabs:Layout()
 		return tabs
 	end
@@ -1376,7 +1395,7 @@ describe("more pages than the row has room for (M9.10; the Guild destination, M1
 
 	it("keeps the room when the window grows or shrinks, and says Altro in Italian", function()
 		local tabs = open(400)
-		tabs:SetWidth(2000)
+		narrow(tabs, 2000)
 		tabs:GetScript("OnSizeChanged")(tabs, 2000, 44)
 		falsy(tabs.more:IsShown())
 		eq(#onBar(tabs), #tabs.order)

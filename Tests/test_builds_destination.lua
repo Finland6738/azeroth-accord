@@ -203,10 +203,10 @@ describe("the destination, a member (the criterion of M18.8)", function()
 		falsy(dim.chosen)
 		truthy(tree.lineCount >= 3 and tree.headCount >= 3, "the prerequisite arrows")
 		cell:GetScript("OnEnter")(cell)
-		eq(GameTooltip._spell, shape.trees[1][1].spell)
+		eq(Mock.Look(GameTooltip).spell, shape.trees[1][1].spell)
 		truthy(GameTooltip:IsShown())
 		cell:GetScript("OnLeave")(cell)
-		isNil(cell:GetScript("OnClick"))
+		isNil(cell:HasScript("OnClick") and cell:GetScript("OnClick") or nil)   -- a frame that cannot be clicked has no such script
 		-- a member: Copy code and Open a code, nothing to write
 		falsy(f.edit:IsShown())
 		falsy(f.new:IsShown())

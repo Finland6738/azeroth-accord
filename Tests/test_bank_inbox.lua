@@ -299,7 +299,7 @@ describe("the inbox mode", function()
 		contains(said(rows[1].cells.detail), "Looks delivered: Bob - Linen Cloth x20, 1 h ago")
 		eq(rows[1].buttons[1]:GetLabel(), "Reject"); eq(rows[1].buttons[2]:GetLabel(), "Fulfilled")
 		eq(rows[2].buttons[1]:GetLabel(), "Approve")
-		local function cell(b) return { b.icon._texCoord[1], b.icon._texCoord[3] } end
+		local function cell(b) local at = Mock.Look(b.icon).texCoord return { at[1], at[3] } end
 		local function icon(name) local l, _, top = A().Assets.IconCoords(name) return { l, top } end
 		deepEq(cell(rows[1].buttons[1]), icon("cross")); deepEq(cell(rows[1].buttons[2]), icon("done_all"))
 		deepEq(cell(rows[2].buttons[1]), icon("check"))
@@ -533,11 +533,12 @@ describe("the requesters' ranks (BANK-28)", function()
 		eq(row.data.standing.rank, "regular")
 		truthy(row.rank:IsShown())
 		local l, _, top = A().Assets.IconCoords("redeem", true)
-		near(row.rank._texCoord[1], l, 1e-6); near(row.rank._texCoord[3], top, 1e-6)
+		local at, tint = Mock.Look(row.rank).texCoord, Mock.Look(row.rank).vertexColor
+		near(at[1], l, 1e-6); near(at[3], top, 1e-6)
 		-- the colour of the requester's class (Bob is a mage), as the name's (owner, 2026-12-01)
 		eq(row.rank.classFile, "MAGE")
 		local r, g, b = row.cells.name:GetTextColor()
-		near(row.rank._vertex[1], r, 0.01); near(row.rank._vertex[2], g, 0.01); near(row.rank._vertex[3], b, 0.01)
+		near(tint[1], r, 0.01); near(tint[2], g, 0.01); near(tint[3], b, 0.01)
 		local lines = A().BankRequestsView.RankLines(row.data)
 		contains(lines[1], "Regular")
 		contains(lines[3], "4 asked, 3 fulfilled, 0 rejected")

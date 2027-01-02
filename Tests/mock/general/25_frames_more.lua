@@ -218,3 +218,7 @@ function Widget:SetTextColor(a, ...)
 end
 function Widget:SetHyperlinksEnabled(v) self._hyperlinks = v and true or false end
 function Widget:GetContentHeight() return Mock.htmlHeight and Mock.htmlHeight(self) or 0 end
+
+-- The one question of the kit's mock that the tests still on ours ask too (M43.4): a test file has tests on both, and what they read
+-- about a widget is written once. Only what those tests ask.
+function Mock.Look(widget) return { wordWrap = widget._wordWrap, nonSpaceWrap = widget._nonSpaceWrap } end

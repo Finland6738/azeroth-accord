@@ -303,7 +303,7 @@ describe("the frame", function()
 		eq(heads[1], "DETAILS")
 		for i, sec in ipairs(Card().description.sections) do
 			local want = Card().SECTION_ICONS[sec.id] or "info"
-			deepEq(Card().frame.sections[i].icon._texCoord, { A().Assets.IconCoords(want) }, sec.id .. " has its picture")
+			deepEq(Mock.Look(Card().frame.sections[i].icon).texCoord, { A().Assets.IconCoords(want) }, sec.id .. " has its picture")
 		end
 		eq(heads[2], "PROFESSIONS")
 		eq(texts[1], "Zone: Stormwind")

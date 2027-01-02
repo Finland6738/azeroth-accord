@@ -21,6 +21,8 @@ end
 -- and its views are clean (M23.3-M23.6).
 local WIDTH_STRICT = { itIT = true, frFR = true, deDE = true, esES = true, ptBR = true, ruRU = true, koKR = true, zhCN = true, zhTW = true, ukUA = true, elGR = true, viVN = true, idID = true, jaJP = true, plPL = true, csCZ = true, roRO = true, huHU = true, trTR = true, nlNL = true, svSE = true, daDK = true, nbNO = true, fiFI = true }
 
+local W = T.include("widgets.lua")
+
 local function readSource(name)
 	local text = Mock.ReadSource("AzerothAccord/Locale/" .. name)
 	if not text then fail("Locale/" .. name .. " was not loaded") end
@@ -307,7 +309,7 @@ describe("the language setting on an English client", function()
 		local function walk(t, path, depth)
 			if seen[t] or depth > 6 or t == Lc or t == A.Config or t == A.debugSections then return end   -- debug: English (LANG-50)
 			seen[t] = true
-			if rawget(t, "_type") then return end   -- a frame of the mock: its texts are drawn later, from the tables
+			if type(rawget(t, 0)) == "userdata" then return end   -- a widget: its texts are drawn later, from the tables
 			for k, v in pairs(t) do
 				if type(v) == "string" and stale[v] then
 					found[#found + 1] = path .. "." .. tostring(k) .. " = " .. stale[v]
@@ -329,12 +331,14 @@ describe("the language setting on an English client", function()
 		end
 		local staleLower = {}   -- headers may be drawn in capitals
 		for text, k in pairs(stale) do staleLower[text:lower()] = k end
-		for _, frame in ipairs(Mock.frames) do
-			for _, r in ipairs(frame._regions or {}) do
-				local k = r._type == "FontString" and r._text and staleLower[r._text:lower()]
-				if k then found[#found + 1] = "drawn: " .. r._text .. " = " .. k end
-			end
-		end
+		local read = 0
+		W.regions(UIParent, function(r)
+			local text = r:GetObjectType() == "FontString" and r:GetText()
+			if text then read = read + 1 end
+			local k = text and staleLower[text:lower()]
+			if k then found[#found + 1] = "drawn: " .. text .. " = " .. k end
+		end)
+		truthy(read > 100, "the texts of the views were really read")
 		table.sort(found)
 		deepEq(found, {})
 		eq(#Mock.errors, 0)
@@ -627,7 +631,7 @@ for _, case in ipairs({
 			local A = AzerothAccord
 			eq(A.Locales.NonSpaceWrap(), case.nonSpace)
 			local fs = A.Theme.NewText(UIParent, "Body")
-			eq(fs._nonSpaceWrap == true, case.nonSpace)
+			eq(Mock.Look(fs).nonSpaceWrap == true, case.nonSpace)
 			-- the texts of the Settings page are drawn in the language, with no Lua error
 			A.Shell:OpenView("settings")
 			eq(A.SettingsView.frame.language.select:Selected(), "auto")
@@ -735,20 +739,33 @@ local function estimate(text)
 	return w
 end
 
--- The width of a region's box: its own, or the space between a left and a right anchor on the same frame (the mock does
--- no layout, so a box sized only by other anchors is not measured).
+-- The width of a region's box: what was set on it, or what its anchors give. A text that nothing holds is as wide as it is long
+-- (the client then answers its own width), and is not measured.
 local function boxWidth(r, depth)
-	if (r._width or 0) > 0 then return r._width end
-	if (depth or 0) > 4 then return nil end
-	local left, right
-	for _, p in ipairs(r._points or {}) do
-		if p[1]:find("LEFT") then left = p elseif p[1]:find("RIGHT") then right = p end
+	-- Held at its two sides by two things (a row and its switch), a text that was told nothing about wrapping takes a second
+	-- line in the client, which is what it does by default: it is not cut.
+	if Mock.Look(r).wordWrap == nil then
+		local left, right
+		for i = 1, r:GetNumPoints() do
+			local point, relative = r:GetPoint(i)
+			if point:find("LEFT") then left = relative or r:GetParent() elseif point:find("RIGHT") then right = relative or r:GetParent() end
+		end
+		if left and right and left ~= right then return nil end
 	end
-	if left and right and left[2] and left[2] == right[2] and left[3]:find("LEFT") and right[3]:find("RIGHT") then
-		local w = boxWidth(left[2], (depth or 0) + 1)
-		if w then return w - left[4] + right[4] end
+	local width = r:GetWidth()
+	if width == 0 then   -- our old mock lays nothing out: from a left and a right anchor on the same frame
+		if (depth or 0) > 4 then return nil end
+		local left, right
+		for i = 1, r:GetNumPoints() do
+			local p = { r:GetPoint(i) }
+			if p[1]:find("LEFT") then left = p elseif p[1]:find("RIGHT") then right = p end
+		end
+		if not (left and right and left[2] and left[2] == right[2] and left[3]:find("LEFT") and right[3]:find("RIGHT")) then return nil end
+		local held = boxWidth(left[2], (depth or 0) + 1)
+		return held and held - left[4] + right[4]
 	end
-	return nil
+	if r.GetUnboundedStringWidth and math.abs(width - r:GetUnboundedStringWidth()) < 0.001 then return nil end
+	return width
 end
 
 -- The texts that are wider than their box in English too (a mock artefact such as the class name of a sample member, or a
@@ -758,21 +775,20 @@ local ENGLISH_WIDE = {}
 
 local function overflows(view, base)
 	local out = {}
-	for fi, frame in ipairs(Mock.frames) do
-		for ri, r in ipairs(frame._regions or {}) do
-			if r._type == "FontString" and r._wordWrap ~= true and not r.tipsWhenCut and r._text ~= "" and r:IsVisible() then
-				local box = boxWidth(r)
-				local w = box and estimate(r._text)
-				if box and box > 0 and w > box + 1 then
-					local place = ("%s:%d.%d"):format(view, fi, ri)
-					if base then ENGLISH_WIDE[place] = true end
-					if base or not ENGLISH_WIDE[place] then
-						out[#out + 1] = ("%s: '%s' is %d wide in a box of %d"):format(view, r._text, w, box)
-					end
+	W.regions(UIParent, function(r, _, at)
+		local text = r:GetObjectType() == "FontString" and r:GetText()
+		if text and text ~= "" and Mock.Look(r).wordWrap ~= true and not r.tipsWhenCut and r:IsVisible() then
+			local box = boxWidth(r)
+			local w = box and estimate(text)
+			if box and box > 0 and w > box + 1 then
+				local place = view .. ":" .. at
+				if base then ENGLISH_WIDE[place] = true end
+				if base or not ENGLISH_WIDE[place] then
+					out[#out + 1] = ("%s: '%s' is %d wide in a box of %d"):format(view, text, w, box)
 				end
 			end
 		end
-	end
+	end)
 	return out
 end
 

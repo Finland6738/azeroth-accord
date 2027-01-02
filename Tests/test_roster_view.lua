@@ -302,14 +302,14 @@ describe("the grouped view", function()
 		local bob
 		for _, r in ipairs(rows) do if r:IsShown() and r.data.kind == "group" then bob = r end end
 		notNil(bob)
-		deepEq(bob.expander.icon._texCoord, { AzerothAccord.Assets.IconCoords("chevron_right") })
+		deepEq(Mock.Look(bob.expander.icon).texCoord, { AzerothAccord.Assets.IconCoords("chevron_right") })
 		truthy(bob.expander:IsShown())
 		truthy(bob.expander:GetWidth() >= 32 and bob.expander:GetHeight() >= 32, "a target of at least 32")
 		bob.expander:Click()
 		local texts = {}
 		for _, r in ipairs(rows) do if r:IsShown() then texts[#texts + 1] = r.cells[1]:GetText() end end
 		deepEq({ texts[1], texts[2] }, { "Bob", "Bobalt" })
-		deepEq(bob.expander.icon._texCoord, { AzerothAccord.Assets.IconCoords("expand_more") })
+		deepEq(Mock.Look(bob.expander.icon).texCoord, { AzerothAccord.Assets.IconCoords("expand_more") })
 	end)
 
 	it("follows the data: a new accounts record changes the rows without reopening", function()
@@ -392,7 +392,7 @@ describe("the look (M6.13)", function()
 		open(10)
 		local t = V().frame.table
 		local function widths(width)
-			t:SetWidth(width)
+			T.resize(t, width)
 			t:Layout()
 			local out = {}
 			for i, col in ipairs(t.columns) do out[col.id] = t.pos[i].w end
@@ -436,7 +436,7 @@ describe("the look (M6.13)", function()
 
 	local function at(width)
 		local bar = V().frame.toolbar
-		bar:SetWidth(width)
+		T.resize(bar, width)
 		V():LayoutToolbar()
 		local natural = -8
 		for _, item in ipairs(V().toolbarItems) do
@@ -466,7 +466,7 @@ describe("the look (M6.13)", function()
 		eq(lineOf(bar.columns), 0); eq(lineOf(bar.profession), 0)
 		at(full - 90)
 		eq(lineOf(bar.columns), 0)
-		eq(bar.class:GetWidth(), 120); eq(bar.profession:GetWidth(), 160)
+		near(bar.class:GetWidth(), 120, 1e-6); near(bar.profession:GetWidth(), 160, 1e-6)
 		at(full - 91)   -- too narrow for the names of the two toggles: icons, still one line
 		truthy(V().compact and bar.onlineIcon:IsShown() and not bar.online:IsShown())
 		eq(lineOf(bar.columns), 0); eq(lineOf(bar.profession), 0)
@@ -489,7 +489,7 @@ describe("the look (M6.13)", function()
 			right = math.max(right, x + item:GetWidth())
 		end
 		truthy(bar.export:IsShown(), "an officer's toolbar")
-		truthy(right <= (bar:GetWidth() >= 100 and bar:GetWidth() or V().DEFAULT_WIDTH), why .. ": ends at " .. right)
+		truthy(right <= (bar:GetWidth() >= 100 and bar:GetWidth() or V().DEFAULT_WIDTH) + 1e-6, why .. ": ends at " .. right)
 	end
 
 	it("keeps every control on the first line, from the default to the minimum window (#568)", function()
@@ -512,9 +512,9 @@ describe("the look (M6.13)", function()
 	it("places the controls again on opening, whatever size the first layout saw (#568)", function()
 		open(10)
 		local bar = V().frame.toolbar
-		bar:SetWidth(2000)
+		T.resize(bar, 2000)
 		V():LayoutToolbar()
-		bar:SetWidth(A().Window.MIN_WIDTH - 96)   -- a size that came without an OnSizeChanged
+		T.resize(bar, A().Window.MIN_WIDTH - 96)   -- a size that came without an OnSizeChanged
 		V():Changed()
 		truthy(V().compact)
 		eq(V().toolbarLines, 2)
@@ -532,13 +532,13 @@ describe("the look (M6.13)", function()
 
 	it("the toolbar wraps to a second line in a narrow panel and the table starts under it", function()
 		open(10)
-		V().frame.toolbar:SetWidth(2000)
+		T.resize(V().frame.toolbar, 2000)
 		V():Reflow()
 		eq(V().toolbarLines, 1)
-		V().frame.toolbar:SetWidth(380)
+		T.resize(V().frame.toolbar, 380)
 		V():LayoutToolbar()
 		truthy(V().toolbarLines >= 2, "the controls do not fit one line")
-		eq(V().frame.toolbar:GetHeight(), V().toolbarLines * V().TOOLBAR_LINE)
+		near(V().frame.toolbar:GetHeight(), V().toolbarLines * V().TOOLBAR_LINE, 1e-6)
 	end)
 end)
 

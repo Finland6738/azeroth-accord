@@ -407,7 +407,7 @@ describe("the guild's map", function()
 		local f = V().frame
 		eq(f.grid.cells[92].shade, 2); eq(f.grid.cells[92].label:GetText(), "2")   -- 2 of the top ranks' players
 		eq(f.grid.cells[93].shade, 1); eq(f.grid.cells[0].shade, 0)
-		near(f.grid.cells[93].back._texture[1], V().BANDS[1][2], 1e-6)
+		near(Mock.Look(f.grid.cells[93].back).color[1], V().BANDS[1][2], 1e-6)
 		f.grid.cells[93]:Click()
 		eq(V().model.cell, 93)
 		contains(V().shown[1].text, "Thursday 21:00-22:00")
