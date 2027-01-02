@@ -210,7 +210,7 @@ M38.2, only the ChatThrottleLib in its folder. Of azeroth-lib only `AzerothLib-C
 ([ADR 0061](adr/0061-comm-then-jobs-of-azeroth-lib.md)); its own `.pkgmeta` keeps its tests, documents and tools out of the
 package, and `tools/install_addon.py` leaves the same files out of a local copy.
 
-**[azeroth-kit](https://github.com/Finland6738/azeroth-kit)** (v1.0.0, GPL-3.0, same owner) is fetched into the same folder for development and is **not in the package**: nothing loads it yet ([ADR 0067](adr/0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)). When it ships, its fonts and icons and their licences are added to this page.
+**[azeroth-kit](https://github.com/Finland6738/azeroth-kit)** (v1.1.0, GPL-3.0, same owner) is fetched into the same folder for development and is **not in the package**: nothing loads it yet ([ADR 0067](adr/0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)). When it ships, its fonts and icons and their licences are added to this page.
 
 ## Development tools
 

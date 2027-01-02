@@ -39,7 +39,7 @@ Read in our code and in the kit at `v1.0.0`, on 2027-01-01. Calls are counted in
 | `Theme.lua` (1,040 uses in 98 files) | the kit's `Theme` | class colours go through the kit's `GameText`; `Cue` and `WithCue`, the signs beside a colour in text, have no twin in the kit |
 | The themes Nebula, Aurora, Accord | Nebula, Aurora, **Comet** | Comet takes the place of our green theme: decided by the owner in the kit's ADR 0002 |
 | The palettes for colour vision | `standard`, `red-green`, `blue-yellow` | the kit's components show their signs in every palette, ours only in the other two: theirs is taken (Q474) |
-| Outfit, JetBrains Mono, Orbitron and five Noto fonts | the kit's `Media`, and its alphabets as a second external | the same fonts; who chooses the alphabet is missing in the kit |
+| Outfit, JetBrains Mono, Orbitron and five Noto fonts | the kit's `Media`, and its alphabets as a second external | the same fonts; since `v1.1.0` the font follows the letters of a name |
 | The icons, 159 outlined and 94 filled | the kit's atlas | missing there: `add_circle`, `bow`, `wand_stars` |
 | `Motion.lua` | the kit's `Motion` | `Slide` has another meaning in some copies: check each caller |
 | Logos, emblems, banners, NEBULA logos, `Assets.ACTIONS` | **stays** | the identity and the vocabulary of this addon |
@@ -102,7 +102,7 @@ Orders of size, measured outside the game on 2027-01-01: our side with the addon
 | of which `Theme`, `Assets`, `Motion`, `Widgets/`, `Window`, `Toast`, `CopyBox` and `CopyWindow` | about 740 |
 | The kit's core | about +1,200 |
 | Actions 217, Choices 462, Content 155, Data 112, Feedback 163, Navigation 125, Windows 245 | about +1,480 |
-| Charts, for one page | +869 |
+| Charts, for one page (all the family; since `v1.1.0` `LineChart` can be taken alone) | +869 |
 | What the deleted copies give back | at most −740 |
 | **Result without Charts** | **about +2,000 (12 %)** |
 | **Result with Charts** | **about +2,800 (17 %)** |
@@ -120,16 +120,21 @@ To be asked **there**, each with a new tag, before the step that needs it. None 
 | In `check-docs`: a link from a wiki page to another, written `(Page)`, and a font licence outside `Media/` | later; our `check_docs.py` does it |
 | In `install-addon`: an external that `ignore:` names stays out of a local copy | M43.5 removes the need |
 | The icons `add_circle`, `bow`, `wand_stars` | M43.6 |
-| Who chooses the font when a text is in another alphabet: today only `Media.SetAlphabetFont`, for who calls it. Accord speaks 25 languages and shows names in any alphabet | M43.5 |
 | A sign beside a colour inside a text (our `Cue`, `WithCue`) | M43.5 |
 | A text selected with the mouse in `TextArea` sometimes fails (a known defect of the kit) | M43.9 |
 | A chip in a colour of its own, for the roles; a round chip | M43.10 |
 | `Nav`: categories that close and are remembered, rows under a row (titles, counts and the form with icons only are there) | M43.11 |
 | `Toast`: a place the player chooses by dragging, a button that silences a kind, a box with several rows, *N more*, a wait during quiet hours | M43.12 |
 | `Table`: rows asked one at a time from a long list (ours: `SetSource`), an icon and a button when it is empty, lines that stay out of the order | M43.13 |
-| `LineChart` without the rest of the family, as `Range`, `Chip` and `Progress` can be taken alone | M43.14 |
 | In `check-addon`: a list of the links and words an addon is allowed. It accepts only Ko-fi, and Accord checks links to Discord, Battle.net, CurseForge and Raid-Helper, and holds game data in English | M43.15 |
-| In the mock client: a clock that moves without timers, a `/reload` that keeps the clock, a signed `bit` | M43.3 |
+| In the mock client: a `/reload` that keeps the clock, a signed `bit` | M43.3 |
+
+**In the kit since `v1.1.0`** (2027-01-02, [its changelog](https://github.com/Finland6738/azeroth-kit/blob/v1.1.0/CHANGELOG.md); nothing of it seen in the game):
+
+- The font follows the letters of a name, in every text written with `Theme.SetText` (M43.5). It needs the alphabets, the second external.
+- `LineChart.xml` alone (M43.14), and a family in a folder loaded when it is needed (for [M44.6](M44-structure-after-the-kit.md)).
+- In the mock client: `Mock.StepClock` moves the clock and runs no timer, with other new controls (M43.3).
+- The colour of what is on is a choice of the player (`activeColour`, teal first). Whether Accord offers it is to be decided in M43.5; its four `KIT_ACTIVE_COLOUR*` texts go in the 25 languages.
 
 ## Rules of the steps
 
@@ -148,7 +153,7 @@ To be asked **there**, each with a new tag, before the step that needs it. None 
 - Real client: nothing new.
 
 ### M43.2 — The tools for documents and releases
-*Started on 2027-01-02: four of the six tools. **Left:** `check_package.py` and `release_notes.py`, which the kit changes in `v1.1.0`; that tag was not published yet, so they are done on it.*
+*Started on 2027-01-02: four of the six tools. **Left:** `check_package.py` and `release_notes.py`, which the kit changes in `v1.1.0`; that tag was not published yet then (it is in since 2027-01-02), so they are done on it.*
 
 - Done: `check_pr_docs.py` and `sync_wiki.py` are gone; `check_docs.py` and `install_addon.py` are small files over the kit's ([ADR 0067](../adr/0067-the-kit-enters-fetched-not-loaded-and-not-shipped.md)).
 - Branch: `step/m43-2-kit-tools`. Depends on: M43.1, Q473.
@@ -233,7 +238,7 @@ To be asked **there**, each with a new tag, before the step that needs it. None 
 
 ### M43.14 — The line chart
 *Planned, not started: the owner opens it.*
-- Branch: `step/m43-14-kit-chart`. Depends on: M43.7, `LineChart` alone in the kit.
+- Branch: `step/m43-14-kit-chart`. Depends on: M43.7.
 - Done when: [ ] *Over time* shows the same points, dates and words; [ ] memory grows by the chart, not by the whole family.
 - Tests: the page *Over time*. Real client: that page with two characters.
 
