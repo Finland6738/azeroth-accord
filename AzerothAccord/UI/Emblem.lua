@@ -44,8 +44,8 @@ Emblem.INSET = 0.08           -- the shield inside its container, as a share of 
 ---------------------------------------------------------------------------------------------------------------------
 local function setTexture(tex, value)
 	if value == nil then return false end
-	local ok, result = pcall(tex.SetTexture, tex, value)
-	return ok and result ~= false
+	local ok = pcall(tex.SetTexture, tex, value)
+	return ok and tex:GetTexture() ~= nil   -- SetTexture answers true for a file that is not there (G11)
 end
 
 -- piece = { media = key } | { file = fileID } | { path = "...", coords = { l, r, t, b } }. Returns true and the kind used.

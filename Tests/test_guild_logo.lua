@@ -294,6 +294,18 @@ describe("drawing the logo", function()
 		eq(#Mock.errors, 0)
 	end)
 
+	it("shows the initial, and no game emblem, where the client has not the file of a piece (G11)", function()
+		local P = A().TabardParts
+		Mock.MissingFile(A().Assets.Media("emblem_sym_crown"), P.EMBLEM_SHEET.path)
+		local e = A().Emblem.Create(UIParent, 96)
+		local drawn = e:SetEmblem({ t = 2, e = 1006, gc = 0x1F3A58, ec = 0xE3B43D }, "Accord")
+		eq(drawn.emblem, "initial"); eq(e.initial:GetText(), "A")
+		eq(drawn.field, "media")
+		A().Emblem.gameLoads = nil
+		falsy(A().Emblem.GameEmblemsLoad())
+		eq(#Mock.errors, 0)
+	end)
+
 	it("shows the standard emblem to a viewer who switched custom logos off", function()
 		truthy(GL().Shown(), "on by default")
 		local e = A().Emblem.Create(UIParent, 96)
